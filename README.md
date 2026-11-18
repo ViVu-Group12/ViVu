@@ -1,4 +1,4 @@
-# OOP 2025-01 Project: CPU SCHEDULING ALGORITHM SIMULATOR
+# SWE 2026-1 Project: Trip Planning and Booking Platform
 
 # Team Guide
 In general, we will follow the **Feature Branching** policy as stated in the official document provided on Teams. The info provided below is team management rules to make working together easier.
