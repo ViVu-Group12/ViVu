@@ -1,74 +1,60 @@
-# SWE 2026-1 Project: Trip Planning and Booking Platform
+# ViVu Travel Planning and Booking Platform
 
-# Team Guide
-In general, we will follow the **Feature Branching** policy as stated in the official document provided on Teams. The info provided below is team management rules to make working together easier.
+SWE 2026-1 project, Group 12. ViVu brings together private trip
+itineraries, group collaboration, Provider services, simulated reservations,
+shared expenses and verified reviews.
 
-## 1. The Kanban Board (GitHub Projects)
-Primary work is tracked on our GitHub project board (minor tweaks may not be tracked). 
+## Documentation
 
-* **Todo:** Tasks that are ready to be picked up.
-* **In Progress:** You are actively writing code for this.
-* **In Review:** You have opened a Pull Request and are waiting for an approval.
-* **Done:** The PR is merged, and the code is in the `main` branch.
+- [Project documentation](docs/README.md): business rules, stakeholders,
+  requirements, architecture, data design, diagrams and test planning.
+- [Feature specifications](specs/README.md): user stories, acceptance scenarios,
+  technical plans, tasks, data models, contracts and checklists.
+- [Project constitution](.specify/memory/constitution.md): development and quality principles.
+- [Repository rules](AGENT.md): branch names, commits and documentation conventions.
+- [Online specification](https://docs.google.com/document/d/1yr5mkyK0ItnlC58QZe-7udqvTQ9hyFB9I7ANAomt2gE):
+  the Google Docs version; synchronization with this repository is manual.
 
-**Your Responsibility:** Move your issue cards across the board as your work progresses. Do not leave cards in "Todo" if you are currently coding them.
+## MVP and delivery
 
-## 2. Issue Assignment
-Before coding (Skip if continuing on a task):
-1.  Find an unassigned issue in the **Todo** column.
-2.  Assign yourself to the issue.
-3.  Read the **Tasks** and **Requirements** (if any) carefully.
-4.  Move the card to **In Progress**.
+Preparation is Week 9; Sprint 1 (Weeks 10–11) delivers accounts and trip planning;
+Sprint 2 (Weeks 12–13) delivers catalog and capacity-safe booking; Sprint 3
+(Weeks 14–15) delivers collaboration, expenses and verified reviews; Week 16 is
+final acceptance. Basic Provider/Admin dashboards are optional.
 
-## 3. Branch Naming Convention
-**Format:** `<type>/<issue-number>-<short-description>`
-**Valid Types:** `feat`, `fix`, `refactor`, `docs`, `chore`
+Checkout is simulated and does not collect real payments. Detailed policy and
+stack decisions remain proposals until the team resolves the
+[open points](docs/business/open-points.md). This repository currently contains
+specifications and documentation, not an implemented application or passing
+application test results.
 
-* ✅ `feat/12-javafx-login-ui`
-* ✅ `fix/45-astah-diagram-export`
-* ❌ `my-new-feature`
-* ❌ `fixing_stuff`
+## Repository layout
 
-## 4. Writing Commits
-We use [Conventional Commits](https://www.conventionalcommits.org/). This keeps our Git history readable.
-**Format:** `<type>: <description>`
+```text
+docs/                       Project-wide requirements, design and test planning
+specs/                      Feature-specific user stories and implementation plans
+.specify/memory/             Project constitution
+tools/                      Diagram generator and documentation validation
+AGENT.md                    Canonical repository working rules
+AGENTS.md                   Agent entry point
+```
 
-* ✅ `feat: add user authentication controller`
-* ✅ `fix: resolve null pointer in process scheduler`
-* ❌ `updated files`
-* ❌ `fixed bug`
+## Team workflow
 
-## 5. Pull Requests (PRs) & Code Review
-Once your code satisfies the issue's requirements, open a Pull Request.
+Use feature branches and Conventional Commits. Branch format is
+`<type>/<short-description>` or `<type>/<issue-number>-<short-description>` when
+an issue already exists. Examples: `docs/vivu-specifications`,
+`feat/12-trip-planner`. Branch names must not contain `codex`.
 
-### A. The PR Title
-The PR title must match the commit convention and include the issue number at the end:
-`feat: implement JavaFX UI skeleton for dashboard (#12)`
+Track assigned work through Todo → In Progress → In Review → Done. Remote PRs
+require one approval; reference the actual issue with a closing keyword when
+applicable. Merge with a merge commit so the topic branch remains visible in
+history. An explicit request for a local merge may be completed locally without
+inventing an issue or reviewer approval. Pushes are separate from local merges.
 
-### B. The Automation Keyword 
-In the description box of your PR, you **must** use a closing keyword linked to your issue. This automates the project board.
-> **Closes #12**
+## Documentation checks
 
-### C. The Review Process
-1.  **1 Approval is required** to merge any PR.
-2.  If the reviewer selects **Request Changes**, fix the code locally, commit, and push to the same branch. Do not open a new PR.
-3.  If the reviewer approves, **the Author of the PR is responsible for merging.**
-
-### D. Merge
-When merging your approved PR, merge it with **Create a merge commit** using the PR title as commit message. Delete your feature branch immediately after merging if no follow up updates are needed.
-
-## 6. Warnings
-
-* **Binary Files (Astah Diagrams):** Git cannot automatically merge `.astah` or `.png` files. If you need to update a shared diagram, communicate with the team in chat first so no one attempt to edit the same file.
-
-***
-
-### Daily Workflow Summary for a Feature:
-1. Assign Issue #22 to yourself -> Move to **In Progress**.
-2. `git checkout main` -> `git pull`
-3. `git checkout -b feat/22-add-sidebar`
-4. Write code -> `git commit -m "feat: implement sidebar UI"` -> `git push`
-5. Open PR named `feat: implement sidebar (#22)`. Put `Closes #22` in description.
-6. Get 1 Approval.
-7. Click **Create a merge commit**.
-8. Verify Issue #22 automatically moved to **Done**.
+Run `python tools/validate_docs.py` with a Python 3 environment. It checks local
+Markdown links, specification structure and story/task traceability; it does not
+execute application acceptance tests. Diagram regeneration additionally requires
+Pillow and Arial fonts, or adjusted font paths in `tools/generate_diagrams.py`.
