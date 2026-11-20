@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "authority": "docs/business/scope-update.md",
+  "referenceSnapshot": "https://chatgpt.com/s/cx_6b00a60c0c64819180c8919be3f1d54e",
+  "stories": [
+    {
+      "id": "US001",
+      "feature": "user-management",
+      "path": "specs/user-management/us-001-register-account",
+      "title": "Register an account",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US002",
+      "feature": "user-management",
+      "path": "specs/user-management/us-002-manage-session",
+      "title": "Sign in and manage my session",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US003",
+      "feature": "trip-itinerary-management",
+      "path": "specs/trip-itinerary-management/us-003-create-trip",
+      "title": "Create and view a private Trip",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US004",
+      "feature": "trip-itinerary-management",
+      "path": "specs/trip-itinerary-management/us-004-update-delete-trip",
+      "title": "Update or delete my Trip safely",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US005",
+      "feature": "trip-itinerary-management",
+      "path": "specs/trip-itinerary-management/us-005-manage-activities",
+      "title": "Manage daily activities",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US006",
+      "feature": "trip-itinerary-management",
+      "path": "specs/trip-itinerary-management/us-006-confirm-overlaps",
+      "title": "Understand and confirm overlapping activities",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US007",
+      "feature": "trip-itinerary-management",
+      "path": "specs/trip-itinerary-management/us-007-suggest-selected-activity-order",
+      "title": "Review an order for places I selected",
+      "status": "active",
+      "priority": "P2"
+    },
+    {
+      "id": "US008",
+      "feature": "service-catalog-management",
+      "path": "specs/service-catalog-management/us-008-publish-services-slots",
+      "title": "Publish my travel services",
+      "status": "withdrawn",
+      "priority": "P1"
+    },
+    {
+      "id": "US009",
+      "feature": "service-discovery",
+      "path": "specs/service-discovery/us-009-discover-services",
+      "title": "Discover source-backed travel records",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US010",
+      "feature": "booking-management",
+      "path": "specs/booking-management/us-010-reserve-places",
+      "title": "Reserve places reliably",
+      "status": "withdrawn",
+      "priority": "P1"
+    },
+    {
+      "id": "US011",
+      "feature": "booking-management",
+      "path": "specs/booking-management/us-011-track-cancel-booking",
+      "title": "Track and cancel my Booking",
+      "status": "withdrawn",
+      "priority": "P1"
+    },
+    {
+      "id": "US012",
+      "feature": "booking-management",
+      "path": "specs/booking-management/us-012-complete-booking",
+      "title": "Complete fulfilled bookings",
+      "status": "withdrawn",
+      "priority": "P1"
+    },
+    {
+      "id": "US013",
+      "feature": "collaborative-planning",
+      "path": "specs/collaborative-planning/us-013-invite-trip-members",
+      "title": "Invite Travelers to my Trip",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US014",
+      "feature": "collaborative-planning",
+      "path": "specs/collaborative-planning/us-014-manage-member-permissions",
+      "title": "Enforce member permissions",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US015",
+      "feature": "budget-expense-management",
+      "path": "specs/budget-expense-management/us-015-record-shared-expenses",
+      "title": "Record budget and shared expenses",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US016",
+      "feature": "budget-expense-management",
+      "path": "specs/budget-expense-management/us-016-view-shares-balances",
+      "title": "See accurate shares and balances",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US017",
+      "feature": "review-rating",
+      "path": "specs/review-rating/us-017-submit-review-with-evidence",
+      "title": "Submit a review with evidence",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US018",
+      "feature": "review-rating",
+      "path": "specs/review-rating/us-018-view-place-ratings",
+      "title": "View place reviews and ratings",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US019",
+      "feature": "discovery-and-external-contact",
+      "path": "specs/discovery-and-external-contact/us-019-natural-language-discovery",
+      "title": "Search using natural language",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US020",
+      "feature": "discovery-and-external-contact",
+      "path": "specs/discovery-and-external-contact/us-020-contact-establishment",
+      "title": "Contact a hotel or restaurant externally",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US021",
+      "feature": "review-summarization",
+      "path": "specs/review-summarization/us-021-summarize-highlight-reviews",
+      "title": "Summarize reviews and highlight important positive and negative details",
+      "status": "active",
+      "priority": "P1"
+    }
+  ]
+}

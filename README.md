@@ -1,60 +1,43 @@
-# ViVu Travel Planning and Booking Platform
+# ViVu Travel Planning and Discovery Platform
 
-SWE 2026-1 project, Group 12. ViVu brings together private trip
-itineraries, group collaboration, Provider services, simulated reservations,
-shared expenses and verified reviews.
+SWE 2026-1, Group 12. ViVu supports source-backed discovery of destinations,
+regional foods, restaurants and hotels; private manual itineraries; group
+permissions; shared expenses; and evidence-linked AI review summaries.
 
-## Documentation
+## Current Scope
 
-- [Project documentation](docs/README.md): business rules, stakeholders,
-  requirements, architecture, data design, diagrams and test planning.
-- [Feature specifications](specs/README.md): user stories, acceptance scenarios,
-  technical plans, tasks, data models, contracts and checklists.
-- [Project constitution](.specify/memory/constitution.md): development and quality principles.
-- [Repository rules](AGENT.md): branch names, commits and documentation conventions.
-- [Online specification](https://docs.google.com/document/d/1yr5mkyK0ItnlC58QZe-7udqvTQ9hyFB9I7ANAomt2gE):
-  the Google Docs version; synchronization with this repository is manual.
+- Traveler is the public account role; Admin responsibilities remain subject to refinement.
+- Users choose their activities. LLM ordering is a read-only exact-selection preview,
+  applied only after explicit authorized confirmation; manual planning remains usable.
+- Natural-language discovery exposes editable filters and preserves allergy evidence uncertainty.
+- Establishment websites/calls open externally. There is no Provider, internal Booking,
+  Slot inventory, checkout, payment or replacement booking-tracking workflow.
+- Review summaries highlight important positive and negative details independently
+  of overall sentiment. Users can submit reviews with a receipt/invoice or photo; publication and evidence-handling details remain open.
 
-## MVP and delivery
+## Documentation and Review
 
-Preparation is Week 9; Sprint 1 (Weeks 10–11) delivers accounts and trip planning;
-Sprint 2 (Weeks 12–13) delivers catalog and capacity-safe booking; Sprint 3
-(Weeks 14–15) delivers collaboration, expenses and verified reviews; Week 16 is
-final acceptance. Basic Provider/Admin dashboards are optional.
+- [Current scope authority](docs/business/scope-update.md)
+- [Feature/story index](specs/README.md) and [status inventory](specs/inventory.json)
+- [Documentation index](docs/README.md)
+- [Comparison and review checklist](docs/reviews/shared-chat-comparison.md)
+- [Repository working rules](AGENT.md)
+- [Constitution](.specify/memory/constitution.md)
 
-Checkout is simulated and does not collect real payments. Detailed policy and
-stack decisions remain proposals until the team resolves the
-[open points](docs/business/open-points.md). This repository currently contains
-specifications and documentation, not an implemented application or passing
-application test results.
+This repository contains specifications, not a running application or passing
+application acceptance evidence. The Google Doc is maintained separately. Earlier sprint estimates
+are historical and must be re-estimated after the scope change.
 
-## Repository layout
+## Structure and Checks
 
 ```text
-docs/                       Project-wide requirements, design and test planning
-specs/                      Feature-specific user stories and implementation plans
-.specify/memory/             Project constitution
-tools/                      Diagram generator and documentation validation
-AGENT.md                    Canonical repository working rules
-AGENTS.md                   Agent entry point
+docs/                       Current business, design and review documentation
+specs/<feature>/us-xxx-*/    Exactly one story with spec.md, plan.md and tasks.md
+.specify/memory/            Constitution
+tools/validate_docs.py      Structure, links, status and contract checks
 ```
 
-## Team workflow
-
-Use feature branches and Conventional Commits. Branch format is
-`<type>/<short-description>` or `<type>/<issue-number>-<short-description>` when
-an issue already exists. Examples: `docs/vivu-specifications`,
-`feat/12-trip-planner`. Branch names must not contain `codex`.
-
-Track assigned work through Todo → In Progress → In Review → Done. Remote PRs
-require one approval; reference the actual issue with a closing keyword when
-applicable. Merge with a merge commit so the topic branch remains visible in
-history. An explicit request for a local merge may be completed locally without
-inventing an issue or reviewer approval. Pushes are separate from local merges.
-
-## Documentation checks
-
-Run `python tools/validate_docs.py` with a Python 3 environment. It checks local
-Markdown links, specification structure and story/task traceability; it does not
-execute application acceptance tests. Diagram regeneration additionally requires
-Pillow and Arial fonts, or adjusted font paths in `tools/generate_diagrams.py`.
+Run `python tools/validate_docs.py`. Documentation checks are not application tests.
+Keep existing IDs stable. Follow the branch, commit and merge rules in AGENT.md.
+See [acceptance coverage](docs/testing/acceptance-criteria.md) for scenario tracing.
+Documentation updates do not automatically synchronize the Google Doc.

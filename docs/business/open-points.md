@@ -1,17 +1,23 @@
-# Open Points
-These are proposals requiring decisions. No approval date or decision-maker is invented.
-| ID | Question | Proposed MVP answer | Decision owner |
-|---|---|---|---|
-| OP01 | Which technology stack? | React/TypeScript, NestJS and PostgreSQL | Tech Lead and team |
-| OP02 | Single or multiple system roles? | One role per account | PO/BA |
-| OP03 | Booking approval? | Confirm immediately after simulated checkout | PO/BA |
-| OP04 | Cancellation and completion policy? | Cancel before start; Provider completes from end | PO/BA |
-| OP05 | Provider onboarding approval? | Direct registration for demonstration | PO |
-| OP06 | How are invitations delivered? | Copyable email-bound link, seven-day expiry | PO/BA |
-| OP07 | Expense permissions and currency? | Owner writes; integer VND; equal selected-member split | PO/BA |
-| OP08 | Can reviews be edited or deleted? | Create/read only; one review per Booking | PO/BA |
-| OP09 | Separate destination management? | Filter Services by destination; no destination CMS | PO |
-| OP10 | Retention and backup period? | No automatic historical deletion; backup before releases | Team/DevOps |
-| OP11 | Include dashboards? | Decide after Sprint 2 review; defer if necessary | PO and team |
-| OP12 | Who holds each team role? | Assign at preparation; names not yet allocated | Whole team |
-When a decision is approved, record the actual date, approver, rationale and affected BR/FR/test IDs. A proposed answer is a working design assumption, not a completed approval.
+# Open Points and Superseded Decisions
+
+Authority: [current scope](scope-update.md). These are review questions, not fabricated approvals.
+
+| ID | Current disposition |
+|---|---|
+| OP01 | Stack remains proposed; confirm versions and compatible tooling when implementing. |
+| OP02 | Public role is Traveler; Admin assignment and detailed administration scope remain open. |
+| OP03–OP05 | Closed by removal: no internal booking approval/cancellation or Provider onboarding. |
+| OP06 | Email-bound copyable invitation, expiry and delivery details remain proposed. |
+| OP07 | Owner financial edits, integer VND and equal selected-member splitting remain proposed defaults. |
+| OP08 | Review evidence is required (receipt/invoice or photo). Decide formats, size/count/text limits, relevance/authenticity assessment, reviewer authorization, publication/moderation, retention/deletion, orphan cleanup and repeat-visit rules. |
+| OP09 | Discovery source, curation responsibility, record eligibility and supported kinds require refinement. |
+| OP10 | Retention, backup period, search logs/preferences and evidence freshness policy remain open. |
+| OP11 | Optional Admin dashboard metrics and scope remain open; no Provider dashboard. |
+| OP12 | Individual team-role allocation remains unrecorded. |
+| OP13 | No autonomous Trip generation. LLM ordering, natural-language discovery and review summary are distinct active uses; vendors, routing data, cost/latency and estimates remain open. |
+| OP14 | Review-source authorization, collection and summary moderation/disputes/thresholds remain open. |
+| OP15 | Supported allergen vocabulary, ambiguity handling and unknown-evidence display require refinement. |
+| OP16 | Resolved for issue #1 by the user request to branch, commit, push and merge: follow AGENT.md naming (`docs/1-traveler-stories-acceptance-criteria`); keep cleanup on a separate `refactor/` branch. |
+
+Preserve actual user scope decisions without pretending all technical choices are
+approved. Record a real decision owner/date when closing an implementation question.

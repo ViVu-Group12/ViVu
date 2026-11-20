@@ -1,12 +1,27 @@
-# ViVu Travel Planning and Booking Platform
-*Software Engineering project, Group 12. A web application for individual and group travel.*
-## 1. Project at a glance
-- Product: one web application for trip itineraries, collaborative planning, tour and activity reservations, shared expenses and verified reviews.
-- Goals: simplify travel planning, keep group permissions explicit, prevent overbooking and make shared costs traceable.
-- Users: Traveler, Service Provider and Administrator. Owner, Editor and Viewer are trip-specific permissions, not additional system roles.
-- Delivery: preparation in Week 9, three two-week sprints in Weeks 10–15, and final acceptance in Week 16.
-- MVP: simulated checkout, equal expense splitting and a deployable integrated demonstration. Basic Provider/Admin dashboards are optional.
-## 2. Team members
+# ViVu Project Overview
+
+ViVu is a Group 12 web application for manual/group travel planning, source-backed
+discovery, external establishment contact, shared expenses and AI review summaries.
+The [21 November scope amendment](business/scope-update.md) supersedes the older
+shared-chat snapshot where Provider publication and simulated booking were included.
+
+## Goals and Audience
+
+Support individual travelers and small leisure groups. Let users decide where to
+go and retain final control of their itinerary. Display meaningful source evidence,
+uncertainty and expense allocations rather than inventing guarantees.
+
+## Active Behaviors
+
+Accounts/sessions, Trip/Activity CRUD, overlap confirmation, selected-Activity order
+previews, Owner/Editor/Viewer collaboration, budgets and equal VND splitting,
+manual/natural-language discovery and external website/call actions are active.
+Review summaries preserve consequential or otherwise decision-relevant details in
+both sentiment directions. Provider/Booking/Slot/checkout are withdrawn. Review
+submission requires a receipt/invoice or photo; public ratings use eligible reviews.
+
+## Team
+
 | Member | Student ID |
 |---|---|
 | Đặng Vũ Lân | 202417157 |
@@ -16,19 +31,6 @@
 | Nguyễn Đình Khôi | 202417146 |
 | Phạm Trung Kiên | 202417149 |
 | Đặng Vũ Nhật Minh | 202417169 |
-Individual Scrum and technical assignments have not been specified in the supplied project files.
-## 3. Stakeholders
-| Stakeholder | Goals and concerns | Decision scope |
-|---|---|---|
-| Travelers | Clear plans, available services, private records and correct costs | Their own trips and bookings |
-| Service Providers | Accurate availability and manageable reservations | Their own services and fulfillment |
-| Trip members | Predictable editing rights and transparent shares | Permissions granted for each trip |
-| Administrators | Stable role boundaries and operational visibility | Defined administration functions |
-| Project team and PO | Deliver a coherent, testable MVP | Proposed scope and implementation decisions |
-| Instructor | Assess principal use cases and SDLC evidence | Course assessment criteria |
-## 4. Stakeholder conflicts
-Travelers prefer flexible cancellations; Providers need stable capacity. The proposed MVP permits cancellation before the slot starts. Group members want convenient expense entry; the proposed first release restricts financial edits to the Owner. The team must balance feature breadth against reliable integration: testing and core flows take precedence over dashboards.
-## 5. Document map and baseline
-The tabs follow the reference specification: business scope, rules, functionalities, open points, Sprint 0 analysis, Sprint 1 specification and design, working guidance, diagrams, database and technical pipeline.
-Sources: Topic Proposal.docx, sections 1–3; ViVu_12__Agile_Plan (1).xlsx, Agile Sprint Plan rows 2–32 and Deliverables & Review rows 2–5. The LMS document supplies the document structure only.
-The proposal establishes the product vision; the Agile plan defines the narrower release scope. Detailed policies and technology choices not fixed by those sources are proposals pending team approval in Open Points. No approval, deployment URL or passing test result is implied by this specification. Week numbers refer to the course calendar.
+
+Member responsibilities, source/curation ownership, Admin details and revised
+delivery estimates require real team decisions. No approval or deployment is invented.

@@ -1,3 +1,5 @@
+> HISTORICAL DELIVERY BASELINE: original weeks/WBS/SP are retained for traceability, not current feature commitments. Use [scope amendment](../business/scope-update.md) and [active inventory](../../specs/inventory.json). Re-estimate removed/replacement work before acceptance.
+
 # Product Backlog
 ## Priority
 Mandatory MVP flows take precedence over optional dashboards. Story points are copied from the Agile plan; statuses remain Not Started until implementation evidence exists.
@@ -44,3 +46,9 @@ Mandatory MVP flows take precedence over optional dashboards. Story points are c
 | 4.2 | 3 | Whole team | Submit requirements, diagrams, tests and deployment guide |
 ## Release plan
 Preparation 4 SP; Sprint 1 45 SP; Sprint 2 47 SP; Sprint 3 42 SP including 3 optional; final acceptance 8 SP. Total 146 SP, mandatory 143 SP. Dependencies: 1.6 follows architecture/schema/skeleton; 1.7 follows authentication; 2.3–2.5 follow ERD v2; membership precedes shared expenses; reviews depend on completed bookings. Every sprint ends with an integrated demonstration and updated evidence.
+
+## Scope update pending estimation
+
+Add a bounded assistance story: select existing day Activities → request order/route preview → explicitly accept or reject. Traceability: trip-itinerary-management/us-007-suggest-selected-activity-order/US007, FR26–FR27, BR31–BR32.
+
+The original 146 SP (143 mandatory) remain historical source estimates. This new story has no assigned WBS, sprint or story points until the team refines capacity. Autonomous destination choice and whole-trip generation are excluded.

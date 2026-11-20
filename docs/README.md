@@ -1,9 +1,16 @@
+> Scope precedence: [Current product scope](business/scope-update.md) removes Provider and internal booking and adds natural-language discovery plus external establishment contacts. Conflicting content below is historical or pending migration; evidence-required reviews replace the old booking gate.
+
 # ViVu Documentation
 
 Project-wide documentation for Group 12. Feature-specific user stories, plans,
 tasks and contracts are maintained separately in [`../specs/`](../specs/README.md).
 
 ## Document map
+
+Start with [the shared-chat comparison and review checklist](reviews/shared-chat-comparison.md)
+and [current story status inventory](../specs/inventory.json). Planning files retain
+the original historical schedule; they do not restore withdrawn work. Previous
+wording is retained in [the archived review baseline](archive/shared-review-baseline/README.md).
 
 | Area | Documents |
 |---|---|
@@ -14,7 +21,7 @@ tasks and contracts are maintained separately in [`../specs/`](../specs/README.m
 | Requirements | [Outline](requirements/outline.md), [Sprint 1](requirements/sprint-1.md), [SRS and use cases](requirements/srs.md) |
 | Design | [Architecture and API](design/architecture.md), [database](design/database.md), [UI sketches](design/ui-sketches.md), [pipeline and stack](design/pipeline-and-stack.md) |
 | Diagrams | [Use cases](diagrams/use-cases.md), [classes](diagrams/classes.md), [sequences](diagrams/sequences.md), [ERD](diagrams/erd.md) |
-| Verification | [Test plan and traceability](testing/test-plan.md) |
+| Verification | [Test plan](testing/test-plan.md), [acceptance coverage](testing/acceptance-criteria.md) |
 | Workflow | [Working with specifications](working-with-specs.md) |
 
 ## Sources and status
@@ -26,3 +33,8 @@ Open decisions are proposals; tests are planned until execution evidence exists.
 
 The online version is available in the [Group 12 Google Doc](https://docs.google.com/document/d/1yr5mkyK0ItnlC58QZe-7udqvTQ9hyFB9I7ANAomt2gE).
 Repository files and the online document are not automatically synchronized.
+
+See the [specification migration map](specification-migration.md) for the current
+`specs/<feature>/us-xxx-<story>/` structure and the original US001–US018 identifier mapping.
+The current inventory extends through US021 and explicitly distinguishes active,
+withdrawn and blocked stories.

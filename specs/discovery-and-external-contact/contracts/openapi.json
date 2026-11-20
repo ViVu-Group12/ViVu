@@ -1,0 +1,326 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ViVu Discovery and External Contact",
+    "version": "0.2.0",
+    "description": "Draft structured contract. Catalog source, supported allergy vocabulary, evidence policy, costs and estimates remain open."
+  },
+  "paths": {
+    "/discovery/search": {
+      "post": {
+        "operationId": "interpretAndSearchDiscovery",
+        "summary": "US019: Interpret natural-language filters and retrieve evidence-backed results",
+        "responses": {
+          "200": {
+            "description": "Visible filters and evidence; clarification returns no falsely verified match; no itinerary mutation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query or clarification required"
+          },
+          "503": {
+            "description": "LLM unavailable; use manual filters"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discovery/{recordId}/contacts": {
+      "get": {
+        "operationId": "readEstablishmentContacts",
+        "summary": "US020: Read source-backed external contacts",
+        "parameters": [
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nullable validated HTTP(S)/telephone contacts; never a reservation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contacts"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record not found"
+          }
+        }
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "x-scope-status": "active",
+  "components": {
+    "schemas": {
+      "DiscoveryRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "DESTINATION",
+              "FOOD",
+              "RESTAURANT",
+              "HOTEL"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "indicativePrice": {
+            "type": "string",
+            "nullable": true
+          },
+          "ingredientKnowledge": {
+            "type": "string",
+            "enum": [
+              "KNOWN",
+              "PARTIAL",
+              "UNKNOWN"
+            ]
+          },
+          "crossContactKnowledge": {
+            "type": "string",
+            "enum": [
+              "KNOWN",
+              "UNKNOWN"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "sourceId"
+              ]
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "knownIngredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only known evidence-backed ingredients; an empty list does not establish absence."
+          },
+          "knownAllergens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only known evidence-backed allergens; unknown ingredient/cross-contact states must remain explicit."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "evidence"
+        ]
+      },
+      "Filters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "DESTINATION",
+              "FOOD",
+              "RESTAURANT",
+              "HOTEL"
+            ]
+          },
+          "region": {
+            "type": "string"
+          },
+          "priceLimit": {
+            "type": "string"
+          },
+          "preferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludedAllergens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "SearchRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confirmedFilters": {
+            "$ref": "#/components/schemas/Filters"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "SearchResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "interpretedFilters": {
+            "$ref": "#/components/schemas/Filters"
+          },
+          "requiresClarification": {
+            "type": "boolean"
+          },
+          "clarificationQuestion": {
+            "type": "string",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryRecord"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "interpretedFilters",
+          "requiresClarification",
+          "items",
+          "warnings"
+        ]
+      },
+      "Contacts": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "recordId": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "pattern": "^https?://",
+            "description": "Only validated HTTP(S) contacts from source evidence; null means unavailable."
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\+?[0-9][0-9 .()-]*$",
+            "description": "Validated source-backed telephone contact, not an arbitrary URI or a reservation."
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "sourceId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "recordId",
+          "evidence"
+        ]
+      }
+    }
+  }
+}

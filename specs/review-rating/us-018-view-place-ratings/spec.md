@@ -1,0 +1,42 @@
+# US018 View place reviews and ratings
+
+Feature: [Review and Rating](../README.md)
+Story ID: US018
+Status: ACTIVE — evidence-required reviews; no internal booking dependency.
+Delivery: revised estimate pending.
+
+## User Story and Acceptance Scenarios
+
+### US018 — View place reviews and ratings (Priority: P1)
+
+As a visitor comparing places, I want to read eligible public reviews with their average rating and sample size, so that I can evaluate feedback in context.
+
+**Independent verification:** Exercise the scenarios below with owned and foreign evidence, public/nonpublic fixtures and recorded actual outcomes.
+
+**Requirement mapping:** FR24; BR25–BR26 and BR39–BR40.
+**Interface:** GET /discovery/{recordId}/reviews.
+
+- **US018-AC01:** Given an available discovery record with no eligible public reviews, when I open its reviews, then the count is zero and the rating is shown as unrated rather than zero stars.
+- **US018-AC02:** Given two eligible public reviews with ratings 4 and 5, when I view the record, then the mean is 4.5 and the distinct review count is 2.
+- **US018-AC03:** Given submitted but nonpublic, hidden or rejected reviews, when I read public reviews and aggregates, then those reviews and their ratings are excluded under the explicit publication policy.
+- **US018-AC04:** Given a public review with attached proof, when I read it, then I can read the permitted review text and rating without receiving private evidence files or a misleading verified-purchase badge.
+- **US018-AC05:** Given a record is unavailable to the caller or an eligible review is removed, when reviews are read again, then access restrictions apply and aggregates and summary evidence are refreshed or invalidated.
+
+## Business Context and Requirements
+
+The user requires supporting evidence such as a receipt/invoice or photo. Attachment presence does not establish authenticity. Publication/moderation rules, supported formats and size/count limits, review length, repeat-visit rules and retention require explicit decisions before implementation; they are not reasons to restore the old booking gate.
+
+Read [scope authority](../../../docs/business/scope-update.md), [business rules](../../../docs/business/business-rules.md) and [open decisions](../../../docs/business/open-points.md).
+
+## Data and Interfaces
+
+See the shared [data model](../data-model.md) and proposed [API contract](../contracts/openapi.json). Author identity is derived from the session. Public review text and private supporting attachments have separate access boundaries.
+
+## Dependencies
+
+- [user-management](../../user-management/README.md)
+- [service-discovery](../../service-discovery/README.md)
+
+## Success Criteria
+
+Every US018-AC scenario must be verified on an identified build with actual outcomes. Application tests are Not Run; documentation validation is not application acceptance evidence.

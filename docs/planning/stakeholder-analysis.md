@@ -1,3 +1,5 @@
+> HISTORICAL DELIVERY BASELINE: original weeks/WBS/SP are retained for traceability, not current feature commitments. Use [scope amendment](../business/scope-update.md) and [active inventory](../../specs/inventory.json). Re-estimate removed/replacement work before acceptance.
+
 # Stakeholder and Viewpoint Analysis
 ## 1. Stakeholders
 Travelers are the primary demand-side users. Providers control their offerings and fulfillment. Trip Owners coordinate group access and expenses; Editors and Viewers operate within assigned trip permissions. Admin maintains a separate system role. PO, developers, UX, QA and DevOps produce the increment; the instructor evaluates the course submission.

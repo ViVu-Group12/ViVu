@@ -1,13 +1,38 @@
-# Entity Relationship Diagrams
-## How to read
-Each entity has one stable identifier. Relationships are labeled with cardinalities. Membership links a User and Trip, while Booking links a Traveler and Slot. Cross-entity business rules require transaction checks in addition to foreign keys.
-## ERD 0 Overview
-![erd overview](erd_overview.png)
-Identity and access connect to planning and catalog. Booking history is independent of Trip deletion. Review service identity is derived through Booking → Slot → Service.
-## ERD 1 Trips and shared expenses
-![erd trip](erd_trip.png)
-One Trip has many Days, Members and Expenses. A Day has Activities. ExpenseShare links an Expense to its participants; payer references a TripMember. All these financial members must belong to the same Trip.
-## ERD 2 Catalog and reservations
-![erd booking](erd_booking.png)
-One Provider owns many Services; a Service offers many Slots; each Slot receives many Bookings. Each Booking belongs to one Traveler and has zero or one Review.
-Session, Invitation and IdempotencyRecord support authentication, membership acceptance and reliable retries. See the Database Design dictionary for all fields and constraints.
+# Current Conceptual ERD
+
+Proposed mapping, not an executed schema. Data-source authorization and retention
+remain open. Removed Provider, Slot and Booking relations do not appear here.
+
+```mermaid
+erDiagram
+  USER ||--o{ SESSION : authenticates
+  USER ||--o{ TRIP_MEMBER : joins
+  TRIP ||--|{ TRIP_MEMBER : contains
+  TRIP ||--|{ TRIP_DAY : contains
+  TRIP_DAY ||--o{ ACTIVITY : schedules
+  TRIP ||--o{ INVITATION : issues
+  TRIP ||--o{ EXPENSE : tracks
+  TRIP_MEMBER ||--o{ EXPENSE : pays
+  EXPENSE ||--|{ EXPENSE_SHARE : allocates
+  TRIP_MEMBER ||--o{ EXPENSE_SHARE : owes
+  DISCOVERY_RECORD ||--o{ REVIEW : receives
+  USER ||--o{ REVIEW : authors
+  USER ||--o{ REVIEW_EVIDENCE_ASSET : owns
+  DISCOVERY_RECORD ||--o{ REVIEW_EVIDENCE_ASSET : binds
+  REVIEW ||--|{ REVIEW_ATTACHMENT : requires
+  REVIEW_EVIDENCE_ASSET ||--o| REVIEW_ATTACHMENT : attaches
+  DISCOVERY_RECORD ||--o{ REVIEW_EVIDENCE : references
+  REVIEW_SUMMARY ||--o{ SUMMARY_CLAIM : presents
+  REVIEW_EVIDENCE ||--o{ CLAIM_EVIDENCE : supports
+  SUMMARY_CLAIM ||--|{ CLAIM_EVIDENCE : cites
+```
+
+ReviewEvidence represents authorized text/excerpts used in summaries; private
+ReviewEvidenceAsset attachments are a separate submission model and are not AI inputs. A summary is tied to one record and an evidence version; cache
+storage is a proposal. ClaimEvidence must reference actual supplied IDs/excerpts.
+Ingredient and cross-contact knowledge remain explicit states on discovery evidence;
+an absent allergen entry is not proof of safety. See [data design](../design/database.md)
+and [historical diagrams](../archive/shared-review-baseline/README.md).
+
+
+Evidence-required review integration: US017 stores Review → ReviewAttachment → private ReviewEvidenceAsset, linked to the author and discovery record. US018 reads eligible public reviews and aggregates. Receipt/invoice or photo proof is required for submission; it is not automatic authenticity verification. Private attachments are excluded from public reads and US021 inputs. Publication policy and authorized evidence-review roles remain open; visibility changes invalidate aggregates and summary evidence.
