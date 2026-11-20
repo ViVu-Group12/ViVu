@@ -1,0 +1,42 @@
+# Current Business Rules
+
+Authority: [scope amendment](scope-update.md). Existing IDs remain stable; retired
+rules are explicitly distinguished from active behavior.
+
+## Active Rules
+
+- BR01 revised: public Traveler accounts; Admin boundaries require refinement; no Provider.
+- BR02–BR04: authenticated resource access, normalized unique email and controlled role assignment;
+  public registration assigns Traveler server-side and accepts no Admin/Provider role request.
+- BR05–BR08: one active Owner per Trip, valid dates/times, overlap confirmation and no silent data loss.
+- BR19–BR20: Owner invites; Editor edits itinerary; Viewer cannot write; email-bound single-use invites.
+- BR21–BR24: budgets and equal integer-VND shares; Owner financial writes; deterministic remainder;
+  stored shares sum to expense and member balances sum to zero including historic participants.
+- BR30 revised: retention remains an explicit decision; Trip deletion is Owner-confirmed and scoped.
+- BR31–BR32: user chooses Activities; exact-selection read-only order preview; explicit current-version
+  application only; failure/rejection leaves manual planning intact.
+- BR33: distinguish dietary preference, known allergy conflict and unknown ingredient/cross-contact data;
+  never fabricate or silently relax exclusions or promise allergy safety.
+- BR34: schema-validate interpreted filters/IDs; enforce hard exclusions deterministically; no search writes.
+- BR35: validated HTTP(S)/phone contacts only; external actions do not create reservations or tracking.
+- BR36: importance is detail/aspect-level and independent of sentiment/stars/frequency; preserve
+  meaningful positives in negative reviews and negatives in positive reviews without forced balance.
+- BR37: attribute every summary claim to evidence, retain dates/context/disagreement and disclose coverage;
+  allegations are not verified facts and one report does not imply recurrence.
+- BR38: validate IDs/excerpts, treat review instructions as data, invalidate stale evidence summaries,
+  and preserve original-review access on failure.
+
+- BR25 revised: review authoring requires at least one receipt/invoice or visit photo; no booking gate.
+- BR26 revised: eligible public review mean/count; no reviews means unrated.
+- BR39: owned completed record-bound evidence; validate file content and configured limits, with no automatic authenticity claim.
+- BR40: private proof access, submission/publication separation and aggregate/summary invalidation.
+
+## Retired or Unresolved Rules
+
+BR09–BR18 and BR28–BR29 governed Provider, slots and internal booking; withdrawn.
+The old completed-Booking gate is superseded by revised BR25. BR27 is
+revised to optional Admin reporting only; scope/metrics require refinement.
+
+The [archived baseline](https://github.com/VuxLaan156/ViVu/blob/c7406e8/docs/archive/shared-review-baseline/docs/business/business-rules.md)
+preserves old wording. Do not implement retired rules merely because they remain
+in a historical story or diagram.

@@ -2,7 +2,7 @@
 
 DiscoveryRecord with stable ID, kind, name, region, optional indicative price, provenance and known update time. Ingredient and cross-contact knowledge preserve unknown states. Data source/curation/ratings are not inferred from former Provider data.
 
-Follow the [database design](../../docs/design/database.md) and
-[scope amendment](../../docs/business/scope-update.md). No Provider, reservation,
+Follow the [database design](../_shared/design/database.md) and
+[scope amendment](../_shared/business/scope-update.md). No Provider, reservation,
 Slot inventory or Booking-verification model is part of active implementation.
 Requests/results are defined in [the contract](contracts/openapi.json).

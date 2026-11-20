@@ -2,8 +2,8 @@
 
 ## Project
 
-ViVu is Group 12's travel planning and booking platform. Read `README.md`,
-`docs/overview.md` and the relevant feature specification before changing behavior.
+ViVu is Group 12's travel planning and discovery platform. Read `README.md`,
+`specs/_shared/business/scope-update.md` and the relevant feature specification before changing behavior.
 
 ## Branch names
 
@@ -31,7 +31,8 @@ ViVu is Group 12's travel planning and booking platform. Read `README.md`,
 ## Documentation and specifications
 
 - Write project documentation and specifications in English; preserve personal names.
-- Put cross-project documentation in `docs/` and feature specifications in `specs/`.
+- Put required cross-feature specification context in `specs/_shared/` and feature stories in `specs/<feature>/`.
+- Keep obsolete exports, delivery reports and withdrawn features outside the active tree; preserve stable retired IDs in the inventory and use Git history for historical material.
 - Use `specs/<feature>/us-xxx-<story>/` with feature README/shared artifacts.
 - Every story folder must contain `spec.md`, `plan.md` and `tasks.md`.
 - Each story `spec.md` must contain exactly one independently testable user story with

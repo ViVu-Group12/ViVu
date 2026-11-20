@@ -6,7 +6,7 @@
     "description": "Proposed active contract. File limits, publication/moderation and retention decisions remain open."
   },
   "x-scope-status": "active",
-  "x-scope-authority": "docs/business/scope-update.md",
+  "x-scope-authority": "specs/_shared/business/scope-update.md",
   "paths": {
     "/discovery/{recordId}/review-evidence": {
       "post": {
