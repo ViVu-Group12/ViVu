@@ -1,4 +1,4 @@
-> Scope precedence: [Current product scope](../../../../docs/business/scope-update.md) removes Provider and internal booking and adds natural-language discovery plus external establishment contacts. Conflicting content below is historical or pending migration; evidence-required reviews replace the old booking gate.
+> Scope precedence: [Current product scope](../../../_shared/business/scope-update.md) removes Provider and internal booking and adds natural-language discovery plus external establishment contacts. Conflicting content below is historical or pending migration; evidence-required reviews replace the old booking gate.
 
 # US017 Requirements Review
 

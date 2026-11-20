@@ -20,7 +20,7 @@
     "/trips/{tripId}/invitations": {
       "post": {
         "summary": "Create invitation",
-        "description": "Draft contract. BR19\u2013BR24, BR28\u2013BR30; OP06\u2013OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "003_collaboration_expenses_post_trips_tripId_invitations",
         "responses": {
           "201": {
@@ -110,7 +110,7 @@
     "/trips/{tripId}/invitations/{inviteId}": {
       "delete": {
         "summary": "Revoke invitation",
-        "description": "Draft contract. BR19\u2013BR24, BR28\u2013BR30; OP06\u2013OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "003_collaboration_expenses_delete_trips_tripId_invitations_inviteId",
         "responses": {
           "204": {
@@ -192,7 +192,7 @@
     "/invitations/accept": {
       "post": {
         "summary": "Accept invitation",
-        "description": "Draft contract. BR19\u2013BR24, BR28\u2013BR30; OP06\u2013OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "003_collaboration_expenses_post_invitations_accept",
         "responses": {
           "200": {
@@ -271,7 +271,7 @@
     "/trips/{tripId}/members/{memberId}": {
       "patch": {
         "summary": "Set Editor or Viewer",
-        "description": "Draft contract. BR19\u2013BR24, BR28\u2013BR30; OP06\u2013OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "003_collaboration_expenses_patch_trips_tripId_members_memberId",
         "responses": {
           "200": {
@@ -368,7 +368,7 @@
       },
       "delete": {
         "summary": "Deactivate member",
-        "description": "Draft contract. BR19\u2013BR24, BR28\u2013BR30; OP06\u2013OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "003_collaboration_expenses_delete_trips_tripId_members_memberId",
         "responses": {
           "204": {
@@ -615,5 +615,6 @@
       }
     }
   },
-  "x-scope-status": "active"
+  "x-scope-status": "active",
+  "x-scope-authority": "specs/_shared/business/scope-update.md"
 }

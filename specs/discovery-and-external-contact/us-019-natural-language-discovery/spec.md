@@ -19,4 +19,4 @@ As a Traveler or visitor, I want to describe regional food and establishment pre
 
 ## Scope and Requirements
 
-See [current scope](../../../docs/business/scope-update.md), FR28 / BR33-BR34. This story does not authorize itinerary mutation or internal booking.
+See [current scope](../../_shared/business/scope-update.md), FR28 / BR33-BR34. This story does not authorize itinerary mutation or internal booking.

@@ -25,8 +25,8 @@ As a Trip Owner, I want to manage Editor and Viewer permissions, so that each co
 ## Business Context and Requirements
 
 Requirements: FR18.
-Read the feature [scope and shared rules](../README.md), [business rules](../../../docs/business/business-rules.md)
-and [open decisions](../../../docs/business/open-points.md). Proposed policy defaults remain
+Read the feature [scope and shared rules](../README.md), [business rules](../../_shared/business/business-rules.md)
+and [open decisions](../../_shared/business/open-points.md). Proposed policy defaults remain
 unapproved unless their actual decision owner/date has been recorded.
 
 ## Data and Interfaces

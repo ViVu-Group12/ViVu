@@ -17,10 +17,9 @@ permissions; shared expenses; and evidence-linked AI review summaries.
 
 ## Documentation and Review
 
-- [Current scope authority](docs/business/scope-update.md)
+- [Current scope authority](specs/_shared/business/scope-update.md)
 - [Feature/story index](specs/README.md) and [status inventory](specs/inventory.json)
-- [Documentation index](docs/README.md)
-- [Comparison and review checklist](docs/reviews/shared-chat-comparison.md)
+- [Shared specification context](specs/_shared/README.md)
 - [Repository working rules](AGENT.md)
 - [Constitution](.specify/memory/constitution.md)
 
@@ -31,7 +30,7 @@ are historical and must be re-estimated after the scope change.
 ## Structure and Checks
 
 ```text
-docs/                       Current business, design and review documentation
+specs/_shared/              Required cross-feature rules, design and acceptance context
 specs/<feature>/us-xxx-*/    Exactly one story with spec.md, plan.md and tasks.md
 .specify/memory/            Constitution
 tools/validate_docs.py      Structure, links, status and contract checks
@@ -39,5 +38,5 @@ tools/validate_docs.py      Structure, links, status and contract checks
 
 Run `python tools/validate_docs.py`. Documentation checks are not application tests.
 Keep existing IDs stable. Follow the branch, commit and merge rules in AGENT.md.
-See [acceptance coverage](docs/testing/acceptance-criteria.md) for scenario tracing.
+See [acceptance coverage](specs/_shared/testing/acceptance-criteria.md) for scenario tracing.
 Documentation updates do not automatically synchronize the Google Doc.

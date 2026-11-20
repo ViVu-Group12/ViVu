@@ -32,7 +32,7 @@ As an authenticated Traveler, I want to submit a review and rating with a receip
 
 The user requires supporting evidence such as a receipt/invoice or photo. Attachment presence does not establish authenticity. Publication/moderation rules, supported formats and size/count limits, review length, repeat-visit rules and retention require explicit decisions before implementation; they are not reasons to restore the old booking gate.
 
-Read [scope authority](../../../docs/business/scope-update.md), [business rules](../../../docs/business/business-rules.md) and [open decisions](../../../docs/business/open-points.md).
+Read [scope authority](../../_shared/business/scope-update.md), [business rules](../../_shared/business/business-rules.md) and [open decisions](../../_shared/business/open-points.md).
 
 ## Data and Interfaces
 

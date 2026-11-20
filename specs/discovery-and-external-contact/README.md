@@ -1,7 +1,7 @@
 # Discovery And External Contact
 
 Scope status: **ACTIVE**. Authority:
-[current product scope](../../docs/business/scope-update.md).
+[current product scope](../_shared/business/scope-update.md).
 
 | Story | Goal | Status | Priority |
 |---|---|---|---|

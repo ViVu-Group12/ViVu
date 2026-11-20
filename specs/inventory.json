@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 1,
-  "authority": "docs/business/scope-update.md",
+  "schemaVersion": 2,
+  "authority": "specs/_shared/business/scope-update.md",
   "referenceSnapshot": "https://chatgpt.com/s/cx_6b00a60c0c64819180c8919be3f1d54e",
   "stories": [
     {
@@ -60,43 +60,11 @@
       "priority": "P2"
     },
     {
-      "id": "US008",
-      "feature": "service-catalog-management",
-      "path": "specs/service-catalog-management/us-008-publish-services-slots",
-      "title": "Publish my travel services",
-      "status": "withdrawn",
-      "priority": "P1"
-    },
-    {
       "id": "US009",
       "feature": "service-discovery",
       "path": "specs/service-discovery/us-009-discover-services",
       "title": "Discover source-backed travel records",
       "status": "active",
-      "priority": "P1"
-    },
-    {
-      "id": "US010",
-      "feature": "booking-management",
-      "path": "specs/booking-management/us-010-reserve-places",
-      "title": "Reserve places reliably",
-      "status": "withdrawn",
-      "priority": "P1"
-    },
-    {
-      "id": "US011",
-      "feature": "booking-management",
-      "path": "specs/booking-management/us-011-track-cancel-booking",
-      "title": "Track and cancel my Booking",
-      "status": "withdrawn",
-      "priority": "P1"
-    },
-    {
-      "id": "US012",
-      "feature": "booking-management",
-      "path": "specs/booking-management/us-012-complete-booking",
-      "title": "Complete fulfilled bookings",
-      "status": "withdrawn",
       "priority": "P1"
     },
     {
@@ -170,6 +138,40 @@
       "title": "Summarize reviews and highlight important positive and negative details",
       "status": "active",
       "priority": "P1"
+    }
+  ],
+  "retiredStories": [
+    {
+      "id": "US008",
+      "title": "Publish my travel services",
+      "status": "withdrawn",
+      "formerPath": "specs/service-catalog-management/us-008-publish-services-slots",
+      "reason": "Provider and internal booking removed from current scope.",
+      "historyCommit": "c7406e8"
+    },
+    {
+      "id": "US010",
+      "title": "Reserve places reliably",
+      "status": "withdrawn",
+      "formerPath": "specs/booking-management/us-010-reserve-places",
+      "reason": "Provider and internal booking removed from current scope.",
+      "historyCommit": "c7406e8"
+    },
+    {
+      "id": "US011",
+      "title": "Track and cancel my Booking",
+      "status": "withdrawn",
+      "formerPath": "specs/booking-management/us-011-track-cancel-booking",
+      "reason": "Provider and internal booking removed from current scope.",
+      "historyCommit": "c7406e8"
+    },
+    {
+      "id": "US012",
+      "title": "Complete fulfilled bookings",
+      "status": "withdrawn",
+      "formerPath": "specs/booking-management/us-012-complete-booking",
+      "reason": "Provider and internal booking removed from current scope.",
+      "historyCommit": "c7406e8"
     }
   ]
 }

@@ -7,7 +7,7 @@ Do not treat the feature's other stories as additional acceptance requirements.
 
 ## Architecture and Data
 
-Follow [system architecture](../../../docs/design/architecture.md) and the feature
+Follow [system architecture](../../_shared/design/architecture.md) and the feature
 [data model](../data-model.md). Keep validation/resource policies in the backend;
 controllers delegate business transactions to services and repositories. The
 React/TypeScript, NestJS and PostgreSQL stack remains subject to OP01 approval.

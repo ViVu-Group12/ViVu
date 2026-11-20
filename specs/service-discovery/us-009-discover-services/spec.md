@@ -23,7 +23,7 @@ As a Traveler or visitor, I want to browse, filter and compare destinations, reg
 ## Data and Interfaces
 
 Read [the data model](../data-model.md), [contract](../contracts/openapi.json) and
-[current scope](../../../docs/business/scope-update.md). Indicative prices are not
+[current scope](../../_shared/business/scope-update.md). Indicative prices are not
 offers or guarantees of current external availability. Allergy exclusions must
 follow BR33; unknown evidence is not a verified-safe match.
 

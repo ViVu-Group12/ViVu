@@ -1,6 +1,6 @@
 # ViVu Feature and User Story Specifications
 
-Authority: [current scope amendment](../docs/business/scope-update.md).
+Authority: [current scope amendment](_shared/business/scope-update.md).
 The [inventory](inventory.json) distinguishes active work from traceability.
 
 ## Folder Structure
@@ -8,6 +8,7 @@ The [inventory](inventory.json) distinguishes active work from traceability.
 ```text
 specs/
   inventory.json
+  _shared/                   # scope, rules, design and acceptance context
   <feature>/
     README.md
     data-model.md
@@ -46,18 +47,11 @@ imply that a Spec Kit CLI is installed.
 | [US020](discovery-and-external-contact/us-020-contact-establishment/spec.md) | Contact a hotel or restaurant externally | discovery-and-external-contact |
 | [US021](review-summarization/us-021-summarize-highlight-reviews/spec.md) | Summarize reviews and highlight important positive and negative details | review-summarization |
 
-## Withdrawn or Blocked Stories
+## Retired Story IDs
 
-| ID | Status | Reason |
-|---|---|---|
-| [US008](service-catalog-management/us-008-publish-services-slots/spec.md) | WITHDRAWN | Removed Provider/internal booking |
-| [US010](booking-management/us-010-reserve-places/spec.md) | WITHDRAWN | Removed Provider/internal booking |
-| [US011](booking-management/us-011-track-cancel-booking/spec.md) | WITHDRAWN | Removed Provider/internal booking |
-| [US012](booking-management/us-012-complete-booking/spec.md) | WITHDRAWN | Removed Provider/internal booking |
+US008 and US010–US012 are withdrawn and reserved; do not reuse them. Compact tombstones remain in [inventory.json](inventory.json). The removed Provider/booking specifications are available in Git history at commit `c7406e8`; they are not implementation inputs.
 
-There are 21 stable story records: 17 active, 4 withdrawn and 0 blocked.
-Ten feature folders are retained, of which eight contain active stories.
-Do not count historical acceptance scenarios as release requirements.
+The current tree contains eight active feature folders, 17 stories and 109 acceptance scenarios. `_shared/` holds required specification context and is not a feature or story folder.
 
 Manual planning and selected-Activity ordering remain in scope; autonomous Trip
 generation is excluded. Natural-language discovery and review summarization are
@@ -65,7 +59,7 @@ separate active LLM uses. External contact creates no reservation or tracking.
 Review authoring requires receipt/invoice or photo evidence; public ratings use eligible reviews.
 Summarization consumes authorized review text without assuming verified service use or accessing private proof.
 
-Read the [review comparison](../docs/reviews/shared-chat-comparison.md),
+Read the [shared specification context](_shared/README.md),
 [constitution](../.specify/memory/constitution.md) and
-[business rules](../docs/business/business-rules.md). Application tests are Not Run.
+[business rules](_shared/business/business-rules.md). Application tests are Not Run.
 Issue #1 tracks the traveler-story and acceptance-criteria update. Cloud document synchronization is separate.

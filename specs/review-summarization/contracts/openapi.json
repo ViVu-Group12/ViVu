@@ -205,5 +205,6 @@
         }
       }
     }
-  }
+  },
+  "x-scope-authority": "specs/_shared/business/scope-update.md"
 }
