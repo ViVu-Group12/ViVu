@@ -1,3 +1,5 @@
+> HISTORICAL DELIVERY BASELINE: original weeks/WBS/SP are retained for traceability, not current feature commitments. Use [scope amendment](../business/scope-update.md) and [active inventory](../../specs/inventory.json). Re-estimate removed/replacement work before acceptance.
+
 # Definition of Done and Sprint Calendar
 ## Scrum roles
 PO orders the backlog and accepts product value; Scrum Master coordinates impediments and events; BA maintains rules and testable requirements; Tech Lead coordinates architecture; UX, developers, QA and DevOps jointly produce the increment. Individual assignments are pending.

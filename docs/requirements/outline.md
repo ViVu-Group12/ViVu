@@ -1,16 +1,34 @@
-# System-wide Requirements Outline
-## 1. Users and roles
-Traveler, Provider and Admin are system roles. Owner, Editor and Viewer are memberships scoped to one Trip. Authentication never replaces ownership/membership checks.
-## 2. Functional requirements
-FR01–FR02: accounts and access. FR03–FR06: Trips and itinerary. FR07–FR09: Provider catalog and discovery. FR10–FR15: Bookings. FR16–FR18: membership. FR19–FR22: budget and expenses. FR23–FR24: reviews. FR25: optional dashboard.
-## 3. Decisions on open business points
-OP01–OP12 remain pending. The detailed SRS uses their proposed defaults so flows and tests can be reviewed concretely. Changes must update business rules, acceptance criteria, data design and tests together.
-## 4. Non-functional requirements
-- NFR01 Authorization: test every protected endpoint for role and resource scope.
-- NFR02 Consistency: preserve 0 ≤ reserved ≤ capacity and atomic booking/expense changes under concurrency and rollback.
-- NFR03 Performance proposal: at 20 concurrent users and 1,000 services/10,000 bookings, p95 catalog/trip reads ≤2 seconds and booking creation ≤3 seconds; record hardware and test duration.
-- NFR04 Usability: support 375px mobile and 1440px desktop viewports, labeled fields, keyboard use and meaningful loading/empty/error states.
-- NFR05 Security: HTTPS on staging, rate-limited login, hashed passwords, server sessions, HttpOnly/Secure/SameSite cookies, CSRF protection and secret-free logs.
-- NFR06 Delivery: fresh database migration, upgrades from prior sprint data, repeatable seed and documented startup.
-## 5. Constraints and assumptions
-No real payment, external supplier integration or SMTP dependency is required. One timezone is recorded per Trip; timestamps are stored in UTC. VND is the proposed MVP currency. All performance targets and technology choices are unmeasured proposals until verified.
+# Current Requirements Outline
+
+Authority: [scope amendment](../business/scope-update.md).
+
+## Functional Disposition
+
+| Requirements | Status |
+|---|---|
+| FR01–FR02 | Active accounts/sessions; registration assigns Traveler; no Provider role. |
+| FR03–FR06 | Active private Trips/Activities and overlap/version safeguards. |
+| FR07–FR08, FR10–FR15 | Withdrawn Provider catalog, slot inventory and booking lifecycle. |
+| FR09 | Revised: source-backed manual discovery of destinations/foods/establishments. |
+| FR16–FR18 | Active collaboration and membership permissions. |
+| FR19–FR22 | Active budgets, exact equal shares and member balances. |
+| FR23–FR24 | Active evidence-required review submission and eligible public ratings; receipt/invoice or photo, no Booking gate. |
+| FR25 | Optional Admin reporting only; metrics/implementation remain open. |
+| FR26–FR27 | Active bounded ordering preview and explicitly confirmed/manual order writes. |
+| FR28 | Active natural-language query interpretation plus deterministic source-backed retrieval. |
+| FR29 | Active validated external contacts; never reservations or booking tracking. |
+| FR30 | Active evidence-linked summaries with symmetric decision-relevant highlights. |
+
+## Quality Requirements
+
+- NFR01: enforce roles, ownership, active membership and parent-child resource links server-side.
+- NFR02: atomic Trip/membership/expense/order changes; stale versions conflict; no AI/search/contact write side effects.
+- NFR03: performance/error/cost targets for discovery and each LLM flow require new measurement and approval;
+  the previous booking benchmark is historical and is not a replacement target.
+- NFR04: responsive accessible UI with explicit unknown, empty, clarification and failure states.
+- NFR05: hashed credentials, server sessions, CSRF/HTTPS/rate limits, minimal secret-free logs;
+  untrusted prompts/evidence never grant instructions or persistence authority.
+- NFR06: incremental migrations, repeatable seeds, fresh startup and recovery evidence.
+
+All application tests are Not Run; technical choices, data sources and revised
+estimates remain open as described in Open Points.

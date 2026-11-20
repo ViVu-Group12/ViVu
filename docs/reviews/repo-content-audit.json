@@ -1,0 +1,3987 @@
+{
+  "date": "2026-11-21",
+  "root": "C:\\Users\\Lan\\Documents\\Github\\SWE",
+  "auditOutputsExcluded": [
+    "docs\\reviews\\repo-content-audit.md",
+    "docs\\reviews\\repo-content-audit.json"
+  ],
+  "categoryDefinitions": {
+    "active_spec_kit": {
+      "title": "Active Spec Kit",
+      "recommendation": "Keep",
+      "reason": "Active feature/story specs, shared feature contracts/models/research, inventory and constitution."
+    },
+    "repository_support": {
+      "title": "Repository support, not story specifications",
+      "recommendation": "Keep",
+      "reason": "README, agent rules, Git exclusions and the documentation checker support the repo."
+    },
+    "supporting_project_docs": {
+      "title": "Current project documentation outside the Spec Kit tree",
+      "recommendation": "Keep until dependencies are relocated",
+      "reason": "Business/requirements/design/testing context; not core story files but active specifications link here."
+    },
+    "inactive_features": {
+      "title": "Withdrawn or blocked feature material",
+      "recommendation": "Separate from the active Spec Kit after review",
+      "reason": "Removed Provider/Booking stories and blocked review-authoring/rating design, including historical contracts."
+    },
+    "historical_delivery": {
+      "title": "Historical SDLC planning and migration records",
+      "recommendation": "Archive or remove from a strict Spec Kit checkout after review",
+      "reason": "Old WBS/sprint/estimate narratives and migration history are not current implementation scope."
+    },
+    "archived_baselines": {
+      "title": "Archived old documentation",
+      "recommendation": "Move outside a strict Spec Kit checkout or retain as an explicit archive",
+      "reason": "Previous wording is retained only for traceability, not active requirements."
+    },
+    "legacy_diagram_assets": {
+      "title": "Legacy diagram PNGs",
+      "recommendation": "Review for archive/removal",
+      "reason": "Old raster figures; assess current inbound references before removal."
+    },
+    "legacy_diagram_generator": {
+      "title": "Generator for the removed design",
+      "recommendation": "Retire or rewrite before reuse",
+      "reason": "Still generates Provider, Booking, Slot and simulated-checkout diagrams."
+    },
+    "review_records": {
+      "title": "Review and comparison working records",
+      "recommendation": "Keep outside core specs or archive after review",
+      "reason": "Audit/change-review deliverables, not product user stories."
+    },
+    "ignored_local_exports": {
+      "title": "Ignored local exports and backups",
+      "recommendation": "Keep outside the clean repo view; delete only after explicit review",
+      "reason": "Generated ZIPs, prior document packages, QA images/PDFs, backups and one-off builders."
+    },
+    "generated_cache": {
+      "title": "Generated Python cache",
+      "recommendation": "Regenerable cleanup candidate",
+      "reason": "Not authored requirements or source material."
+    },
+    "unclassified": {
+      "title": "Unclassified files",
+      "recommendation": "Inspect before any action",
+      "reason": "No deletion recommendation is made without classification."
+    }
+  },
+  "counts": {
+    "repository_support": 5,
+    "ignored_local_exports": 207,
+    "active_spec_kit": 91,
+    "supporting_project_docs": 19,
+    "historical_delivery": 7,
+    "archived_baselines": 18,
+    "legacy_diagram_assets": 18,
+    "review_records": 1,
+    "inactive_features": 39,
+    "legacy_diagram_generator": 1,
+    "generated_cache": 1
+  },
+  "gitStateCounts": {
+    "tracked": 50,
+    "ignored-local": 208,
+    "untracked": 149
+  },
+  "files": [
+    {
+      "path": ".gitignore",
+      "category": "repository_support",
+      "bytes": 291,
+      "gitState": "tracked",
+      "sha256": "cf711e0300193683398f1a01c4af518c9e5e157fe99f048567b61017470c9d36",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "AGENT.md",
+      "category": "repository_support",
+      "bytes": 2583,
+      "gitState": "tracked",
+      "sha256": "1c896bdbfc3ccda8c82c069f5ea43be9ef63240baa11a742c087a03f4b2e253a",
+      "currentMarkdownReferrers": [
+        ".specify/memory/constitution.md",
+        "AGENTS.md",
+        "README.md"
+      ]
+    },
+    {
+      "path": "AGENTS.md",
+      "category": "repository_support",
+      "bytes": 240,
+      "gitState": "tracked",
+      "sha256": "0cf0a65efa76faacb40f4beba800d1921fa72d4a27aed88a2218959e9fd06c31",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "README.md",
+      "category": "repository_support",
+      "bytes": 2306,
+      "gitState": "tracked",
+      "sha256": "27862f2e8816e8b5614423fa129c494708bd2819ce8d89e6e5210fdce773a8a4",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation.zip",
+      "category": "ignored_local_exports",
+      "bytes": 32219,
+      "gitState": "ignored-local",
+      "sha256": "3b75502833f54590f1f3bed8ae746d6796997e5cabbdaf38098db884dd34488c",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit.zip",
+      "category": "ignored_local_exports",
+      "bytes": 17229,
+      "gitState": "ignored-local",
+      "sha256": "93de83d5aadef4475b0a9639c850339d622ba93630e95cc7c8027ebe7a88b67c",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "build_vivu_spec.py",
+      "category": "ignored_local_exports",
+      "bytes": 62140,
+      "gitState": "ignored-local",
+      "sha256": "8877584ea8b4e5a1ad4e440449348720613b59801f637749b7342eb5016284e4",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "vivu_online_diagrams.py",
+      "category": "ignored_local_exports",
+      "bytes": 14390,
+      "gitState": "ignored-local",
+      "sha256": "1a05ed33bbb0f0939c443dd2d3f15728dde9c1a1bd21f1f5bb398815df38182c",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": ".specify/memory/constitution.md",
+      "category": "active_spec_kit",
+      "bytes": 3042,
+      "gitState": "tracked",
+      "sha256": "c59ae83c6483e6c494d49aa783153c9ad57d362db0921ee93ed61fa43ca852cb",
+      "currentMarkdownReferrers": [
+        "README.md",
+        "specs/README.md"
+      ]
+    },
+    {
+      "path": "ViVu-Documentation/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 636,
+      "gitState": "ignored-local",
+      "sha256": "d098cb12a8318a7acca0ef35c02038f06a97b1c744062e2e264b3988ca2e0e0e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/ViVu Software Specification.md",
+      "category": "ignored_local_exports",
+      "bytes": 96161,
+      "gitState": "ignored-local",
+      "sha256": "7336727bed7d7e9aa8b583b9e835b79fa110a86de45ece791424d066c841f519",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/ViVu-online-QA.pdf",
+      "category": "ignored_local_exports",
+      "bytes": 1570241,
+      "gitState": "ignored-local",
+      "sha256": "315609a3bbac10dbf5c8fb73471152ceb777aeaf79ba77d79ddd4d676e73ad53",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/architecture.png",
+      "category": "ignored_local_exports",
+      "bytes": 48623,
+      "gitState": "ignored-local",
+      "sha256": "5f6260f78f8393e49c29047cb90e6b66119519f8c1b082631ce531f4db96bf68",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/class_booking.png",
+      "category": "ignored_local_exports",
+      "bytes": 67918,
+      "gitState": "ignored-local",
+      "sha256": "fbe7b966dc9d79a900c3165be31df00d7fc3665c11ea2617698c170f10180405",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/class_trip.png",
+      "category": "ignored_local_exports",
+      "bytes": 59922,
+      "gitState": "ignored-local",
+      "sha256": "66dcb79a61c2752d93396ced97055f626e772f9fb2a523bf9a467ea50ca3e900",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/contact-1.png",
+      "category": "ignored_local_exports",
+      "bytes": 521527,
+      "gitState": "ignored-local",
+      "sha256": "63c6c90f435aa0d0dc4539c9c65c6441e9b2776d0130973c19b08c944657756a",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/contact-2.png",
+      "category": "ignored_local_exports",
+      "bytes": 496425,
+      "gitState": "ignored-local",
+      "sha256": "e53957b74ded59ea36f402485cec7aab86760f360d39cea9def059926c7b7c33",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/contact-3.png",
+      "category": "ignored_local_exports",
+      "bytes": 537935,
+      "gitState": "ignored-local",
+      "sha256": "e65bb0efff691175559f032ac489775fb7d674e18e19c73774bc836d2117982f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/contact-4.png",
+      "category": "ignored_local_exports",
+      "bytes": 348798,
+      "gitState": "ignored-local",
+      "sha256": "37cc1bfb64d756d600dc916da3fe15a7de7705be0948b2912fa866cd936af70d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/contact-5.png",
+      "category": "ignored_local_exports",
+      "bytes": 360742,
+      "gitState": "ignored-local",
+      "sha256": "93b4663f5c85d6d7603dd99bc6521df6cd8c812e94e33778aa628ebce2d88be9",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/deployment.png",
+      "category": "ignored_local_exports",
+      "bytes": 42371,
+      "gitState": "ignored-local",
+      "sha256": "2b1c0504d39cf7306589ed86d2cc756f77cbfc952a054bb9017f114c4a155bb5",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/erd_booking.png",
+      "category": "ignored_local_exports",
+      "bytes": 65702,
+      "gitState": "ignored-local",
+      "sha256": "c945be3e87191c8c784639a3f73517064b7937ff9736f8dc555af82a33eadd23",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/erd_overview.png",
+      "category": "ignored_local_exports",
+      "bytes": 44390,
+      "gitState": "ignored-local",
+      "sha256": "3ab9144a6d903359f0f1daa4281005a14e8ac31978e462f8abc17a2df4bccbf9",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/erd_trip.png",
+      "category": "ignored_local_exports",
+      "bytes": 57858,
+      "gitState": "ignored-local",
+      "sha256": "07d214fc7d2b508d5e0fdde026ae8940e111131a5809e9094052984e5a22290f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/final-contact-1.png",
+      "category": "ignored_local_exports",
+      "bytes": 810892,
+      "gitState": "ignored-local",
+      "sha256": "c8c3dbbc5071b3077fe5e7805e4bce13faa878f34128cb6fcf81c439fcf25879",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/final-contact-2.png",
+      "category": "ignored_local_exports",
+      "bytes": 753530,
+      "gitState": "ignored-local",
+      "sha256": "37b507bf3f6f1f7df1a072dbcc0c841cf3c575dd0dfb2d1b159bb2c55cb9ce8f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/final-contact-3.png",
+      "category": "ignored_local_exports",
+      "bytes": 712318,
+      "gitState": "ignored-local",
+      "sha256": "a73ffb370cf0a3e9e71604baebe0b78624e92849e463cd11b67ccccb3d0537b8",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/final-contact-4.png",
+      "category": "ignored_local_exports",
+      "bytes": 491873,
+      "gitState": "ignored-local",
+      "sha256": "41eafa3c32f357ca2e618f3b9b922c35b5501b73e3fb294c371e694e259388ad",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/final-contact-5.png",
+      "category": "ignored_local_exports",
+      "bytes": 474509,
+      "gitState": "ignored-local",
+      "sha256": "c479f7f9ac65fbc8ad88e11d24569dd8998cfa2a53b325f4fabcff771d9cc32a",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/page-summary.json",
+      "category": "ignored_local_exports",
+      "bytes": 11108,
+      "gitState": "ignored-local",
+      "sha256": "cd9b5931e8f5f31d777578921425d7c70337f6e628a007cae2c715f835fd8b31",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/scope-QA.pdf",
+      "category": "ignored_local_exports",
+      "bytes": 1660040,
+      "gitState": "ignored-local",
+      "sha256": "0d3a1e285ac757f656313885d9fc4dfdfce64c010060c39d4080020c4c50b57e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/scope-review-1.png",
+      "category": "ignored_local_exports",
+      "bytes": 462799,
+      "gitState": "ignored-local",
+      "sha256": "e2eada04d2d79dc8ab6999674452e92657dfddf42111b35bc20aa068b12a5317",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/scope-review-2.png",
+      "category": "ignored_local_exports",
+      "bytes": 421149,
+      "gitState": "ignored-local",
+      "sha256": "78b46f88e4fe21422d4c61d7f81db3d650d02f3753f81833500ea9f5e2e01b2c",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/seq_booking.png",
+      "category": "ignored_local_exports",
+      "bytes": 59235,
+      "gitState": "ignored-local",
+      "sha256": "50e59eb42f4b36f3620fb1099dfe2042701887f2b7248443da90954d76d1ba3d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/seq_group.png",
+      "category": "ignored_local_exports",
+      "bytes": 62155,
+      "gitState": "ignored-local",
+      "sha256": "0f902a65a03c422d7380ada4997c013630038215a6955569afd272628af4725d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/seq_login.png",
+      "category": "ignored_local_exports",
+      "bytes": 41389,
+      "gitState": "ignored-local",
+      "sha256": "51a87cc363222f8ccf6e6c91f2abfb2223ab7a2dd00eaac298e7fe5835e18e31",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/seq_review.png",
+      "category": "ignored_local_exports",
+      "bytes": 57641,
+      "gitState": "ignored-local",
+      "sha256": "0e9a40f75b16f575983837a5ae224f82b2a94bda843d564e8a2c63e46480188e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/state_booking.png",
+      "category": "ignored_local_exports",
+      "bytes": 42093,
+      "gitState": "ignored-local",
+      "sha256": "781a1ce8b2c295471c7a236b36455d0d1309abbe9f4667062ecb2628551207e8",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/ui_accounts.png",
+      "category": "ignored_local_exports",
+      "bytes": 40616,
+      "gitState": "ignored-local",
+      "sha256": "4131d8f2a96188bf5b58cc7897385054fb85808e8fa8e9d54d10c3f32bb1778d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/ui_booking.png",
+      "category": "ignored_local_exports",
+      "bytes": 54700,
+      "gitState": "ignored-local",
+      "sha256": "5c8cba56d5fa16fc833c9496a957dc51aa92529eff3ce070e56ff371ba768f6d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/ui_expense.png",
+      "category": "ignored_local_exports",
+      "bytes": 61986,
+      "gitState": "ignored-local",
+      "sha256": "9c6a46337e4c873446ed77fefaa560b94ee533411c7f4ee47e4116c541b04995",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/ui_trip.png",
+      "category": "ignored_local_exports",
+      "bytes": 59789,
+      "gitState": "ignored-local",
+      "sha256": "016ef6f55bc94a6f19bee12a750e727c7826000d2b9335d434e6e31e72426ba6",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/usecase_booking.png",
+      "category": "ignored_local_exports",
+      "bytes": 73970,
+      "gitState": "ignored-local",
+      "sha256": "bc6818c9048bd6f469bd7f828e5b2b3e4f170ff83945a2995cb443e8d2b52417",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Documentation/online-assets/usecase_trip.png",
+      "category": "ignored_local_exports",
+      "bytes": 80322,
+      "gitState": "ignored-local",
+      "sha256": "a19cf4ce59eaddb557b7691d44af1b0588f876e01c18c896770ad5f224b6fe97",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 2382,
+      "gitState": "ignored-local",
+      "sha256": "ce81f8e464bc37b5dc2b35669c70e034bb74266e578e31a033108ad37febb918",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/acceptance.md",
+      "category": "ignored_local_exports",
+      "bytes": 5625,
+      "gitState": "ignored-local",
+      "sha256": "8c63239975cc0b7de3c32752c3d6e63e5e3f598153e53104a3783e3c1fa14777",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/audit_repo_contents.py",
+      "category": "ignored_local_exports",
+      "bytes": 14333,
+      "gitState": "ignored-local",
+      "sha256": "a5fef0b89ca88a6e08ed3c30e3c886a5e63890a9c55851e90aae582c46f6d779",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/constitution.md",
+      "category": "ignored_local_exports",
+      "bytes": 2096,
+      "gitState": "ignored-local",
+      "sha256": "75b92dde4a90a58be26a667053166b219e61e1bd139ae989fbcdcb2eb173bfed",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/data-model.md",
+      "category": "ignored_local_exports",
+      "bytes": 4332,
+      "gitState": "ignored-local",
+      "sha256": "431e41dd8c7513c424b855d6338da4ed4fdc2a6d31c03d795e78efe6a9ce6464",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 6751,
+      "gitState": "ignored-local",
+      "sha256": "08b254826fefc52f70de13801bb74ab2ef439698938e5263258360dd65d9fe68",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/reconcile_shared_review.py",
+      "category": "ignored_local_exports",
+      "bytes": 54410,
+      "gitState": "ignored-local",
+      "sha256": "1edbf949d22303b6e818b381b3bdc88c252ca7e3ba44a0dc4dc4decfa3a70b31",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/restructure_specs.py",
+      "category": "ignored_local_exports",
+      "bytes": 18673,
+      "gitState": "ignored-local",
+      "sha256": "f66bf619124ca424e0c4d0355b8a3e5906a88be48b72730f8bc5e89051fd836a",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 10802,
+      "gitState": "ignored-local",
+      "sha256": "cdb5700e3dc431a60db6a318337e55524066302d66630ff77369e3a6ab838425",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-migration-manifest.json",
+      "category": "ignored_local_exports",
+      "bytes": 14334,
+      "gitState": "ignored-local",
+      "sha256": "fcbca78649dae13ece4952133050aa862bf712732e859ce29d06aa8131eb88d7",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 3865,
+      "gitState": "ignored-local",
+      "sha256": "e53510437fd55095fd9081cff7066273332277c4c07332ae0d2a449ac186d2ec",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 4065,
+      "gitState": "ignored-local",
+      "sha256": "e8180c0dbdae9ac39c5e7ffb736bcae9e5941c3efaf40397eb68d1de173c3187",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/.specify/memory/constitution.md",
+      "category": "ignored_local_exports",
+      "bytes": 2929,
+      "gitState": "ignored-local",
+      "sha256": "d67cfa63a310aa8ea3d8c39be493d2290f73d8ca70348cf4b9a3cc4fe8d31c9e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/overview.md",
+      "category": "ignored_local_exports",
+      "bytes": 4065,
+      "gitState": "ignored-local",
+      "sha256": "5f61a97546dd209874e9a66e18c8e9c3cc565042660e04e19ff1e6e4a12a4f78",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/business/app-functionalities.md",
+      "category": "ignored_local_exports",
+      "bytes": 2562,
+      "gitState": "ignored-local",
+      "sha256": "498e1b5ff670c1df1e68dd1e1633136925bca977e60a1850e5ef110af673ad5e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/business/business-description.md",
+      "category": "ignored_local_exports",
+      "bytes": 6435,
+      "gitState": "ignored-local",
+      "sha256": "d70ba9a3a49bf29f13a5cb9a944cf374ab8791dd08753a2f39295b4d6aca1e30",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/business/business-rules.md",
+      "category": "ignored_local_exports",
+      "bytes": 4582,
+      "gitState": "ignored-local",
+      "sha256": "36f071c8abfe47cb1ff660a794959f55ede749a96e7f5f6546b6b3d1725161f3",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/business/open-points.md",
+      "category": "ignored_local_exports",
+      "bytes": 3052,
+      "gitState": "ignored-local",
+      "sha256": "ec6cf290504edc66c3c649ca66c7fb07d055a68b0a3e31c70e5c333a917045e2",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/design/architecture.md",
+      "category": "ignored_local_exports",
+      "bytes": 6845,
+      "gitState": "ignored-local",
+      "sha256": "b49a7890c554ab0e37f13c557915282c694769e608087253bedfecb156b24a1a",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/design/database.md",
+      "category": "ignored_local_exports",
+      "bytes": 5256,
+      "gitState": "ignored-local",
+      "sha256": "c1c21cfe2ffa7e03562b1e8b66427bcc3557250ad98a6cefd94f373c65231b14",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/design/pipeline-and-stack.md",
+      "category": "ignored_local_exports",
+      "bytes": 5032,
+      "gitState": "ignored-local",
+      "sha256": "38c585b0e15c3885035b202c1738cb58c615f50ff69514a5eb33b53e8a2b060f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/design/ui-sketches.md",
+      "category": "ignored_local_exports",
+      "bytes": 3213,
+      "gitState": "ignored-local",
+      "sha256": "42bb15d187817b6766441826b63ec7bf229f0d3fbdd3dbbd9f0c1edef385a681",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/diagrams/classes.md",
+      "category": "ignored_local_exports",
+      "bytes": 1496,
+      "gitState": "ignored-local",
+      "sha256": "77280454b9d640f1c0940700ef7fa6b8d1bd48194eaf0d04a56110f05bbf7bfa",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/diagrams/erd.md",
+      "category": "ignored_local_exports",
+      "bytes": 1496,
+      "gitState": "ignored-local",
+      "sha256": "46b1be565ce65616816654ac293a4e3a7aecd230ec0a96de5a0c603b5f7097f0",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/diagrams/sequences.md",
+      "category": "ignored_local_exports",
+      "bytes": 2215,
+      "gitState": "ignored-local",
+      "sha256": "d897e2097d4878844f2e804f059bc780fc8ee88bff150e8f23858cbad736b3e9",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/diagrams/use-cases.md",
+      "category": "ignored_local_exports",
+      "bytes": 1632,
+      "gitState": "ignored-local",
+      "sha256": "aa500e6d996ae667dc9abc743de6d6b74ce322dd4a615466b330fb54919563fc",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/planning/definition-of-done.md",
+      "category": "ignored_local_exports",
+      "bytes": 1871,
+      "gitState": "ignored-local",
+      "sha256": "96b23d332593ffa292070aca4f40a4cf39cb54ebe5557fd3f6ea1f48e206959a",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/planning/feasibility-report.md",
+      "category": "ignored_local_exports",
+      "bytes": 4419,
+      "gitState": "ignored-local",
+      "sha256": "a1fbd59df6fda54c370c76e12f38c66b4ab360ab5fcf456ddd2c782cfd4e2be2",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/planning/preparation.md",
+      "category": "ignored_local_exports",
+      "bytes": 680,
+      "gitState": "ignored-local",
+      "sha256": "aaa790c8513ad01921de3f1fb0ff0f2acca8775e060e6b8d333280f721840ed6",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/planning/product-backlog.md",
+      "category": "ignored_local_exports",
+      "bytes": 3906,
+      "gitState": "ignored-local",
+      "sha256": "f6dbea4608c743ae1dbb521b750a55396bfd015f6f4bb04e595f13b534ade194",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/planning/stakeholder-analysis.md",
+      "category": "ignored_local_exports",
+      "bytes": 1813,
+      "gitState": "ignored-local",
+      "sha256": "42619343009be581681e16744fa599ce7c812f04b3baf1d51e0ea31ff385266f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/requirements/outline.md",
+      "category": "ignored_local_exports",
+      "bytes": 3219,
+      "gitState": "ignored-local",
+      "sha256": "fda9968353d57db9607091bb809e3140d6ebfa74611c4d1848b1513e3928a683",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/requirements/sprint-1.md",
+      "category": "ignored_local_exports",
+      "bytes": 678,
+      "gitState": "ignored-local",
+      "sha256": "889e885889fff380000a50110da2e1518087119b45d4166efbf41f6d56ee63a7",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/requirements/srs.md",
+      "category": "ignored_local_exports",
+      "bytes": 16111,
+      "gitState": "ignored-local",
+      "sha256": "c3af26c359e608965d7508d59c7ae92a74483978bc5fe22017adef703bbe1b9d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/docs/testing/test-plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 7042,
+      "gitState": "ignored-local",
+      "sha256": "ccc9d974fe7f918d9e3bf82744cfba879cbae39ce6ea88e2afe3d38c2faa453c",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 4440,
+      "gitState": "ignored-local",
+      "sha256": "4e01ddefbdd5345df8268c460fc741aaff5f4f44cb23f1dfd89d74555bb83bca",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/booking-management/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 1855,
+      "gitState": "ignored-local",
+      "sha256": "089c033b13105031060fd79d6126d48947b39ca3e1bc07225c991ed3e43a81da",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/booking-management/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 26898,
+      "gitState": "ignored-local",
+      "sha256": "377eb14e14181ffdab330817bd18316ad2be87c695daa5e6360dad1a674f9421",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/booking-management/us-010-reserve-places/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1844,
+      "gitState": "ignored-local",
+      "sha256": "79be938f739ef59a418a1cf55f0b327c63da5403b75710299a8fd125663a2dc1",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/booking-management/us-010-reserve-places/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2827,
+      "gitState": "ignored-local",
+      "sha256": "2fe66cb7a660bc2b4329589fc5dc81437b124f8d4df0430af1199a393995dd74",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/booking-management/us-010-reserve-places/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1291,
+      "gitState": "ignored-local",
+      "sha256": "049ed8115e14320404ac08918ab5b972e02596d3284a92f2fa705131b655cfe6",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/booking-management/us-011-track-cancel-booking/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1828,
+      "gitState": "ignored-local",
+      "sha256": "efe0f2a855f335b8dfd5b3b05f9db2e3205ffdb32a390781c5c30f037e8e99ee",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/booking-management/us-011-track-cancel-booking/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2519,
+      "gitState": "ignored-local",
+      "sha256": "c6d146355df38af1af6b791afda812a853f628f6b52d5e2c9063f894125f5f78",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/booking-management/us-011-track-cancel-booking/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1293,
+      "gitState": "ignored-local",
+      "sha256": "755cbd201c7db98722a6a152dc78a041460dc353d8d13d52a9c117570989ba75",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/booking-management/us-012-complete-booking/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1832,
+      "gitState": "ignored-local",
+      "sha256": "c48b81fc5b7234cfd354db9d63b90511dbb01fc083701bba18a69f1dbec56a03",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/booking-management/us-012-complete-booking/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2427,
+      "gitState": "ignored-local",
+      "sha256": "4b6dfba31b360f02fc7500b79f3739091c53479e15713095c4fbf19a711e199b",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/booking-management/us-012-complete-booking/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1293,
+      "gitState": "ignored-local",
+      "sha256": "683ed4c2e4d5dcfa4e50d978df8618a6af1fc0c6316703b3da6613c83cdcc918",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/budget-expense-management/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 1796,
+      "gitState": "ignored-local",
+      "sha256": "6c9a1a6b6c8e513be6d0509da100d4f85407284a5350b8eaee3d75a619aa0030",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/budget-expense-management/data-model.md",
+      "category": "ignored_local_exports",
+      "bytes": 1363,
+      "gitState": "ignored-local",
+      "sha256": "1846b994ec74052cc23d0623abf5c460f111faed61049f8c38301f1690f9510f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/budget-expense-management/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 28730,
+      "gitState": "ignored-local",
+      "sha256": "580485058371002fd64ea058c4300ec518cacba82b8d3e41607b40002f171163",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/budget-expense-management/us-015-record-shared-expenses/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1842,
+      "gitState": "ignored-local",
+      "sha256": "8b2cbb12b9988b8b3278ae8e6d495aa269f81abc63afdd3ddee047b75fce0371",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/budget-expense-management/us-015-record-shared-expenses/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2566,
+      "gitState": "ignored-local",
+      "sha256": "6f03c538e5964bc1f36f1150fcd91a31274531f07797522fbe355067ef189d62",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/budget-expense-management/us-015-record-shared-expenses/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1304,
+      "gitState": "ignored-local",
+      "sha256": "7b99100fd93621eb96ca5b95d80f2ce5383ac448c5ceb15fbd82ac604112a8a3",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/budget-expense-management/us-015-record-shared-expenses/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 761,
+      "gitState": "ignored-local",
+      "sha256": "7c01bfa075fcca0e0f475f2a5322797a5003b61e9106047e6e7c3c048335b2eb",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/budget-expense-management/us-016-view-shares-balances/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1853,
+      "gitState": "ignored-local",
+      "sha256": "5ad2b9712d3f9d72909a8837d8422f3e66c66d9f4cd608254cb39ec8abcdfbea",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/budget-expense-management/us-016-view-shares-balances/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2717,
+      "gitState": "ignored-local",
+      "sha256": "39de8cbf9465e90b27af1a5ed6e4a8089df92fa119e84e35b6f720c0a5bfd046",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/budget-expense-management/us-016-view-shares-balances/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1303,
+      "gitState": "ignored-local",
+      "sha256": "8fcdf92b1cda51858827a4c438308f83b856115573648d695df79d1481b8a80f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/budget-expense-management/us-016-view-shares-balances/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 761,
+      "gitState": "ignored-local",
+      "sha256": "3c9544786fd9ae5281613b05fd59183ec6b70276ab5a3b7f5856861c91f708a5",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/collaborative-planning/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 1744,
+      "gitState": "ignored-local",
+      "sha256": "c0aec75cca60ea3b1cf4ee0934913e30fbbebf8515a8b88237a604595a171aad",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/collaborative-planning/data-model.md",
+      "category": "ignored_local_exports",
+      "bytes": 1344,
+      "gitState": "ignored-local",
+      "sha256": "714b5e19f1a85a435d432c8075bee1d8d662f9bf5e79d1e84c560e61d8f1eb6d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/collaborative-planning/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 23290,
+      "gitState": "ignored-local",
+      "sha256": "0db6fd095227b0d2c0710c09b04ce498801245f4d2fe50bc7e858821e4c2a285",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/collaborative-planning/us-013-invite-trip-members/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1853,
+      "gitState": "ignored-local",
+      "sha256": "1f1aea483e9062cb814808852a2788bff09d2215a88e8c757d71446d4471c5dc",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/collaborative-planning/us-013-invite-trip-members/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2589,
+      "gitState": "ignored-local",
+      "sha256": "ddd7a5860a305da6bf5a526863050b3b323cf33b59b13f28fb146984e25b8075",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/collaborative-planning/us-013-invite-trip-members/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1293,
+      "gitState": "ignored-local",
+      "sha256": "098f32e3b8034840290e60a2abc736dc2508835c6a4659a8ffcfd2f17fa81ee0",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/collaborative-planning/us-013-invite-trip-members/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 761,
+      "gitState": "ignored-local",
+      "sha256": "c1acaa61b2d3ca2bc9ad5c30370ddb1fe355fe8ac6c3e0750f6d1e7d6f7a62d3",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/collaborative-planning/us-014-manage-member-permissions/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1832,
+      "gitState": "ignored-local",
+      "sha256": "90cbdc3b736f4e2150b0125206412e3c10945e17b783e8b61adbf3231d2ede02",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/collaborative-planning/us-014-manage-member-permissions/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2592,
+      "gitState": "ignored-local",
+      "sha256": "741872eadb162785dcbef9b78ff289d5f19acd676504efb71e4fa00ce89f5e74",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/collaborative-planning/us-014-manage-member-permissions/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1284,
+      "gitState": "ignored-local",
+      "sha256": "75dc447c106ec7a1904b57ab9a78935299ff8d9e404cc8fd25efaa25810d5525",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/collaborative-planning/us-014-manage-member-permissions/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 761,
+      "gitState": "ignored-local",
+      "sha256": "884db8e9ca8d67eaecdb6bc287948df75433e3877ea93323596fc23638a7bb8e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 522,
+      "gitState": "ignored-local",
+      "sha256": "fba51fbeaac63e896d3d544a66d4ba2b84a0e0c24f89b12dacedb957d420f2a1",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 1548,
+      "gitState": "ignored-local",
+      "sha256": "b3f659da8275d044cf822c83bb05401b378d8a1f0f4ed0d69c2637f5ea10262f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/us-019-natural-language-discovery/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 396,
+      "gitState": "ignored-local",
+      "sha256": "6cebba745d5042ab0aab3789739ec309558b17f0d1ca5521db811eabab32c35c",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/us-019-natural-language-discovery/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 280,
+      "gitState": "ignored-local",
+      "sha256": "757c11c907dfc92ebceb06df17db4e8fedca339f97243215a60d1d1f60170ab4",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/us-019-natural-language-discovery/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 174,
+      "gitState": "ignored-local",
+      "sha256": "57903e4101817c9b94217910ed291f946d30f5eb3aa40d6a79e7fbdd858c5e7b",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/us-020-contact-establishment/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 345,
+      "gitState": "ignored-local",
+      "sha256": "dae37972fa851838881b912b9c7ab21fec0ff777afc8b7da9de68839ca686555",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/us-020-contact-establishment/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 280,
+      "gitState": "ignored-local",
+      "sha256": "3de8f00653b269d71b5f5130137d12b87e5aeeb61070606b862015d74093ea70",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/us-020-contact-establishment/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 174,
+      "gitState": "ignored-local",
+      "sha256": "18349208d293ed4c92c28e1c47147457225ed0dd03a4982c5fb9678bf50b8d00",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-rating/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 1972,
+      "gitState": "ignored-local",
+      "sha256": "024d58a7fedf0e0a2ee819d5d82b6bd0e9ebc029b794d72ee553b89d18f2763e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-rating/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 9252,
+      "gitState": "ignored-local",
+      "sha256": "923e9a657859b9859f05f5e0d25ad2e4839ff44fef58cf9fe0d6b071b9566882",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-rating/us-017-review-completed-booking/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1841,
+      "gitState": "ignored-local",
+      "sha256": "6f8e3109294ec4d5cfd085661907761eca0caedca094149637207db623244ed3",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-rating/us-017-review-completed-booking/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2684,
+      "gitState": "ignored-local",
+      "sha256": "8bdc3819d86d11d3b72c3bac4548f5fc02c27701fc213c4284897d31b26f4bdb",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-rating/us-017-review-completed-booking/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1286,
+      "gitState": "ignored-local",
+      "sha256": "27516f222f53777e07bc56668f0089b899721a7149391436ec67c81685d1268f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-rating/us-018-view-service-ratings/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1810,
+      "gitState": "ignored-local",
+      "sha256": "48b4d039749fb4c95199da28d735f3974f2cd363e705e47a7ee9485ed5625b1d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-rating/us-018-view-service-ratings/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2365,
+      "gitState": "ignored-local",
+      "sha256": "5d456120453a6f6bebc113da93bd3a2fd985b08b0805dcffdc71932c2a7da92c",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-rating/us-018-view-service-ratings/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1288,
+      "gitState": "ignored-local",
+      "sha256": "55eb731b3b6c82dad0c81c38a1c452a401bcf0d8d2ab0155b86e66993b2b4016",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-summarization/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 852,
+      "gitState": "ignored-local",
+      "sha256": "727ea3e986e6ab7bb399fd7eed26facef366f58aa2e16e506ef27c27d008c38e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-summarization/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 1346,
+      "gitState": "ignored-local",
+      "sha256": "8f075f449367e2952bb9863d55b9da7cda8cb421f2c01f145bf02ded9d1e4e8f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-summarization/us-021-summarize-highlight-reviews/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1515,
+      "gitState": "ignored-local",
+      "sha256": "97a29ffaf3f3c371b5e7c65356890589540281acb8e8043f8f4b81788dcae1f3",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-summarization/us-021-summarize-highlight-reviews/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1092,
+      "gitState": "ignored-local",
+      "sha256": "280a998109a944da44c04b0803b15bc0a78ec6a31aca11fbd851029300dc16c8",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-summarization/us-021-summarize-highlight-reviews/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 525,
+      "gitState": "ignored-local",
+      "sha256": "5ecf4aaef41c3593ee64b36c3a947f02834ccdf6e6901e638c2404cc6425950e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/service-catalog-management/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 1584,
+      "gitState": "ignored-local",
+      "sha256": "c338e7c24f7ff7ba85b23e7c77482b2599a9ac957397f445597754300a6f9956",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/service-catalog-management/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 26201,
+      "gitState": "ignored-local",
+      "sha256": "ae1c1665984e7a146bbc4f21c28f9f4ac39c3fbaaec305f1c60975f4a0c86039",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/service-catalog-management/us-008-publish-services-slots/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1828,
+      "gitState": "ignored-local",
+      "sha256": "4931400793b4cb184cc8d9a1e1f41cda33664574ad5c0651b4e3afef44303029",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/service-catalog-management/us-008-publish-services-slots/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2455,
+      "gitState": "ignored-local",
+      "sha256": "f00258074217a8a7f2bee683e57a925c6dd2695d8ba047e63b0f2dfe4387b674",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/service-catalog-management/us-008-publish-services-slots/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1291,
+      "gitState": "ignored-local",
+      "sha256": "32326de53c7e5df5bc795b04bbd01af79e9572bb8997beaec8840caf86d945de",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/service-discovery/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 1602,
+      "gitState": "ignored-local",
+      "sha256": "ee3859baf8f613f0a26da6e6cee71894482414faf09daaa8a85bf08f9fb1dff5",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/service-discovery/data-model.md",
+      "category": "ignored_local_exports",
+      "bytes": 1370,
+      "gitState": "ignored-local",
+      "sha256": "d74b72e85facb2ea32b8743df8419d2691043c7b943436806e01986d05f7504f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/service-discovery/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 16193,
+      "gitState": "ignored-local",
+      "sha256": "0ed6f0a32442ad739391fd15808d9de99743a0202d0b14e7d02130f15e2790ce",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/service-discovery/us-009-discover-services/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1818,
+      "gitState": "ignored-local",
+      "sha256": "688311e229bc7eb413d8ace3e0bec1fc45fd4ccce3e1524a4b391a59d4bba4fd",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/service-discovery/us-009-discover-services/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2347,
+      "gitState": "ignored-local",
+      "sha256": "aae65b4b2d686e6bab7e630960557ebbfc70621bec59689cdb5d0e60b221917e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/service-discovery/us-009-discover-services/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1286,
+      "gitState": "ignored-local",
+      "sha256": "ee1bf6aa34413f6ec6a9df34f1af94336c8585096dfc98c04a2bf30e68b98cce",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/service-discovery/us-009-discover-services/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 761,
+      "gitState": "ignored-local",
+      "sha256": "a8bbfe73f3514c2279e4109c5cb3bd812462b5c4c095e445b173675089f9ffad",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 2008,
+      "gitState": "ignored-local",
+      "sha256": "1f2ef817c26f52340c408900d002b397f67f6edb775fede27cdd66d328500677",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/data-model.md",
+      "category": "ignored_local_exports",
+      "bytes": 1370,
+      "gitState": "ignored-local",
+      "sha256": "b37ad76e119692e5ca613e364667967c0032ee8e54ef4d6eb8d9eaa5732255e3",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 39740,
+      "gitState": "ignored-local",
+      "sha256": "b5100591b20ceaa6d3fe7600efb7f747e2fb29b7b9ef581e334ebbb388ca05a2",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-003-create-trip/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1813,
+      "gitState": "ignored-local",
+      "sha256": "94e0ba816a2759350de82c259707b6e248e4afc09dc4d5f6845e7fb4ccb8da36",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-003-create-trip/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2382,
+      "gitState": "ignored-local",
+      "sha256": "fb79078b301322ed3a8fd888f74844f1cabca3d271b999c90f85d68b04e967bb",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-003-create-trip/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1292,
+      "gitState": "ignored-local",
+      "sha256": "6f6e16706b36b37c4cbc24a772fce2eebfa919b7d2254f04760dfb29d4897538",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-003-create-trip/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 761,
+      "gitState": "ignored-local",
+      "sha256": "46988fce1593d41566fe3c48ba4cf9426a839b1c5bb4c470b058a958e92be903",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-004-update-delete-trip/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1870,
+      "gitState": "ignored-local",
+      "sha256": "d74f95695b9e05211950e0409106ec74af348af630856d8df5940360e5f7b6d9",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-004-update-delete-trip/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2403,
+      "gitState": "ignored-local",
+      "sha256": "2622e21bc9e72acf7e4fb91195d4240cd9b18ed2570caaf92044820245cbf750",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-004-update-delete-trip/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1300,
+      "gitState": "ignored-local",
+      "sha256": "1b051eb7c5d317009589ba1084e04e8b9b67eed920fcb7acf924bf79879650ad",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-004-update-delete-trip/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 761,
+      "gitState": "ignored-local",
+      "sha256": "bb754528e24c984eb3a9715370ab1baadf9328071d71a5bc51a88ca7c754e02e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-005-manage-activities/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1835,
+      "gitState": "ignored-local",
+      "sha256": "65164b008d4a912d545f1f4dd16f4c73e2e3dd45f597e7a6333cb4f2615220fd",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-005-manage-activities/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2383,
+      "gitState": "ignored-local",
+      "sha256": "82d18651910c079b68ea0c76eb3c84ccf242968d268254810b4cabc0a4ef3bbd",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-005-manage-activities/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1278,
+      "gitState": "ignored-local",
+      "sha256": "98bb567f260891495511c66f345c8d2e76d25eda956635544fa1bf35f2f82636",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-005-manage-activities/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 761,
+      "gitState": "ignored-local",
+      "sha256": "0ed5bd6e2e609152a74745b10ddf50e7ae8b89d2f9779129b6f182ff71a8c31b",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-006-confirm-overlaps/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1843,
+      "gitState": "ignored-local",
+      "sha256": "675a3d8da89b60497962ba3dfebdc57c422d305d4304a2c830f276061f9652f1",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-006-confirm-overlaps/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2400,
+      "gitState": "ignored-local",
+      "sha256": "be3c926e22935ee3848109ce4cf5750973e79c40e2513a7c663c725577f4000b",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-006-confirm-overlaps/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1322,
+      "gitState": "ignored-local",
+      "sha256": "b30c5d45455f528abe121be201e9df6367dbbe86ba57cee9622f376fad3272d8",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-006-confirm-overlaps/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 761,
+      "gitState": "ignored-local",
+      "sha256": "c28bf3c4ad61b8491cffa726da6e7b158c641ce61896936996c42bcdd61c4d36",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-007-suggest-selected-activity-order/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 2459,
+      "gitState": "ignored-local",
+      "sha256": "69b190ce78d5ba101ad37dc2a60c1dfb9f3eda75ee693a45031958b044398196",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 3645,
+      "gitState": "ignored-local",
+      "sha256": "09b804719f689c7e156be7c3897fb8ca77710dd3934f1aec6ef5be59eb77a2c0",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-007-suggest-selected-activity-order/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1559,
+      "gitState": "ignored-local",
+      "sha256": "3bedbf2a9ef8689bccb3c105507c68b6ceabff13d62c176aeb45bef4bb41d584",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/trip-itinerary-management/us-007-suggest-selected-activity-order/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 761,
+      "gitState": "ignored-local",
+      "sha256": "17caaeee6a0f4042aca515346d62fc3c360146a04977f5f9d144c9eef39e579b",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/user-management/README.md",
+      "category": "ignored_local_exports",
+      "bytes": 1578,
+      "gitState": "ignored-local",
+      "sha256": "1b3f1db653b17eab3a327d0ac7e91ddd559721cfc88e8eb12c1ebfd069c70561",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/user-management/data-model.md",
+      "category": "ignored_local_exports",
+      "bytes": 1328,
+      "gitState": "ignored-local",
+      "sha256": "7967c6785337bd2a5c255a699cacf19bc2b287d2177ae5b3fadae82848bbd6de",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/user-management/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 23245,
+      "gitState": "ignored-local",
+      "sha256": "0616c9d31dcb3d4cef051b747583ba92d68b76caf7a8400cd66214984544e9f6",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/user-management/us-001-register-account/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1825,
+      "gitState": "ignored-local",
+      "sha256": "6c9dd6879d74c4e9134ae7382bd5e213121196a44bf4ef15194f90146ff17b2e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/user-management/us-001-register-account/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2337,
+      "gitState": "ignored-local",
+      "sha256": "16b78175f0efca25f8298da4dc1ea9ea63f3059e5806cd0ede1bd661fed688a2",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/user-management/us-001-register-account/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1270,
+      "gitState": "ignored-local",
+      "sha256": "5da4091d39a74f3d5598be5db4993b6a74d84faa6c3d048a1e58b2842083cae0",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/user-management/us-001-register-account/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 761,
+      "gitState": "ignored-local",
+      "sha256": "5bf913e9c55cf0326c29b1f8366cdcad7ad9cd9a9e7ca98b17790dbc0e4d958e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/user-management/us-002-manage-session/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1821,
+      "gitState": "ignored-local",
+      "sha256": "816f63b6205bd865e634075beb110b9a5929f2e59d400b80434fdc09957e8080",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/user-management/us-002-manage-session/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 2412,
+      "gitState": "ignored-local",
+      "sha256": "36b903eed1c449700f4123f56f7b0b396e33c50e02c9f9e46123b361718493ff",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/user-management/us-002-manage-session/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1290,
+      "gitState": "ignored-local",
+      "sha256": "4a6adb9685eaeade735fccd5304cf6dfcf3a366808991c22e69256a5a8cae7e4",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/user-management/us-002-manage-session/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 761,
+      "gitState": "ignored-local",
+      "sha256": "775538b1edd10907a899574e6a5fe54e80a162a123290a97b8fa4697ec4ce020",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/001-accounts-trips/data-model.md",
+      "category": "ignored_local_exports",
+      "bytes": 1841,
+      "gitState": "ignored-local",
+      "sha256": "aca92d479123d55076dd356c23485012de827fafeb88ad40712d15f12223d716",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/001-accounts-trips/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 3064,
+      "gitState": "ignored-local",
+      "sha256": "577af381c390bc0a76e2e6d67f71b3361aedc6510cb3024b7fbe850af6ae724e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/001-accounts-trips/quickstart.md",
+      "category": "ignored_local_exports",
+      "bytes": 2703,
+      "gitState": "ignored-local",
+      "sha256": "a8b826ebd949b7ba577b5ef5696056556b645fe00ee3f536c9c2d0d9db967448",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/001-accounts-trips/research.md",
+      "category": "ignored_local_exports",
+      "bytes": 2354,
+      "gitState": "ignored-local",
+      "sha256": "cb10601c79a5a21dc7c0fd34dff5f51a6bad2b81cdffd3a079d609b0a68f58a5",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/001-accounts-trips/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 11824,
+      "gitState": "ignored-local",
+      "sha256": "5852463156c5ec2362029cf6fd733b29fe3e82165fbbee5a7bd695935bfac9d4",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/001-accounts-trips/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 3640,
+      "gitState": "ignored-local",
+      "sha256": "f8e2674155a291b59fced11148489f9510f5ae1297aad1f2cf7b4282ce5787a1",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/001-accounts-trips/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 1049,
+      "gitState": "ignored-local",
+      "sha256": "2cb92ea5f47db3a1826c3365e2c445042bb20ec5a456d7f17e73920de5a7f5f0",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/001-accounts-trips/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 51437,
+      "gitState": "ignored-local",
+      "sha256": "6055860a5e57c75ce914b32a35e5c7863cf0eaf69bf5980efa9a2c0fe8ea6b36",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/002-catalog-booking/data-model.md",
+      "category": "ignored_local_exports",
+      "bytes": 1215,
+      "gitState": "ignored-local",
+      "sha256": "e736713091b9c7cbc568ed7c22d164da590ac9c287a620b7022b581a11fdba27",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/002-catalog-booking/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 2047,
+      "gitState": "ignored-local",
+      "sha256": "58316b4ed8e7e328fa243bae72d74017241acbc2e24289fb6fa822bab70da378",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/002-catalog-booking/quickstart.md",
+      "category": "ignored_local_exports",
+      "bytes": 1980,
+      "gitState": "ignored-local",
+      "sha256": "0e689d757e38d6f678b7e43d81d2f233cfa47d6d860adda6faafae4a54593522",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/002-catalog-booking/research.md",
+      "category": "ignored_local_exports",
+      "bytes": 1589,
+      "gitState": "ignored-local",
+      "sha256": "08ca5fa85e6f24cf7df41d32e160788438db149daec6aa54d89a5cacf3580861",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/002-catalog-booking/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 8111,
+      "gitState": "ignored-local",
+      "sha256": "cf7631ea87b34db0a8fbf4837b623ce2d6f77ac9763e1101671581afde4a9632",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/002-catalog-booking/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 2753,
+      "gitState": "ignored-local",
+      "sha256": "074b86b2bc339580aa74e9fc281b54bc95880f9452123cfc2bd3e227d9c61b54",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/002-catalog-booking/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 841,
+      "gitState": "ignored-local",
+      "sha256": "852aa2d6a1f832d72d8d36ff1a8636c3f9c83358a3e90e3269589ab137ee788c",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/002-catalog-booking/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 51149,
+      "gitState": "ignored-local",
+      "sha256": "7102e6ca963f2ac14bfc1a0177b23343013a3434de24b92c2b6931b5ad713db2",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/003-collaboration-expenses/data-model.md",
+      "category": "ignored_local_exports",
+      "bytes": 1200,
+      "gitState": "ignored-local",
+      "sha256": "8e17da4c590cd8dd32416127d4507dbd3a081567a4369bfd169af862fa0a8342",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/003-collaboration-expenses/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 2049,
+      "gitState": "ignored-local",
+      "sha256": "fba8e2b7990b121061f11ce4661cfa3b3bfece6f5ec7c309c124309c23a990bd",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/003-collaboration-expenses/quickstart.md",
+      "category": "ignored_local_exports",
+      "bytes": 1804,
+      "gitState": "ignored-local",
+      "sha256": "620a7c7e109803a39432c076cb8d2bcaedcd21dd29ff134818d48177a1fa2693",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/003-collaboration-expenses/research.md",
+      "category": "ignored_local_exports",
+      "bytes": 1569,
+      "gitState": "ignored-local",
+      "sha256": "82db5a715e1583a283dfe8e27510f9cc5c2b2d2631f190fe768af43f3ce8f4d6",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/003-collaboration-expenses/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 7189,
+      "gitState": "ignored-local",
+      "sha256": "de18e3c55c378a194d4985275563b423e8337939452f5a99110c88494f91d4bf",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/003-collaboration-expenses/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 2460,
+      "gitState": "ignored-local",
+      "sha256": "e1d04bd90afed87692781b5c0beab2d823ebc27e0c47bf7552da6cd8cf462480",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/003-collaboration-expenses/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 837,
+      "gitState": "ignored-local",
+      "sha256": "85c4d8814605b1c133018ace98664b4db98b2aaee05b629791eab8cf471880da",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/003-collaboration-expenses/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 42289,
+      "gitState": "ignored-local",
+      "sha256": "d75bb3edef1edd24b99ce99469242cc0f7976ebcaca71904f1eab04867efe8dc",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/004-verified-reviews/data-model.md",
+      "category": "ignored_local_exports",
+      "bytes": 1109,
+      "gitState": "ignored-local",
+      "sha256": "eebbd562a82420bd52913039d8c574cab622f473313a4dd2e184ed87dc5bef07",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/004-verified-reviews/plan.md",
+      "category": "ignored_local_exports",
+      "bytes": 1891,
+      "gitState": "ignored-local",
+      "sha256": "3d7dbbbc2ebd8aea30124001f813d45b32435fa4c71b4f18bc59618ebd47a617",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/004-verified-reviews/quickstart.md",
+      "category": "ignored_local_exports",
+      "bytes": 1236,
+      "gitState": "ignored-local",
+      "sha256": "3b067e3212acadeb5b2e094b3b22f511a4f8e6dae5a63716e1890779128d8328",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/004-verified-reviews/research.md",
+      "category": "ignored_local_exports",
+      "bytes": 1440,
+      "gitState": "ignored-local",
+      "sha256": "b8ce364f25f2f4c4fde2630e60fbc0c423fb5303dbf9e397a03dcf0b4a73dfab",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/004-verified-reviews/spec.md",
+      "category": "ignored_local_exports",
+      "bytes": 3789,
+      "gitState": "ignored-local",
+      "sha256": "3f35d81440e4ad125cbaadddc9ef8b088a57361a8f4163c6d23cbcd218b712fe",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/004-verified-reviews/tasks.md",
+      "category": "ignored_local_exports",
+      "bytes": 1673,
+      "gitState": "ignored-local",
+      "sha256": "a928df8c6e05bf13bab4951221285eaaa7c19527a2eba69b3f6f1df5b8aa78e4",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/004-verified-reviews/checklists/requirements.md",
+      "category": "ignored_local_exports",
+      "bytes": 778,
+      "gitState": "ignored-local",
+      "sha256": "cdc65a8c8b80c578a21548b41c421f9ed7232a153570a74e0ad36f23d7d9c9e8",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "ViVu-Spec-Kit/structure-backup-20261120/004-verified-reviews/contracts/openapi.json",
+      "category": "ignored_local_exports",
+      "bytes": 9253,
+      "gitState": "ignored-local",
+      "sha256": "41f402a37b3bb3461a8267f2e86289d373c19749d2110e4264756b645f0a3793",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/README.md",
+      "category": "supporting_project_docs",
+      "bytes": 2889,
+      "gitState": "tracked",
+      "sha256": "e32c521e7d63c8294087bc1ca95c02c68b60ae9aabdb531a3f2d9014eaea9012",
+      "currentMarkdownReferrers": [
+        "README.md"
+      ]
+    },
+    {
+      "path": "docs/overview.md",
+      "category": "supporting_project_docs",
+      "bytes": 1557,
+      "gitState": "tracked",
+      "sha256": "50138ce83d0b572456a1b687fa02653500c33075a10ed927692b8f7ad62e158f",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/specification-migration.md",
+      "category": "historical_delivery",
+      "bytes": 3589,
+      "gitState": "untracked",
+      "sha256": "7464dba47bd1d6c3fe532f2a3019d536ac5af80778a33b0dfd4af8ec37e81d9f",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/working-with-specs.md",
+      "category": "supporting_project_docs",
+      "bytes": 2299,
+      "gitState": "tracked",
+      "sha256": "71f697e034e7113f1457f9434d1484377e8b3469484b0e99460e4d3dea15a000",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/README.md",
+      "category": "archived_baselines",
+      "bytes": 379,
+      "gitState": "untracked",
+      "sha256": "236186139bb87e89350be12cc9ae87f55150c1bbccffd101d58c270079dee5d3",
+      "currentMarkdownReferrers": [
+        "docs/README.md",
+        "docs/diagrams/classes.md",
+        "docs/diagrams/erd.md",
+        "docs/diagrams/sequences.md",
+        "docs/diagrams/use-cases.md"
+      ]
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/.specify/memory/constitution.md",
+      "category": "archived_baselines",
+      "bytes": 2873,
+      "gitState": "untracked",
+      "sha256": "cf8a2378b293160323a248af4194ac5831d89b3261d20bff9d4204fcb32ee4fa",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/overview.md",
+      "category": "archived_baselines",
+      "bytes": 4023,
+      "gitState": "untracked",
+      "sha256": "4ca39e90abc47386995a133e2d82a632c400462fa7a0eaf2139627c86dec90fe",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/business/app-functionalities.md",
+      "category": "archived_baselines",
+      "bytes": 2528,
+      "gitState": "untracked",
+      "sha256": "ef97e6b3e850ded894356dbee1f0a146d74d62bbff179758f08ffe4fde189a6e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/business/business-description.md",
+      "category": "archived_baselines",
+      "bytes": 6376,
+      "gitState": "untracked",
+      "sha256": "325bde25cfd9da09ee9a61c7f2457f47c2786c00227b22b0fa4013f791a6d345",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/business/business-rules.md",
+      "category": "archived_baselines",
+      "bytes": 4544,
+      "gitState": "untracked",
+      "sha256": "26c054c1d18cf16b977521e08cc5f075ad0c6b0e1ad20a0a2429d1687ae764b6",
+      "currentMarkdownReferrers": [
+        "docs/business/business-rules.md"
+      ]
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/business/open-points.md",
+      "category": "archived_baselines",
+      "bytes": 3019,
+      "gitState": "untracked",
+      "sha256": "d78bc7b92b19edc3f9ecf8fe470a49cee15d60e58b21779981a49fc5075aaa8d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/design/architecture.md",
+      "category": "archived_baselines",
+      "bytes": 6795,
+      "gitState": "untracked",
+      "sha256": "3c812bec9a38b49a4c24db86bdcf01da6d69e64414ada2627781c631affa9a90",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/design/database.md",
+      "category": "archived_baselines",
+      "bytes": 5202,
+      "gitState": "untracked",
+      "sha256": "787f829eaec25397c5e3781c976ee6c8e4b2575d2e26b01fc0b239684da88fcb",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/design/pipeline-and-stack.md",
+      "category": "archived_baselines",
+      "bytes": 4985,
+      "gitState": "untracked",
+      "sha256": "64af9b86415751127d242de90b1ba7d764f6b7e1dcc6d56c9ae2b7a14191e0bb",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/design/ui-sketches.md",
+      "category": "archived_baselines",
+      "bytes": 3185,
+      "gitState": "untracked",
+      "sha256": "c5e54c23a019a714b96ffc2a6656974be1d23844c3b5a3ba2bd74331db79dc4a",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/diagrams/classes.md",
+      "category": "archived_baselines",
+      "bytes": 1482,
+      "gitState": "untracked",
+      "sha256": "7fa0c13a39d62de00ad21d6749d2996b047e2c8d839bc477afd7bb49849c6178",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/diagrams/erd.md",
+      "category": "archived_baselines",
+      "bytes": 1481,
+      "gitState": "untracked",
+      "sha256": "a6fe38d391656b3df49de52dfe707d56982ac476a01a5b0119235147f583886d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/diagrams/sequences.md",
+      "category": "archived_baselines",
+      "bytes": 2191,
+      "gitState": "untracked",
+      "sha256": "54312ea7445b146dc2caa7035564854802a12b8fbab8f37f3f3e80abc1a1b2a8",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/diagrams/use-cases.md",
+      "category": "archived_baselines",
+      "bytes": 1616,
+      "gitState": "untracked",
+      "sha256": "c270aa64171766687d2042644d5c83bb65a704ee113aa8996d5481418907ea7e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/requirements/outline.md",
+      "category": "archived_baselines",
+      "bytes": 3195,
+      "gitState": "untracked",
+      "sha256": "6e137ec604233e0d43d6b9f2b619c0601ddff3d118243d1afbf920dd1aee20e3",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/requirements/srs.md",
+      "category": "archived_baselines",
+      "bytes": 15945,
+      "gitState": "untracked",
+      "sha256": "2d3bae96e31193f0dfadaf76ffdb7f27e38800a7c1f4aff51b04b717e3d0ec2a",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md"
+      ]
+    },
+    {
+      "path": "docs/archive/shared-review-baseline/docs/testing/test-plan.md",
+      "category": "archived_baselines",
+      "bytes": 6975,
+      "gitState": "untracked",
+      "sha256": "bed86df13a54aae01b7bed306ad9319b2f576cb6a331349edde66d0abc8747ec",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/business/app-functionalities.md",
+      "category": "supporting_project_docs",
+      "bytes": 1032,
+      "gitState": "tracked",
+      "sha256": "b92c5b57cb9917d0dbdcc3bdf2738d63d64061b2c78d6d7715b94ed217d99fdc",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/business/business-description.md",
+      "category": "supporting_project_docs",
+      "bytes": 1884,
+      "gitState": "tracked",
+      "sha256": "dbe86c4979e9629927a36c4257717d231ec0bec8fb67051c748a0756941ac953",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/business/business-rules.md",
+      "category": "supporting_project_docs",
+      "bytes": 2654,
+      "gitState": "tracked",
+      "sha256": "388a548379331809d4f924184117f43e33a5208b1ea0ffd8333ec69625365914",
+      "currentMarkdownReferrers": [
+        "docs/README.md",
+        "specs/README.md",
+        "specs/budget-expense-management/research.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/spec.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/spec.md",
+        "specs/collaborative-planning/research.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/spec.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/spec.md",
+        "specs/service-discovery/research.md",
+        "specs/trip-itinerary-management/research.md",
+        "specs/trip-itinerary-management/us-003-create-trip/spec.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/spec.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/spec.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/spec.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md",
+        "specs/user-management/research.md",
+        "specs/user-management/us-001-register-account/spec.md",
+        "specs/user-management/us-002-manage-session/spec.md"
+      ]
+    },
+    {
+      "path": "docs/business/open-points.md",
+      "category": "supporting_project_docs",
+      "bytes": 1853,
+      "gitState": "tracked",
+      "sha256": "c7077d422e5593561f05a28e1e923ea33f540e08edf297cfd4281c26155e6da5",
+      "currentMarkdownReferrers": [
+        "docs/README.md",
+        "specs/budget-expense-management/research.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/spec.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/spec.md",
+        "specs/collaborative-planning/research.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/spec.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/spec.md",
+        "specs/service-discovery/research.md",
+        "specs/trip-itinerary-management/research.md",
+        "specs/trip-itinerary-management/us-003-create-trip/spec.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/spec.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/spec.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/spec.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md",
+        "specs/user-management/research.md",
+        "specs/user-management/us-001-register-account/spec.md",
+        "specs/user-management/us-002-manage-session/spec.md"
+      ]
+    },
+    {
+      "path": "docs/business/scope-update.md",
+      "category": "supporting_project_docs",
+      "bytes": 8273,
+      "gitState": "untracked",
+      "sha256": "b02057921b4bda7c08c683abbf1a58278467cf7f48bd2cf8bd8f931e0ac981ca",
+      "currentMarkdownReferrers": [
+        "README.md",
+        "docs/README.md",
+        "docs/business/app-functionalities.md",
+        "docs/business/business-description.md",
+        "docs/business/business-rules.md",
+        "docs/business/open-points.md",
+        "docs/design/database.md",
+        "docs/diagrams/use-cases.md",
+        "docs/overview.md",
+        "docs/requirements/outline.md",
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/budget-expense-management/README.md",
+        "specs/budget-expense-management/data-model.md",
+        "specs/collaborative-planning/README.md",
+        "specs/collaborative-planning/data-model.md",
+        "specs/discovery-and-external-contact/README.md",
+        "specs/discovery-and-external-contact/data-model.md",
+        "specs/discovery-and-external-contact/research.md",
+        "specs/discovery-and-external-contact/us-019-natural-language-discovery/plan.md",
+        "specs/discovery-and-external-contact/us-019-natural-language-discovery/spec.md",
+        "specs/discovery-and-external-contact/us-020-contact-establishment/plan.md",
+        "specs/discovery-and-external-contact/us-020-contact-establishment/spec.md",
+        "specs/review-summarization/README.md",
+        "specs/review-summarization/us-021-summarize-highlight-reviews/spec.md",
+        "specs/service-discovery/README.md",
+        "specs/service-discovery/data-model.md",
+        "specs/service-discovery/us-009-discover-services/spec.md",
+        "specs/trip-itinerary-management/README.md",
+        "specs/trip-itinerary-management/data-model.md",
+        "specs/user-management/README.md",
+        "specs/user-management/data-model.md"
+      ]
+    },
+    {
+      "path": "docs/design/architecture.md",
+      "category": "supporting_project_docs",
+      "bytes": 2016,
+      "gitState": "tracked",
+      "sha256": "e748513b57a909245369b715a9e878d6479d0c3d32570d0683107a14ff02c1fd",
+      "currentMarkdownReferrers": [
+        "docs/README.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/plan.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/plan.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/plan.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/plan.md",
+        "specs/service-discovery/us-009-discover-services/plan.md",
+        "specs/trip-itinerary-management/us-003-create-trip/plan.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/plan.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/plan.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/plan.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/plan.md",
+        "specs/user-management/us-001-register-account/plan.md",
+        "specs/user-management/us-002-manage-session/plan.md"
+      ]
+    },
+    {
+      "path": "docs/design/database.md",
+      "category": "supporting_project_docs",
+      "bytes": 1812,
+      "gitState": "tracked",
+      "sha256": "226ef01df86afc88003104a57158cbdfd449f1844d79afe303f82c046d539e63",
+      "currentMarkdownReferrers": [
+        "docs/README.md",
+        "docs/diagrams/classes.md",
+        "docs/diagrams/erd.md",
+        "specs/budget-expense-management/data-model.md",
+        "specs/collaborative-planning/data-model.md",
+        "specs/service-discovery/data-model.md",
+        "specs/trip-itinerary-management/data-model.md",
+        "specs/user-management/data-model.md"
+      ]
+    },
+    {
+      "path": "docs/design/pipeline-and-stack.md",
+      "category": "supporting_project_docs",
+      "bytes": 1541,
+      "gitState": "tracked",
+      "sha256": "8bfa8fac061ab4b53b82c5a365a4590026b84ab9f4071e035b5b7900de0cbee0",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/design/ui-sketches.md",
+      "category": "supporting_project_docs",
+      "bytes": 1293,
+      "gitState": "tracked",
+      "sha256": "df161eedef39ccb64e5bcecbc0ee5976de56389d12f77c98d0bae5fe66fb0820",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/diagrams/architecture.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 48623,
+      "gitState": "tracked",
+      "sha256": "5f6260f78f8393e49c29047cb90e6b66119519f8c1b082631ce531f4db96bf68",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/class_booking.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 67918,
+      "gitState": "tracked",
+      "sha256": "fbe7b966dc9d79a900c3165be31df00d7fc3665c11ea2617698c170f10180405",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/class_trip.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 59922,
+      "gitState": "tracked",
+      "sha256": "66dcb79a61c2752d93396ced97055f626e772f9fb2a523bf9a467ea50ca3e900",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/classes.md",
+      "category": "supporting_project_docs",
+      "bytes": 1257,
+      "gitState": "tracked",
+      "sha256": "a49fd6b4aa619d7b7e2e3ea6396a6f9ea93a48066153aaeb056d1e71e2aabebc",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/diagrams/deployment.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 42371,
+      "gitState": "tracked",
+      "sha256": "2b1c0504d39cf7306589ed86d2cc756f77cbfc952a054bb9017f114c4a155bb5",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/erd.md",
+      "category": "supporting_project_docs",
+      "bytes": 1271,
+      "gitState": "tracked",
+      "sha256": "254b198e206905a6af2aa9902a373bc4142ff7d3eebd7fc1402fb7b1713073fe",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/diagrams/erd_booking.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 65702,
+      "gitState": "tracked",
+      "sha256": "c945be3e87191c8c784639a3f73517064b7937ff9736f8dc555af82a33eadd23",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/erd_overview.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 44390,
+      "gitState": "tracked",
+      "sha256": "3ab9144a6d903359f0f1daa4281005a14e8ac31978e462f8abc17a2df4bccbf9",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/erd_trip.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 57858,
+      "gitState": "tracked",
+      "sha256": "07d214fc7d2b508d5e0fdde026ae8940e111131a5809e9094052984e5a22290f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/seq_booking.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 59235,
+      "gitState": "tracked",
+      "sha256": "50e59eb42f4b36f3620fb1099dfe2042701887f2b7248443da90954d76d1ba3d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/seq_group.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 62155,
+      "gitState": "tracked",
+      "sha256": "0f902a65a03c422d7380ada4997c013630038215a6955569afd272628af4725d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/seq_login.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 41389,
+      "gitState": "tracked",
+      "sha256": "51a87cc363222f8ccf6e6c91f2abfb2223ab7a2dd00eaac298e7fe5835e18e31",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/seq_review.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 57641,
+      "gitState": "tracked",
+      "sha256": "0e9a40f75b16f575983837a5ae224f82b2a94bda843d564e8a2c63e46480188e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/sequences.md",
+      "category": "supporting_project_docs",
+      "bytes": 2385,
+      "gitState": "tracked",
+      "sha256": "22ecda6714e38dd73da4ac4a2e84a6ab074c8bc23269c4f4a846588dba302410",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/diagrams/state_booking.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 42093,
+      "gitState": "tracked",
+      "sha256": "781a1ce8b2c295471c7a236b36455d0d1309abbe9f4667062ecb2628551207e8",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/ui_accounts.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 40616,
+      "gitState": "tracked",
+      "sha256": "4131d8f2a96188bf5b58cc7897385054fb85808e8fa8e9d54d10c3f32bb1778d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/ui_booking.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 54700,
+      "gitState": "tracked",
+      "sha256": "5c8cba56d5fa16fc833c9496a957dc51aa92529eff3ce070e56ff371ba768f6d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/ui_expense.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 61986,
+      "gitState": "tracked",
+      "sha256": "9c6a46337e4c873446ed77fefaa560b94ee533411c7f4ee47e4116c541b04995",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/ui_trip.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 59789,
+      "gitState": "tracked",
+      "sha256": "016ef6f55bc94a6f19bee12a750e727c7826000d2b9335d434e6e31e72426ba6",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/use-cases.md",
+      "category": "supporting_project_docs",
+      "bytes": 1157,
+      "gitState": "tracked",
+      "sha256": "ea727a46b7cac7a422ffea3c166bcf797f6fb0b379c0f5f0ab18b794737ca89a",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/diagrams/usecase_booking.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 73970,
+      "gitState": "tracked",
+      "sha256": "bc6818c9048bd6f469bd7f828e5b2b3e4f170ff83945a2995cb443e8d2b52417",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/diagrams/usecase_trip.png",
+      "category": "legacy_diagram_assets",
+      "bytes": 80322,
+      "gitState": "tracked",
+      "sha256": "a19cf4ce59eaddb557b7691d44af1b0588f876e01c18c896770ad5f224b6fe97",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "docs/planning/definition-of-done.md",
+      "category": "historical_delivery",
+      "bytes": 1835,
+      "gitState": "tracked",
+      "sha256": "85fac745cfeddc888e798234bbf237e342b48f71b6015269cb19e9f7cab4cbe2",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/planning/feasibility-report.md",
+      "category": "historical_delivery",
+      "bytes": 4364,
+      "gitState": "tracked",
+      "sha256": "ed33c6c9c7a9c27061eeb8a887ad6a9836c6459cc543b89c1b9435f9e959f027",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/planning/preparation.md",
+      "category": "historical_delivery",
+      "bytes": 662,
+      "gitState": "tracked",
+      "sha256": "908ff735298fe746651ddef99c3e79eab5283492e4e46fbd809812a9378b61bb",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/planning/product-backlog.md",
+      "category": "historical_delivery",
+      "bytes": 3839,
+      "gitState": "tracked",
+      "sha256": "5e291d512ba10f5f59de5e19274212b6d10ab3b193e7fac1de6140bf6e8c4f87",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/planning/stakeholder-analysis.md",
+      "category": "historical_delivery",
+      "bytes": 1784,
+      "gitState": "tracked",
+      "sha256": "391522d3800f062d5636199abefd71f1140ba4dabfc92be4af0f9785c93989f7",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/requirements/outline.md",
+      "category": "supporting_project_docs",
+      "bytes": 2134,
+      "gitState": "tracked",
+      "sha256": "2afd3951e082260fb45d85b5309906c22d6a69a2ad261bec0610245d47a7743d",
+      "currentMarkdownReferrers": [
+        "docs/README.md",
+        "docs/requirements/srs.md"
+      ]
+    },
+    {
+      "path": "docs/requirements/sprint-1.md",
+      "category": "historical_delivery",
+      "bytes": 660,
+      "gitState": "tracked",
+      "sha256": "1776fff327c841f5f2f53e0f9bfee0f3e72974c7b2ecc0ef1933a18cac3b2d58",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/requirements/srs.md",
+      "category": "supporting_project_docs",
+      "bytes": 3253,
+      "gitState": "tracked",
+      "sha256": "ce49a84f1ce63c86f85c4988b4cc2cdc48b5f7dee2c99587667c1831ac049092",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/reviews/shared-chat-comparison.md",
+      "category": "review_records",
+      "bytes": 5060,
+      "gitState": "untracked",
+      "sha256": "d00f7902a0fd17b73af52157a8027e2e370dff15a1504b94e4be6662187fbfa5",
+      "currentMarkdownReferrers": [
+        "README.md",
+        "docs/README.md",
+        "specs/README.md"
+      ]
+    },
+    {
+      "path": "docs/testing/test-plan.md",
+      "category": "supporting_project_docs",
+      "bytes": 2219,
+      "gitState": "tracked",
+      "sha256": "bea605ce601c1f23830a1d3a021f99b1bb9eef592792da1ba609103214e47cff",
+      "currentMarkdownReferrers": [
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "specs/README.md",
+      "category": "active_spec_kit",
+      "bytes": 4418,
+      "gitState": "tracked",
+      "sha256": "3bd6b263b9e072a69405bcef338a23f6a5dfdd564b8beffc841cb8c6acd6fe06",
+      "currentMarkdownReferrers": [
+        "README.md",
+        "docs/README.md",
+        "docs/business/app-functionalities.md",
+        "docs/working-with-specs.md"
+      ]
+    },
+    {
+      "path": "specs/inventory.json",
+      "category": "active_spec_kit",
+      "bytes": 5432,
+      "gitState": "untracked",
+      "sha256": "2b56dae9283bed7d8617936b89f924957746fe425c29fa37673a7515825e14c5",
+      "currentMarkdownReferrers": [
+        "README.md",
+        "docs/README.md",
+        "docs/design/architecture.md",
+        "docs/requirements/srs.md",
+        "docs/testing/test-plan.md",
+        "specs/README.md"
+      ]
+    },
+    {
+      "path": "specs/booking-management/README.md",
+      "category": "inactive_features",
+      "bytes": 836,
+      "gitState": "untracked",
+      "sha256": "e1ee394f375e5f84f99afad219f93e65285e2c58d96693d4cce532cea64a483a",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/data-model.md",
+      "category": "inactive_features",
+      "bytes": 1369,
+      "gitState": "untracked",
+      "sha256": "bb6dc7a8c4de167002f186c8b02e18064f8c17e09490e2ccc74e73f72cfdafae",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/research.md",
+      "category": "inactive_features",
+      "bytes": 1439,
+      "gitState": "untracked",
+      "sha256": "3b55540067caa3b7ecf12a00b9ef534fb0d300cc8b84dafe299911453c48fe01",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/contracts/historical-openapi.json",
+      "category": "inactive_features",
+      "bytes": 25977,
+      "gitState": "untracked",
+      "sha256": "cc394ee119ff13238c9345a85c8861341dd0edb4117d4d4bdc2fb1dc7df68c49",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/contracts/openapi.json",
+      "category": "inactive_features",
+      "bytes": 327,
+      "gitState": "untracked",
+      "sha256": "8c8f97cadb93a75350fff56f861cdaa96bcfd2d5183629efc93d387fe8f50fb1",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/us-010-reserve-places/plan.md",
+      "category": "inactive_features",
+      "bytes": 1668,
+      "gitState": "untracked",
+      "sha256": "ac3f391dff51489f565aed564f1edff54b72f86f9396017712dbdda709252e36",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/us-010-reserve-places/spec.md",
+      "category": "inactive_features",
+      "bytes": 2530,
+      "gitState": "untracked",
+      "sha256": "8e3505e63ee40b621305e57cfb172dcf10dd054b8e45f2b324c41ece0f270cec",
+      "currentMarkdownReferrers": [
+        "specs/README.md"
+      ]
+    },
+    {
+      "path": "specs/booking-management/us-010-reserve-places/tasks.md",
+      "category": "inactive_features",
+      "bytes": 1128,
+      "gitState": "untracked",
+      "sha256": "45b0e611f129afe68b4e3ed010d3bf056bf97391db2b7c93c943b71597e57faf",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/us-010-reserve-places/checklists/requirements.md",
+      "category": "inactive_features",
+      "bytes": 761,
+      "gitState": "untracked",
+      "sha256": "018f1a3bd0902cb14beac95ce3b64ccdbcd2dd3f1b34deb2f39610a4c083b1ca",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/us-011-track-cancel-booking/plan.md",
+      "category": "inactive_features",
+      "bytes": 1652,
+      "gitState": "untracked",
+      "sha256": "e74fe360cf42470f9113f2eddf9607dbdfdb5b0e15d7f70b46594b2925d723fd",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/us-011-track-cancel-booking/spec.md",
+      "category": "inactive_features",
+      "bytes": 2224,
+      "gitState": "untracked",
+      "sha256": "9278226ed367bcf19c13c407d9fbc029047002cb033159b5d74b19d670aad1c4",
+      "currentMarkdownReferrers": [
+        "specs/README.md"
+      ]
+    },
+    {
+      "path": "specs/booking-management/us-011-track-cancel-booking/tasks.md",
+      "category": "inactive_features",
+      "bytes": 1130,
+      "gitState": "untracked",
+      "sha256": "f1b06a73aa250edaa373d6723e605709848f94e97697925aabbb03e3574f2fed",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/us-011-track-cancel-booking/checklists/requirements.md",
+      "category": "inactive_features",
+      "bytes": 761,
+      "gitState": "untracked",
+      "sha256": "e7232cfb788aa610b5db9a5ce86a6f5d4ccc56775fb742c442f0247b166843fa",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/us-012-complete-booking/plan.md",
+      "category": "inactive_features",
+      "bytes": 1656,
+      "gitState": "untracked",
+      "sha256": "1f000d543c8ee245532c6eb020c60b39958ea9730c14b5d18337509afdd3a7aa",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/us-012-complete-booking/spec.md",
+      "category": "inactive_features",
+      "bytes": 2133,
+      "gitState": "untracked",
+      "sha256": "a7c77ef790d114a4e73b5be5854023daaca656e1e6f2634c68aee5e2af9155a2",
+      "currentMarkdownReferrers": [
+        "specs/README.md"
+      ]
+    },
+    {
+      "path": "specs/booking-management/us-012-complete-booking/tasks.md",
+      "category": "inactive_features",
+      "bytes": 1130,
+      "gitState": "untracked",
+      "sha256": "7fd661740243cb0ae507de3f035892fef3a22a155fca9fb5e90affed3b30eb55",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/booking-management/us-012-complete-booking/checklists/requirements.md",
+      "category": "inactive_features",
+      "bytes": 761,
+      "gitState": "untracked",
+      "sha256": "73ad1916f89656a82c4147f4c2b0e7644260ac39b1caf6fca886d3319d07d3db",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/budget-expense-management/README.md",
+      "category": "active_spec_kit",
+      "bytes": 780,
+      "gitState": "untracked",
+      "sha256": "64e21fc65474ab9bba964b7be1a1f263b22d19f0adf27529de17d0fdc13e77ba",
+      "currentMarkdownReferrers": [
+        "specs/budget-expense-management/us-015-record-shared-expenses/spec.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/spec.md"
+      ]
+    },
+    {
+      "path": "specs/budget-expense-management/data-model.md",
+      "category": "active_spec_kit",
+      "bytes": 606,
+      "gitState": "untracked",
+      "sha256": "1679509b56a95f7c5fabf2f49828f5c21816721e8f7eb077ba9a86b5df6731b1",
+      "currentMarkdownReferrers": [
+        "specs/budget-expense-management/README.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/plan.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/spec.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/tasks.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/plan.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/spec.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/budget-expense-management/research.md",
+      "category": "active_spec_kit",
+      "bytes": 1149,
+      "gitState": "untracked",
+      "sha256": "2a6d65875f3a8a648542260beec36732ae447edd4d6f6d49036199a660f727a2",
+      "currentMarkdownReferrers": [
+        "specs/budget-expense-management/README.md"
+      ]
+    },
+    {
+      "path": "specs/budget-expense-management/contracts/openapi.json",
+      "category": "active_spec_kit",
+      "bytes": 25624,
+      "gitState": "untracked",
+      "sha256": "65a4ff7b9c6439cfb483565d8250ff10a8c10720cbd391c529ec83050fedf4e2",
+      "currentMarkdownReferrers": [
+        "specs/budget-expense-management/README.md",
+        "specs/budget-expense-management/data-model.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/plan.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/spec.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/tasks.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/plan.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/spec.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/budget-expense-management/us-015-record-shared-expenses/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 1538,
+      "gitState": "untracked",
+      "sha256": "82276ef61da3318d9498bba3e157877b6c47b677c079e0c74581956f74fd39a1",
+      "currentMarkdownReferrers": [
+        "specs/budget-expense-management/us-015-record-shared-expenses/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/budget-expense-management/us-015-record-shared-expenses/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 2262,
+      "gitState": "untracked",
+      "sha256": "02c536d10f5d25bc50c897b3acb128478cc64bfebbb2cf76d24d9b6bbd24ae43",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/budget-expense-management/README.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/checklists/requirements.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/plan.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/budget-expense-management/us-015-record-shared-expenses/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 1000,
+      "gitState": "untracked",
+      "sha256": "6328fbb7575e540437a25c587f3762a777244efd2b2b59816b187091cd7311fa",
+      "currentMarkdownReferrers": [
+        "specs/budget-expense-management/us-015-record-shared-expenses/checklists/requirements.md",
+        "specs/budget-expense-management/us-015-record-shared-expenses/plan.md"
+      ]
+    },
+    {
+      "path": "specs/budget-expense-management/us-015-record-shared-expenses/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 454,
+      "gitState": "untracked",
+      "sha256": "e3ff3c70a75f0e78db0b68c1442d721d308c744e738f85f5e9949f96217510b3",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/budget-expense-management/us-016-view-shares-balances/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 1549,
+      "gitState": "untracked",
+      "sha256": "0f488f765514e8fa669e37818b3c24dc4b185b52ea1bedc78adb7523ecec0331",
+      "currentMarkdownReferrers": [
+        "specs/budget-expense-management/us-016-view-shares-balances/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/budget-expense-management/us-016-view-shares-balances/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 2413,
+      "gitState": "untracked",
+      "sha256": "5017ecdd02853cba1d27cf7a53c7a1956ceb0d2f7891abed763484a3c6db445e",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/budget-expense-management/README.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/checklists/requirements.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/plan.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/budget-expense-management/us-016-view-shares-balances/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 999,
+      "gitState": "untracked",
+      "sha256": "1b488e25517e57743df55b7c2bb50433e8b94f288e565d849b1c254327f2390d",
+      "currentMarkdownReferrers": [
+        "specs/budget-expense-management/us-016-view-shares-balances/checklists/requirements.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/plan.md"
+      ]
+    },
+    {
+      "path": "specs/budget-expense-management/us-016-view-shares-balances/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 454,
+      "gitState": "untracked",
+      "sha256": "5928697b6c21356ac4662d9126472105233b8f474996931e2dcbe4e35d8034ae",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/collaborative-planning/README.md",
+      "category": "active_spec_kit",
+      "bytes": 767,
+      "gitState": "untracked",
+      "sha256": "7866aed50bccf732bd35f16e9295ad6c06cb2a02047744de5cc0bacf5542c29e",
+      "currentMarkdownReferrers": [
+        "specs/budget-expense-management/us-015-record-shared-expenses/spec.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/spec.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/spec.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/spec.md"
+      ]
+    },
+    {
+      "path": "specs/collaborative-planning/data-model.md",
+      "category": "active_spec_kit",
+      "bytes": 530,
+      "gitState": "untracked",
+      "sha256": "0b8341629fff8ed5bc84487bd4e4f6d7cafcdbe7494d5f8ade9b80006efb9e44",
+      "currentMarkdownReferrers": [
+        "specs/collaborative-planning/README.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/plan.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/spec.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/tasks.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/plan.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/spec.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/collaborative-planning/research.md",
+      "category": "active_spec_kit",
+      "bytes": 1142,
+      "gitState": "untracked",
+      "sha256": "e43c02b9afec1b9a3e07c3b84a0df1bc7ec63ec940dd86369073ef2b701b03fd",
+      "currentMarkdownReferrers": [
+        "specs/collaborative-planning/README.md"
+      ]
+    },
+    {
+      "path": "specs/collaborative-planning/contracts/openapi.json",
+      "category": "active_spec_kit",
+      "bytes": 17727,
+      "gitState": "untracked",
+      "sha256": "535a4b2be9cc826122f78a367996765b6139cb2c32802b5472627f69f276b245",
+      "currentMarkdownReferrers": [
+        "specs/collaborative-planning/README.md",
+        "specs/collaborative-planning/data-model.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/plan.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/spec.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/tasks.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/plan.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/spec.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/collaborative-planning/us-013-invite-trip-members/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 1549,
+      "gitState": "untracked",
+      "sha256": "89c2954ee47fe25d2a8930753d04d46fc8cc396750d6fb392eb3c891a2c92f96",
+      "currentMarkdownReferrers": [
+        "specs/collaborative-planning/us-013-invite-trip-members/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/collaborative-planning/us-013-invite-trip-members/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 2285,
+      "gitState": "untracked",
+      "sha256": "1a0e78d7205226fb46421b8ed2b2f5b62363ac4e4e7ca63885d787d22249d838",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/collaborative-planning/README.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/checklists/requirements.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/plan.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/collaborative-planning/us-013-invite-trip-members/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 989,
+      "gitState": "untracked",
+      "sha256": "64ceda9e9d2379f215fd039115bf41ea367f461a3853cb634f26dba93468a089",
+      "currentMarkdownReferrers": [
+        "specs/collaborative-planning/us-013-invite-trip-members/checklists/requirements.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/plan.md"
+      ]
+    },
+    {
+      "path": "specs/collaborative-planning/us-013-invite-trip-members/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 454,
+      "gitState": "untracked",
+      "sha256": "5181bf6cf3c30fa4a0dc990511a4678a0c68d572f8c10205aa4b4b11d2a21089",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/collaborative-planning/us-014-manage-member-permissions/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 1528,
+      "gitState": "untracked",
+      "sha256": "1d571c3f326789a1ed9313dcefa6634ecba302fa0525fd253f1899e9bcb1d95d",
+      "currentMarkdownReferrers": [
+        "specs/collaborative-planning/us-014-manage-member-permissions/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/collaborative-planning/us-014-manage-member-permissions/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 2288,
+      "gitState": "untracked",
+      "sha256": "41d5bd485cd04e16bf66fd98e64d13241b1b6b8bd40af65f8c2c2f211e8f0ec8",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/collaborative-planning/README.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/checklists/requirements.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/plan.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/collaborative-planning/us-014-manage-member-permissions/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 980,
+      "gitState": "untracked",
+      "sha256": "d48985cc066ad76d4cfab2e680c4bd874eb5473ff7b7b105d494e7ca78c55226",
+      "currentMarkdownReferrers": [
+        "specs/collaborative-planning/us-014-manage-member-permissions/checklists/requirements.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/plan.md"
+      ]
+    },
+    {
+      "path": "specs/collaborative-planning/us-014-manage-member-permissions/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 454,
+      "gitState": "untracked",
+      "sha256": "bbbb062bf36bd0f084d6f603ea45ca1e25014707f1fb577e28e3ba86d31232af",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/discovery-and-external-contact/README.md",
+      "category": "active_spec_kit",
+      "bytes": 794,
+      "gitState": "untracked",
+      "sha256": "610a1cefc852ab2253312c40c585c16160f2d119d158477688306b62a5e9dc96",
+      "currentMarkdownReferrers": [
+        "specs/service-discovery/us-009-discover-services/spec.md"
+      ]
+    },
+    {
+      "path": "specs/discovery-and-external-contact/data-model.md",
+      "category": "active_spec_kit",
+      "bytes": 425,
+      "gitState": "untracked",
+      "sha256": "cc9ed65ab2c116c19f97f62aa8ba7e0e27c89654425df76fe300287c337c2fd1",
+      "currentMarkdownReferrers": [
+        "specs/discovery-and-external-contact/README.md"
+      ]
+    },
+    {
+      "path": "specs/discovery-and-external-contact/research.md",
+      "category": "active_spec_kit",
+      "bytes": 232,
+      "gitState": "untracked",
+      "sha256": "d58d6ac184254ec06e7162eb8ffb8e9113fa44b3b91ba6b433b04695fd35807c",
+      "currentMarkdownReferrers": [
+        "specs/discovery-and-external-contact/README.md"
+      ]
+    },
+    {
+      "path": "specs/discovery-and-external-contact/contracts/openapi.json",
+      "category": "active_spec_kit",
+      "bytes": 8753,
+      "gitState": "untracked",
+      "sha256": "81cc52f1136e173b74170e413850ee68bf8ec5ab811cd30039a990283c777edb",
+      "currentMarkdownReferrers": [
+        "specs/discovery-and-external-contact/README.md"
+      ]
+    },
+    {
+      "path": "specs/discovery-and-external-contact/us-019-natural-language-discovery/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 396,
+      "gitState": "untracked",
+      "sha256": "6cebba745d5042ab0aab3789739ec309558b17f0d1ca5521db811eabab32c35c",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/discovery-and-external-contact/us-019-natural-language-discovery/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 1694,
+      "gitState": "untracked",
+      "sha256": "6db40077c39ea74527331a86de82bb5231d80b7f4f142a473465be32ff134733",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/discovery-and-external-contact/README.md",
+        "specs/discovery-and-external-contact/us-019-natural-language-discovery/plan.md"
+      ]
+    },
+    {
+      "path": "specs/discovery-and-external-contact/us-019-natural-language-discovery/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 280,
+      "gitState": "untracked",
+      "sha256": "757c11c907dfc92ebceb06df17db4e8fedca339f97243215a60d1d1f60170ab4",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/discovery-and-external-contact/us-019-natural-language-discovery/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 174,
+      "gitState": "untracked",
+      "sha256": "57903e4101817c9b94217910ed291f946d30f5eb3aa40d6a79e7fbdd858c5e7b",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/discovery-and-external-contact/us-020-contact-establishment/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 345,
+      "gitState": "untracked",
+      "sha256": "dae37972fa851838881b912b9c7ab21fec0ff777afc8b7da9de68839ca686555",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/discovery-and-external-contact/us-020-contact-establishment/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 1324,
+      "gitState": "untracked",
+      "sha256": "5d318d2fb5740bd82cf0e1177e5dbc8ab089e54edb7a23996401a3cc81cbca16",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/discovery-and-external-contact/README.md",
+        "specs/discovery-and-external-contact/us-020-contact-establishment/plan.md"
+      ]
+    },
+    {
+      "path": "specs/discovery-and-external-contact/us-020-contact-establishment/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 280,
+      "gitState": "untracked",
+      "sha256": "3de8f00653b269d71b5f5130137d12b87e5aeeb61070606b862015d74093ea70",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/discovery-and-external-contact/us-020-contact-establishment/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 174,
+      "gitState": "untracked",
+      "sha256": "18349208d293ed4c92c28e1c47147457225ed0dd03a4982c5fb9678bf50b8d00",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-rating/README.md",
+      "category": "inactive_features",
+      "bytes": 748,
+      "gitState": "untracked",
+      "sha256": "accbda8fe01bd3bd657eb86bc362149027f68709aa735fa8204919a08e8d0f93",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-rating/data-model.md",
+      "category": "inactive_features",
+      "bytes": 1361,
+      "gitState": "untracked",
+      "sha256": "e0748fae1355c31da63b8c5f8adf17c320af126738decf331b49ee340793342f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-rating/research.md",
+      "category": "inactive_features",
+      "bytes": 1438,
+      "gitState": "untracked",
+      "sha256": "a9966f2d8125f57d21bc2a76b76990b8e67191f1caf7e5faca048f75031c68d0",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-rating/contracts/historical-openapi.json",
+      "category": "inactive_features",
+      "bytes": 8925,
+      "gitState": "untracked",
+      "sha256": "537f8115f9715b0e120139a1f36ac8f086b8536bc0f947a84ca8184975cb6340",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-rating/contracts/openapi.json",
+      "category": "inactive_features",
+      "bytes": 324,
+      "gitState": "untracked",
+      "sha256": "96f78f0aa07e3b0e3523e28df229271951048117c2e227c9708e2ac7b6b66105",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-rating/us-017-review-completed-booking/plan.md",
+      "category": "inactive_features",
+      "bytes": 1692,
+      "gitState": "untracked",
+      "sha256": "49e710d5197587f812b73d215dd9051ed9f3a9c7870757406b7fdb409bee751a",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-rating/us-017-review-completed-booking/spec.md",
+      "category": "inactive_features",
+      "bytes": 2415,
+      "gitState": "untracked",
+      "sha256": "af6323a3a401db5944f873254e889c4932a9ceede7cf1dd894c1e642d72b5eb8",
+      "currentMarkdownReferrers": [
+        "specs/README.md"
+      ]
+    },
+    {
+      "path": "specs/review-rating/us-017-review-completed-booking/tasks.md",
+      "category": "inactive_features",
+      "bytes": 1150,
+      "gitState": "untracked",
+      "sha256": "331683dc45c508462129297ad4108c9e64981784c278f95a5875170718506767",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-rating/us-017-review-completed-booking/checklists/requirements.md",
+      "category": "inactive_features",
+      "bytes": 761,
+      "gitState": "untracked",
+      "sha256": "3eee63c917277f0d009e5c0cd5e89ae59d04abe23abcc59b6a90c487d0d1defa",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-rating/us-018-view-service-ratings/plan.md",
+      "category": "inactive_features",
+      "bytes": 1661,
+      "gitState": "untracked",
+      "sha256": "16e0ba6eb81f85a71be2dd5dac6a0f0e58477d94950fe929468a6fdbad531010",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-rating/us-018-view-service-ratings/spec.md",
+      "category": "inactive_features",
+      "bytes": 2098,
+      "gitState": "untracked",
+      "sha256": "a2c90fce9de87dff2e6c77835548b3ba83f6981c42c49309443134d77f3ad538",
+      "currentMarkdownReferrers": [
+        "specs/README.md"
+      ]
+    },
+    {
+      "path": "specs/review-rating/us-018-view-service-ratings/tasks.md",
+      "category": "inactive_features",
+      "bytes": 1152,
+      "gitState": "untracked",
+      "sha256": "d7153e9ad4632de773d2ed1565a594567cd9d7a6d470eadc7d6e2f77d7e9250e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-rating/us-018-view-service-ratings/checklists/requirements.md",
+      "category": "inactive_features",
+      "bytes": 761,
+      "gitState": "untracked",
+      "sha256": "ef26a52c740dab56f4b19e4b9ce79e57c1b2bd4c12b74647f533d1e32fbfb2d3",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-summarization/README.md",
+      "category": "active_spec_kit",
+      "bytes": 719,
+      "gitState": "untracked",
+      "sha256": "27fecdbb83660c5b668ade1c4dc9da716ca19b20041ac76989e41d542115180c",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-summarization/data-model.md",
+      "category": "active_spec_kit",
+      "bytes": 1992,
+      "gitState": "untracked",
+      "sha256": "47915411df3a6b626c8095e644d58fbed9b98d75dcaede63880e4f1c91530fa5",
+      "currentMarkdownReferrers": [
+        "specs/review-summarization/README.md",
+        "specs/review-summarization/us-021-summarize-highlight-reviews/plan.md"
+      ]
+    },
+    {
+      "path": "specs/review-summarization/research.md",
+      "category": "active_spec_kit",
+      "bytes": 1011,
+      "gitState": "untracked",
+      "sha256": "436bb2f2f5b40b58ab7c3547ca3e217ed6627e10c4e1d1da05c0d64d053c6249",
+      "currentMarkdownReferrers": [
+        "specs/review-summarization/README.md"
+      ]
+    },
+    {
+      "path": "specs/review-summarization/contracts/openapi.json",
+      "category": "active_spec_kit",
+      "bytes": 5480,
+      "gitState": "untracked",
+      "sha256": "8c8d16d48164a2a95e9228124e8862f074724e0b91b5ab12e4a125019cfcd5e0",
+      "currentMarkdownReferrers": [
+        "specs/review-summarization/README.md",
+        "specs/review-summarization/us-021-summarize-highlight-reviews/plan.md"
+      ]
+    },
+    {
+      "path": "specs/review-summarization/us-021-summarize-highlight-reviews/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 1515,
+      "gitState": "untracked",
+      "sha256": "97a29ffaf3f3c371b5e7c65356890589540281acb8e8043f8f4b81788dcae1f3",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-summarization/us-021-summarize-highlight-reviews/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 5555,
+      "gitState": "untracked",
+      "sha256": "10c5f60c9e8f94c3c163c622897521ae1ca0d90dc00a7761abffc21c7d2d3955",
+      "currentMarkdownReferrers": [
+        "docs/business/scope-update.md",
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/review-summarization/README.md",
+        "specs/review-summarization/us-021-summarize-highlight-reviews/plan.md"
+      ]
+    },
+    {
+      "path": "specs/review-summarization/us-021-summarize-highlight-reviews/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 1092,
+      "gitState": "untracked",
+      "sha256": "280a998109a944da44c04b0803b15bc0a78ec6a31aca11fbd851029300dc16c8",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/review-summarization/us-021-summarize-highlight-reviews/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 525,
+      "gitState": "untracked",
+      "sha256": "5ecf4aaef41c3593ee64b36c3a947f02834ccdf6e6901e638c2404cc6425950e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/service-catalog-management/README.md",
+      "category": "inactive_features",
+      "bytes": 667,
+      "gitState": "untracked",
+      "sha256": "596609515f5a99d1d9a8f2d7f501d2a17fbea3f7e88184988964bbf519b8b71f",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/service-catalog-management/data-model.md",
+      "category": "inactive_features",
+      "bytes": 1351,
+      "gitState": "untracked",
+      "sha256": "25bdd4e4e53dcf213f857119a1f00d119a6233404bc382fbc40a06aa7f7eface",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/service-catalog-management/research.md",
+      "category": "inactive_features",
+      "bytes": 1447,
+      "gitState": "untracked",
+      "sha256": "de97b4c004a3cbe237d408edbd429645cf40a575a82b5739f54c660c59e6ff51",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/service-catalog-management/contracts/historical-openapi.json",
+      "category": "inactive_features",
+      "bytes": 25300,
+      "gitState": "untracked",
+      "sha256": "a96b8cd9a8786954ef457fc8bd5830ef7891a383578d9fb089b1155786a4a825",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/service-catalog-management/contracts/openapi.json",
+      "category": "inactive_features",
+      "bytes": 335,
+      "gitState": "untracked",
+      "sha256": "fc78684f5c506bbf74c714b1ec8c440135d0fcd1afc98458e9cb0c542f987431",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/service-catalog-management/us-008-publish-services-slots/plan.md",
+      "category": "inactive_features",
+      "bytes": 1652,
+      "gitState": "untracked",
+      "sha256": "b071d4ab46031ee452c1f0e83bf3bbe628999aef165d76d7c7ad77554e8f7d73",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/service-catalog-management/us-008-publish-services-slots/spec.md",
+      "category": "inactive_features",
+      "bytes": 2161,
+      "gitState": "untracked",
+      "sha256": "e01977a745cbe955e4b37160948f20475ca64c0b23185c90f95b18773d511aab",
+      "currentMarkdownReferrers": [
+        "specs/README.md"
+      ]
+    },
+    {
+      "path": "specs/service-catalog-management/us-008-publish-services-slots/tasks.md",
+      "category": "inactive_features",
+      "bytes": 1128,
+      "gitState": "untracked",
+      "sha256": "20806bd30e2ee488d8260b4cf7c812dc76269b62d7c035ac217d55279f657a39",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/service-catalog-management/us-008-publish-services-slots/checklists/requirements.md",
+      "category": "inactive_features",
+      "bytes": 761,
+      "gitState": "untracked",
+      "sha256": "1e6dfca3c014f66134da510a77037eebc34a0d83b63ea34278dbf6e7ccaa158e",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/service-discovery/README.md",
+      "category": "active_spec_kit",
+      "bytes": 672,
+      "gitState": "untracked",
+      "sha256": "cecef91ad6e60ea7178f9353e98944441a07e7b57533fffa073b94aff0bd5576",
+      "currentMarkdownReferrers": [
+        "specs/service-discovery/us-009-discover-services/spec.md"
+      ]
+    },
+    {
+      "path": "specs/service-discovery/data-model.md",
+      "category": "active_spec_kit",
+      "bytes": 595,
+      "gitState": "untracked",
+      "sha256": "82cec2f262896e6d2ade14e5bcd2154db186729e592e3929adb5a9016dc95f7f",
+      "currentMarkdownReferrers": [
+        "specs/service-discovery/README.md",
+        "specs/service-discovery/us-009-discover-services/plan.md",
+        "specs/service-discovery/us-009-discover-services/spec.md",
+        "specs/service-discovery/us-009-discover-services/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/service-discovery/research.md",
+      "category": "active_spec_kit",
+      "bytes": 1137,
+      "gitState": "untracked",
+      "sha256": "8fb05798e5bc2d93ac2db9587b46660ad2a316eaac6c92d1c2050d1ea611055a",
+      "currentMarkdownReferrers": [
+        "specs/service-discovery/README.md"
+      ]
+    },
+    {
+      "path": "specs/service-discovery/contracts/openapi.json",
+      "category": "active_spec_kit",
+      "bytes": 6883,
+      "gitState": "untracked",
+      "sha256": "f5fd1d96f136831f6e7e689e1f544d5aec93302d98aeae43c7e4be76423a44fa",
+      "currentMarkdownReferrers": [
+        "specs/service-discovery/README.md",
+        "specs/service-discovery/data-model.md",
+        "specs/service-discovery/us-009-discover-services/plan.md",
+        "specs/service-discovery/us-009-discover-services/spec.md",
+        "specs/service-discovery/us-009-discover-services/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/service-discovery/us-009-discover-services/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 1721,
+      "gitState": "untracked",
+      "sha256": "aa75635236940a0c7629d0e03db7631e4b50741ed8d219117414455838bd7241",
+      "currentMarkdownReferrers": [
+        "specs/service-discovery/us-009-discover-services/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/service-discovery/us-009-discover-services/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 2354,
+      "gitState": "untracked",
+      "sha256": "282bfb11941374da11b73806956d2619b6a3ff860c28e1dbb211dd7cba392649",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/service-discovery/README.md",
+        "specs/service-discovery/us-009-discover-services/checklists/requirements.md",
+        "specs/service-discovery/us-009-discover-services/plan.md",
+        "specs/service-discovery/us-009-discover-services/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/service-discovery/us-009-discover-services/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 1012,
+      "gitState": "untracked",
+      "sha256": "d83383c6fdbbb9f32b27e72b2b17db858ea413c7c19d74612db317616059e02b",
+      "currentMarkdownReferrers": [
+        "specs/service-discovery/us-009-discover-services/checklists/requirements.md",
+        "specs/service-discovery/us-009-discover-services/plan.md"
+      ]
+    },
+    {
+      "path": "specs/service-discovery/us-009-discover-services/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 454,
+      "gitState": "untracked",
+      "sha256": "34bfeb3f9dca0da7249a2a7451d243b368c78f25564a19c894ed382e5e45c925",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/trip-itinerary-management/README.md",
+      "category": "active_spec_kit",
+      "bytes": 1073,
+      "gitState": "untracked",
+      "sha256": "b660bf51d463155f892aaa19dec03dbb6c0d638e2598852d6923222b0a2d5bf9",
+      "currentMarkdownReferrers": [
+        "specs/budget-expense-management/us-015-record-shared-expenses/spec.md",
+        "specs/budget-expense-management/us-016-view-shares-balances/spec.md",
+        "specs/collaborative-planning/us-013-invite-trip-members/spec.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/spec.md",
+        "specs/trip-itinerary-management/us-003-create-trip/spec.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/spec.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/spec.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/spec.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/data-model.md",
+      "category": "active_spec_kit",
+      "bytes": 595,
+      "gitState": "untracked",
+      "sha256": "15a3a2332c241868b9a50d0e0232a73d02ad5923c81c27b9a12e82d29ca4bf9c",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/README.md",
+        "specs/trip-itinerary-management/us-003-create-trip/plan.md",
+        "specs/trip-itinerary-management/us-003-create-trip/spec.md",
+        "specs/trip-itinerary-management/us-003-create-trip/tasks.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/plan.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/spec.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/tasks.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/plan.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/spec.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/tasks.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/plan.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/spec.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/tasks.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/plan.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/research.md",
+      "category": "active_spec_kit",
+      "bytes": 1149,
+      "gitState": "untracked",
+      "sha256": "0c226baacfeb62e43ab4b54098e28ff62f5325583cb641e26d835b3e0e9bd041",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/README.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/contracts/openapi.json",
+      "category": "active_spec_kit",
+      "bytes": 37434,
+      "gitState": "untracked",
+      "sha256": "154f9a805035cdf47dd19e62bebe333f918ff44bc4a0519f50197e841a44159e",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/README.md",
+        "specs/trip-itinerary-management/data-model.md",
+        "specs/trip-itinerary-management/us-003-create-trip/plan.md",
+        "specs/trip-itinerary-management/us-003-create-trip/spec.md",
+        "specs/trip-itinerary-management/us-003-create-trip/tasks.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/plan.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/spec.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/tasks.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/plan.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/spec.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/tasks.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/plan.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/spec.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/tasks.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/plan.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-003-create-trip/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 1509,
+      "gitState": "untracked",
+      "sha256": "467a126e0e8f84807ae2f479a5f933f235cc65e02c97b1e1769e74d4a6edc3ff",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/us-003-create-trip/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-003-create-trip/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 2078,
+      "gitState": "untracked",
+      "sha256": "e7bd51994d835617035940c503bb789de30b3c0272cfdb2c64ff28ca8ade9ca0",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/trip-itinerary-management/README.md",
+        "specs/trip-itinerary-management/us-003-create-trip/checklists/requirements.md",
+        "specs/trip-itinerary-management/us-003-create-trip/plan.md",
+        "specs/trip-itinerary-management/us-003-create-trip/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-003-create-trip/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 988,
+      "gitState": "untracked",
+      "sha256": "c921f60f69b3dcb54062d96afc4ce407678c8ca2b75961920aed7c357637c626",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/us-003-create-trip/checklists/requirements.md",
+        "specs/trip-itinerary-management/us-003-create-trip/plan.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-003-create-trip/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 454,
+      "gitState": "untracked",
+      "sha256": "4f19c0b0aef4c804285288682b07bf30947cfadc7b838231ab57b46638d75851",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-004-update-delete-trip/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 1567,
+      "gitState": "untracked",
+      "sha256": "784ee5d78db6069f48514343858fa1c4df61678cef91adcea2af4323a84bda7e",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/us-004-update-delete-trip/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-004-update-delete-trip/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 2128,
+      "gitState": "untracked",
+      "sha256": "38e9d2f4967c958ddd29a02bc558cae97004d545ca83bfe7efe5a26559716d34",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/trip-itinerary-management/README.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/checklists/requirements.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/plan.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-004-update-delete-trip/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 996,
+      "gitState": "untracked",
+      "sha256": "e0ad19b8952f41f8c7d7b102e9bd14b58e87fa3dffe68b1d1556e961b52bbb0d",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/us-004-update-delete-trip/checklists/requirements.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/plan.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-004-update-delete-trip/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 454,
+      "gitState": "untracked",
+      "sha256": "1d61d2767fd9b29d1493592b76d3e7c9dd31c76d92c65d46b9e21c27e680c5d7",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-005-manage-activities/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 1531,
+      "gitState": "untracked",
+      "sha256": "973c0acd361df9edee80344c09ea2328899992ba5ccfe28adb6c5483963d78f2",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/us-005-manage-activities/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-005-manage-activities/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 2079,
+      "gitState": "untracked",
+      "sha256": "3d2557b22697160f4a1615f2e49a18b076f7132d7b9f6e1507f11e7b4c3d0309",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/trip-itinerary-management/README.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/checklists/requirements.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/plan.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-005-manage-activities/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 974,
+      "gitState": "untracked",
+      "sha256": "44978988ee021589723bcb83de98cf745b2809ec200afa6e0a502b324a6d4bcb",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/us-005-manage-activities/checklists/requirements.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/plan.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-005-manage-activities/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 454,
+      "gitState": "untracked",
+      "sha256": "690703ffca42551db43ee4242287fdf43361a681f14a4bbea2473ee507ce0572",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-006-confirm-overlaps/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 1539,
+      "gitState": "untracked",
+      "sha256": "03700ad0b1d302b3520fe45554bfadc5eb79ebde3ec47209162f96b011554a66",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-006-confirm-overlaps/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 2096,
+      "gitState": "untracked",
+      "sha256": "7c8e33cf4a2f7e4ba3d73ba615da1fa4596aca36f05a02fa912ec7643118a2d4",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/trip-itinerary-management/README.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/checklists/requirements.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/plan.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-006-confirm-overlaps/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 1018,
+      "gitState": "untracked",
+      "sha256": "aef7dfae5346b0005c01ba03c1fef0561530985440b73dc274a6b70209d1e6b3",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/checklists/requirements.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/plan.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-006-confirm-overlaps/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 454,
+      "gitState": "untracked",
+      "sha256": "02a0aabc35b4552cb757bb3a06e3e9ad2f61cb21357c8e3e94a8f310d3f3e799",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 2155,
+      "gitState": "untracked",
+      "sha256": "68ddbff18244d48d035e0b20d818f4609f825a427a4d27ccd44b498625a047c1",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 3341,
+      "gitState": "untracked",
+      "sha256": "1e9d593b2beaead038da2e7cab7df1c418247de86cdf70c6b82c43ed6b790d31",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/trip-itinerary-management/README.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/checklists/requirements.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/plan.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 1255,
+      "gitState": "untracked",
+      "sha256": "aef2675637c13eabe979aa640dc323113c8e07f1ade970e936e14bf107af983f",
+      "currentMarkdownReferrers": [
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/checklists/requirements.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/plan.md"
+      ]
+    },
+    {
+      "path": "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 454,
+      "gitState": "untracked",
+      "sha256": "f300e71c96ff4a6784d8cf54dfa71bb30864336b78c2bd346fa1220b32e805d6",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/user-management/README.md",
+      "category": "active_spec_kit",
+      "bytes": 741,
+      "gitState": "untracked",
+      "sha256": "45eb6f34f46414baefab8087eff993c84e99da9143b8bba4549b1e0601610162",
+      "currentMarkdownReferrers": [
+        "specs/collaborative-planning/us-013-invite-trip-members/spec.md",
+        "specs/collaborative-planning/us-014-manage-member-permissions/spec.md",
+        "specs/trip-itinerary-management/us-003-create-trip/spec.md",
+        "specs/trip-itinerary-management/us-004-update-delete-trip/spec.md",
+        "specs/trip-itinerary-management/us-005-manage-activities/spec.md",
+        "specs/trip-itinerary-management/us-006-confirm-overlaps/spec.md",
+        "specs/trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md",
+        "specs/user-management/us-001-register-account/spec.md",
+        "specs/user-management/us-002-manage-session/spec.md"
+      ]
+    },
+    {
+      "path": "specs/user-management/data-model.md",
+      "category": "active_spec_kit",
+      "bytes": 506,
+      "gitState": "untracked",
+      "sha256": "2e685102b65771bd45781e35d176971d2659c6f9f23987c16fd5344afc2852d8",
+      "currentMarkdownReferrers": [
+        "specs/user-management/README.md",
+        "specs/user-management/us-001-register-account/plan.md",
+        "specs/user-management/us-001-register-account/spec.md",
+        "specs/user-management/us-001-register-account/tasks.md",
+        "specs/user-management/us-002-manage-session/plan.md",
+        "specs/user-management/us-002-manage-session/spec.md",
+        "specs/user-management/us-002-manage-session/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/user-management/research.md",
+      "category": "active_spec_kit",
+      "bytes": 1135,
+      "gitState": "untracked",
+      "sha256": "76ade55831cebf820528fdf576e9e709ce4dab6900abd48083706c98b1faaea0",
+      "currentMarkdownReferrers": [
+        "specs/user-management/README.md"
+      ]
+    },
+    {
+      "path": "specs/user-management/contracts/openapi.json",
+      "category": "active_spec_kit",
+      "bytes": 14887,
+      "gitState": "untracked",
+      "sha256": "5a8ecba106d44426a7aac720187d2308a8a6f23c367580ec9ae0c4571648a69f",
+      "currentMarkdownReferrers": [
+        "specs/user-management/README.md",
+        "specs/user-management/data-model.md",
+        "specs/user-management/us-001-register-account/plan.md",
+        "specs/user-management/us-001-register-account/spec.md",
+        "specs/user-management/us-001-register-account/tasks.md",
+        "specs/user-management/us-002-manage-session/plan.md",
+        "specs/user-management/us-002-manage-session/spec.md",
+        "specs/user-management/us-002-manage-session/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/user-management/us-001-register-account/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 1535,
+      "gitState": "untracked",
+      "sha256": "91d771d8e12da0834ac3542a281a591ffac3e5e11bfacef042d4cbe19a6254d4",
+      "currentMarkdownReferrers": [
+        "specs/user-management/us-001-register-account/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/user-management/us-001-register-account/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 2361,
+      "gitState": "untracked",
+      "sha256": "b2eec5716cf3734bdbe45bebd8c86e515302da81fac7fc7f0a80940e42fb0763",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/user-management/README.md",
+        "specs/user-management/us-001-register-account/checklists/requirements.md",
+        "specs/user-management/us-001-register-account/plan.md",
+        "specs/user-management/us-001-register-account/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/user-management/us-001-register-account/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 966,
+      "gitState": "untracked",
+      "sha256": "9be1517a114d40cc808bf5fa5694bb44829276f18d9994d9bcd29b01f768cc5e",
+      "currentMarkdownReferrers": [
+        "specs/user-management/us-001-register-account/checklists/requirements.md",
+        "specs/user-management/us-001-register-account/plan.md"
+      ]
+    },
+    {
+      "path": "specs/user-management/us-001-register-account/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 454,
+      "gitState": "untracked",
+      "sha256": "b95adf68eaa5465052a86aeaa6c8916e8ff55d337ab1d18a23deaf43ebefde8d",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "specs/user-management/us-002-manage-session/plan.md",
+      "category": "active_spec_kit",
+      "bytes": 1517,
+      "gitState": "untracked",
+      "sha256": "fa8209855f0797eeba99056dea11370400ccbc9124c0a6f43b83a4b6e7d95168",
+      "currentMarkdownReferrers": [
+        "specs/user-management/us-002-manage-session/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/user-management/us-002-manage-session/spec.md",
+      "category": "active_spec_kit",
+      "bytes": 2108,
+      "gitState": "untracked",
+      "sha256": "a23e1255aa3128970b046f5a6922fed9d74e025c99fabeaea6eabe2fac42da03",
+      "currentMarkdownReferrers": [
+        "docs/requirements/srs.md",
+        "specs/README.md",
+        "specs/user-management/README.md",
+        "specs/user-management/us-002-manage-session/checklists/requirements.md",
+        "specs/user-management/us-002-manage-session/plan.md",
+        "specs/user-management/us-002-manage-session/tasks.md"
+      ]
+    },
+    {
+      "path": "specs/user-management/us-002-manage-session/tasks.md",
+      "category": "active_spec_kit",
+      "bytes": 986,
+      "gitState": "untracked",
+      "sha256": "dc2ec8082675b78e61d7b01c74b4e7312ea9d3dc45659efbb1082ee98fb784f5",
+      "currentMarkdownReferrers": [
+        "specs/user-management/us-002-manage-session/checklists/requirements.md",
+        "specs/user-management/us-002-manage-session/plan.md"
+      ]
+    },
+    {
+      "path": "specs/user-management/us-002-manage-session/checklists/requirements.md",
+      "category": "active_spec_kit",
+      "bytes": 454,
+      "gitState": "untracked",
+      "sha256": "c3b96636fe4f5fa238e5befd3e8f416619123c7b9451d9ad826453c3ee3e4213",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "tools/generate_diagrams.py",
+      "category": "legacy_diagram_generator",
+      "bytes": 14540,
+      "gitState": "tracked",
+      "sha256": "7fbe3c046aecb7e1d64a13ea87e99d391f5e4146d372acfe78d8b5f7361ced18",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "tools/validate_docs.py",
+      "category": "repository_support",
+      "bytes": 12570,
+      "gitState": "tracked",
+      "sha256": "6e0437f442353bfa89cdd40bfa90e2168316cf973136b94be642876d7bc60920",
+      "currentMarkdownReferrers": []
+    },
+    {
+      "path": "tools/__pycache__/validate_docs.cpython-312.pyc",
+      "category": "generated_cache",
+      "bytes": 20270,
+      "gitState": "ignored-local",
+      "sha256": "690af47eee62f52b0ff96eaffdd2999dd16b815ef4bd0a0add7877c1e7210a3d",
+      "currentMarkdownReferrers": []
+    }
+  ],
+  "emptyDirectories": [],
+  "alreadyMissingTrackedPaths": [
+    "specs/001-accounts-trips/checklists/requirements.md",
+    "specs/001-accounts-trips/contracts/openapi.json",
+    "specs/001-accounts-trips/data-model.md",
+    "specs/001-accounts-trips/plan.md",
+    "specs/001-accounts-trips/quickstart.md",
+    "specs/001-accounts-trips/research.md",
+    "specs/001-accounts-trips/spec.md",
+    "specs/001-accounts-trips/tasks.md",
+    "specs/002-catalog-booking/checklists/requirements.md",
+    "specs/002-catalog-booking/contracts/openapi.json",
+    "specs/002-catalog-booking/data-model.md",
+    "specs/002-catalog-booking/plan.md",
+    "specs/002-catalog-booking/quickstart.md",
+    "specs/002-catalog-booking/research.md",
+    "specs/002-catalog-booking/spec.md",
+    "specs/002-catalog-booking/tasks.md",
+    "specs/003-collaboration-expenses/checklists/requirements.md",
+    "specs/003-collaboration-expenses/contracts/openapi.json",
+    "specs/003-collaboration-expenses/data-model.md",
+    "specs/003-collaboration-expenses/plan.md",
+    "specs/003-collaboration-expenses/quickstart.md",
+    "specs/003-collaboration-expenses/research.md",
+    "specs/003-collaboration-expenses/spec.md",
+    "specs/003-collaboration-expenses/tasks.md",
+    "specs/004-verified-reviews/checklists/requirements.md",
+    "specs/004-verified-reviews/contracts/openapi.json",
+    "specs/004-verified-reviews/data-model.md",
+    "specs/004-verified-reviews/plan.md",
+    "specs/004-verified-reviews/quickstart.md",
+    "specs/004-verified-reviews/research.md",
+    "specs/004-verified-reviews/spec.md",
+    "specs/004-verified-reviews/tasks.md"
+  ],
+  "identicalContentGroups": [
+    [
+      "ViVu-Documentation/online-assets/architecture.png",
+      "docs/diagrams/architecture.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/class_booking.png",
+      "docs/diagrams/class_booking.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/class_trip.png",
+      "docs/diagrams/class_trip.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/deployment.png",
+      "docs/diagrams/deployment.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/erd_booking.png",
+      "docs/diagrams/erd_booking.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/erd_overview.png",
+      "docs/diagrams/erd_overview.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/erd_trip.png",
+      "docs/diagrams/erd_trip.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/seq_booking.png",
+      "docs/diagrams/seq_booking.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/seq_group.png",
+      "docs/diagrams/seq_group.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/seq_login.png",
+      "docs/diagrams/seq_login.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/seq_review.png",
+      "docs/diagrams/seq_review.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/state_booking.png",
+      "docs/diagrams/state_booking.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/ui_accounts.png",
+      "docs/diagrams/ui_accounts.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/ui_booking.png",
+      "docs/diagrams/ui_booking.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/ui_expense.png",
+      "docs/diagrams/ui_expense.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/ui_trip.png",
+      "docs/diagrams/ui_trip.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/usecase_booking.png",
+      "docs/diagrams/usecase_booking.png"
+    ],
+    [
+      "ViVu-Documentation/online-assets/usecase_trip.png",
+      "docs/diagrams/usecase_trip.png"
+    ],
+    [
+      "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/us-019-natural-language-discovery/plan.md",
+      "specs/discovery-and-external-contact/us-019-natural-language-discovery/plan.md"
+    ],
+    [
+      "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/us-019-natural-language-discovery/tasks.md",
+      "specs/discovery-and-external-contact/us-019-natural-language-discovery/tasks.md"
+    ],
+    [
+      "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/us-019-natural-language-discovery/checklists/requirements.md",
+      "specs/discovery-and-external-contact/us-019-natural-language-discovery/checklists/requirements.md"
+    ],
+    [
+      "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/us-020-contact-establishment/plan.md",
+      "specs/discovery-and-external-contact/us-020-contact-establishment/plan.md"
+    ],
+    [
+      "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/us-020-contact-establishment/tasks.md",
+      "specs/discovery-and-external-contact/us-020-contact-establishment/tasks.md"
+    ],
+    [
+      "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/discovery-and-external-contact/us-020-contact-establishment/checklists/requirements.md",
+      "specs/discovery-and-external-contact/us-020-contact-establishment/checklists/requirements.md"
+    ],
+    [
+      "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-summarization/us-021-summarize-highlight-reviews/plan.md",
+      "specs/review-summarization/us-021-summarize-highlight-reviews/plan.md"
+    ],
+    [
+      "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-summarization/us-021-summarize-highlight-reviews/tasks.md",
+      "specs/review-summarization/us-021-summarize-highlight-reviews/tasks.md"
+    ],
+    [
+      "ViVu-Spec-Kit/shared-review-backup-20261121-030435/specs/review-summarization/us-021-summarize-highlight-reviews/checklists/requirements.md",
+      "specs/review-summarization/us-021-summarize-highlight-reviews/checklists/requirements.md"
+    ]
+  ],
+  "readErrors": [],
+  "actionsPerformed": "Only audit outputs written; no existing content deleted, moved, staged, committed or pushed."
+}

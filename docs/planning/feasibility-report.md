@@ -1,3 +1,5 @@
+> HISTORICAL DELIVERY BASELINE: original weeks/WBS/SP are retained for traceability, not current feature commitments. Use [scope amendment](../business/scope-update.md) and [active inventory](../../specs/inventory.json). Re-estimate removed/replacement work before acceptance.
+
 # Feasibility Report
 ## 1. Client and background
 Group 12 proposes ViVu for individual and group travelers and service providers. No external commercial client or appointed representative is named in the source. The team PO should coordinate scope decisions, and instructor acceptance criteria should be confirmed.
@@ -34,3 +36,7 @@ Track each WBS item with owner, status, dependencies and evidence. Review a work
 Spreadsheets and chat tools reduce initial work but do not provide integrated authorization or atomic reservations. Microservices add deployment and consistency costs. A modular monolith offers explicit module ownership with one backend deployment.
 ## 10. Recommendation
 Proceed with a modular monolith and prioritize correct private trips, reservation capacity and financial calculations. Reassess scope after the first measured sprint velocity and the Sprint 2 booking review.
+
+## Bounded assistance feasibility addendum
+
+Manual planning is the baseline and remains available without a model service. A failed, slow or malformed LLM response must not block editing or alter stored plans. Validate exactly the selected IDs and avoid promising globally optimal routes or verified travel times without a routing data source. Vendor, cost, latency budget and sprint allocation require OP13 decisions. The correction introduces no approved budget or velocity claim.

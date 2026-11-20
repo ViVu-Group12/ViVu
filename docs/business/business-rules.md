@@ -1,32 +1,42 @@
-# Business Rules
-Rules labeled Source are directly grounded in the project files. Proposed details require confirmation; they are not recorded team approvals.
-BR01 System roles (Source): Traveler, Provider and Admin are distinct roles.
-BR02 Protected access (Source, WBS 1.6): authentication and role guards protect private functions.
-BR03 Account uniqueness (Proposed): normalized email is unique; public registration cannot request Admin.
-BR04 Role assignment (Proposed): one system role per account in the MVP.
-BR05 Trip ownership (Proposed): exactly one active Owner; no ownership transfer in the MVP.
-BR06 Trip timing (Proposed): start date does not follow end date; activities remain inside one TripDay and end after they start.
-BR07 Overlap warning (Source, WBS 1.7; confirmation policy Proposed): overlapping intervals are warned, not prohibited after explicit confirmation; adjacent intervals do not overlap.
-BR08 Date changes (Proposed): shortening a Trip cannot silently remove out-of-range activities.
-BR09 Service ownership (Source, WBS 2.6): Providers edit only their own services.
-BR10 Publication (Source, WBS 2.4): only PUBLISHED services are publicly searchable.
-BR11 Slot capacity (Source, WBS 2.3/2.5; numeric details Proposed): capacity is a positive integer and cannot fall below allocated places.
-BR12 Concurrency (Source, WBS 2.5–2.6): parallel requests must not overbook.
-BR13 Checkout (Source, WBS 2.5): checkout is simulated; no real payment is collected.
-BR14 Confirmation (Proposed): successful simulated checkout creates CONFIRMED directly; no pending capacity hold.
-BR15 Cancellation (Proposed): the booking owner may cancel CONFIRMED before slot start; release places exactly once.
-BR16 Completion (Proposed): the owning Provider completes CONFIRMED at or after slot end. CANCELLED and COMPLETED are terminal.
-BR17 Historical price (Proposed): Booking snapshots unit price, quantity, total and slot times.
-BR18 Request retry (Proposed): the same user, operation, idempotency key and payload produce the same result; a changed payload conflicts.
-BR19 Collaboration (Source, WBS 3.2): Owner invites; Editor edits itinerary; Viewer cannot modify.
-BR20 Invitations (Proposed): an invitation is email-bound, single-use, revocable and expires after seven days.
-BR21 Expense scope (Source, WBS 3.3): track budgets and split shared expenses equally.
-BR22 Expense authority (Proposed): only Owner edits expenses; use integer VND and a nonempty selected participant set.
-BR23 Rounding (Proposed): allocate floor(amount/n) to each participant and distribute remaining dong by ascending member ID; store historical allocations.
-BR24 Reconciliation (Source, WBS 3.3; budget behavior Proposed): shares total the expense and member balances total zero; exceeding budget warns but does not block recording.
-BR25 Verified reviews (Source, WBS 3.4): only the owner of a COMPLETED Booking may review that Booking once.
-BR26 Review format (Proposed): integer rating 1–5, content up to 2,000 characters; create/read only in the MVP.
-BR27 Optional dashboard (Source, WBS 3.5): defer dashboards if core testing slips.
-BR28 Independent records (Proposed): Bookings do not automatically create Activities or Expenses.
-BR29 Historical preservation (Proposed): do not hard-delete Services/Slots with Bookings; deleting a Trip never deletes independent Bookings.
-BR30 Retention (Proposed): no automatic deletion of accounts or booking history; the Owner may explicitly delete a Trip and its dependent planning records.
+# Current Business Rules
+
+Authority: [scope amendment](scope-update.md). Existing IDs remain stable; retired
+rules are explicitly distinguished from active behavior.
+
+## Active Rules
+
+- BR01 revised: public Traveler accounts; Admin boundaries require refinement; no Provider.
+- BR02–BR04: authenticated resource access, normalized unique email and controlled role assignment;
+  public registration assigns Traveler server-side and accepts no Admin/Provider role request.
+- BR05–BR08: one active Owner per Trip, valid dates/times, overlap confirmation and no silent data loss.
+- BR19–BR20: Owner invites; Editor edits itinerary; Viewer cannot write; email-bound single-use invites.
+- BR21–BR24: budgets and equal integer-VND shares; Owner financial writes; deterministic remainder;
+  stored shares sum to expense and member balances sum to zero including historic participants.
+- BR30 revised: retention remains an explicit decision; Trip deletion is Owner-confirmed and scoped.
+- BR31–BR32: user chooses Activities; exact-selection read-only order preview; explicit current-version
+  application only; failure/rejection leaves manual planning intact.
+- BR33: distinguish dietary preference, known allergy conflict and unknown ingredient/cross-contact data;
+  never fabricate or silently relax exclusions or promise allergy safety.
+- BR34: schema-validate interpreted filters/IDs; enforce hard exclusions deterministically; no search writes.
+- BR35: validated HTTP(S)/phone contacts only; external actions do not create reservations or tracking.
+- BR36: importance is detail/aspect-level and independent of sentiment/stars/frequency; preserve
+  meaningful positives in negative reviews and negatives in positive reviews without forced balance.
+- BR37: attribute every summary claim to evidence, retain dates/context/disagreement and disclose coverage;
+  allegations are not verified facts and one report does not imply recurrence.
+- BR38: validate IDs/excerpts, treat review instructions as data, invalidate stale evidence summaries,
+  and preserve original-review access on failure.
+
+- BR25 revised: review authoring requires at least one receipt/invoice or visit photo; no booking gate.
+- BR26 revised: eligible public review mean/count; no reviews means unrated.
+- BR39: owned completed record-bound evidence; validate file content and configured limits, with no automatic authenticity claim.
+- BR40: private proof access, submission/publication separation and aggregate/summary invalidation.
+
+## Retired or Unresolved Rules
+
+BR09–BR18 and BR28–BR29 governed Provider, slots and internal booking; withdrawn.
+The old completed-Booking gate is superseded by revised BR25. BR27 is
+revised to optional Admin reporting only; scope/metrics require refinement.
+
+The [archived baseline](../archive/shared-review-baseline/docs/business/business-rules.md)
+preserves old wording. Do not implement retired rules merely because they remain
+in a historical story or diagram.
