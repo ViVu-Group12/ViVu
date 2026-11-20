@@ -2,7 +2,8 @@
 
 ## I. Specify Behavior Before Implementation
 
-Every feature spec must include user stories, priorities, independently verifiable
+Every story spec under `specs/<feature>/us-xxx-<story>/` must include one user
+story, its priority, independently verifiable
 Given/When/Then scenarios and stable requirement references. Link tasks and tests
 to stories; update documentation when approved behavior changes.
 
@@ -14,19 +15,17 @@ Hiding a button does not protect data.
 
 ## III. Preserve Business Invariants
 
-No overbooking, duplicate verified review, invalid terminal-state transition or
-inconsistent financial allocation. Use database constraints and transactions with
+No unauthorized planning writes, unsupported evidence claims or inconsistent financial allocation. Use database constraints and transactions with
 consistent locking and meaningful conflict handling.
 
 ## IV. Deliver a Working Increment Each Sprint
 
-Demonstrate a persistent UI–API–database flow. Keep simulated checkout, equal VND
-splitting and optional dashboards within the source release boundary. Avoid scope
+Demonstrate a persistent UI–API–database flow. Keep manual planning, exact VND splitting, source-backed discovery/contact and review summaries within the current scope boundary. Avoid scope
 expansion that displaces correctness or regression testing.
 
 ## V. Verify According to Risk
 
-Require real-database race/rollback tests, negative permission tests, deterministic
+Require real-database transaction/rollback tests, negative permission tests, deterministic
 financial checks and integrated journeys. A test plan is not a passing report.
 Record actual commit, environment and outcomes before marking work done.
 
@@ -44,3 +43,15 @@ update global BR/FR, feature stories, contracts, models and affected tests toget
 
 Branch naming and Git workflow follow [AGENT.md](../../AGENT.md). Branch names
 must not contain codex. Native Spec Kit tooling is not implied by this structure.
+
+## VII. Keep Travel Decisions With the User
+
+Users choose the places and activities themselves. LLM assistance may suggest an order or a reasonable route only within that explicit selection. It must not choose new destinations, add or remove activities, generate a whole Trip from a free-form prompt, or save changes without an authorized user's explicit confirmation. Manual planning remains fully usable when assistance is unavailable.
+
+Treat model output as untrusted structured input. Validate selection equality,
+resource permissions and day version before applying any confirmed order.
+
+
+## VIII. Respect Current Scope and Evidence
+
+No Provider/internal Booking/Slot/checkout is active. Natural-language discovery and review summaries are separate read-only LLM uses; user selection remains required for itinerary changes. Follow the current scope amendment, preserve explicit evidence uncertainty and distinguish active, withdrawn and blocked stories in acceptance reporting.

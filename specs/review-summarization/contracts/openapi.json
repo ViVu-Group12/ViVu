@@ -1,0 +1,209 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ViVu AI Review Summarization",
+    "version": "0.1.0",
+    "description": "Draft operation outline; schemas and source authorization require refinement."
+  },
+  "paths": {
+    "/discovery/{recordId}/review-summary": {
+      "get": {
+        "operationId": "getReviewSummary",
+        "summary": "US021: Source-backed overview and important positive, negative and mixed details",
+        "parameters": [
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Claims trace exact supplied evidence; symmetric important positive/negative details, no forced sentiment balance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Establishment unavailable or hidden."
+          },
+          "503": {
+            "description": "Summary unavailable; original authorized reviews remain accessible."
+          }
+        }
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "x-scope-status": "active",
+  "components": {
+    "schemas": {
+      "Claim": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "aspect": {
+            "type": "string"
+          },
+          "polarity": {
+            "type": "string",
+            "enum": [
+              "POSITIVE",
+              "NEGATIVE",
+              "MIXED"
+            ]
+          },
+          "importanceRationale": {
+            "type": "string"
+          },
+          "sourceReviewIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "sourceReferences": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/ReviewReference"
+            },
+            "description": "Must refer exactly to supplied authorized review IDs; preserve known dates and the source context."
+          }
+        },
+        "required": [
+          "text",
+          "aspect",
+          "polarity",
+          "sourceReviewIds",
+          "sourceReferences"
+        ]
+      },
+      "ReviewSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "recordId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "NO_REVIEWS",
+              "UNAVAILABLE"
+            ]
+          },
+          "overview": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Claim"
+            }
+          },
+          "pros": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Claim"
+            }
+          },
+          "cons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Claim"
+            }
+          },
+          "notableDetails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Claim"
+            }
+          },
+          "analyzedDistinctReviews": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "coverageDescription": {
+            "type": "string"
+          },
+          "evidenceVersion": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "recordId",
+          "status",
+          "overview",
+          "pros",
+          "cons",
+          "notableDetails",
+          "analyzedDistinctReviews",
+          "coverageDescription",
+          "evidenceVersion"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "ReviewReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reviewId"
+        ],
+        "properties": {
+          "reviewId": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "When displayed, must exactly match supplied source text with qualifying context."
+          },
+          "reviewDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          }
+        }
+      }
+    }
+  }
+}

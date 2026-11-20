@@ -1,0 +1,302 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ViVu Evidence-backed Reviews",
+    "version": "0.4.0",
+    "description": "Proposed active contract. File limits, publication/moderation and retention decisions remain open."
+  },
+  "x-scope-status": "active",
+  "x-scope-authority": "docs/business/scope-update.md",
+  "paths": {
+    "/discovery/{recordId}/review-evidence": {
+      "post": {
+        "operationId": "uploadReviewEvidence",
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "description": "Upload private receipt/invoice or visit photo. Validate actual format/size, author and target. Limits are pending configuration decisions. Completion does not certify authenticity.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "file"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "RECEIPT",
+                      "PHOTO"
+                    ]
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Private completed upload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "evidenceId",
+                    "uploadStatus"
+                  ],
+                  "properties": {
+                    "evidenceId": {
+                      "type": "string"
+                    },
+                    "uploadStatus": {
+                      "type": "string",
+                      "enum": [
+                        "COMPLETE"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "401": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "403": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "413": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "415": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/discovery/{recordId}/reviews": {
+      "post": {
+        "operationId": "submitReviewWithEvidence",
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Require owned completed record-bound proof. Derive author server-side. Submission does not imply publication or verified purchase.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Review submitted; publication follows separately decided policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "reviewId",
+                    "submissionStatus"
+                  ],
+                  "properties": {
+                    "reviewId": {
+                      "type": "string"
+                    },
+                    "submissionStatus": {
+                      "type": "string",
+                      "enum": [
+                        "SUBMITTED"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "401": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "403": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "404": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "409": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listPublicPlaceReviews",
+        "description": "Filter public eligibility before aggregation; no raw proof/private URLs. Invalidate summary inputs when visibility changes.",
+        "responses": {
+          "200": {
+            "description": "Eligible public reviews and aggregate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicReviewPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session"
+      }
+    },
+    "schemas": {
+      "ReviewSubmission": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rating",
+          "content",
+          "evidenceIds"
+        ],
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Maximum length pending decision"
+          },
+          "evidenceIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PublicReviewPage": {
+        "type": "object",
+        "required": [
+          "reviews",
+          "count",
+          "averageRating"
+        ],
+        "properties": {
+          "reviews": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "rating",
+                "content"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "rating": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "content": {
+                  "type": "string"
+                },
+                "submittedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "averageRating": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Null when count is zero"
+          }
+        }
+      }
+    }
+  }
+}

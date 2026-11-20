@@ -1,0 +1,11 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ViVu Service Catalog Management",
+    "version": "0.3.0",
+    "description": "Inactive operation inventory. Historical API retained separately; not implementation authority."
+  },
+  "x-scope-status": "withdrawn",
+  "x-scope-authority": "docs/business/scope-update.md",
+  "paths": {}
+}
