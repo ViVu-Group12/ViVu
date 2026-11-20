@@ -1,8 +1,8 @@
 """Validate repository documentation, story traceability and draft API contracts.
 
 Run with Python 3. This does not run application acceptance tests or replace a
-complete OpenAPI schema validator. --specs-only skips links to the docs branch
-before the two independent branches have been merged.
+complete OpenAPI schema validator. --specs-only checks the specification tree
+without checking repository entry points.
 """
 
 from pathlib import Path
@@ -152,12 +152,21 @@ def main():
         print(f"Invalid story inventory: {exc}")
         return 1
     by_path = {item["path"]: item for item in records}
+    retired = inventory.get("retiredStories", [])
+    retired_ids = {item["id"] for item in retired}
+    require(inventory.get("schemaVersion") == 2, "Expected inventory schema version 2")
+    require(len(retired_ids) == len(retired), "Duplicate retired story IDs")
+    require(not retired_ids.intersection(item["id"] for item in records),
+            "Retired IDs cannot be reused by active stories")
+    require(all(item.get("status") == "withdrawn" and item.get("historyCommit")
+                and item.get("formerPath") and item.get("reason") for item in retired),
+            "Retired tombstones need disposition, reason and historical location")
     require(len(by_path) == len(records), "Duplicate story paths in inventory")
     require(len({item["id"] for item in records}) == len(records), "Duplicate inventory story IDs")
-    require(all(item["status"] in {"active", "withdrawn", "blocked"} for item in records),
-            "Unknown story scope status")
+    require(all(item["status"] == "active" for item in records),
+            "Only active stories belong in the current tree; retire removed IDs separately")
     features = sorted(p for p in (ROOT / "specs").iterdir()
-                      if p.is_dir() and any(p.iterdir()))
+                      if p.is_dir() and p.name != "_shared" and any(p.iterdir()))
     require(bool(features), "No business feature folders found")
     folders = []
     story_ids = []
@@ -194,11 +203,8 @@ def main():
         if status == "active":
             active_scenarios += result[1]
     sources = [ROOT / "specs", ROOT / ".specify"]
-    if not args.specs_only:
-        sources.append(ROOT / "docs")
-    archive_root = ROOT / "docs/archive/shared-review-baseline"
-    markdown = [p for source in sources for p in source.rglob("*.md")
-                if not p.is_relative_to(archive_root) or p == archive_root / "README.md"]
+    markdown = [p for source in sources for p in source.rglob("*.md")]
+    require((ROOT / "specs/_shared/README.md").is_file(), "Missing shared specification index")
     if not args.specs_only:
         markdown.extend(ROOT / name for name in ["README.md", "AGENT.md", "AGENTS.md"])
     for path in markdown:
@@ -227,8 +233,8 @@ def main():
           f"acceptance scenarios, {len(features)} JSON API contracts and story/task traceability.")
     counts = {status: sum(item["status"] == status for item in records)
               for status in ["active", "withdrawn", "blocked"]}
-    print(f"Scope: {counts['active']} active, {counts['withdrawn']} withdrawn, "
-          f"{counts['blocked']} blocked stories; {active_scenarios} active acceptance scenarios.")
+    print(f"Scope: {counts['active']} active stories; {len(retired)} retired ID tombstones; "
+          f"{active_scenarios} active acceptance scenarios.")
     print("These are documentation checks; application tests remain Not Run.")
     return 0
 
