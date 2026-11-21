@@ -7,3 +7,5 @@
 5. Cache by establishment, review-set version and summarization configuration. Invalidate on review removal/edit. Keep originals usable on model failure.
 
 See [spec](spec.md), [model](../data-model.md) and [contract](../contracts/openapi.json). Model/vendor, moderation and performance targets remain unresolved; application tests Not Run.
+
+Include eligible review text without proof or itinerary Activities. Keep source citations separate from optional private receipt/photo attachments; attachment presence is not a retrieval filter or authenticity signal. Verify this boundary in US021-AC07.

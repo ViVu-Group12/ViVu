@@ -55,3 +55,6 @@ resource permissions and day version before applying any confirmed order.
 ## VIII. Respect Current Scope and Evidence
 
 No Provider/internal Booking/Slot/checkout is active. Natural-language discovery and review summaries are separate read-only LLM uses; user selection remains required for itinerary changes. Follow the current scope amendment, preserve explicit evidence uncertainty and distinguish active, withdrawn and blocked stories in acceptance reporting.
+
+
+Review participation is optional. Authenticated Travelers may submit valid review text and a rating for an available discovery record without a receipt/invoice, photo, booking or matching itinerary Activity. Optional attachments remain private and must be owned, completed and record-bound when supplied. Attachment presence does not determine public rating or summary eligibility and does not establish authenticity. Summary citations refer to authorized source review text, not private supporting uploads. See the [scope authority](../../specs/_shared/business/scope-update.md) and [US017](../../specs/review-rating/us-017-submit-review/spec.md).

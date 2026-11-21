@@ -13,6 +13,8 @@ implementation acceptance criteria. Preserve the following user-facing states.
 - Review summary: overview, common pros/cons and prominent notable details in both sentiment directions;
   source access, dates and coverage, mixed context and no-review/unavailable states.
 
-Review form: require a receipt/invoice or visit photo, show upload validation and submission status;
+Review participation is optional: users may skip reviewing without losing discovery or planning access.
+Review form: accept review text and rating without a receipt/invoice, photo, booking or itinerary Activity.
+Offer optional uploads with validation and allow valid submission without a failed upload. Show submission status;
 review detail shows eligible public text, count and mean. Evidence attachment alone never earns
 a verified-use badge. Keep private evidence out of public reads and AI inputs. Admin dashboard/curation/moderation design is pending refinement.

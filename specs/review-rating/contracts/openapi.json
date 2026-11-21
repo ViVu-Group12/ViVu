@@ -1,8 +1,8 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "ViVu Evidence-backed Reviews",
-    "version": "0.4.0",
+    "title": "ViVu Reviews with Optional Attachments",
+    "version": "0.5.0",
     "description": "Proposed active contract. File limits, publication/moderation and retention decisions remain open."
   },
   "x-scope-status": "active",
@@ -100,7 +100,7 @@
     },
     "/discovery/{recordId}/reviews": {
       "post": {
-        "operationId": "submitReviewWithEvidence",
+        "operationId": "submitReview",
         "security": [
           {
             "sessionAuth": []
@@ -124,7 +124,7 @@
             }
           }
         ],
-        "description": "Require owned completed record-bound proof. Derive author server-side. Submission does not imply publication or verified purchase.",
+        "description": "Reviewing is optional. Accept valid text/rating without evidence, booking or itinerary Activity. Validate owned completed record-bound attachments only when supplied. Derive author server-side. Submission does not imply publication or verified purchase.",
         "requestBody": {
           "required": true,
           "content": {
@@ -180,7 +180,7 @@
       },
       "get": {
         "operationId": "listPublicPlaceReviews",
-        "description": "Filter public eligibility before aggregation; no raw proof/private URLs. Invalidate summary inputs when visibility changes.",
+        "description": "Filter public eligibility before aggregation; attachment presence and itinerary Activities are not eligibility gates; no raw proof/private URLs. Invalidate summary inputs when visibility changes.",
         "responses": {
           "200": {
             "description": "Eligible public reviews and aggregate",
@@ -223,8 +223,7 @@
         "additionalProperties": false,
         "required": [
           "rating",
-          "content",
-          "evidenceIds"
+          "content"
         ],
         "properties": {
           "rating": {
@@ -239,11 +238,12 @@
           },
           "evidenceIds": {
             "type": "array",
-            "minItems": 1,
+            "minItems": 0,
             "uniqueItems": true,
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Optional private attachment IDs; omission and an empty list are both valid."
           }
         }
       },

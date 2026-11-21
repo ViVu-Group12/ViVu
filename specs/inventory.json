@@ -102,8 +102,8 @@
     {
       "id": "US017",
       "feature": "review-rating",
-      "path": "specs/review-rating/us-017-submit-review-with-evidence",
-      "title": "Submit a review with evidence",
+      "path": "specs/review-rating/us-017-submit-review",
+      "title": "Submit a review",
       "status": "active",
       "priority": "P1"
     },

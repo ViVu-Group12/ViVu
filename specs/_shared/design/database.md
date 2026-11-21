@@ -11,7 +11,7 @@ explicit unknown states; the following remains a design, not executed migrations
 | Collaboration | Email-bound single-use/revocable Invitation; active/inactive member state; financial history survives deactivation. |
 | Expenses | Expense and same-Trip payer/participants; integer VND; shares total amount; all member balances total zero. |
 | Discovery | DiscoveryRecord kind/name/region, optional indicative price/contacts, provenance and known update time; ingredient and cross-contact knowledge remain explicit. |
-| Review evidence | Authorized source ID, supplied review text/date/version and provenance; user-authored reviews require private receipt/invoice or photo attachments; publication policy remains open. |
+| Review evidence | Authorized source ID, supplied review text/date/version and provenance; user-authored reviews require no proof or itinerary Activity; optional attachments remain private; publication policy remains open. |
 | Summary | Evidence version, distinct reviewed IDs, generated time/coverage and attributed aspect-level claims; invalidate stale evidence results. |
 
 Provider, commercial Service/AvailabilitySlot, internal Booking and payment-hold
@@ -21,4 +21,4 @@ query/preference retention needs a decision. Existing retention and curation cho
 remain open rather than being invented by this design.
 
 
-Evidence-required review integration: US017 stores Review → ReviewAttachment → private ReviewEvidenceAsset, linked to the author and discovery record. US018 reads eligible public reviews and aggregates. Receipt/invoice or photo proof is required for submission; it is not automatic authenticity verification. Private attachments are excluded from public reads and US021 inputs. Publication policy and authorized evidence-review roles remain open; visibility changes invalidate aggregates and summary evidence.
+Optional review integration: US017 stores Review → ReviewAttachment → private ReviewEvidenceAsset, linked to the author and discovery record. US018 reads eligible public reviews and aggregates. Reviews are optional and require no proof or matching itinerary Activity; optional attachments do not determine review eligibility or establish authenticity. Private attachments are excluded from public reads and US021 inputs. Publication policy and authorized evidence-review roles remain open; visibility changes invalidate aggregates and summary evidence.

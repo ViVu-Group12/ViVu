@@ -14,7 +14,7 @@ withdrawn internal-booking or superseded booking-gated review scenarios.
 - US020: valid HTTP(S)/call actions, missing/unsafe contacts and absence of reservation writes.
 - US013–US016: invitation rights, revoked access, same-Trip constraints, integer remainder,
   historical shares, concurrent writes and reconciled balances.
-- US017–US018: required receipt/invoice or photo, missing/foreign/unfinished proof, invalid files,
+- US017–US018: skip reviewing, submission without proof or itinerary Activity, optional foreign/unfinished proof, invalid files,
   submission retries, private evidence access, eligible-only counts/mean and summary invalidation.
 - US021: important negative detail in positive reviews and important positive detail in negative
   reviews; no forced sentiment balance; mixed context, source IDs/excerpts, allegations,
@@ -24,7 +24,7 @@ withdrawn internal-booking or superseded booking-gated review scenarios.
 
 T01–T05 are adapted to Traveler/manual planning; T06–T11 booking/Provider cases are
 retired. T12–T15 remain collaboration/expense cases. T16 Booking-gated review is
-superseded by US017–US018 evidence-required scenarios. T17 optional Admin metrics and T19 performance need redesign; T18 access/
+superseded by US017–US018 optional-review scenarios. T17 optional Admin metrics and T19 performance need redesign; T18 access/
 security and T20 reproducible delivery remain relevant. T21–T23 selected-order
 cases remain active. New discovery/contact/summary evidence must reference the
 specific US019/US020/US021-AC identifiers rather than inventing pass results.

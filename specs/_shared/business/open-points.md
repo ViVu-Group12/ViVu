@@ -9,7 +9,7 @@ Authority: [current scope](scope-update.md). These are review questions, not fab
 | OP03–OP05 | Closed by removal: no internal booking approval/cancellation or Provider onboarding. |
 | OP06 | Email-bound copyable invitation, expiry and delivery details remain proposed. |
 | OP07 | Owner financial edits, integer VND and equal selected-member splitting remain proposed defaults. |
-| OP08 | Review evidence is required (receipt/invoice or photo). Decide formats, size/count/text limits, relevance/authenticity assessment, reviewer authorization, publication/moderation, retention/deletion, orphan cleanup and repeat-visit rules. |
+| OP08 | Reviewing and receipt/invoice or photo attachments are optional; no Activity or booking prerequisite. Decide formats, size/count/text limits, relevance/authenticity assessment, reviewer authorization, publication/moderation, retention/deletion, orphan cleanup and repeat-visit rules. |
 | OP09 | Discovery source, curation responsibility, record eligibility and supported kinds require refinement. |
 | OP10 | Retention, backup period, search logs/preferences and evidence freshness policy remain open. |
 | OP11 | Optional Admin dashboard metrics and scope remain open; no Provider dashboard. |

@@ -26,9 +26,9 @@ rules are explicitly distinguished from active behavior.
 - BR38: validate IDs/excerpts, treat review instructions as data, invalidate stale evidence summaries,
   and preserve original-review access on failure.
 
-- BR25 revised: review authoring requires at least one receipt/invoice or visit photo; no booking gate.
+- BR25 revised: review authoring is optional; no receipt/invoice, photo, booking or itinerary Activity is required.
 - BR26 revised: eligible public review mean/count; no reviews means unrated.
-- BR39: owned completed record-bound evidence; validate file content and configured limits, with no automatic authenticity claim.
+- BR39: optional evidence must be owned, completed and record-bound; validate file content and configured limits, with no automatic authenticity claim.
 - BR40: private proof access, submission/publication separation and aggregate/summary invalidation.
 
 ## Retired or Unresolved Rules
