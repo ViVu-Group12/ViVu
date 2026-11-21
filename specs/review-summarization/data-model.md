@@ -12,3 +12,6 @@ Separate report importance from occurrence frequency and overall sentiment. Prop
 NotableReport is a neutral detail container, not exclusively a negative alert. Add aspect, polarity (positive, negative or mixed), importanceRationale and optional relevanceToExplicitPreference alongside evidence references. Suggested aspects extend to accessibility, service recovery, location, value, facilities and distinctive experiences as well as safety. UI labels and styling must distinguish strengths, concerns and mixed details instead of using warning styling for every highlight.
 
 Assess practical decision impact, specificity and evidence independently of the review's overall sentiment and star rating. Low-frequency important positives and negatives are both eligible. A generic minor compliment is not automatically important. Do not impose equal positive/negative counts or treat positive details as offsetting serious concerns. Numeric thresholds and ranking weights remain proposals.
+
+
+ReviewEvidence contains authorized source review text for citations, not receipt/invoice or photo uploads. Eligible reviews without attachments or itinerary Activities remain summary inputs. ReviewEvidenceAsset and ReviewAttachment are separate optional, private submission artifacts and are excluded from model input by default.

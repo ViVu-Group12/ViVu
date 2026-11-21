@@ -8,3 +8,5 @@
 - [ ] T006 [US021] Evaluate every US021-AC scenario against an identified build, including the delicious-food/rat regression; record actual outcomes and extraction misses.
 
 - [ ] T007 [US021] Implement aspect-level importance in both sentiment directions with distinct strength/concern/mixed presentation; verify important-positive, trivial-praise and linked mixed-detail scenarios (AC11-AC14).
+
+- [ ] T008 [US021] Verify US021-AC07 includes eligible reviews without attachments or itinerary Activities and excludes private optional upload data from summary inputs.

@@ -6,7 +6,8 @@ Implement only [this story](spec.md) under FR24. Priority P1; revised estimate p
 
 Resolve the shared [open decisions](../../_shared/business/open-points.md) before implementing affected publication, file validation or retention behavior. Keep evidence files private, derive ownership server-side and bind completed uploads to the intended record. No booking gate or automatic authenticity badge.
 
-For submission, validate rating, record visibility and attachment ownership/completion; persist the review and evidence links atomically with retry protection. For reads, filter by publication/access policy before calculating count and mean. Invalidate dependent summary evidence when public reviews change. Upload storage cleanup and authorization must be included in the implementation design.
+For reads, filter by publication/access policy before calculating distinct count and mean. Attachment presence and itinerary membership do not determine eligibility. Include eligible reviews without proof. Invalidate dependent summary evidence when public reviews change. Keep any optional attachments private.
+
 
 ## Validation
 

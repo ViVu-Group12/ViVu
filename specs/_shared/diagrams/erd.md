@@ -19,7 +19,7 @@ erDiagram
   USER ||--o{ REVIEW : authors
   USER ||--o{ REVIEW_EVIDENCE_ASSET : owns
   DISCOVERY_RECORD ||--o{ REVIEW_EVIDENCE_ASSET : binds
-  REVIEW ||--|{ REVIEW_ATTACHMENT : requires
+  REVIEW ||--o{ REVIEW_ATTACHMENT : optionally_includes
   REVIEW_EVIDENCE_ASSET ||--o| REVIEW_ATTACHMENT : attaches
   DISCOVERY_RECORD ||--o{ REVIEW_EVIDENCE : references
   REVIEW_SUMMARY ||--o{ SUMMARY_CLAIM : presents
@@ -35,4 +35,6 @@ an absent allergen entry is not proof of safety. See [data design](../design/dat
 and [historical diagrams](https://github.com/VuxLaan156/ViVu/blob/c7406e8/docs/archive/shared-review-baseline/README.md).
 
 
-Evidence-required review integration: US017 stores Review → ReviewAttachment → private ReviewEvidenceAsset, linked to the author and discovery record. US018 reads eligible public reviews and aggregates. Receipt/invoice or photo proof is required for submission; it is not automatic authenticity verification. Private attachments are excluded from public reads and US021 inputs. Publication policy and authorized evidence-review roles remain open; visibility changes invalidate aggregates and summary evidence.
+Optional review integration: US017 stores Review → ReviewAttachment → private ReviewEvidenceAsset, linked to the author and discovery record. US018 reads eligible public reviews and aggregates. Reviews are optional and require no proof or matching itinerary Activity; optional attachments do not determine review eligibility or establish authenticity. Private attachments are excluded from public reads and US021 inputs. Publication policy and authorized evidence-review roles remain open; visibility changes invalidate aggregates and summary evidence.
+
+Review participation is optional: USER to REVIEW is zero-to-many. Review submission has no Activity/location-match prerequisite. Trip permissions remain Owner/Editor/Viewer.

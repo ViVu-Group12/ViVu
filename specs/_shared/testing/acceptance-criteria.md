@@ -19,7 +19,7 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US014](../../collaborative-planning/us-014-manage-member-permissions/spec.md) | Enforce member permissions | US014-AC01–US014-AC05 | 5 | Not Run |
 | [US015](../../budget-expense-management/us-015-record-shared-expenses/spec.md) | Record budget and shared expenses | US015-AC01–US015-AC04 | 4 | Not Run |
 | [US016](../../budget-expense-management/us-016-view-shares-balances/spec.md) | See accurate shares and balances | US016-AC01–US016-AC05 | 5 | Not Run |
-| [US017](../../review-rating/us-017-submit-review-with-evidence/spec.md) | Submit a review with evidence | US017-AC01–US017-AC10 | 10 | Not Run |
+| [US017](../../review-rating/us-017-submit-review/spec.md) | Submit a review | US017-AC01–US017-AC10 | 10 | Not Run |
 | [US018](../../review-rating/us-018-view-place-ratings/spec.md) | View place reviews and ratings | US018-AC01–US018-AC05 | 5 | Not Run |
 | [US019](../../discovery-and-external-contact/us-019-natural-language-discovery/spec.md) | Search using natural language | US019-AC01–US019-AC06 | 6 | Not Run |
 | [US020](../../discovery-and-external-contact/us-020-contact-establishment/spec.md) | Contact a hotel or restaurant externally | US020-AC01–US020-AC04 | 4 | Not Run |
@@ -34,8 +34,8 @@ There are 109 active scenarios across 17 active stories. Withdrawn US008/US010�
 - Activities: 09:00–10:00 baseline; overlapping 09:30–10:30 and containing 08:30–10:30; adjacent 10:00–11:00; equal/inverted times; foreign days and stale versions. Assert exact selected-ID sets and absence of unconfirmed writes.
 - Discovery/contact: known and unknown ingredients/cross-contact, known allergen conflict, unavailable records, no matches, invalid model IDs, unsafe/missing URLs and LLM outage. Inspect returned IDs, visible uncertainty, external navigation and unchanged planning state.
 - Collaboration/expenses: matching and wrong-email invites, consumed/revoked tokens, sole Owner, inactive historical participants; assert exact integer-VND allocations, reconciled balances and unchanged history.
-- Reviews: owned/foreign/wrong-record/incomplete uploads; one receipt alone, one photo alone, missing proof, corrupt/unsupported/oversized files; concurrent same-key submissions; public/nonpublic/removed reviews. Assert rejection has no partial review, raw proof is private, and ratings 4 and 5 produce mean 4.5/count 2.
-- Summaries: mixed-sentiment fixtures including food praise plus rat allegation and a negative hotel review with exceptional accessibility; compare each claim/excerpt to source IDs, preserve qualifying context, reject injection/unsupported output, disclose coverage and invalidate changed evidence.
+- Reviews: owned/foreign/wrong-record/incomplete uploads; omitted/empty attachment lists, no matching Activity, skip reviewing, corrupt/unsupported/oversized optional files; concurrent same-key submissions; public/nonpublic/removed reviews. Assert rejection has no partial review, raw proof is private, and ratings 4 and 5 produce mean 4.5/count 2.
+- Summaries: eligible source reviews without attachments or itinerary Activities; mixed-sentiment fixtures including food praise plus rat allegation and a negative hotel review with exceptional accessibility; compare each claim/excerpt to source IDs, preserve qualifying context, reject injection/unsupported output, disclose coverage and invalidate changed evidence.
 
 ## Execution and Decision Gates
 

@@ -31,9 +31,9 @@ No internal Booking or Slot, inventory allocation, checkout (including simulatio
 | US009 | Retain discovery; replace Service/Slot-centric assumptions with destination, food and establishment records. Extend via US019. |
 | US010-US012 | Withdraw internal booking stories; external contact is specified separately as US020. |
 | US013-US016 | Retain collaboration and budget/expense behavior. |
-| US017-US018 | Active evidence-required reviews and eligible public ratings. At least one receipt/invoice or photo replaces the old Booking gate; publication details remain open. |
+| US017-US018 | Active reviews with optional attachments and eligible public ratings. No evidence, booking or itinerary Activity is required; publication details remain open. |
 
-US008 and US010-US012 are historical only. Their API contracts and models must not be implemented. Old Booking-dependent review APIs remain superseded; the active review contract uses discovery record IDs and required evidence. Remaining legacy contracts are migration inputs and are not scope-compliant where they retain Provider/Booking/Slot references. No delivery estimate from removed work transfers automatically to replacement stories.
+US008 and US010-US012 are historical only. Their API contracts and models must not be implemented. Old Booking-dependent review APIs remain superseded; the active review contract uses discovery record IDs and optional attachments. Remaining legacy contracts are migration inputs and are not scope-compliant where they retain Provider/Booking/Slot references. No delivery estimate from removed work transfers automatically to replacement stories.
 
 ## Data and architecture direction
 
@@ -51,7 +51,7 @@ Verify regional food queries with known allergen conflicts, missing ingredients,
 
 User-directed addition, 21 November 2026.
 
-FR30: Summarize available authorized reviews into an overview and common pros/cons, with a prominent separate section for consequential reports. See [US021](../../review-summarization/us-021-summarize-highlight-reviews/spec.md). Review summarization and evidence-required authoring are active; the old booking-verified design is superseded.
+FR30: Summarize available authorized reviews into an overview and common pros/cons, with a prominent separate section for consequential reports. See [US021](../../review-summarization/us-021-summarize-highlight-reviews/spec.md). Review summarization and optional review authoring are active; the old booking-verified design is superseded.
 
 BR36: Analyze mixed-sentiment clauses and preserve important minority reports regardless of high star ratings or majority praise. Example: food praised as delicious plus a rat sighting must retain both the food praise and a prominent hygiene report. Relevant categories include hygiene, allergens, foodborne-illness reports, personal safety and serious fraud. Do not claim every report will be detected without validation evidence.
 
@@ -67,12 +67,12 @@ FR30 and BR36 apply symmetrically across aspects: highlight important positive d
 Importance is assessed per detail through practical impact, specificity, source support and explicit user preferences when available. It is not determined solely by overall tone, stars, frequency or whether the detail concerns risk. Do not promote trivial praise simply to create an equal positive/negative split. Preserve mixed context and attribute both strengths and concerns to the original evidence. US021-AC11-AC14 specify this behavior; exact scoring weights remain undecided.
 
 
-## Evidence-required reviews — user clarification, 21 November 2026
+## Optional reviews and attachments
 
-FR23 / BR25 revised: authenticated users may submit a review and rating for a discovery record when they attach at least one receipt/invoice or visit photo as supporting evidence. No internal booking is required. FR24 / BR26 revised: expose eligible public reviews with their average rating and distinct sample count; show unrated when no eligible review exists.
+FR23 / BR25 revised: authenticated users may submit a review and rating for a discovery record with or without supporting attachments. Reviewing is optional; no receipt/invoice, photo, booking or matching itinerary Activity is required. Skipping a review leaves discovery and planning available and creates no rating. FR24 / BR26 revised: expose eligible public reviews with their average rating and distinct sample count; show unrated when no eligible review exists.
 
-BR39: reject missing, unfinished, foreign or wrong-record attachments. Validate file content and configured limits server-side. Attachment presence does not certify authenticity or authorize a verified-purchase claim.
+BR39: accept omitted or empty attachment lists. When attachments are supplied, reject unfinished, foreign or wrong-record attachments. Validate file content and configured limits server-side. Attachment presence does not certify authenticity or authorize a verified-purchase claim.
 
 BR40: keep proof private to its author and explicitly authorized evidence reviewers. Public reads and AI summary inputs do not include private receipts/photos or private storage URLs by default. Separate submission from publication; refresh aggregates and invalidate summaries when review eligibility changes.
 
-The minimum evidence requirement is user-confirmed. Accepted formats/limits, text length, evidence authenticity/relevance checks, publication/moderation roles and workflow, retention/deletion and repeat-visit rules remain open implementation decisions, not an invented approval process. See [US017](../../review-rating/us-017-submit-review-with-evidence/spec.md) and [US018](../../review-rating/us-018-view-place-ratings/spec.md).
+The user-confirmed requirement permits review submission without evidence; attachment presence must not determine public rating eligibility. Accepted formats/limits, text length, evidence authenticity/relevance checks, publication/moderation roles and workflow, retention/deletion and repeat-visit rules remain open implementation decisions, not an invented approval process. See [US017](../../review-rating/us-017-submit-review/spec.md) and [US018](../../review-rating/us-018-view-place-ratings/spec.md).

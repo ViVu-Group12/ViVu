@@ -13,7 +13,7 @@ permissions; shared expenses; and evidence-linked AI review summaries.
 - Establishment websites/calls open externally. There is no Provider, internal Booking,
   Slot inventory, checkout, payment or replacement booking-tracking workflow.
 - Review summaries highlight important positive and negative details independently
-  of overall sentiment. Users can submit reviews with a receipt/invoice or photo; publication and evidence-handling details remain open.
+  of overall sentiment. Users may choose to submit reviews without evidence or an itinerary Activity; optional receipts/photos remain private; publication and evidence-handling details remain open.
 
 ## Documentation and Review
 

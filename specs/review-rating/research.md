@@ -2,11 +2,11 @@
 
 ## User-confirmed scope
 
-Users can review with supporting evidence such as a receipt/invoice or photo. No internal booking is required. US017 and US018 are active replacements of the old booking-dependent design.
+Users may choose to review without a receipt/invoice, photo, booking or itinerary Activity. Supporting attachments are optional. US017 and US018 are active replacements of the old booking-dependent design.
 
 ## Proposed technical approach
 
-Private completed uploads bound to an authenticated author and discovery record; atomic review/evidence linking; idempotent submission; public eligibility filtering before aggregation. Attachment presence alone must not be presented as verified authenticity. Public review text and private proof are distinct from source excerpts used by US021.
+Private completed uploads bound to an authenticated author and discovery record; atomic review/optional-attachment linking; idempotent submission; public eligibility filtering before aggregation. Attachment presence alone must not be presented as verified authenticity. Public review text and private proof are distinct from source excerpts used by US021.
 
 ## Open implementation decisions
 

@@ -41,7 +41,7 @@ imply that a Spec Kit CLI is installed.
 | [US014](collaborative-planning/us-014-manage-member-permissions/spec.md) | Enforce member permissions | collaborative-planning |
 | [US015](budget-expense-management/us-015-record-shared-expenses/spec.md) | Record budget and shared expenses | budget-expense-management |
 | [US016](budget-expense-management/us-016-view-shares-balances/spec.md) | See accurate shares and balances | budget-expense-management |
-| [US017](review-rating/us-017-submit-review-with-evidence/spec.md) | Submit a review with evidence | review-rating |
+| [US017](review-rating/us-017-submit-review/spec.md) | Submit a review | review-rating |
 | [US018](review-rating/us-018-view-place-ratings/spec.md) | View place reviews and ratings | review-rating |
 | [US019](discovery-and-external-contact/us-019-natural-language-discovery/spec.md) | Search using natural language | discovery-and-external-contact |
 | [US020](discovery-and-external-contact/us-020-contact-establishment/spec.md) | Contact a hotel or restaurant externally | discovery-and-external-contact |
@@ -56,7 +56,7 @@ The current tree contains eight active feature folders, 17 stories and 109 accep
 Manual planning and selected-Activity ordering remain in scope; autonomous Trip
 generation is excluded. Natural-language discovery and review summarization are
 separate active LLM uses. External contact creates no reservation or tracking.
-Review authoring requires receipt/invoice or photo evidence; public ratings use eligible reviews.
+Review authoring is optional and requires no evidence or itinerary Activity; public ratings use eligible reviews.
 Summarization consumes authorized review text without assuming verified service use or accessing private proof.
 
 Read the [shared specification context](_shared/README.md),
