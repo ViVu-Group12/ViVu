@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vivu
+      POSTGRES_USER: vivu
+      POSTGRES_PASSWORD: vivu
+    ports:
+      - "55432:5432"
+    volumes:
+      - vivu-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vivu"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+volumes:
+  vivu-postgres:
