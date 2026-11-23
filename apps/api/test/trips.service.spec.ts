@@ -61,7 +61,7 @@ describe('TripsService US003/US004', () => {
       { rows: [updated] } // select updated
     ]);
     await expect(service.update(ownerId, tripId, { title: 'Updated Title', expectedVersion: 0 })).resolves.toEqual(updated);
-    expect(query.mock.calls.find(call => typeof call[0] === 'string' && call[0].includes('update trips'))[1]).toEqual(
+    expect(query.mock.calls.find(call => typeof call[0] === 'string' && call[0].includes('update trips'))?.[1]).toEqual(
       expect.arrayContaining(['2026-12-01', '2026-12-03'])
     );
   });
