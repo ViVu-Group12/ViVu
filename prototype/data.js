@@ -9,6 +9,7 @@ const IMG = {
   halong: "./assets/card-halong.jpg",
   hero: "./assets/hero-halong.jpg",
   door: "./assets/anhdoc1.jpg",
+  door2: "./assets/anhdoc2.avif",
 };
 
 /* ---------- tiny helpers ---------- */

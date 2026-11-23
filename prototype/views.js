@@ -82,7 +82,7 @@ function renderHome() {
       </div>
     </div>
   </section>
-  <section class="section"><div class="container">
+  <section class="section section--home"><div class="container">
     ${err ? `<div class="banner banner-red" style="margin-bottom:16px"><div><strong>Natural-language search is unavailable right now.</strong>Destinations and manual filters still work — open Explore Map to continue.</div><button class="btn btn-red btn-sm" data-act="nav" data-view="explore">Use manual filters</button></div>` : ""}
     <div class="accent-line"></div>
     <div class="sec-head"><h2>Featured Destinations</h2><button class="link-arrow" data-act="nav" data-view="destinations">Explore more ${ic("right", 16)}</button></div>
@@ -419,7 +419,7 @@ function renderDetail() {
         <div class="facts">${p.facts.map(([k, v]) => `<div class="fact"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div>${safety}</div>
       <div class="card card-pad revs"><div class="revs__head"><h3>Traveler Reviews</h3><button class="btn btn-dark btn-sm" data-act="review">+ Write a Review</button></div>
         ${sumHtml}
-        ${reviews.length ? `<div class="revlist">${reviews.map((r) => `<div class="rev"><div class="rev__top"><span>${esc(r.a)} · ${esc(r.d)}</span><span>${star(12)} ${r.r.toFixed(1)}</span></div><p>${esc(r.t)}</p></div>`).join("")}</div>` : ""}
+        ${reviews.length ? `<div class="revlist">${reviews.map((r) => `<div class="rev"><div class="rev__top"><span>${esc(r.a)} · ${esc(r.d)}</span><span>${star(12)} ${r.r.toFixed(1)}</span></div>${r.t ? `<p>${esc(r.t)}</p>` : `<p class="muted" style="font-style:italic">Rating only (no written comment).</p>`}</div>`).join("")}</div>` : ""}
         <p class="muted" style="font-size:11.5px;margin-top:12px">Reviews are optional and never required for planning. Attachments stay private and never grant a Verified badge.</p></div>
     </div>
     <aside>
@@ -582,7 +582,7 @@ function renderAuth() {
   const up = S.authMode === "signup";
   const err = S.ui === "error";
   const left = up
-    ? { img: IMG.hoian, tag: "Start exploring Vietnam", h: `Discover the world,<br/><em>travel your way.</em>`, p: "Create your account to build visual map itineraries and collaborate seamlessly with friends.",
+    ? { img: IMG.door2, tag: "Start exploring Vietnam", h: `Discover the world,<br/><em>travel your way.</em>`, p: "Create your account to build visual map itineraries and collaborate seamlessly with friends.",
         ticks: ["Map-first exploration with interactive Day 1–3 schedule slider", "Shared group trips with transparent VND expense splitting", "Trip Assistant for ordering the stops you choose"],
         quote: `<div class="hd"><span>Traveler accounts</span></div>Every public account is a Traveler. Your role on each trip (Owner, Editor or Viewer) is set by the trip Owner.` }
     : { img: IMG.door, tag: "Vietnam travel companion", h: `Plan every journey,<br/><em>all in one map.</em>`, p: "Pick up your shared itineraries, explore curated stops, and split group expenses effortlessly.", ticks: [],
@@ -591,7 +591,7 @@ function renderAuth() {
   return `<div class="auth">
     <div class="auth__left"><img src="${left.img}" alt=""/>
       <div class="auth__top">${logo()}<button class="back" data-act="nav" data-view="home">${ic("arrowleft", 12)} Back to Home</button></div>
-      <div class="auth__copy" ${up ? 'style="top:260px"' : ""}><span class="tag">${left.tag}</span><h2>${left.h}</h2><p>${left.p}</p>
+      <div class="auth__copy"><span class="tag">${left.tag}</span><h2>${left.h}</h2><p>${left.p}</p>
         ${left.ticks.length ? `<ul class="auth__ticks">${left.ticks.map((t) => `<li><span class="ck">${ic("check", 12, 'stroke-width="3"')}</span>${t}</li>`).join("")}</ul>` : ""}</div>
       <div class="auth__quote">${left.quote}</div></div>
     <div class="auth__right">
@@ -625,12 +625,12 @@ function modalReview() {
       <label class="lbl-dark">Details</label><textarea class="field" rows="4" required placeholder="Describe what you noticed…"></textarea>
       <div class="modal__foot" style="margin-top:18px"><button type="button" class="btn btn-gray" data-act="close-modal">Cancel</button><button class="btn btn-dark" type="submit">Send Report</button></div></form>`;
   }
-  return `<button class="modal__x" data-act="close-modal" aria-label="Close">${ic("x", 16)}</button><h2>${esc(p.title)}</h2><p class="sub">Optional — submit a rating &amp; text review anytime without receipts or photos.</p>
+  return `<button class="modal__x" data-act="close-modal" aria-label="Close">${ic("x", 16)}</button><h2>${esc(p.title)}</h2><p class="sub">Optional — submit a star rating with or without text, receipts, or photos.</p>
     <div class="mtabs"><button class="is-on" data-act="rv-tab" data-v="write">${star(14)} Write a Review</button><button data-act="rv-tab" data-v="report">${ic("alert", 14)} Report Issue / Bug</button></div>
     <form data-form="review"><label class="lbl-dark">Your rating</label>
     <div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="starbtn ${n <= rv.rating ? "on" : ""}" data-act="rv-rate" data-n="${n}" aria-label="${n} stars"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>`).join("")}<span class="val">${rv.rating}.0 · ${["", "Poor", "Fair", "Good", "Very good", "Outstanding"][rv.rating]}</span></div>
     <label class="lbl-dark" style="margin-bottom:0">Highlights (optional)</label><div class="hl-row">${hls.map((h) => `<button type="button" class="${rv.hl.includes(h) ? "on" : ""}" data-act="rv-hl" data-v="${h}">${h}</button>`).join("")}</div>
-    <label class="lbl-dark">Your review</label><textarea class="field is-focus" id="rv-text" rows="3" placeholder="Share helpful specifics — food, access, noise, service…">Visited Saturday evening right before 21:00. The dragon fire show over Han River was spectacular—highly recommend grabbing a spot near the east pier!</textarea>
+    <label class="lbl-dark">Your review <span class="muted" style="font-weight:400;font-size:12.5px">(optional)</span></label><textarea class="field" id="rv-text" rows="3" placeholder="Optional — share helpful specifics (food, access, noise, service)…"></textarea>
     ${rv.failShown ? `<div class="banner banner-red" style="margin-top:12px;font-size:12.5px"><div><strong style="font-size:13px">Optional upload failed: receipt_12mb.pdf (max 5MB)</strong>Your rating &amp; text are valid — submit without the attachment.</div></div>` : ""}
     <div class="evidence"><div><b>Attach optional evidence (photo / receipt)</b><small>Optional · JPG/PNG/PDF up to 5MB · Kept private for review only</small></div><button type="button" class="btn btn-gray btn-sm" data-act="rv-file">+ Choose File</button></div>
     <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:10px;cursor:pointer"><input type="checkbox" data-change="rv-fail" ${rv.uploadFail ? "checked" : ""}/> Simulate a failed upload (shows the text-only fallback)</label>

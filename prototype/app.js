@@ -317,11 +317,19 @@ document.addEventListener("submit", (e) => {
     case "review": {
       const rv = S.review;
       if (rv.uploadFail && !rv.failShown) { rv.failShown = true; const txt = $("#rv-text").value; showModal("review"); $("#rv-text").value = txt; break; }
-      const p = PLACES[S.detail], text = $("#rv-text").value.trim();
-      if (!text) break;
+      const p = PLACES[S.detail], text = ($("#rv-text")?.value || "").trim();
       p.reviews.unshift({ a: "Minh Tran", d: "Nov 23, 2026", r: rv.rating, t: text });
-      p.count += 1; S.ui = "success"; closeModal();
-      toast(rv.failShown ? "Review submitted as text only — no attachment stored" : "Review submitted · private evidence is never shown publicly");
+      p.count += 1;
+      const avg = p.reviews.reduce((sum, r) => sum + r.r, 0) / p.reviews.length;
+      p.rating = Number(avg.toFixed(1));
+      S.ui = "success"; closeModal();
+      toast(
+        rv.failShown
+          ? "Review submitted without attachment"
+          : text
+          ? "Review submitted · private evidence is never shown publicly"
+          : "Rating submitted (no written text required)"
+      );
       render();
       break;
     }
