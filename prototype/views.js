@@ -537,7 +537,7 @@ function renderGroup() {
       <div class="card card-pad members"><div class="members__head"><div><h3>Trip Members</h3><small>Roles &amp; collaborative itinerary access</small></div><span class="chip">${S.members.length} people</span></div>
         ${members}
         <div class="invite-link"><small>Invite via link</small><div class="box"><span>vivu.app/trip/danang-hoian-26</span><button data-act="copy" data-v="vivu.app/trip/danang-hoian-26">Copy</button></div></div>
-        <p class="muted" style="font-size:12.5px;margin-top:14px;line-height:1.45">Editors can add destinations, adjust schedules and log shared expenses. Viewers have read-only access.</p></div>
+        <p class="muted" style="font-size:12.5px;margin-top:14px;line-height:1.45">Owners manage invites and VND expenses. Editors can add destinations and adjust schedules. Viewers have read-only access.</p></div>
       <div>
         <div class="stat3"><div class="stat"><small>Total trip spent</small><b>${vnd(empty ? 0 : L.total)}</b><span style="color:#55645e">${rows.length} shared expenses · VND</span></div>
           <div class="stat"><small>Your share (equal)</small><b>${vnd(empty ? 0 : L.owed[me])}</b><span>You paid: ${vnd(empty ? 0 : L.paid[me])}</span></div>
@@ -558,14 +558,14 @@ function renderProfile() {
   const sw = (key, title, sub) => `<div class="setrow"><div><b>${title}</b><small>${sub}</small></div><button class="switch ${pf.notif[key] ? "on" : ""}" data-act="switch" data-k="${key}" role="switch" aria-checked="${pf.notif[key]}"></button></div>`;
   return `<div class="page" style="padding-top:26px"><div class="container">
     <div class="page-head" style="align-items:flex-start"><div><h1 class="page-title" style="font-size:36px">Account &amp; Travel Preferences</h1><p class="page-sub">Customize your currency, language, notifications and Trip Assistant preferences.</p></div><button class="btn btn-danger btn-lg" data-act="sign-out">Sign Out</button></div>
-    <div class="pf-grid"><div class="card pf-left"><div class="pf-avatar">MT</div><h3>Minh Tran</h3><div class="em">minh.tran@vivu.vn</div><span class="chip" style="height:24px;font-size:12px">Verified Traveler · Since Aug 2026</span>
+    <div class="pf-grid"><div class="card pf-left"><div class="pf-avatar">MT</div><h3>Minh Tran</h3><div class="em">minh.tran@vivu.vn</div><span class="chip" style="height:24px;font-size:12px">Traveler · Since Aug 2026</span>
       <div class="pf-stats"><div><b>${S.trips.length}</b><small>Trips</small></div><div><b>9</b><small>Reviews</small></div><div><b>${S.saved.size}</b><small>Saved</small></div></div>
       <button class="btn btn-dark btn-block btn-lg" data-act="nav" data-view="trips">View My Trips (${S.trips.length})</button></div>
     <div class="card pf-right"><h3>Personal Information</h3><div class="row3"><div><label class="lbl">Full name</label><input class="field" value="Minh Tran"/></div><div><label class="lbl">Email address</label><input class="field" value="minh.tran@vivu.vn"/></div><div><label class="lbl">Home city</label><input class="field" value="Da Nang, Vietnam"/></div></div>
       <h4>Regional &amp; Budget Settings</h4><div class="row2"><div><label class="lbl">Default Currency</label><div class="toggle-seg">${["VND", "USD"].map((c) => `<button class="${pf.currency === c ? "is-on" : ""}" data-act="pf-set" data-k="currency" data-v="${c}">${c === "VND" ? "VND (₫)" : "USD ($)"}</button>`).join("")}</div></div>
       <div><label class="lbl">Interface Language</label><div class="toggle-seg">${["English", "Tiếng Việt"].map((c) => `<button class="${pf.lang === c ? "is-on" : ""}" data-act="pf-set" data-k="lang" data-v="${c}">${c}</button>`).join("")}</div></div></div>
       <h4>Trip &amp; Group Notifications</h4>
-      ${sw("exp", "Group Expense Updates", "Notify when a member adds a VND expense or marks a settlement.")}${sw("rem", "Itinerary Schedule Reminders", "Send day-of alerts 30 minutes before each scheduled stop.")}${sw("spot", "Seasonal Destination Spotlights", "Occasional editorial guides and partner offers across Vietnam.")}${sw("retain", "Remember my search filters", "Off by default — allergy filters are never stored as a health profile.")}
+      ${sw("exp", "Group Expense Updates", "Notify when a member adds a VND expense or marks a settlement.")}${sw("rem", "Itinerary Schedule Reminders", "Send day-of alerts 30 minutes before each scheduled stop.")}${sw("spot", "Seasonal Destination Spotlights", "Occasional editorial guides and curated destination highlights across Vietnam.")}${sw("retain", "Remember my search filters", "Off by default — allergy filters are never stored as a health profile.")}
       <div style="text-align:right;margin-top:6px"><button class="btn btn-dark btn-lg" data-act="toast" data-msg="Preferences saved">Save Preferences</button></div></div></div>
   </div></div>`;
 }
