@@ -20,10 +20,21 @@ No build step or Node installation is required:
 
 ## Interactive Prototype Controls
 
-The dark **Prototype Bar** at the top of the page lets reviewers test all required acceptance states live on any screen:
+The floating dark **Prototype Dock** at the bottom of the screen lets reviewers jump between all 13 Figma screens (`A1`–`A15`) and test all required acceptance states live:
 
-- **UI State**: `Success` | `Loading` | `Empty` | `Error` (mandatory 4 states across key flows, including graceful fallback behavior where manual filters and original public reviews remain accessible during service errors).
-- **Trip Role**: `Owner` | `Editor` | `Viewer` (enforces live permission boundaries: `Viewer` is read-only; `Editor` can edit itinerary only; `Owner` controls invites, VND financial writes, and trip deletion).
+- **Screen**: Jump directly to any Concept A Traveler screen (`Home`, `Sign In`, `Sign Up`, `Destinations`, `Explore · Recommended`, `Explore · Itinerary`, `Explore · Saved`, `Place Detail`, `My Trips`, `Create Group`, `Group & Expenses`, `Profile`, `UI States`).
+- **State**: `Success` | `Loading` | `Empty` | `Error` (mandatory 4 states across key flows, including graceful fallback behavior where manual filters, drag-and-drop itinerary editing, and original public reviews remain accessible during service errors).
+- **Role**: `Owner` | `Editor` | `Viewer` (enforces live permission boundaries: `Viewer` is read-only; `Editor` can edit itinerary only; `Owner` controls invites, VND financial writes, settlements, and trip deletion).
+- **Stale version**: Simulates a collaborator saving a newer itinerary version so reviewers can test the `Reload Latest` conflict recovery banner.
+
+## File Structure
+
+- `index.html` — Entry shell (opens directly in any browser without a build step)
+- `styles.css` — Concept A — Nature Green design system & responsive layout matching Figma (`04 - Concept A`)
+- `data.js` — Source-backed discovery records, Da Nang – Hoi An 3-day itinerary, exact integer-VND split logic, and deterministic filter interpreter
+- `views.js` — Full-bleed Explore Map, floating Trip Assistant, and all 13 Traveler screen & modal renderers
+- `app.js` — Event delegation, drag-and-drop reordering, modal workflows, and Prototype Dock controller
+- `assets/` — Curated Vietnam destination photography
 
 ## Screen & Specification Coverage
 

@@ -7,99 +7,23 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <div class="top-chrome">
-      <!-- Prototype Control Bar: switch UI states & permission roles live -->
-      <aside class="proto-bar" aria-label="Prototype Controls">
-      <div class="proto-bar__inner">
-        <div class="proto-bar__brand">
-          <span class="proto-pill">Issue #2 Prototype</span>
-          <span>Concept A — Nature Green · Traveler Scope</span>
-        </div>
+    <div id="nav-root"></div>
+    <main id="view-root" aria-live="polite"></main>
 
-        <div class="proto-controls">
-          <div class="proto-group">
-            <span class="proto-group__label">UI State</span>
-            <div class="seg-control" role="group" aria-label="Switch UI State">
-              <button type="button" class="seg-btn is-active" data-ui-state="success">Success</button>
-              <button type="button" class="seg-btn" data-ui-state="loading">Loading</button>
-              <button type="button" class="seg-btn" data-ui-state="empty">Empty</button>
-              <button type="button" class="seg-btn" data-ui-state="error">Error</button>
-            </div>
-          </div>
-
-          <div class="proto-group">
-            <span class="proto-group__label">Trip Role</span>
-            <div class="seg-control" role="group" aria-label="Switch Active Trip Role">
-              <button type="button" class="seg-btn is-active" data-role="Owner">Owner</button>
-              <button type="button" class="seg-btn" data-role="Editor">Editor</button>
-              <button type="button" class="seg-btn" data-role="Viewer">Viewer</button>
-            </div>
-          </div>
-
-          <a
-            class="proto-link"
-            href="https://www.figma.com/design/gtDCIwVgmYKBV4n7dkmb7D/ViVu---UI_UX-Design"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Figma File ↗
-          </a>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Primary ViVu Traveler Navigation -->
-    <header class="site-header">
-      <div class="site-header__inner">
-        <button type="button" class="logo-btn" data-nav="home" aria-label="ViVu Home">
-          <span class="logo-mark">V</span>
-          <span class="logo-text">ViVu</span>
-        </button>
-
-        <nav class="nav-links" aria-label="Primary Navigation">
-          <button type="button" class="nav-btn is-active" data-nav="home">Home</button>
-          <button type="button" class="nav-btn" data-nav="destinations">Destinations</button>
-          <button type="button" class="nav-btn" data-nav="explore">Explore Map</button>
-          <button type="button" class="nav-btn" data-nav="place-detail">Place Detail</button>
-          <button type="button" class="nav-btn" data-nav="trips">My Trips</button>
-          <button type="button" class="nav-btn" data-nav="group">Group &amp; Expenses</button>
-        </nav>
-
-        <div class="header-actions">
-          <button type="button" class="btn btn-outline btn-sm" data-nav="auth">Sign In</button>
-          <button type="button" class="user-chip" data-nav="profile" title="Profile &amp; Settings">
-            <span class="avatar-circle">MT</span>
-            <span>Minh Tran</span>
-            <span class="badge badge-brand" id="header-role-badge">Owner</span>
-          </button>
-        </div>
-      </div>
-    </header>
+    <div class="modal-bg" id="modal-bg" role="dialog" aria-modal="true">
+      <div class="modal" id="modal"></div>
     </div>
-
-    <!-- Dynamic Screen Container -->
-    <main class="app-main" id="app-root" aria-live="polite"></main>
-
-    <!-- Shared Modal Dialog -->
-    <div
-      class="modal-backdrop"
-      id="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
-    >
-      <div class="modal-dialog" id="modal-dialog"></div>
-    </div>
-
-    <!-- Non-blocking Toast Feedback -->
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div id="dock-root"></div>
 
+    <script src="./data.js"></script>
+    <script src="./views.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>
