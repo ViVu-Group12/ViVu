@@ -23,8 +23,9 @@ permissions; shared expenses; and evidence-linked AI review summaries.
 - [Repository working rules](AGENT.md)
 - [Constitution](.specify/memory/constitution.md)
 
-This repository contains specifications, not a running application or passing
-application acceptance evidence. The Google Doc is maintained separately. Earlier sprint estimates
+This repository contains the active specifications and the issue #8 Trip CRUD
+vertical slice under `apps/`. No application acceptance evidence should be inferred
+without running its checks against PostgreSQL. The Google Doc is maintained separately. Earlier sprint estimates
 are historical and must be re-estimated after the scope change.
 
 ## Structure and Checks
@@ -34,9 +35,12 @@ specs/_shared/              Required cross-feature rules, design and acceptance 
 specs/<feature>/us-xxx-*/    Exactly one story with spec.md, plan.md and tasks.md
 .specify/memory/            Constitution
 tools/validate_docs.py      Structure, links, status and contract checks
+apps/api/                   NestJS API and incremental PostgreSQL migration
+apps/web/                   React Trip CRUD interface
 ```
 
 Run `python tools/validate_docs.py`. Documentation checks are not application tests.
+See [IMPLEMENTATION.md](IMPLEMENTATION.md) for local application setup.
 Keep existing IDs stable. Follow the branch, commit and merge rules in AGENT.md.
 See [acceptance coverage](specs/_shared/testing/acceptance-criteria.md) for scenario tracing.
 Documentation updates do not automatically synchronize the Google Doc.

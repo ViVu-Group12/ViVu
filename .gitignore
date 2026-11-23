@@ -11,3 +11,11 @@
 # Python tooling caches
 __pycache__/
 *.py[cod]
+
+# Local application artifacts and secrets
+node_modules/
+dist/
+.env
+.npm-cache/
+*.tsbuildinfo
+*.tsbuildinfo

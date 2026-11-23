@@ -445,6 +445,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Confirm-Delete",
+            "in": "header",
+            "required": true,
+            "description": "Explicit confirmation value; must equal tripId.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ]
       }
