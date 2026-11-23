@@ -62,6 +62,7 @@ const ICONS = {
   dots: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
   flag: '<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
 };
 const ic = (name, size = 18, extra = "") =>
   `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${ICONS[name] || ""}</svg>`;
@@ -278,9 +279,11 @@ const LEGS = { "mykhe>nonnuoc": { min: 18, km: 9.5 }, "nonnuoc>hoian": { min: 25
 
 /* ---------- application state ---------- */
 const S = {
-  view: "home", ui: "success", role: "Owner", signedIn: false, userMenu: false, dockOpen: true,
+  view: "home", ui: "success", role: "Owner", signedIn: false, userMenu: false, mobileMenu: false,
+  dockOpen: typeof window !== "undefined" ? window.innerWidth >= 960 : true,
   // explore
-  exTab: "recommended", day: 1, hl: "dragon", selStop: null, panelOpen: true, assistantOpen: true, zoom: 1,
+  exTab: "recommended", day: 1, hl: "dragon", selStop: null, panelOpen: true,
+  assistantOpen: typeof window !== "undefined" ? window.innerWidth >= 1320 : true, zoom: 1,
   query: "Evening river spots, nut-free dining nearby...", chips: [], text: "", showManual: false,
   saved: new Set(["dragon", "hoian", "banahills", "mykhe"]), savedFilter: "All",
   stale: false, version: 13, preview: null, kept: {},

@@ -16,9 +16,21 @@ function renderNav() {
       <button data-act="nav" data-view="profile">${ic("gear", 16)} Profile &amp; Settings</button>
       <button data-act="nav" data-view="trips">${ic("calendar", 16)} My Trips</button>
       <button data-act="sign-out">${ic("logout", 16)} Sign Out</button></div>` : ""}`;
+  const mobMenu = S.mobileMenu
+    ? `<div class="mob-menu" role="menu">
+        <button data-act="nav" data-view="home">${ic("compass", 15)} Home</button>
+        <button data-act="nav" data-view="explore">${ic("pin", 15)} Explore Map</button>
+        <button data-act="nav" data-view="destinations">${ic("globe", 15)} Destinations</button>
+        <button data-act="nav" data-view="trips">${ic("calendar", 15)} My Trips</button>
+        <button data-act="nav" data-view="group">${ic("users", 15)} Group &amp; Expenses</button>
+        <button data-act="nav" data-view="profile">${ic("gear", 15)} Profile &amp; Settings</button>
+        <button data-act="nav" data-view="auth" data-mode="signin">${ic("user", 15)} Sign In / Sign Up</button>
+      </div>`
+    : "";
+  const burger = `<button class="nav__burger" data-act="mob-menu" aria-label="Open menu" aria-expanded="${S.mobileMenu}">${ic(S.mobileMenu ? "x" : "menu", 20)}</button>`;
   if (variant === "home") {
     return `<header class="nav nav--home">
-      <div class="nav__left">${logo()}</div>
+      <div class="nav__left">${burger}${logo()}</div>
       <nav class="nav__links">
         ${link("explore", "Explore", "explore", ic("down", 14))}
         ${link("dest", "Destinations", "destinations")}
@@ -29,10 +41,12 @@ function renderNav() {
         <span class="nav__icon">${ic("globe", 20)}</span>
         ${S.signedIn ? userPill : `<button class="pill-white" data-act="nav" data-view="auth" data-mode="signin">Sign In</button><button class="pill-dark" data-act="nav" data-view="auth" data-mode="signup">Sign Up</button>`}
       </div>
+      ${mobMenu}
     </header>`;
   }
   return `<header class="nav nav--${variant}">
     <div class="nav__left">
+      ${burger}
       <button data-act="nav" data-view="home">${logo()}</button>
       <span class="nav__divider"></span>
       <button class="trip-chip" data-act="nav" data-view="trips">${ic("calendar", 14)} Da Nang – Hoi An · 3 Days</button>
@@ -43,6 +57,7 @@ function renderNav() {
       ${link("planner", "Travel Planner", "trips")}
     </nav>
     <div class="nav__right"><span class="nav__icon">${ic("globe", 20)}</span>${userPill}</div>
+    ${mobMenu}
   </header>`;
 }
 
@@ -528,7 +543,7 @@ function renderGroup() {
           <div class="stat"><small>Your share (equal)</small><b>${vnd(empty ? 0 : L.owed[me])}</b><span>You paid: ${vnd(empty ? 0 : L.paid[me])}</span></div>
           <div class="stat is-pos"><small>Your net balance</small><b>${myNet >= 0 ? "+" : "−"}${vnd(Math.abs(empty ? 0 : myNet))}</b><span style="color:#35514a">${myNet >= 0 ? "Group owes you back" : "You owe the group"}</span></div></div>
         <div class="card card-pad exp"><div class="exp__head"><div><h3>Shared Expenses</h3><small>All items split equally across ${participants().length} travelers</small></div><button class="btn btn-dark" data-act="add-expense" ${owner ? "" : "disabled"}>+ Add Expense</button></div>
-          ${rows.length ? `<table class="etable"><thead><tr><th>Expense</th><th>Category</th><th>Paid by</th><th>Split</th><th>Amount</th></tr></thead><tbody>${rows.map((e) => `<tr><td>${esc(e.title)}<small>${e.date}</small></td><td><span class="cat">${e.cat}</span></td><td>${esc(memberById(e.paidBy).name)}</td><td style="font-size:12.5px;color:#55645e">Equal (${participants().length})</td><td class="amt">${vnd(e.amount)}</td></tr>`).join("")}</tbody></table>`
+          ${rows.length ? `<div class="table-wrap"><table class="etable"><thead><tr><th>Expense</th><th>Category</th><th>Paid by</th><th>Split</th><th>Amount</th></tr></thead><tbody>${rows.map((e) => `<tr><td>${esc(e.title)}<small>${e.date}</small></td><td><span class="cat">${e.cat}</span></td><td>${esc(memberById(e.paidBy).name)}</td><td style="font-size:12.5px;color:#55645e">Equal (${participants().length})</td><td class="amt">${vnd(e.amount)}</td></tr>`).join("")}</tbody></table></div>`
             : `<div class="st-box" style="margin:0"><h4>No shared expenses yet</h4><p>Only the Owner can add expenses. Contacting a venue never creates an expense automatically.</p></div>`}
           ${rows.length ? `<p class="muted" style="font-size:11.5px;margin-top:10px">Exact integer-VND split with a deterministic remainder · Member balances reconcile to ${vnd(L.netSum)}.</p>` : ""}</div>
         <div class="card settle"><div class="settle__head"><h3>Suggested Settlements</h3><small>${empty ? 0 : L.transfers.length} transfers to settle all balances</small></div>
@@ -589,6 +604,7 @@ function renderAuth() {
         quote: `<div class="hd"><span>Sample trip · Da Nang – Hoi An</span><span>${star(12)} 4.8 community avg</span></div>"Having our map pins, daily schedule slider and group VND expenses in one calm workspace made planning Da Nang effortless."<div class="by">Minh Tran · 3-day trip with 4 friends</div>` };
   const pwType = S.pwVisible ? "text" : "password";
   return `<div class="auth">
+    <div class="auth__banner"><img src="${left.img}" alt=""/><div class="auth__top">${logo()}<button class="back" data-act="nav" data-view="home">${ic("arrowleft", 12)} Home</button></div></div>
     <div class="auth__left"><img src="${left.img}" alt=""/>
       <div class="auth__top">${logo()}<button class="back" data-act="nav" data-view="home">${ic("arrowleft", 12)} Back to Home</button></div>
       <div class="auth__copy"><span class="tag">${left.tag}</span><h2>${left.h}</h2><p>${left.p}</p>

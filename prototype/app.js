@@ -33,6 +33,7 @@ function render(opts = {}) {
 function go(view, extra = {}) {
   S.view = view;
   S.userMenu = false;
+  S.mobileMenu = false;
   Object.assign(S, extra);
   render({ top: true });
 }
@@ -77,7 +78,7 @@ function addStop(pid, dayN) {
 function setTab(tab) {
   S.exTab = tab;
   S.preview = null;
-  S.assistantOpen = tab === "recommended";
+  S.assistantOpen = tab === "recommended" && window.innerWidth >= 1320;
   const d = curDay();
   if (tab !== "recommended" && d.stops.length) {
     S.selStop = d.stops[0].id;
@@ -110,15 +111,20 @@ document.addEventListener("click", (e) => {
     S.userMenu = false;
     if (!t) render();
   }
+  if (S.mobileMenu && !(t && t.dataset.act === "mob-menu") && !e.target.closest(".mob-menu")) {
+    S.mobileMenu = false;
+    if (!t) render();
+  }
   if (!t) return;
   const d = t.dataset;
   switch (d.act) {
     case "nav": {
       if (d.view === "auth") S.authMode = d.mode || "signin";
-      if (d.view === "explore" && S.view !== "explore") { S.assistantOpen = S.exTab === "recommended"; }
+      if (d.view === "explore" && S.view !== "explore") { S.assistantOpen = S.exTab === "recommended" && window.innerWidth >= 1320; }
       go(d.view);
       break;
     }
+    case "mob-menu": S.mobileMenu = !S.mobileMenu; S.userMenu = false; render(); break;
     case "tab": setTab(d.tab); render(); break;
     case "hl": {
       S.hl = d.id;
