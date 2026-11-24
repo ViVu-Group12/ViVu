@@ -371,3 +371,34 @@ remains separate and follows the approved stable-subject/collision policy. Addit
 migration003 introduces pre-account signup state/grants; do not rewrite applied001/002.
 The user approved this full flow and authorized continuing implementation; routine
 technical choices require no repeated tooling approval.
+
+## User-directed revision: reject existing emails before code entry
+
+24 November2026: the user reported that an already created account's email could
+still advance to Check your inbox and explicitly required blocking that step. The
+prior generic success acknowledgment for existing identities is superseded. Signup
+start, resend and verification reject an existing normalized password/Google/legacy
+User with409 EMAIL_EXISTS and a field error, before challenge/proof mutation or email
+dispatch. The client stays on, or returns to, email entry, clears obsolete code/password
+and offers Sign In while retaining the entered email. Existing account credentials,
+verification and sessions remain unchanged. Final registration uniqueness continues
+to arbitrate concurrent completion. Login's generic credential errors are unchanged.
+
+## Approved pre-send domain check, 24 November 2026
+
+The user approved DNS domain validation before real verification delivery. In Gmail
+mode, signup start and resend reject nonexistent domains, explicit null MX and no
+usable MX/A/AAAA route with400 EMAIL_DOMAIN_INVALID and email guidance. Temporary
+DNS errors or a five-second check deadline return503 EMAIL_DOMAIN_UNAVAILABLE and
+ask the user to retry. No challenge or dispatch is reserved on either failure.
+Existing-account rejection precedes DNS; uniqueness is rechecked in the reservation
+transaction. DNS runs outside transactions. Existing codes survive a failed check.
+Preview mode remains offline and sends no real email. Node's built-in resolver uses
+two-second query timeouts, one try, and cancellation at the overall deadline.
+
+A usable domain is not proof that an individual mailbox exists or accepts mail.
+Only receiving and entering the code proves inbox access. No third-party mailbox
+lookup service, recipient probing or new credentials are introduced. Routing follows
+[RFC7505](https://www.rfc-editor.org/rfc/rfc7505.html), including A/AAAA fallback
+when MX is absent. The UI keeps initial failures on email entry and returns there
+if a resend finds an invalid domain; temporary resend failures preserve code entry.

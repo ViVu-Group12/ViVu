@@ -2,7 +2,7 @@
 
 Date: 24 November 2026 (Asia/Saigon).
 Baseline commit: d2aa072c61892261c700e7b89c17c19babb78594.
-Source build SHA-256: `861fb2e7c17a27e77356f41d200f733b7421fa10296f7a27a275cc8779ac5c47`.
+Source build SHA-256: `7e0e28bc911ad6c2e6a5c5b864a97740b9fb21e84f4e79902fabbecfb13ab004`.
 Build identifies the source, tests, assets and configuration independently of commit
 boundaries; commit IDs identify the subsequently published history. No old runtime/test evidence was reused. Final independent
 review findings were resolved in one tested fix pass; live-provider activation remains Pending as described below.
@@ -20,10 +20,10 @@ mail recipient or Google consent. PostgreSQL16 CI is configured but not executed
 | npm run build | Exit0; both workspace builds passed after clean install |
 | npm run db:migrate, twice | Exit0 both; fresh app database applied then replayed without changes |
 | npm run db:seed | Exit0; empty seed creates no credentials/demo token |
-| npm test | Exit0;11 suites,67 tests passed; existing6 Trip tests included |
-| npm run test:e2e | Exit0 after clean install/build;8 browser cases passed |
+| npm test | Exit0;11 suites,71 tests passed; existing6 Trip tests included |
+| npm run test:e2e | Exit0 after clean install/build;12 browser cases passed |
 | python tools/test_validate_docs.py | Exit0; completed tasks require build/command/criterion evidence; missing/unidentified evidence rejected |
-| python tools/validate_docs.py | Exit0;115 Markdown files,17 stories,116 scenarios,8 contracts including the revised email-first scenarios |
+| python tools/validate_docs.py | Exit0;117 Markdown files,17 stories,116 scenarios,8 contracts including the revised email-first scenarios |
 | git diff --check | Exit0 |
 | Preserved Trip migration/service/DTO diff against main | Empty; business behavior unchanged |
 | Private configuration/artifact ignore check | .env,.env.rebuild,.local and test-results are ignored |
@@ -39,7 +39,7 @@ inspection, not a claim of fresh Figma access or exact pixel parity.
 | Criterion | Actual outcome | Evidence |
 |---|---|---|
 | US001-AC01 | Pass | registration/policy/crypto: email-bound expiring proof consumed atomically with verified User/salted credential |
-| US001-AC02 | Pass | existing email acknowledged without credential replacement; final unique conflict leaves one account |
+| US001-AC02 | Pass | existing normalized email rejected before code reservation/delivery or UI advancement; final unique conflict leaves one account |
 | US001-AC03 | Pass | Admin role field rejected before account/session creation |
 | US001-AC04 | Pass | Provider and Trip permission role injection rejected |
 | US001-AC05 | Pass | invalid name/email/password and unknown fields create no account/session |
@@ -212,3 +212,114 @@ restored Python editor preferences separately. The real .env is ignored, unchang
 and excluded from all commits. The identified source matches the build and67 API/8
 browser test results above. Repeat configuration and documentation checks before
 publication, and verify the remote commit plus clean working tree afterward.
+
+## Figma account screen alignment, 24 November 2026
+
+User explicitly selected login/signup for the current account feature. Read exact
+Figma file gtDCIwVgmYKBV4n7dkmb7D frames51:354(A5 Sign In) and51:448(A6 Sign Up)
+through the connected design-to-code integration, including high-fidelity context,
+reference screenshots, dimensions and asset URLs. Group/Expenses remains out of scope.
+See [visual design](figma-account-ui-design.md) and [plan](figma-account-ui-plan.md).
+
+At1440x900 the left panel is620px; login card x804/y202/width452; signup card
+x792/y167/width476. Automated checks verify those bounds,30px/700 headings, Google
+above email, loaded native-size SVGs and no horizontal overflow. Downloaded original
+SVGs unchanged. The640x896 photo is byte-identical to the existing local JPEG, reused
+without modification. No temporary Figma URL or full-screen render is a runtime asset.
+Fonts reuse installed Playfair Display and Plus Jakarta Sans, with the missing700
+Playfair weight imported. AuthBrand owns only the original editorial/photo treatment;
+AccountCard retains existing state, requests, errors, verification and session actions.
+
+Actual final results: both workspace builds Exit0; API11 suites/67 tests Pass;
+browser11 cases Pass; Python validator regression and docs checks Pass; diff whitespace
+Pass. Screenshot inspection:1440x900 login/email-entry,1280px final credentials,
+390px login and360px short-phone signup. UI adapts to1100x640 without horizontal
+clipping. The real signup->code->credentials->login->Trip->reload->logout journey
+still passes, including failed logout recovery and the unchanged700px Trip styling.
+
+The fresh review found one Important scope regression: signed-in Trip mobile rules
+had moved from620px to760px. A real browser regression first failed (43px heading
+instead of49px at700px), then passed after restoring those rules to620px. Shared
+signed-in and620px styles are byte-for-byte equivalent to the prior version. All
+Important findings are resolved; no redundant re-review was requested.
+
+Deferred minor: explicitly assert each required asset filename in future tests, in
+addition to current asset count/load/native-size checks. The actual current assets,
+imports, layer slots and rendered geometry were checked individually and are present.
+
+Intentional differences from static Figma: approved email-first sequence and dynamic
+empty/typed fields; display name rather than legal full-name semantics;15-128 password
+policy with uppercase/digit/symbol and requirement-completion meter; unchecked
+Remember me default; real Google-disabled notice; retained verification recovery.
+No legal consent flow or policy URLs were fabricated. Password reset remains visibly
+disabled and terms acceptance remains out of scope. Do not claim whole-screen pixel
+identity across these deliberate behavior/state adaptations.
+
+Rulings: continue in the established current feature checkout (edits share it); retain
+approved legal/reset boundaries (visual reference actions are unavailable rather than
+inventing backend/legal features). These choices carry the same previously documented
+feature limits. No backend source, account data or private environment was changed.
+The Figma UI follow-up is local, uncommitted and unpushed for review.
+
+## Existing-email signup rejection, 24 November 2026
+
+The user reported that an already registered email advanced to Check your inbox and
+explicitly required preventing that transition. Root cause: the service returned the
+same200 acknowledgment for an existing identity after skipping delivery; the UI
+therefore treated it as an accepted code request. This policy is now superseded by
+explicit409 EMAIL_EXISTS at signup start, resend and stale code verification.
+
+Added a shared duplicate-email error with inline email guidance. Before any challenge,
+proof or delivery mutation, reject existing normalized password,Google and legacy
+accounts. Final registration retains unique-email arbitration and the same public
+error. The browser stays on,or returns to,email entry, clears the obsolete code and
+password, and keeps the email available for Sign In. Login error policy is unchanged.
+No existing account credentials,verification state or sessions are modified.
+
+Observed API regressions RED before implementation: existing normalized account
+requests incorrectly resolved200, including all three credential types. After the
+fix, targeted API suites28/28Pass. The stale-screen browser regression also failed
+before the new recovery branch and passes afterward. The integrated real-browser
+journey now registers/verifies/logs out,then retries its same email and verifies the
+UI never shows code entry. Code/proof/dispatch/session counts and stored credentials
+remain unchanged for rejected service requests.
+
+Fresh final validation: both builds Exit0; API11 suites/71 tests Pass; browser12
+cases Pass; Python validator regression and documentation checks Pass; whitespace
+Pass. Read-only local lookup confirmed the screenshot's account exists and is
+verified. The running real API returned409 EMAIL_EXISTS for that email; this rejected
+request dispatched no email. The existing account and private.env were not changed.
+This follow-up remains local,uncommitted and unpushed alongside the Figma UI changes.
+
+## Pre-send domain check, 24 November 2026
+
+User approved permanent domain rejection and retry on temporary DNS failure.
+Source fingerprint: `3044dc9dd677dcbb97994ea38139f4e23170244cd2c94003d30044807193f74f`.
+Gmail mode checks MX hosts or implicit A/AAAA routing before reservation, outside
+transactions. Offline preview remains offline. Invalid routes return400 with email
+guidance; uncertain DNS returns503. Neither creates state or sends a code.
+Existing email rejection precedes DNS, and previous codes survive failed resends.
+
+Observed RED: ten domain-policy cases accepted invalid/uncertain routes before the
+checker implementation; service guards initially dispatched instead of rejecting;
+browser resend initially remained on code entry after an invalid-domain response.
+The first full API run exposed HTTP fixtures still using real DNS; injected a separate
+DNS policy so provider-fixture tests remain offline without weakening real-mail mode.
+
+Final results: both workspace builds Exit0; API12 suites/90 tests Pass; browser15
+cases Pass; validator regression Pass; documentation and whitespace checks Pass.
+Local logs: `.local/account-figma/domain-build.log`, `domain-api.log` and
+`domain-browser.log`. DNS-only smoke checks rejected `vivu-domain-check.invalid`
+and null-MX `example.com`, and accepted the route for `gmail.com`; no email was sent.
+The normal Node VM-module and Playwright environment warnings remain non-failing.
+Domain acceptance is not a mailbox-existence claim. No private.env changes, new
+provider credentials, commits or pushes were made.
+
+## User-requested publication checks, 24 November 2026
+
+The user subsequently authorized pushing the accumulated account changes. Fresh
+pre-commit verification used the same source fingerprint recorded above: builds
+Exit0, API12 suites/90 tests Pass, browser15 cases Pass, documentation validator
+Pass and whitespace checks Pass. Logs are `.local/account-figma/push-build.log`,
+`push-api.log` and `push-browser.log`. Earlier local/uncommitted statements describe
+their checkpoint before this publication request. The private.env remains ignored.

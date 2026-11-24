@@ -57,3 +57,16 @@ signup proof. Final registration atomically consumes it and creates the verified
 Traveler; no automatic login. No User/password exists before the final step. Existing
 credentials cannot be activated or replaced through signup. This supersedes earlier
 pending-account creation descriptions; other approved limits and Google policy remain.
+
+User-directed signup correction,24 November2026: an email already belonging to any
+User is rejected before verification-code entry. Return409 EMAIL_EXISTS with sign-in
+guidance and no new challenge, proof, session or delivery. Apply to case/space-normalized
+email, resends and stale verification screens; never replace existing credentials.
+
+### Verification domain validation (user-approved, 24 November 2026)
+
+Before real Gmail verification delivery, reject a nonexistent domain, explicit null
+MX or no usable mail route with an email warning; do not reserve or send a code.
+Temporary DNS failures ask for retry and send nothing. DNS success does not establish
+individual mailbox existence; the code remains the proof of inbox access. Offline
+preview does not query DNS. See the account [design](../../user-management/rebuild-design.md).

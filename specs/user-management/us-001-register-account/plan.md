@@ -80,3 +80,16 @@ independent-proof duplicate races, atomic rollback and unchanged existing creden
 This is the user's approved revision, not an unapproved password-confirmation variant.
 
 Validation: see [fresh acceptance evidence](../acceptance-evidence.md). Live Gmail/Google and remote CI remain explicitly Pending/Not Run.
+
+Existing-email correction: US001-AC02 now requires409 EMAIL_EXISTS before code entry,
+not a generic success. Test existing password/Google/legacy identities, normalization,
+zero code/proof/delivery mutation, unchanged credentials and stale-screen UI recovery.
+This directly implements the user's24November2026 report; other approved policies remain.
+
+## Approved domain validation follow-up
+
+For US001-AC05/AC07/AC10, validate DNS before real-mail challenge reservation, outside
+the transaction. Handle null MX and implicit A/AAAA routing, distinguish permanent
+invalid routes from temporary DNS failures, and preserve previous codes on failure.
+Test resolver fixtures, isolated database side effects and browser email correction.
+Retain offline preview and never label domain success as mailbox existence.

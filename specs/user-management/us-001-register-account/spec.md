@@ -17,12 +17,12 @@ As a prospective Traveler, I want to verify my email before choosing my name and
 **Interface:** POST /auth/registration/start; POST /auth/register; POST /auth/verify-email; POST /auth/verification/resend.
 
 - **US001-AC01:** Given an unused verified email and valid browser signup proof, when I submit valid registration details, then the proof is consumed atomically with one verified Traveler stored using normalized email and a password hash.
-- **US001-AC02:** Given an existing normalized email, when signup starts with different case or surrounding spaces, then its generic acknowledgment creates no second account, and any conflicting final insert is rejected without changing existing credentials.
+- **US001-AC02:** Given an existing normalized email, when signup starts with different case or surrounding spaces, then signup returns409 EMAIL_EXISTS with an email field error, sends no code and stays on email entry with a sign-in option; existing credentials are unchanged.
 - **US001-AC03:** Given a public registration request, when I request the Admin role, then the server rejects the role.
 
 - **US001-AC04:** Given a public registration request, when I submit the removed Provider role, then the server rejects it and cannot create a Provider account.
 
-- **US001-AC05:** Given a missing name, malformed email or password failing the configured validation policy, when registration is submitted, then validation identifies the invalid fields and neither an account nor a session is created.
+- **US001-AC05:** Given a missing name, malformed email or password failing the configured validation policy, when registration is submitted, then validation identifies the invalid fields and neither an account nor a session is created. Before real verification delivery, nonexistent/no-mail domains are rejected with an email warning; temporary DNS failures ask for retry. Neither reserves or sends a code, and domain success does not prove mailbox existence.
 - **US001-AC06:** Given two valid signup proofs for the same normalized email, when concurrent registrations reach persistence, then exactly one account is created and the other returns a duplicate-email conflict; concurrent reuse of one proof succeeds once and rejects replay.
 
 - **US001-AC07:** Given an unused valid email, when signup starts, then only email challenge/delivery state is stored and no User, password or session is created; valid code verification issues a ten-minute single-use HttpOnly signup proof before name/password entry.

@@ -571,7 +571,7 @@
       "post": {
         "operationId": "verifyEmail",
         "summary": "Consume delivered email code and set ten-minute single-use signup proof; no User/session",
-        "description": "",
+        "description": "If an account now exists for the normalized email, return409 EMAIL_EXISTS before consuming a challenge or issuing a proof. The browser leaves stale verification for email entry with sign-in guidance.",
         "security": [],
         "responses": {
           "200": {
@@ -621,7 +621,7 @@
             ]
           },
           "409": {
-            "description": "Three optimistic attempts conflicted; retry the request.",
+            "description": "Email is already registered; no challenge/proof/account mutation. Otherwise optimistic conflicts exhausted or a newer challenge replaced this request.",
             "content": {
               "application/json": {
                 "schema": {
@@ -630,7 +630,8 @@
               }
             },
             "x-error-codes": [
-              "AUTH_CONFLICT"
+              "AUTH_CONFLICT",
+              "EMAIL_EXISTS"
             ]
           },
           "429": {
@@ -707,12 +708,12 @@
     "/auth/verification/resend": {
       "post": {
         "operationId": "resendVerification",
-        "summary": "Generic resend acknowledgment",
-        "description": "Unknown/verified/provider-only accounts get generic acknowledgment. Cooldown 60s; five delivery reservations per trailing hour, failures included.",
+        "summary": "Request a replacement code for an unused email",
+        "description": "Existing registered identities return409 EMAIL_EXISTS without code dispatch. Unused emails reserve a code subject to60-second cooldown and five delivery reservations per trailing hour, failures included. In Gmail mode, check domain DNS before reserving a challenge: MX with address resolution, or A/AAAA fallback when MX is absent. Explicit null MX, NXDOMAIN or no route returns400 EMAIL_DOMAIN_INVALID with an email field error. Temporary DNS failures return503 EMAIL_DOMAIN_UNAVAILABLE. Neither failure reserves a code or sends mail. Offline preview skips DNS. Passing DNS does not establish mailbox existence.",
         "security": [],
         "responses": {
           "200": {
-            "description": "Generic resend acknowledgment",
+            "description": "Code request accepted for an unused email.",
             "content": {
               "application/json": {
                 "schema": {
@@ -722,7 +723,7 @@
             }
           },
           "400": {
-            "description": "Invalid object/field or unknown property; fieldErrors identify invalid input.",
+            "description": "Invalid object/field or unknown property; fieldErrors identify invalid input. EMAIL_DOMAIN_INVALID: domain cannot receive mail; no reservation or dispatch.",
             "content": {
               "application/json": {
                 "schema": {
@@ -731,7 +732,8 @@
               }
             },
             "x-error-codes": [
-              "VALIDATION_ERROR"
+              "VALIDATION_ERROR",
+              "EMAIL_DOMAIN_INVALID"
             ]
           },
           "403": {
@@ -749,7 +751,7 @@
             ]
           },
           "409": {
-            "description": "Optimistic conflicts exhausted or later challenge replaced this completion.",
+            "description": "Email is already registered; no challenge/proof/account mutation. Otherwise optimistic conflicts exhausted or a newer challenge replaced this request.",
             "content": {
               "application/json": {
                 "schema": {
@@ -759,7 +761,8 @@
             },
             "x-error-codes": [
               "AUTH_CONFLICT",
-              "VERIFICATION_REPLACED"
+              "VERIFICATION_REPLACED",
+              "EMAIL_EXISTS"
             ]
           },
           "429": {
@@ -785,7 +788,7 @@
             }
           },
           "503": {
-            "description": "Delivery failed; matching challenge remains unusable.",
+            "description": "Delivery failed; matching challenge remains unusable. EMAIL_DOMAIN_UNAVAILABLE: DNS could not be checked; retry without reserving or dispatching a code.",
             "content": {
               "application/json": {
                 "schema": {
@@ -795,7 +798,8 @@
             },
             "x-error-codes": [
               "EMAIL_DELIVERY_FAILED",
-              "SERVICE_UNAVAILABLE"
+              "SERVICE_UNAVAILABLE",
+              "EMAIL_DOMAIN_UNAVAILABLE"
             ]
           }
         },
@@ -1036,11 +1040,11 @@
       "post": {
         "operationId": "startRegistration",
         "summary": "Request email code before any User or password is stored",
-        "description": "Email-only request. Generic acknowledgment for existing identities; never activates or changes credentials. Shares register client quota. Delivery reservations commit before mail I/O.",
+        "description": "Email-only request. Reject existing normalized password, Google or legacy identities with409 EMAIL_EXISTS before challenge reservation or delivery. The browser remains on email entry and offers sign-in. Never activates or changes existing credentials. Shares register client quota; delivery follows reservation commit. In Gmail mode, check domain DNS before reserving a challenge: MX with address resolution, or A/AAAA fallback when MX is absent. Explicit null MX, NXDOMAIN or no route returns400 EMAIL_DOMAIN_INVALID with an email field error. Temporary DNS failures return503 EMAIL_DOMAIN_UNAVAILABLE. Neither failure reserves a code or sends mail. Offline preview skips DNS. Passing DNS does not establish mailbox existence.",
         "security": [],
         "responses": {
           "200": {
-            "description": "Generic resend acknowledgment",
+            "description": "Code request accepted for an unused email; no User/password/session created.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1050,7 +1054,7 @@
             }
           },
           "400": {
-            "description": "Invalid object/field or unknown property; fieldErrors identify invalid input.",
+            "description": "Invalid object/field or unknown property; fieldErrors identify invalid input. EMAIL_DOMAIN_INVALID: domain cannot receive mail; no reservation or dispatch.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1059,7 +1063,8 @@
               }
             },
             "x-error-codes": [
-              "VALIDATION_ERROR"
+              "VALIDATION_ERROR",
+              "EMAIL_DOMAIN_INVALID"
             ]
           },
           "403": {
@@ -1077,7 +1082,7 @@
             ]
           },
           "409": {
-            "description": "Optimistic conflicts exhausted or later challenge replaced this completion.",
+            "description": "Email is already registered; no challenge/proof/account mutation. Otherwise optimistic conflicts exhausted or a newer challenge replaced this request.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1087,7 +1092,8 @@
             },
             "x-error-codes": [
               "AUTH_CONFLICT",
-              "VERIFICATION_REPLACED"
+              "VERIFICATION_REPLACED",
+              "EMAIL_EXISTS"
             ]
           },
           "429": {
@@ -1113,7 +1119,7 @@
             }
           },
           "503": {
-            "description": "Delivery failed; matching challenge remains unusable.",
+            "description": "Delivery failed; matching challenge remains unusable. EMAIL_DOMAIN_UNAVAILABLE: DNS could not be checked; retry without reserving or dispatching a code.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1123,7 +1129,8 @@
             },
             "x-error-codes": [
               "EMAIL_DELIVERY_FAILED",
-              "SERVICE_UNAVAILABLE"
+              "SERVICE_UNAVAILABLE",
+              "EMAIL_DOMAIN_UNAVAILABLE"
             ]
           }
         },
