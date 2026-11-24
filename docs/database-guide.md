@@ -193,3 +193,26 @@ When entity schemas need modification:
    ```bash
    npm run verify
    ```
+
+
+## Safe adoption and regression checks
+
+The migration runner serializes its own invocations using a PostgreSQL session
+advisory lock. It examines journal rows, so an existing empty journal can recover.
+Before marking a legacy database as migrated, it checks the initial Drizzle snapshot's
+required columns, types, nullability, defaults, keys, foreign keys, validated checks
+and indexes. Extra tables or columns are allowed. An incompatible schema fails with
+an explicit Legacy schema error; it is not automatically repaired or reset.
+Journal creation and baseline insertion run in one transaction and roll back on
+failure. A complete legacy database retains its existing rows. After adoption,
+Drizzle applies pending migrations using the same locked connection.
+
+Run `npm test` for the unit tests. PostgreSQL regressions additionally run when
+`TEST_DATABASE_URL` is exported or present in the ignored root.env. The URL must
+point to a local database whose name ends in `_test`, and the role needs `CREATEDB`.
+Each case creates and removes its own randomly named `vivu_drizzle_test_*` database;
+it never resets the database named in the URL. Without this setting the integration
+suite is reported as skipped, not as an executed PostgreSQL verification.
+
+On Windows with Python installed as `python`, the equivalent of `npm run verify`
+is `python tools/validate_docs.py`, `npm run typecheck`, then `npm test`.
