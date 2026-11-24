@@ -23,3 +23,7 @@ test-results/
 playwright-report/
 .npm-cache/
 *.tsbuildinfo
+
+# Personal assistant and superpowers artifacts
+docs/superpowers/
+.superpowers/

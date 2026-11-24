@@ -1,5 +1,47 @@
 # US001-US002 fresh rebuild acceptance evidence
 
+## Latest ORM and unified CI integration, 24 November 2026
+
+Integrated main: `d74121b6ac69c02cebe5137f3b17b004bd351411` on the existing login branch.
+Current source build SHA-256: `50fa3d4d4595955dd21877a5bf60d49dc040e656be7f20d14cd3dff70a046b80`.
+
+Native Drizzle migration execution now owns the14-table account/Trip schema and
+standard journal. Legacy ledger adoption verifies checksums and imports only
+already-applied versions. The transition regression was RED before implementation
+(no Drizzle journal), then GREEN with identical registered-user and live-session
+rows after migration and replay. Native-main core upgrades, checksum rejection,
+concurrent initialization, rollback, legacy collision and newline-equivalence tests
+also pass. No existing real account database was upgraded during validation.
+
+Main merge preserves real account authorization, the Figma UI, private-file denial
+and existing raw account transactions while Trip ORM operations use ormTransaction.
+The real account App is exported for Vitest. Main CI and account acceptance now run
+in one ci.yml; duplicate accounts.yml is removed. Main formatting, lint and web tests
+are retained alongside browser, migration replay, safe seed and validator regressions.
+
+| Check | Actual result |
+|---|---|
+| npm run build | Exit0; both workspaces |
+| npm run typecheck | Exit0; both workspaces |
+| npm run lint | Exit0; no errors or warnings |
+| npm run format:check | Exit0; all matched files conform |
+| npm test | Exit0;12 API suites/94 tests plus1 web test |
+| npm run test:e2e | Exit0;16 browser cases |
+| npm run db:generate -w @vivu/api | Exit0; no schema changes |
+| Python validator regression | Exit0;1 test |
+| Documentation validator | Exit0;118 Markdown files,17 stories,116 scenarios,8 contracts |
+
+Fresh independent review: no additional important findings. Optional extra assertion
+for zero native-journal rows after injected rollback is deferred as test hardening;
+application-DDL rollback and correct journal/replay counts are already exercised.
+Logs: .local/pr18-review/account-orm-tests.log, account-orm-build.log,
+account-orm-browser.log and account-orm-format-check.log. Native provider boundaries
+remain unchanged: preview/fake transports only in CI/tests; no real emails dispatched.
+The original SQL audit files and private.env were preserved. Remote CI has not run
+for this local integration, and this update has not been pushed.
+
+## Original rebuild checkpoint (historical)
+
 Date: 24 November 2026 (Asia/Saigon).
 Baseline commit: d2aa072c61892261c700e7b89c17c19babb78594.
 Source build SHA-256: `7e0e28bc911ad6c2e6a5c5b864a97740b9fb21e84f4e79902fabbecfb13ab004`.

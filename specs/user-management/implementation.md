@@ -1,6 +1,6 @@
 # Account rebuild and Trip integration
 
-Branch: feat/7-account-login-register-role-access. Baseline: main d2aa072.
+Branch: feat/7-account-login-register-role-access. Integrated baseline: main d74121b.
 The account implementation is fresh under apps/api/src/accounts and apps/web/src/accounts.
 Existing Trip CRUD remains under its original module and now receives real verified
 cookie identity. Its fixed public demo-token fallback and seed have been removed.
@@ -85,11 +85,11 @@ git diff --check
 
 Tests require explicit dedicated URLs ending in vivu_rebuild_test and
 vivu_rebuild_browser; they never fall back to DATABASE_URL. API tests create and
-remove only random schemas inside the test database. Browser tests create synthetic
+remove only randomly named disposable databases; the test role needs CREATEDB. The configured test parent is never reset. Browser tests create synthetic
 accounts and private preview files; production transports are disabled. Install
 Chromium once with `npx playwright install chromium` if it is unavailable.
 
-Migrations run transactionally with a ledger, checksums and advisory coordination;
+New migrations use Drizzle’s native migrator and journal, with checksums and advisory coordination;
 001_trip_crud.sql is unchanged. 002 preserves existing users/Trips, normalizes emails,
 adds credential state and revokes sessions lacking verification proof. A normalized
 email collision aborts and rolls back the entire migration. Legacy users are preserved
@@ -104,3 +104,20 @@ Before a later authorized existing-database upgrade, take an owner-controlled ba
 and restore it into a separate database for validation. Never reset a shared database
 as an upgrade strategy. Reverting application source alone is not a safe database
 rollback. No backup/restore execution or production readiness is claimed by this task.
+
+
+## Drizzle and CI integration
+
+The active migrations are in apps/api/drizzle. Original SQL files under
+apps/api/migrations remain immutable audit inputs for legacy checksum verification.
+An existing three-entry legacy ledger is adopted into the standard Drizzle journal
+without replaying account DDL, changing users or revoking current sessions. Native
+Drizzle history is also validated before execution; newline-only equivalents are
+accepted and SQL edits are rejected. See the [integration plan](orm-integration-plan.md).
+Native Drizzle may leave empty metadata after a failed execution; failed application
+DDL and failed applied-history entries roll back. No existing real account database
+was upgraded as part of local validation.
+
+The single ci.yml combines main’s format/lint/typecheck/web checks with account
+API/Trip/browser acceptance and safe migration replay. Separate accounts.yml is
+removed. CI uses only disposable PostgreSQL databases and offline email previews.

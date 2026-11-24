@@ -6,7 +6,11 @@ import { settings } from './config.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bodyParser: false, abortOnError: false });
-  configureApp(app); app.enableShutdownHooks();
+  configureApp(app);
+  app.enableShutdownHooks();
   await app.listen(settings().port, '127.0.0.1');
 }
-bootstrap().catch(() => { console.error('ViVu API could not start. Check configuration and database availability.'); process.exitCode = 1; });
+bootstrap().catch(() => {
+  console.error('ViVu API could not start. Check configuration and database availability.');
+  process.exitCode = 1;
+});

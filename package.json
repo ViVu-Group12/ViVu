@@ -6,10 +6,17 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "python3 tools/validate_docs.py && npm run lint && npm run typecheck && npm test",
     "dev:api": "npm run start:dev -w @vivu/api",
     "dev:web": "npm run dev -w @vivu/web",
     "db:migrate": "npm run db:migrate -w @vivu/api",
+    "db:generate": "npm run db:generate -w @vivu/api",
     "db:seed": "npm run db:seed -w @vivu/api",
     "test:e2e": "playwright test",
     "test:accounts": "npm test -w @vivu/api -- accounts",
@@ -21,6 +28,14 @@
     "node": ">=22.22.3"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript-eslint": "^8.74.0",
     "@playwright/test": "1.65.1"
   }
 }

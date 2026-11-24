@@ -14,4 +14,6 @@ export class SessionGuard implements CanActivate {
     return true;
   }
 }
-export const CurrentPrincipal = createParamDecorator((_data, context): Principal => context.switchToHttp().getRequest().principal);
+export const CurrentPrincipal = createParamDecorator(
+  (_data, context): Principal => context.switchToHttp().getRequest().principal,
+);

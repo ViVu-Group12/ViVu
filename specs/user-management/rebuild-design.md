@@ -402,3 +402,16 @@ lookup service, recipient probing or new credentials are introduced. Routing fol
 [RFC7505](https://www.rfc-editor.org/rfc/rfc7505.html), including A/AAAA fallback
 when MX is absent. The UI keeps initial failures on email entry and returns there
 if a resend finds an invalid domain; temporary resend failures preserve code entry.
+
+
+## ORM migration and CI integration, 24 November 2026
+
+User requested adopting main’s Drizzle stack and combining CI flows on the login
+branch. New account migrations use the native Drizzle migrator with generated
+schema snapshots. Existing custom history is checksum-verified and adopted without
+replaying already-applied account changes. Legacy ledger rows remain audit history;
+unknown or conflicting history requires owner review. Existing migration SQL and
+account policies are preserved. Main’s Drizzle Trip queries use ormTransaction;
+account services retain their established raw-client transaction interface. The
+unified main CI workflow includes all account acceptance stages and web-unit coverage
+of the actual account App. This changes migration tooling, not account requirements.
