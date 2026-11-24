@@ -186,6 +186,9 @@ test('a rejected domain on resend returns to editable email entry',async({page})
   await page.route('**/api/v1/auth/verification/resend',route=>route.fulfill({status:400,json:{code:'EMAIL_DOMAIN_INVALID',message:'This email domain cannot receive mail.',fieldErrors:{email:'Check your email domain.'}}}));
   await page.goto('/register');await page.getByLabel('Email address',{exact:true}).fill('person@example.com');
   await page.getByRole('button',{name:'Send verification code',exact:true}).click();
+  // The signup response starts the countdown; wait for it before advancing time.
+  await expect(page.getByRole('heading',{name:'Check your inbox'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Resend in 60s',exact:true})).toBeDisabled();
   await page.clock.runFor(61000);await page.getByRole('button',{name:'Resend code',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Create your account'})).toBeVisible();
   await expect(page.getByLabel('Email address',{exact:true})).toBeEditable();
