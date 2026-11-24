@@ -21,4 +21,4 @@ query/preference retention needs a decision. Existing retention and curation cho
 remain open rather than being invented by this design.
 
 
-Optional review integration: US017 stores Review → ReviewAttachment → private ReviewEvidenceAsset, linked to the author and discovery record. US018 reads eligible public reviews and aggregates. Reviews are optional and require no proof or matching itinerary Activity; optional attachments do not determine review eligibility or establish authenticity. Private attachments are excluded from public reads and US021 inputs. Publication policy and authorized evidence-review roles remain open; visibility changes invalidate aggregates and summary evidence.
+Review evidence models and visibility invariants follow [System Architecture](architecture.md). Reviews are optional and require no proof or matching itinerary Activity; optional attachments remain private and excluded from public/model reads.

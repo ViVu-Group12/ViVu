@@ -3,71 +3,74 @@
 ## Project Overview
 
 ViVu is Group 12's travel planning and discovery platform.
-Before proposing or changing behavior, always read:
-- [README.md](README.md)
-- [specs/_shared/business/scope-update.md](specs/_shared/business/scope-update.md)
-- The relevant feature specification under `specs/<feature>/`
+This guide defines non-negotiable repository invariants, fast verification commands, and context navigation rules for autonomous coding agents.
 
 ---
 
-## Core Agent Constraints
+## 1. Fast Feedback & Verification Commands
 
-- **Branch naming**: Never use `codex/` or include `codex` in branch names.
-- **Specification structure**: Use `specs/<feature>/us-xxx-<story>/`, with **exactly one** user story per `spec.md`.
-- **User agency**: Travel decisions stay with the user. LLM assistance may suggest an order or route only within an explicit user selection; never invent destinations, add/remove activities, or modify itineraries without explicit user confirmation.
-- **Evidence-based claims**: Do not claim approval, implementation, deployment, or passing tests without running checks and providing concrete evidence.
+Agents must run verification checks before asserting that code or documentation is complete.
+
+| Command | Purpose | When to Run |
+|---|---|---|
+| `npm run verify` | Full suite: docs validation, monorepo linting, typecheck, and unit tests | Before committing or completing any task |
+| `python3 tools/validate_docs.py` | Validates spec structure, links, story IDs, and contracts | After editing any spec or markdown file |
+| `npm run typecheck` | Strict TypeScript check across all workspaces (`api` & `web`) | After editing TypeScript code |
+| `npm test` | Runs monorepo unit test suites (API Jest & Web Vitest) | After editing services, components, or utilities |
+| `npm run db:migrate` | Applies incremental SQL migrations | After adding/updating DB schema in `apps/api/migrations/` |
+| `npm run db:seed` | Seeds local PostgreSQL development data | When testing full local flows |
 
 ---
 
-## Branch Naming Conventions
+## 2. Context Navigation & Token Optimization
 
-- Format:
-  - `<type>/<short-description>` when no issue number has been assigned.
-  - `<type>/<issue-number>-<short-description>` when working on an existing issue.
-- Allowed types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`.
-- Style: lowercase kebab-case.
-- Restrictions:
-  - Do not use `codex/` or include `codex` anywhere in a branch name.
+To preserve context window and avoid token bloat, **do not read the entire repository or all specifications upfront**.
+
+When assigned a specific user story (e.g. `USxxx`):
+1. **Read the Story Spec**: [spec.md](specs/) under `specs/<feature>/us-xxx-<story>/spec.md` (owns the exact Given/When/Then scenarios).
+2. **Read the API Contract**: `specs/<feature>/contracts/openapi.json` (owns endpoints, request/response schemas).
+3. **Read the Feature Data Model**: `specs/<feature>/data-model.md` (owns entity definitions and constraints).
+4. **Inspect Existing Code**: Look at `apps/api/src/` or `apps/web/src/` for patterns before writing new code.
+5. **Read Cross-Cutting Docs Only When Needed**:
+   - Scope authority: [scope-update.md](specs/_shared/business/scope-update.md)
+   - Business rules: [business-rules.md](specs/_shared/business/business-rules.md)
+   - Architecture: [architecture.md](specs/_shared/design/architecture.md)
+
+---
+
+## 3. Core Architectural & Security Invariants
+
+- **Server-Side Access Control**: Check principal (`@CurrentPrincipal()`), system role, Trip ownership, active membership, and parent-child resource relationships on every private action. UI element visibility does not protect data. Private reads return 404 to non-members.
+- **Data Integrity & Transactions**: Use database transactions (`this.db.transaction(async client => ...)`) with consistent locking (`SELECT ... FOR UPDATE`) and conflict handling for versioned entities. Never allow unauthorized planning writes or inconsistent financial allocation.
+- **User Agency & LLM Boundaries**: Travel decisions stay with the user. LLM assistance may suggest an order or route only within an explicit user selection; never invent destinations, add/remove activities, or modify itineraries without explicit user confirmation. Treat model output as untrusted structured input.
+- **Withdrawn Scope**: There is no Provider role, internal Booking, Availability Slot, checkout, or payment. Do not implement booking-related logic or entities.
+
+---
+
+## 4. Branch Naming & Commits
+
+- **Branch Naming**:
+  - Format: `<type>/<short-description>` or `<type>/<issue-number>-<short-description>`.
+  - Allowed types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`.
+  - Style: lowercase kebab-case.
+  - **STRICT RESTRICTION**: Never use `codex/` or include `codex` anywhere in a branch name.
   - Do not invent issue numbers.
-  - Keep documentation and feature specifications on separate branches when requested.
-- Examples: `docs/vivu-documentation`, `docs/vivu-specifications`, `feat/12-trip-planner`, `fix/booking-capacity`.
+- **Commits & Merges**:
+  - Conventional Commits: `<type>: <specific description>`.
+  - Atomic purpose: never bundle unrelated changes.
+  - Merge commits: use merge commits when merging completed topic branches to `main`.
+  - Push only when explicitly requested.
+- **Evidence-Based Claims**: Never claim approval, implementation, deployment, or passing tests without running checks and providing concrete output.
 
 ---
 
-## Commits and Merges
+## 5. Specification Structure & Hygiene
 
-- **Conventional Commits**: Format commit messages as `<type>: <specific description>`.
-- **Atomic Purpose**: Split commits by a coherent purpose; never bundle unrelated changes.
-- **Verification Before Commit**: Inspect the staged diff and run appropriate validation/checks before committing.
-- **Merge Commits**: Use merge commits when merging completed topic branches to `main` so branch history and boundaries remain visible. Do not rewrite unrelated history.
-- **Pull Requests**: Follow the team's PR review policy for remote PRs. An explicit user request to merge locally authorizes the local merge without inventing an approval.
-- **Pushing**: Push to a remote only when explicitly requested. Do not modify cloud document sharing as part of a repository update.
-
----
-
-## Documentation and Specifications
-
-- **Language**: Write all project documentation and specifications in English; preserve Vietnamese personal names.
 - **Location**:
-  - Put cross-feature specification context in `specs/_shared/`.
-  - Put feature stories in `specs/<feature>/us-xxx-<story>/`.
+  - Cross-feature context: `specs/_shared/`
+  - Feature stories: `specs/<feature>/us-xxx-<story>/`
 - **Single-Story Structure**:
   - Each story folder must contain `spec.md`, `plan.md`, `tasks.md`, and `checklists/requirements.md`.
   - Each `spec.md` must contain exactly one independently testable user story with stable story IDs, priorities, an *As a / I want / so that* statement, and *Given / When / Then* acceptance scenarios.
-- **Traceability**: Trace implementation tasks and validation scenarios to their user-story IDs.
-- **Validation**: Run the documentation validator before committing spec changes:
-  ```bash
-  python3 tools/validate_docs.py
-  ```
-- **Hygiene**:
-  - Keep obsolete exports, delivery reports, and withdrawn features outside the active tree; preserve stable retired IDs in the inventory.
-  - Keep generated archives, PDF layout checks, and contact sheets out of Git.
-  - Do not overwrite user changes or delete source material during reorganization.
-
----
-
-## Architectural & Security Invariants
-
-- **Server-Side Access Control**: Check principal, system role, Trip ownership, active membership, and parent-child resource relationships on every private action. UI element visibility does not protect data.
-- **Data Integrity & Transactions**: Use database constraints and transactions with consistent locking and conflict handling. Never allow unauthorized planning writes or inconsistent financial allocation.
-- **LLM Boundaries**: Treat model output as untrusted structured input. Validate selection equality, resource permissions, and day version before applying any confirmed ordering.
+- **Language**: English only; preserve Vietnamese personal names.
+- **Validation**: Run `python3 tools/validate_docs.py` before committing any spec changes.
