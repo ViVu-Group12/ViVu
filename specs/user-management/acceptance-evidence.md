@@ -323,3 +323,20 @@ Exit0, API12 suites/90 tests Pass, browser15 cases Pass, documentation validator
 Pass and whitespace checks Pass. Logs are `.local/account-figma/push-build.log`,
 `push-api.log` and `push-browser.log`. Earlier local/uncommitted statements describe
 their checkpoint before this publication request. The private.env remains ignored.
+
+## Verification input UX follow-up, 24 November 2026
+
+User requested a read-only email on the code-entry screen and no zero placeholder.
+The email remains readable/selectable but cannot be edited during verification or
+credential entry. Change email returns to editable email entry, from which a new
+code must be requested. Login's Verify an email action now enters that same email
+request step, avoiding an empty locked field. The code starts empty without any
+placeholder; numeric input and one-time-code autofill remain enabled.
+
+Source fingerprint: `6d73da759e033f5533ca73a98f37368a8f41f77fc34907ce0422c6f05f6ccc29`.
+Observed browser regressions RED before the fix for locked email and recovery routing.
+After the fix, both workspace builds Exit0; browser16 cases Pass; API12 suites/90
+tests Pass; documentation and whitespace checks Pass. Logs are in
+`.local/account-figma/locked-email-build.log`, `locked-email-browser.log` and
+`locked-email-api.log`. No backend behavior or private.env changes. This follow-up
+was verified locally; the user subsequently authorized committing and pushing it.

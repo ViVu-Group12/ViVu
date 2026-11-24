@@ -147,7 +147,24 @@ test('signup suppresses duplicate submits and recovers replaced/failed deliverie
 
 test('verification recovery accepts an email from the login screen',async({page})=>{
   await page.goto('/login'); await page.getByRole('button',{name:'Verify an email'}).click();
+  await expect(page.getByRole('heading',{name:'Create your account'})).toBeVisible();
   await expect(page.getByLabel('Email address',{exact:true})).toBeEditable();
+});
+
+test('code entry locks the requested email and starts empty without a placeholder',async({page})=>{
+  await page.route('**/api/v1/auth/registration/start',route=>route.fulfill({json:{message:'Code requested.'}}));
+  await page.goto('/register');await page.getByLabel('Email address',{exact:true}).fill('chosen@example.com');
+  await page.getByRole('button',{name:'Send verification code',exact:true}).click();
+  await expect(page.getByLabel('Email address',{exact:true})).not.toBeEditable();
+  await expect(page.getByLabel('Email address',{exact:true})).toHaveValue('chosen@example.com');
+  await expect(page.getByLabel('Verification code')).toHaveValue('');
+  await expect(page.getByLabel('Verification code')).not.toHaveAttribute('placeholder');
+  await page.getByRole('button',{name:'← Change email',exact:true}).click();
+  await expect(page.getByLabel('Email address',{exact:true})).toBeEditable();
+  await page.getByLabel('Email address',{exact:true}).fill('replacement@example.com');
+  await page.getByRole('button',{name:'Send verification code',exact:true}).click();
+  await expect(page.getByLabel('Email address',{exact:true})).toHaveValue('replacement@example.com');
+  await expect(page.getByLabel('Email address',{exact:true})).not.toBeEditable();
 });
 
 test('an account created during signup exits a stale verification screen',async({page})=>{
