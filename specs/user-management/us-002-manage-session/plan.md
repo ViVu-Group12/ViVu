@@ -1,34 +1,68 @@
-# Plan for US002 Sign in and manage my session
+# US002 login and session implementation plan
 
-## Scope
+> **For agentic workers:** Use superpowers:executing-plans; user approved planning and implementation together.
 
-Implement only [this story](spec.md) under FR02. Priority P1; delivery: Sprint 1, Weeks 10–11.
-Do not treat the feature's other stories as additional acceptance requirements.
+**Goal:** Authenticate verified password/Google identities and supply revocable sessions to the existing app.
+**Architecture:** Reuse US001 crypto/repositories and existing Database. Session service
+backs both account profiles and Trip SessionGuard. Browser tokens remain HttpOnly.
+**Tech Stack:** New main's NestJS/React/Vite/PostgreSQL workspaces and official Google verifier.
+**Spec:** [US002](spec.md), [design](../rebuild-design.md).
 
-## Architecture and Data
+## Global constraints
 
-Follow [system architecture](../../_shared/design/architecture.md) and the feature
-[data model](../data-model.md). Keep validation/resource policies in the backend;
-controllers delegate business transactions to services and repositories. The
-React/TypeScript, NestJS and PostgreSQL stack remains subject to OP01 approval.
+Use the approved [design](../rebuild-design.md), [constitution](../../../.specify/memory/constitution.md)
+and current main's apps/api and apps/web workspaces. Preserve migration 001 and Trip
+semantics. Do not use old runtime source or historical test passes. Names: trimmed
+3-30 Unicode characters; email: trim/lowercase <=254 and unique; password: 15-128,
+uppercase/digit/symbol, no trimming. Approved scrypt N=131072/r=8/p=1, salt16/key64,
+maxmem256MiB, two active operations and 503 when busy. Account concurrency is optimistic,
+three attempts, retryable409; no SMTP I/O in transactions. Keep secrets/private files
+unserved. Tests require dedicated rebuild databases. No production upgrade, deployment
+or push. Implement inline with failing behavioral tests before new production code.
 
-## Interfaces and UI
+## Review focus
 
-Use the operations named in [spec.md](spec.md) from the shared
-[OpenAPI contract](../contracts/openapi.json). Return explicit validation,
-permission and conflict errors. Provide loading/empty/success/error UI states;
-server authorization remains authoritative even when buttons are hidden.
+- Optimistic conflicts must not dispatch mail or lose failed-code attempts.
+- Late SMTP completion must not update a replacement challenge.
+- Concurrent provider/email collisions must not link or verify another account.
+- Shared Trip authentication must deny the old public seed token and retain membership checks.
+- New-main schema upgrades must preserve Trip/user data and roll back on failure.
 
-## Verification
+## Task 1: Sessions and profile integration (T006)
 
-Log in, call /me, update name, log out and retry the old session.
+Files: accounts/{sessions,controller}.ts; src/auth.ts; test/accounts-sessions.spec.ts.
+Consumes US001 User/Passwords/Database. Produces login/current/logout/updateName;
+SessionGuard resolves cookie/compatible Bearer sessions and enforces verified principal.
 
-Run all US002-AC scenarios. Use real PostgreSQL for transaction, constraint and
-concurrency claims and E2E checks for the UI flow. Results remain Not Run until
-actual evidence is captured. Follow [tasks.md](tasks.md) for story-scoped work.
+- [x] Write tests for US002-AC01 through AC08, generic wrong/nonexistent errors, correct
+  unverified denial, missing/expired/revoked tokens, name-only writes, two instances,
+  multiple devices, remembered/nonremembered expiry and atomic rotation rollback.
+- [x] Run targeted suite; expect missing-behavior failures. Implement transactionally
+  created/revoked token hashes, verified guard, current-only logout and strict profile fields.
+- [x] Rerun targeted and Trip suites; expect pass. Prove old seed token cannot bypass login.
 
-## Integration and Delivery
+## Task 2: Google identity (T093, T094)
 
-Confirm shared decisions and migrations before starting. Use repeatable seed,
-incremental migrations and prior-data upgrade checks; never reset staging as an
-upgrade strategy. Record cross-story dependencies in the feature README.
+Files: accounts/{google,controller}.ts; test/accounts-google.spec.ts.
+Consumes sessions and User repository. Google adapter provides authorization URL and
+exchange(code,verifier,nonce) -> verified subject/email/name via official token validation.
+
+- [x] Write US002-AC09/AC10 tests for stable subject, claims/signature, browser binding,
+  nonce/state/expiry/replay, password collision and concurrent identity creation.
+- [x] Run suite; expect missing-behavior failures. Implement one-use browser-bound flow,
+  encrypted verifier, network exchange outside transaction and safe constraint arbitration.
+- [x] Rerun targeted/full suites; expect pass. Simulated tokens/adapters are not live Google evidence.
+
+## Task 3: Browser authentication and Trip continuity (T007, T095, T008)
+
+Files: apps/web/src/accounts and main.tsx; API bootstrap/proxy; browser tests and CI.
+Consumes account API. Retains Trip CRUD UI after real sign-in; removes public token fallback.
+
+- [x] Write browser login/restore/logout, errors, Google-disabled/callback, CSRF/private
+  file denial and register-to-Trip-create journeys. Run new tests; expect failures.
+- [x] Implement login/session shell and same-origin cookie requests with request header;
+  preserve Trip membership and confirmation/version behavior. Verify responsive/focus states.
+- [x] Run build, API/Trip/browser suites, doc validator, source fingerprint and diff check.
+  Record every US002-AC outcome plus blocked live-provider checks truthfully.
+
+Validation: see [fresh acceptance evidence](../acceptance-evidence.md). Live Gmail/Google and remote CI remain explicitly Pending/Not Run.

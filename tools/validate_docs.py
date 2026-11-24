@@ -79,9 +79,21 @@ def check_story(folder, status="active"):
         refs = set(re.findall(r"\[(US\d+)\]", tasks))
         require(set(stories) == refs,
                 f"{folder.name}: story/task mismatch: {sorted(set(stories) ^ refs)}")
-        task_ids = re.findall(r"^- \[ \] (T\d+)\b", tasks, re.M)
+        task_ids = re.findall(r"^- \[[ xX]\] (T\d+)\b", tasks, re.M)
         require(len(task_ids) == len(set(task_ids)), f"{folder.name}: duplicate task IDs")
-        require("- [x]" not in tasks.lower(), f"{folder.name}: unverified completed task")
+        if "- [x]" in tasks.lower():
+            link = re.search(r"^Acceptance evidence: \[[^\]]+\]\(([^)]+)\)", tasks, re.M)
+            evidence = (folder / link.group(1)).resolve() if link else None
+            valid_path = evidence and evidence.is_relative_to(folder.parent.resolve()) and evidence.is_file()
+            require(valid_path, f"{folder.name}: completed task needs feature-local acceptance evidence")
+            if valid_path:
+                report = evidence.read_text(encoding="utf-8")
+                require(bool(re.search(r"Source build SHA-256: `[a-f0-9]{64}`", report)),
+                        f"{folder.name}: evidence needs an identified source build")
+                require("Exit0" in report, f"{folder.name}: evidence needs actual successful command outcomes")
+                for label in re.findall(r"\*\*(US\d+-AC\d+):\*\*", spec):
+                    require(bool(re.search(rf"\| {label} \| Pass\b", report)),
+                            f"{folder.name}: completed tasks lack actual {label} outcome")
     return len(stories), scenario_count
 
 
@@ -235,7 +247,7 @@ def main():
               for status in ["active", "withdrawn", "blocked"]}
     print(f"Scope: {counts['active']} active stories; {len(retired)} retired ID tombstones; "
           f"{active_scenarios} active acceptance scenarios.")
-    print("These are documentation checks; application tests remain Not Run.")
+    print("These are documentation checks; actual application results are recorded separately in feature evidence.")
     return 0
 
 

@@ -1,0 +1,162 @@
+# US001-US002 fresh rebuild acceptance evidence
+
+Date: 24 November 2026 (Asia/Saigon).
+Baseline commit: d2aa072c61892261c700e7b89c17c19babb78594.
+Source build SHA-256: `aa35acb676a578a4f6afd552a6415e515b6ed70416b1d545b60b2a993bd1b26c`.
+Build identifies the source, tests, assets and configuration independently of commit
+boundaries; commit IDs identify the subsequently published history. No old runtime/test evidence was reused. Final independent
+review findings were resolved in one tested fix pass; live-provider activation remains Pending as described below.
+
+## Environment and actual commands
+
+Windows; Node24.22.1; npm10.8.3; Python3.13.3; native PostgreSQL18.6 on a new
+loopback cluster. Dedicated vivu_rebuild/vivu_rebuild_test/vivu_rebuild_browser.
+The original .env and old clusters/databases were preserved. Tests used no live
+mail recipient or Google consent. PostgreSQL16 CI is configured but not executed here.
+
+| Command/check | Actual result |
+|---|---|
+| npm ci --cache .npm-cache --no-audit --no-fund | Exit0; clean final locked install,1098 packages; existing transitive deprecation warnings |
+| npm run build | Exit0; both workspace builds passed after clean install |
+| npm run db:migrate, twice | Exit0 both; fresh app database applied then replayed without changes |
+| npm run db:seed | Exit0; empty seed creates no credentials/demo token |
+| npm test | Exit0;9 suites,59 tests passed; existing6 Trip tests included |
+| npm run test:e2e | Exit0 after clean install/build;8 browser cases passed |
+| python tools/test_validate_docs.py | Exit0; completed tasks require build/command/criterion evidence; missing/unidentified evidence rejected |
+| python tools/validate_docs.py | Exit0;116 Markdown files,17 stories,116 scenarios,8 contracts including the revised email-first scenarios |
+| git diff --check | Exit0 |
+| Preserved Trip migration/service/DTO diff against main | Empty; business behavior unchanged |
+| Private configuration/artifact ignore check | .env,.env.rebuild,.local and test-results are ignored |
+
+Logs are ignored local artifacts: .local/account-rebuild/npm-ci.log, build.log,
+api-test.log and browser-test.log. Browser screenshots are under test-results;
+login/email/verification at1440x900, credentials at1280px and mobile at390x844 were inspected. Layout
+has no horizontal overflow; mobile content scrolls vertically. This is fresh visual
+inspection, not a claim of fresh Figma access or exact pixel parity.
+
+## Criterion outcomes
+
+| Criterion | Actual outcome | Evidence |
+|---|---|---|
+| US001-AC01 | Pass | registration/policy/crypto: email-bound expiring proof consumed atomically with verified User/salted credential |
+| US001-AC02 | Pass | existing email acknowledged without credential replacement; final unique conflict leaves one account |
+| US001-AC03 | Pass | Admin role field rejected before account/session creation |
+| US001-AC04 | Pass | Provider and Trip permission role injection rejected |
+| US001-AC05 | Pass | invalid name/email/password and unknown fields create no account/session |
+| US001-AC06 | Pass | independent email proofs race to one success and one409; reused proof succeeds once |
+| US001-AC07 | Pass locally; live Gmail Pending | email challenge before User/password, adapter dispatch and HttpOnly signup proof; no session; private preview and simulated Gmail transport |
+| US001-AC08 | Pass | wrong/expired/exhausted/undelivered/replayed proofs rejected; concurrent valid consumption succeeds once |
+| US001-AC09 | Pass | concurrent resend, 60-second cooldown, trailing-hour quota, obsolete-code invalidation and three-attempt conflict rollback |
+| US001-AC10 | Pass locally; live Gmail Pending | failed delivery creates no User/password; resend recovers; late success/failure cannot modify replacement |
+| US002-AC01 | Pass | verified password login, opaque hashed session and profile across API instances |
+| US002-AC02 | Pass | invalid credentials create no session |
+| US002-AC03 | Pass | current logout revokes across API instances; browser retry after network failure succeeds |
+| US002-AC04 | Pass | profile role escalation denied, including Trip role names |
+| US002-AC05 | Pass | missing/invalid/expired/revoked session denied; old public demo token denied |
+| US002-AC06 | Pass | trimmed name-only update persists; email/hash/role unchanged |
+| US002-AC07 | Pass | wrong password and nonexistent email have identical public credential error |
+| US002-AC08 | Pass | correct unverified password denied without session; verified browser journey succeeds |
+| US002-AC09 | Pass with local provider fixtures; live Google Pending | real signed-token verification, issuer/audience/expiry/signature/nonce/email negatives, state/binding/expiry/replay, stable subject and concurrent creation |
+| US002-AC10 | Pass | matching password-account email cannot auto-link, verify or create a takeover session |
+
+API source tests: apps/api/test/accounts-foundation.spec.ts, accounts-migrations.spec.ts,
+accounts-registration.spec.ts, accounts-sessions.spec.ts, accounts-google.spec.ts,
+accounts-mail.spec.ts, accounts-rate-limit.spec.ts and accounts-http.spec.ts.
+Integrated journeys: tests/browser/accounts.spec.ts. Existing Trip unit coverage:
+apps/api/test/trips.service.spec.ts. Each local pass above is a software fixture or
+real-database/browser outcome, not certification of a remote provider/deployment.
+
+## Additional checks
+
+Passed: migration replay; prior-user/Trip preservation and revocation of old unproved
+sessions; normalized-email collision rollback; injected DDL/ledger rollback; explicit
+existing-database upgrade refusal; deferred Google identity invariant; optimistic
+retry exhaustion without partial dispatch; cookie HttpOnly/lifetime and multiple
+sessions; atomic rotation commit-failure rollback; profile allowlists; CSRF; canonical
+quotas and spoofed forwarded headers; source/private-file denial in Vite and built
+server; malformed/oversized JSON sanitized without reflecting password material;
+email/code/credentials/login/Trip-create/reload/logout with failed-logout retry recovery.
+
+## External boundaries
+
+Live Gmail: SMTP connection/authentication passed on 24 November 2026 after the
+owner configured an App Password and selected MAIL_MODE=gmail. The diagnostic used
+Nodemailer verify() and sent no message. Recipient inbox receipt and successful live
+code verification have not been independently observed, so inbox acceptance remains
+Pending. Automated tests continue using preview/fake transports. Credentials remain
+only in ignored local configuration.
+
+Live Google consent: Pending; Google client ID/secret are not configured locally.
+Signature tests use locally signed tokens and real library verification with local
+certificate fixtures; state/callback tests use injected providers. No live Google
+login or consent is claimed. Follow [provider setup](gmail-setup.md).
+
+Remote GitHub Actions/PostgreSQL16 and deployment: Not Run. Workflow exists; the user authorized a feature-branch push. No
+merge, deployment or production database migration was requested/performed. Local
+PostgreSQL18 outcomes do not certify a PostgreSQL16 remote run.
+
+## Independent review fix evidence
+
+- Email-first signup supersedes pending-password activation. Real-DB tests prove no
+  pre-final User/password/session, code attempts/expiry/replay, ten-minute email-bound
+  proof expiry/replay, independent-proof duplicate races and rollback of consumption
+  when unique insertion fails. Browser journey follows the new ordering.
+- Google subject/email-read interleaving failed deterministically before removal of
+  the redundant email precheck; the same test now resolves the winning subject.
+- Unrelated callback previously cleared the shared binding cookie. State-specific
+  cookies now clear only after valid consumption; HTTP jar tests pass for stale/new flows.
+- CRLF legacy checksum replay failed before canonicalization; LF/CRLF equivalent
+  replay now preserves applied_at, while semantic edits still fail and roll back.
+- Mail/migration temporary fixtures now use guarded OS temporary directories, so
+  clean checkouts do not require an ignored .local parent; setup failure closes pools.
+- Malformed/oversized requests previously bypassed failed-request quotas; tests now
+  prove shared alias accounting before JSON parsing, exactly once per request.
+- Known database outages return sanitized503 while programming exceptions retain500,
+  both in handlers and quota middleware. Failed logout does not clear its cookie.
+- Replacement-delivery recovery, unknown callback keys and verification recovery
+  each had failing browser regressions before correction. PKCE tests now compare the
+  actual exchanged verifier's SHA256/S256 challenge and consumed-flow nonce.
+
+Runtime regression failures were observed before their fixes. The fixture-parent
+correction was identified by review/inspection and verified using OS temporary paths;
+a separate pre-fix fresh-checkout failure was not captured. A concurrent-test monitor
+was corrected to observe only the caller's asynchronous transaction; global database
+activity could otherwise misclassify another request as mail/provider I/O in a transaction.
+The final full suites passed after that correction. No review findings remain deferred.
+
+## Implementation rulings and limits
+
+1. Keep the requested existing issue branch, rather than a separate worktree: matches
+   the requested reset/continue workflow; edits therefore share that local checkout.
+2. Use an ignored Windows-local ledger in place of Bash helpers: same evidence gates;
+   skill helper automation itself is not certified on Windows.
+3. Adopt pulled main's workspaces/PostgreSQL16 Compose: avoids incompatible layouts;
+   local PostgreSQL18 validation still leaves remote PostgreSQL16 execution unverified.
+4. Preserve Trip business/locking behavior and compatible real Bearer sessions while
+   replacing public demo credentials: existing API clients retain their real-session
+   route, with that additional credential surface covered by ambiguity/guard checks.
+5. Reuse only the source photo: runtime/tests are fresh; exact Figma pixel parity is
+   not certified by the independent local visual inspection.
+
+Legacy credential recovery, password reset, a separate settings screen and deployment
+proxy configuration remain outside this increment, as recorded in the design boundaries.
+The user subsequently authorized focused commits and a push of the existing feature
+branch. This publishes the account rebuild for review; it does not merge or deploy it.
+
+Local preview smoke: UI GET / and proxied GET /api/v1/auth/options returned200;
+options reported googleEnabled:false and emailPreview:true. API and Vite are running
+at http://127.0.0.1:3000 and http://127.0.0.1:5173 respectively, on the dedicated
+rebuild application database. This was a read-only check; no live mail was dispatched.
+
+## Publishing validation
+
+The owner requested focused commits with descriptions and a feature-branch push.
+Fresh pre-push checks rerun the build, API/browser suites, Python validator regression,
+structural documentation checks and whitespace validation. The first browser startup
+attempt overlapped the rebuild of dist and reported ERR_MODULE_NOT_FOUND; the check
+was rerun after the build completed. Local credentials were compared against all
+publishable source files without printing values: zero matches. Ignored configuration,
+databases, mail previews, screenshots and local logs are excluded from the commits.
+
+Staged whitespace validation removed one extra blank line at the end of verification.ts;
+the identified source above includes that formatting-only correction.

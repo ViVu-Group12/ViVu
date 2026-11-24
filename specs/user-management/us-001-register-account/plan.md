@@ -1,34 +1,82 @@
-# Plan for US001 Register an account
+# US001 account registration implementation plan
 
-## Scope
+> **For agentic workers:** Use superpowers:executing-plans; user approved planning and implementation together.
 
-Implement only [this story](spec.md) under FR01. Priority P1; delivery: Sprint 1, Weeks 10–11.
-Do not treat the feature's other stories as additional acceptance requirements.
+**Goal:** Verify email before creating persistent Traveler accounts safely under concurrency.
+**Architecture:** Extend existing NestJS app using its Database abstraction; parameterized
+repositories, version-checked verification transactions and mail adapters. React shares
+same-origin API calls with the existing Trip app.
+**Tech Stack:** New main's npm workspaces, NestJS, React/Vite, TypeScript and PostgreSQL16.
+**Spec:** [US001](spec.md), [design](../rebuild-design.md).
 
-## Architecture and Data
+## Global constraints
 
-Follow [system architecture](../../_shared/design/architecture.md) and the feature
-[data model](../data-model.md). Keep validation/resource policies in the backend;
-controllers delegate business transactions to services and repositories. The
-React/TypeScript, NestJS and PostgreSQL stack remains subject to OP01 approval.
+Use the approved [design](../rebuild-design.md), [constitution](../../../.specify/memory/constitution.md)
+and current main's apps/api and apps/web workspaces. Preserve migration 001 and Trip
+semantics. Do not use old runtime source or historical test passes. Names: trimmed
+3-30 Unicode characters; email: trim/lowercase <=254 and unique; password: 15-128,
+uppercase/digit/symbol, no trimming. Approved scrypt N=131072/r=8/p=1, salt16/key64,
+maxmem256MiB, two active operations and 503 when busy. Account concurrency is optimistic,
+three attempts, retryable409; no SMTP I/O in transactions. Keep secrets/private files
+unserved. Tests require dedicated rebuild databases. No production upgrade, deployment
+or push. Implement inline with failing behavioral tests before new production code.
 
-## Interfaces and UI
+## Review focus
 
-Use the operations named in [spec.md](spec.md) from the shared
-[OpenAPI contract](../contracts/openapi.json). Return explicit validation,
-permission and conflict errors. Provide loading/empty/success/error UI states;
-server authorization remains authoritative even when buttons are hidden.
+- Optimistic conflicts must not dispatch mail or lose failed-code attempts.
+- Late SMTP completion must not update a replacement challenge.
+- Concurrent provider/email collisions must not link or verify another account.
+- Shared Trip authentication must deny the old public seed token and retain membership checks.
+- New-main schema upgrades must preserve Trip/user data and roll back on failure.
 
-## Verification
+## Task 1: Shared setup, crypto and additive persistence (T003)
 
-Register a unique email, then attempt case/space variants and forbidden Admin/Provider roles.
+Files: apps/api/src/accounts/{policy,passwords,repository}.ts;
+apps/api/migrations/002_accounts.sql; scripts/migrate.cjs; test/accounts-foundation.spec.ts.
+Consumes existing Database.transaction. Produces AccountPolicy, Passwords.hash/verify,
+AccountsRepository and migrate history. US001 owns shared setup once; US002 consumes it.
 
-Run all US001-AC scenarios. Use real PostgreSQL for transaction, constraint and
-concurrency claims and E2E checks for the UI flow. Results remain Not Run until
-actual evidence is captured. Follow [tasks.md](tasks.md) for story-scoped work.
+- [x] Write tests for name/password boundaries, role/unknown-field denial, normalization,
+  salted parameterized hashes, malformed hashes, two-operation capacity and migration replay/rollback.
+- [x] Run `npm test -w @vivu/api -- accounts-foundation`; expect failures for missing rebuilt behavior.
+- [x] Implement reviewed primitives and migration; preserve existing users/trips and reject
+  normalized duplicate upgrades safely. No existing local database is reset.
+- [x] Rerun tests; expect pass, then build and existing Trip suite; expected exit0.
 
-## Integration and Delivery
+## Task 2: Registration and verification lifecycle (T090, T091)
 
-Confirm shared decisions and migrations before starting. Use repeatable seed,
-incremental migrations and prior-data upgrade checks; never reset staging as an
-upgrade strategy. Record cross-story dependencies in the feature README.
+Files: accounts/{registration,verification,mail,rate-limit,controller}.ts;
+test/accounts-registration.spec.ts. Produces register, issue/resend, verify and options.
+Mailer interface send({email,code,expiresAt}):Promise<void>; injected for test fixtures.
+
+- [x] Write real-DB tests covering US001-AC01 through AC10: duplicate races, invalid fields,
+  no session, failed/late delivery, exact-once verification, attempts, expiry, replay,
+  cooldown, rolling-hour quota, concurrent resends and three-conflict409 with no mail.
+- [x] Run targeted tests and observe expected failures, then implement registration
+  transactions and email-keyed expected-version CAS with complete rollback/retry.
+  Send only after reservation commit; finalize matching pending challenge atomically.
+- [x] Rerun targeted/full suites; expect pass. Test real Gmail adapter configuration/failure
+  without contacting real recipients. Preview is private and development-only.
+
+## Task 3: Registration UI and evidence (T004, T092, T005)
+
+Files: apps/web/src/accounts/{AccountCard,api}.tsx; styles; browser tests; feature docs.
+Consumes API contract and shared shell; US002 adds sign-in states.
+
+- [x] Write browser scenarios for fields, duplicate/network errors, loading/duplicate
+  submission, verification/resend, failed delivery recovery, keyboard and mobile states.
+- [x] Run new cases; expect failure. Build Figma-directed card and verify them to green.
+- [x] Run build, all API/Trip/browser tests, doc validation and diff check; record fresh
+  source hash and every US001-AC outcome. Mark completion only with actual evidence.
+
+## Approved email-first revision (24 November 2026)
+
+Task2 now starts with email only; migration003 adds signup_states, signup_dispatches
+and hashed, expiring signup_proofs. Verify consumes a code into an HttpOnly proof;
+final registration consumes proof and inserts verified User atomically, without session.
+Task3 renders email -> code -> credentials -> explicit login. Preserve stable AC IDs.
+Tests must prove no pre-verification User/password, proof expiry/email binding/replay,
+independent-proof duplicate races, atomic rollback and unchanged existing credentials.
+This is the user's approved revision, not an unapproved password-confirmation variant.
+
+Validation: see [fresh acceptance evidence](../acceptance-evidence.md). Live Gmail/Google and remote CI remain explicitly Pending/Not Run.

@@ -1,12 +1,12 @@
 # Current Test Plan and Review Gates
 
-All application cases are Not Run. Documentation validators do not execute them.
+US001-US002 local acceptance passed with provider limits in [account evidence](../../user-management/acceptance-evidence.md); other application cases remain Not Run. Documentation validators do not execute them.
 Trace tests to active stories in [inventory](../../inventory.json), not to
 withdrawn internal-booking or superseded booking-gated review scenarios.
 
 ## Coverage
 
-- US001–US002: Traveler registration, duplicate email, rejected role injection, session revocation.
+- US001–US002: email-first proof issuance/expiry/replay, no pre-signup User/password, verified Traveler registration, normalized duplicate races, rejected role injection, optimistic verification/resend conflicts, rolling quotas, failed/late mail, session rotation/revocation, Google claims/binding/replay and email-collision denial.
 - US003–US007: private Trip/Activity access, dates, overlap confirmation, exact selected IDs,
   stale preview/version, explicit application and LLM-independent manual fallback.
 - US009/US019: manual/visible interpreted filters, source provenance, hard exclusions,
