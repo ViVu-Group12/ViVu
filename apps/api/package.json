@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
+    "typecheck": "tsc --noEmit",
     "start:dev": "nest start --watch",
     "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand",
     "db:migrate": "node scripts/migrate.cjs",
