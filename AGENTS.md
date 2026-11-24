@@ -13,10 +13,10 @@ Agents must run verification checks before asserting that code or documentation 
 
 | Command | Purpose | When to Run |
 |---|---|---|
-| `npm run verify` | Full suite: docs validation, monorepo typecheck, and unit tests | Before committing or completing any task |
+| `npm run verify` | Full suite: docs validation, monorepo linting, typecheck, and unit tests | Before committing or completing any task |
 | `python3 tools/validate_docs.py` | Validates spec structure, links, story IDs, and contracts | After editing any spec or markdown file |
 | `npm run typecheck` | Strict TypeScript check across all workspaces (`api` & `web`) | After editing TypeScript code |
-| `npm test` | Runs fast in-memory Jest unit tests | After editing API services/controllers |
+| `npm test` | Runs monorepo unit test suites (API Jest & Web Vitest) | After editing services, components, or utilities |
 | `npm run db:migrate` | Applies incremental SQL migrations | After adding/updating DB schema in `apps/api/migrations/` |
 | `npm run db:seed` | Seeds local PostgreSQL development data | When testing full local flows |
 
