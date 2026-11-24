@@ -7,25 +7,28 @@ import { Database } from '../src/database.js';
 import { migrate } from '../src/migrations.js';
 import { RateLimiter } from '../src/accounts/rate-limit.js';
 import { SessionService } from '../src/accounts/sessions.js';
-import { MAILER, GOOGLE_PROVIDER } from '../src/accounts/accounts.module.js';
+import { MAILER, GOOGLE_PROVIDER, EMAIL_DOMAIN } from '../src/accounts/accounts.module.js';
+import {AccountError} from '../src/accounts/errors.js';
 import { isolatedDatabase } from './db-helper.js';
 
 let fixture: Awaited<ReturnType<typeof isolatedDatabase>>, app: INestApplication, second: INestApplication, base: string, secondBase: string;
 const origin = 'http://127.0.0.1:5173', password = 'Travel Safely!2026';
 let messages: { code: string }[] = [];
+let domainFailure:AccountError | undefined;
 const headers = { Origin: origin, 'Content-Type': 'application/json', 'X-Vivu-Request': '1' };
 async function createServer() {
   const db = new Database(fixture.pool);
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(Database).useValue({ pool: fixture.pool, transaction: db.transaction.bind(db) })
     .overrideProvider(MAILER).useValue({ async send(message: { code: string }) { messages.push(message); } })
+    .overrideProvider(EMAIL_DOMAIN).useValue({async check(){if(domainFailure) throw domainFailure;}})
     .overrideProvider(GOOGLE_PROVIDER).useValue({ enabled: true, authorizationUrl: ({ state }: { state: string }) => `https://accounts.google.com/auth?state=${state}`, async exchange() { return { subject: 'http-google-subject', email: 'http-google@example.com', displayName: 'Google Traveler' }; } })
     .compile();
   const server = module.createNestApplication({ logger: false, bodyParser: false }); configureApp(server); await server.listen(0, '127.0.0.1'); return server;
 }
 beforeAll(async () => { fixture = await isolatedDatabase(); await migrate(fixture.pool); app = await createServer(); second = await createServer(); base = await app.getUrl(); secondBase = await second.getUrl(); });
 afterAll(async () => { await app?.close(); await second?.close(); await fixture?.close(); });
-beforeEach(async () => { await fixture.pool.query('truncate users,auth_rate_limits,google_auth_flows,signup_states,signup_dispatches,signup_proofs cascade'); messages = []; });
+beforeEach(async () => { await fixture.pool.query('truncate users,auth_rate_limits,google_auth_flows,signup_states,signup_dispatches,signup_proofs cascade'); messages = []; domainFailure=undefined; });
 async function request(path: string, body?: unknown, cookie?: string, method = 'POST', target = base, extra: Record<string, string> = {}) {
   return fetch(`${target}${path}`, { method, redirect: 'manual', headers: { ...headers, ...(cookie ? { Cookie: cookie } : {}), ...extra }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
 }
@@ -42,6 +45,14 @@ async function signedIn() {
   const user = await login.json(); expect(Object.keys(user).sort()).toEqual(['displayName', 'email', 'id', 'role']);
   return { cookie: cookie.split(';')[0], user };
 }
+it.each([400,503])('returns domain failure %s without mail, cookies or signup reservations',async status=>{
+  const code=status===400?'EMAIL_DOMAIN_INVALID':'EMAIL_DOMAIN_UNAVAILABLE';
+  domainFailure=new AccountError(status,code,'Check your email domain.',status===400?{email:'Invalid domain'}:undefined);
+  const response=await request('/api/v1/auth/registration/start',{email:'person@example.com'});
+  expect(response.status).toBe(status);expect(await response.json()).toMatchObject({code});
+  expect(response.headers.get('set-cookie')).toBeNull();expect(messages).toHaveLength(0);
+  for(const table of ['signup_states','signup_dispatches','signup_proofs','users']) expect((await fixture.pool.query(`select * from ${table}`)).rowCount).toBe(0);
+});
 it('runs register/verify/login/profile/logout across API instances without exposing tokens', async () => {
   const { cookie, user } = await signedIn();
   const profile = await request('/api/v1/me', undefined, cookie, 'GET', secondBase); expect(profile.status).toBe(200); expect(await profile.json()).toEqual(user);
@@ -149,4 +160,12 @@ it('distinguishes dependency outages from programming errors before quota body p
     const broken=await request('/api/v1/auth/login',{}); expect(broken.status).toBe(500);
     expect(await broken.text()).not.toContain('private');
   } finally {limiter.check=original;}
+});
+
+it('rejects an existing normalized email at signup start without issuing a code or proof',async()=>{
+  await signedIn(); const delivered=messages.length;
+  const response=await request('/api/v1/auth/registration/start',{email:' HTTP@Example.com '});
+  expect(response.status).toBe(409);expect(await response.json()).toMatchObject({code:'EMAIL_EXISTS',fieldErrors:{email:expect.any(String)}});
+  expect(response.headers.get('set-cookie')).toBeNull();expect(messages).toHaveLength(delivered);
+  expect((await fixture.pool.query('select * from users')).rowCount).toBe(1);
 });

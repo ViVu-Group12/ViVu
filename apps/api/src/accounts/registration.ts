@@ -5,7 +5,7 @@ import type { VerificationService } from './verification.js';
 import { registrationInput } from './policy.js';
 import { digest, publicUser } from './repository.js';
 import type { UserRow } from './repository.js';
-import { AccountError } from './errors.js';
+import { AccountError, emailExists } from './errors.js';
 
 const invalidProof = () => new AccountError(400, 'SIGNUP_PROOF_REQUIRED', 'Verify your email again before creating an account.');
 export class RegistrationService {
@@ -27,7 +27,7 @@ export class RegistrationService {
         return publicUser(user);
       });
     } catch (error) {
-      if ((error as { code?: string }).code === '23505') throw new AccountError(409, 'EMAIL_EXISTS', 'This email is already registered. Sign in using its existing method.', { email: 'Use sign in.' });
+      if ((error as { code?: string }).code === '23505') throw emailExists();
       throw error;
     }
   }

@@ -6,6 +6,7 @@ import { VerificationService } from '../src/accounts/verification.js';
 import { Passwords } from '../src/accounts/passwords.js';
 import { optimistic, VersionConflict } from '../src/accounts/repository.js';
 import { ObservedDatabase, isolatedDatabase } from './db-helper.js';
+import {AccountError} from '../src/accounts/errors.js';
 
 const password = 'Travel Safely!2026';
 type Mail = { email: string; code: string; expiresAt: Date };
@@ -21,7 +22,7 @@ beforeEach(async () => {
     expect(db.insideTransaction).toBe(false);
     if (heldSend) await heldSend();
     if (failMail) throw new Error('SMTP credential fixture must never be exposed');
-  } }, 'test-verification-secret-more-than-32-characters');
+  } }, 'test-verification-secret-more-than-32-characters', {async check(){expect(db.insideTransaction).toBe(false);}});
   registration = new RegistrationService(db, new Passwords(), verification);
 });
 const start = (email = 'traveler@example.com') => verification.start({ email });
@@ -31,6 +32,34 @@ const verify = (code = messages.at(-1)!.code) => verification.verify({ email: 't
 async function permitResend() { await fixture.pool.query("update signup_dispatches set reserved_at=reserved_at-interval '61 seconds'"); }
 
 describe('US001 registration acceptance', () => {
+  it('keeps an existing code usable when a resend domain check temporarily fails',async()=>{
+    await start();await permitResend();const oldCode=messages[0].code;
+    const guarded=new VerificationService(db,{async send(message){messages.push(message);}},'test-secret',{
+      async check(){throw new AccountError(503,'EMAIL_DOMAIN_UNAVAILABLE','Try again');},
+    });
+    await expect(guarded.resend({email:'traveler@example.com'})).rejects.toMatchObject({status:503});
+    expect(messages).toHaveLength(1);
+    expect((await fixture.pool.query('select * from signup_dispatches')).rowCount).toBe(1);
+    await expect(verify(oldCode)).resolves.toHaveProperty('token');
+  });
+  it('rejects a registered email before performing DNS',async()=>{
+    await fixture.pool.query("insert into users(email,display_name) values('traveler@example.com','Existing Traveler')");
+    const guarded=new VerificationService(db,{async send(message){messages.push(message);}},'test-secret',{
+      async check(){throw new AccountError(503,'EMAIL_DOMAIN_UNAVAILABLE','DNS must not run');},
+    });
+    await expect(guarded.start({email:'traveler@example.com'})).rejects.toMatchObject({status:409,response:{code:'EMAIL_EXISTS'}});
+    expect(messages).toHaveLength(0);
+  });
+  it.each([400,503])('blocks start/resend before reservation or mail when domain check returns %s',async status=>{
+    const guarded=new VerificationService(db,{async send(message){messages.push(message);}},'test-secret',{
+      async check(){expect(db.insideTransaction).toBe(false);throw new AccountError(status,status===400?'EMAIL_DOMAIN_INVALID':'EMAIL_DOMAIN_UNAVAILABLE','Domain check failed');},
+    });
+    for(const action of [()=>guarded.start({email:'person@example.com'}),()=>guarded.resend({email:'person@example.com'})]) {
+      await expect(action()).rejects.toMatchObject({status});
+    }
+    expect(messages).toHaveLength(0);
+    for(const table of ['users','signup_states','signup_dispatches','signup_proofs']) expect((await fixture.pool.query(`select * from ${table}`)).rowCount).toBe(0);
+  });
   it('AC01/AC07 verifies email before storing any User/password and consumes browser proof atomically', async () => {
     await start('  TRAVELER@Example.com ');
     expect((await fixture.pool.query('select * from users')).rowCount).toBe(0);
@@ -55,9 +84,22 @@ describe('US001 registration acceptance', () => {
     expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
     expect((await fixture.pool.query('select * from users')).rowCount).toBe(1);
     const hash = (await fixture.pool.query('select password_hash from users')).rows[0].password_hash;
-    await permitResend(); await start();
+    await permitResend(); await expect(start()).rejects.toMatchObject({status:409});
     expect(messages).toHaveLength(1);
     expect((await fixture.pool.query('select password_hash from users')).rows[0].password_hash).toBe(hash);
+  });
+  it.each(['password','google','legacy'])('AC02 rejects a normalized existing %s email before code reservation or dispatch',async kind=>{
+    await db.transaction(async client=>{
+      const user=(await client.query("insert into users(email,display_name,auth_method,password_hash,email_verified_at) values('traveler@example.com','Existing Traveler',$1,$2,$3) returning id",[kind,kind==='password'?'unchanged-fixture-hash':null,kind==='legacy'?null:new Date()])).rows[0];
+      if(kind==='google') await client.query("insert into google_identities(subject,user_id) values('existing-subject',$1)",[user.id]);
+    });
+    const original=(await fixture.pool.query('select * from users')).rows[0];
+    for(const action of [()=>start('  TRAVELER@Example.com '),()=>verification.resend({email:'TRAVELER@example.com'}),()=>verification.verify({email:'traveler@example.com',code:'123456'})]) {
+      await expect(action()).rejects.toMatchObject({status:409,response:{code:'EMAIL_EXISTS',fieldErrors:{email:expect.any(String)}}});
+    }
+    expect(messages).toHaveLength(0);
+    for(const table of ['signup_states','signup_dispatches','signup_proofs','sessions']) expect((await fixture.pool.query(`select * from ${table}`)).rowCount).toBe(0);
+    expect((await fixture.pool.query('select * from users')).rows[0]).toEqual(original);
   });
   it('AC06 arbitrates independent valid proofs for one normalized email with exactly one conflict', async () => {
     const first=await ready(); await permitResend(); await start(); const second=(await verify()).token;
