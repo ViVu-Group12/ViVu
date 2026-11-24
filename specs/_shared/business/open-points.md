@@ -17,7 +17,7 @@ Authority: [current scope](scope-update.md). These are review questions, not fab
 | OP13 | No autonomous Trip generation. LLM ordering, natural-language discovery and review summary are distinct active uses; vendors, routing data, cost/latency and estimates remain open. |
 | OP14 | Review-source authorization, collection and summary moderation/disputes/thresholds remain open. |
 | OP15 | Supported allergen vocabulary, ambiguity handling and unknown-evidence display require refinement. |
-| OP16 | Resolved for issue #1 by the user request to branch, commit, push and merge: follow AGENT.md naming (`docs/1-traveler-stories-acceptance-criteria`); keep cleanup on a separate `refactor/` branch. |
+| OP16 | Resolved for issue #1 by the user request to branch, commit, push and merge: follow AGENTS.md naming (`docs/1-traveler-stories-acceptance-criteria`); keep cleanup on a separate `refactor/` branch. |
 
 Preserve actual user scope decisions without pretending all technical choices are
 approved. Record a real decision owner/date when closing an implementation question.

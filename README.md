@@ -20,7 +20,7 @@ permissions; shared expenses; and evidence-linked AI review summaries.
 - [Current scope authority](specs/_shared/business/scope-update.md)
 - [Feature/story index](specs/README.md) and [status inventory](specs/inventory.json)
 - [Shared specification context](specs/_shared/README.md)
-- [Repository working rules](AGENT.md)
+- [Repository working rules](AGENTS.md)
 - [Constitution](.specify/memory/constitution.md)
 
 This repository contains the active specifications and the issue #8 Trip CRUD
@@ -41,6 +41,6 @@ apps/web/                   React Trip CRUD interface
 
 Run `python tools/validate_docs.py`. Documentation checks are not application tests.
 See [IMPLEMENTATION.md](IMPLEMENTATION.md) for local application setup.
-Keep existing IDs stable. Follow the branch, commit and merge rules in AGENT.md.
+Keep existing IDs stable. Follow the branch, commit and merge rules in AGENTS.md.
 See [acceptance coverage](specs/_shared/testing/acceptance-criteria.md) for scenario tracing.
 Documentation updates do not automatically synchronize the Google Doc.
