@@ -1,4 +1,14 @@
 const { Pool } = require('pg');
+const { join } = require('path');
+
+if (!process.env.DATABASE_URL) {
+  try {
+    process.loadEnvFile(join(__dirname, '../../../.env'));
+  } catch {
+    // Ignore missing .env file
+  }
+}
+
 async function main() {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   try {
