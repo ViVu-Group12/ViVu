@@ -69,7 +69,9 @@ export class TripsService {
   }
 
   async create(userId: string, dto: CreateTripDto) {
-    this.validateRange(dto.startDate, dto.endDate);
+    const startDate = dto.startDate.slice(0, 10),
+      endDate = dto.endDate.slice(0, 10);
+    this.validateRange(startDate, endDate);
     this.validateTimezone(dto.timezone);
     return this.db.transaction(async (tx) => {
       const [created] = await tx
@@ -78,8 +80,8 @@ export class TripsService {
           ownerId: userId,
           title: dto.title.trim(),
           destination: dto.destination.trim(),
-          startDate: dto.startDate,
-          endDate: dto.endDate,
+          startDate,
+          endDate,
           timezone: dto.timezone,
         })
         .returning({ id: trips.id });
@@ -92,7 +94,7 @@ export class TripsService {
         active: true,
       });
 
-      const days = getDatesInRange(dto.startDate, dto.endDate).map((date) => ({
+      const days = getDatesInRange(startDate, endDate).map((date) => ({
         tripId: id,
         date,
       }));
@@ -129,8 +131,8 @@ export class TripsService {
       if (current.version !== dto.expectedVersion)
         throw new ConflictException('Trip version is stale');
 
-      const start = dto.startDate ?? current.currentStartDate;
-      const end = dto.endDate ?? current.currentEndDate;
+      const start = dto.startDate?.slice(0, 10) ?? current.currentStartDate;
+      const end = dto.endDate?.slice(0, 10) ?? current.currentEndDate;
       this.validateRange(start, end);
       if (dto.timezone) this.validateTimezone(dto.timezone);
 
