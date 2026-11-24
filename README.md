@@ -23,9 +23,10 @@ permissions; shared expenses; and evidence-linked AI review summaries.
 - [Repository working rules](AGENT.md)
 - [Constitution](.specify/memory/constitution.md)
 
-This repository contains the active specifications and the issue #8 Trip CRUD
-vertical slice under `apps/`. No application acceptance evidence should be inferred
-without running its checks against PostgreSQL. The Google Doc is maintained separately. Earlier sprint estimates
+This repository contains the active specifications, the issue #8 Trip CRUD slice
+and the rebuilt issue #7 accounts under `apps/`. See the account
+[startup guide](specs/user-management/implementation.md) and
+[fresh acceptance evidence](specs/user-management/acceptance-evidence.md) for actual local results. The Google Doc is maintained separately. Earlier sprint estimates
 are historical and must be re-estimated after the scope change.
 
 ## Structure and Checks
