@@ -41,7 +41,7 @@ PO/BA confirms business choices and Tech Lead/team confirms technical choices.
 Proposals remain unapproved until the actual owner/date is recorded. Changes must
 update global BR/FR, feature stories, contracts, models and affected tests together.
 
-Branch naming and Git workflow follow [AGENT.md](../../AGENT.md). Branch names
+Branch naming and Git workflow follow [AGENTS.md](../../AGENTS.md). Branch names
 must not contain codex. Native Spec Kit tooling is not implied by this structure.
 
 ## VII. Keep Travel Decisions With the User
