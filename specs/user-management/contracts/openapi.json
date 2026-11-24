@@ -2,88 +2,155 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ViVu User Management",
-    "version": "0.1.0",
-    "description": "Proposed API contract, not a running service. Related policies require team approval."
+    "version": "0.3.0",
+    "description": "Approved US001-US002 account contract in the shared apps workspace. Application evidence is recorded separately."
   },
   "servers": [
     {
-      "url": "/api/v1",
-      "description": "Relative API root; no deployment URL is claimed."
+      "url": "/api/v1"
     }
   ],
   "security": [
     {
       "sessionCookie": []
+    },
+    {
+      "sessionBearer": []
     }
   ],
+  "x-scope-status": "active",
+  "x-scope-authority": "specs/_shared/business/scope-update.md",
   "paths": {
     "/auth/register": {
       "post": {
-        "summary": "Register account",
-        "description": "Public registration assigns TRAVELER server-side; role requests, including ADMIN and removed PROVIDER, are rejected.",
-        "operationId": "001_accounts_trips_post_auth_register",
+        "operationId": "registerAccount",
+        "summary": "Consume email-bound signup proof and create verified Traveler; no session",
+        "description": "Email code verification must precede name/password entry. Atomically consume one unexpired HttpOnly signup cookie proof and insert verified User. Success clears proof cookie. Existing credentials are never replaced.",
+        "security": [
+          {
+            "signupCookie": []
+          }
+        ],
         "responses": {
           "201": {
-            "description": "Successful operation; server authorization and business rules have been applied.",
+            "description": "Consume email-bound signup proof and create verified Traveler; no session",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/User"
                 }
               }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Clear consumed vivu.signup proof; no login session.",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "400": {
-            "description": "Invalid input; no partial mutation.",
+            "description": "Invalid object/field or unknown property; fieldErrors identify invalid input.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid session.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "SIGNUP_PROOF_REQUIRED"
+            ]
           },
           "403": {
-            "description": "Role or operation not permitted.",
+            "description": "Origin/content type/custom header rejected, or supplied role forbidden.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
-          },
-          "404": {
-            "description": "Missing resource or hidden by resource access policy.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            },
+            "x-error-codes": [
+              "CSRF_REJECTED",
+              "ROLE_FORBIDDEN"
+            ]
           },
           "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
+            "description": "Duplicate normalized email; proof consumption rolls back with failed insert.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
+            },
+            "x-error-codes": [
+              "EMAIL_EXISTS",
+              "VERIFICATION_REPLACED"
+            ]
+          },
+          "429": {
+            "description": "Shared register/start client quota exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMITED"
+            ],
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds to wait."
+              }
             }
+          },
+          "503": {
+            "description": "Temporary hash capacity/database failure; no partial account creation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "SERVICE_UNAVAILABLE",
+              "AUTH_BUSY"
+            ]
           }
         },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured APP_ORIGIN."
+          },
+          {
+            "name": "X-Vivu-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -93,77 +160,134 @@
               }
             }
           }
-        },
-        "security": []
+        }
       }
     },
     "/auth/login": {
       "post": {
-        "summary": "Create server session",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
-        "operationId": "001_accounts_trips_post_auth_login",
+        "operationId": "login",
+        "summary": "Authenticate verified password account",
+        "description": "Rotate presented previous session atomically; other devices remain active. Token appears only in Set-Cookie.",
+        "security": [],
         "responses": {
           "200": {
-            "description": "Successful operation; server authorization and business rules have been applied.",
+            "description": "Authenticate verified password account",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/User"
                 }
               }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Session token cookie plus deletion of obsolete narrower cookie."
+              }
             }
           },
           "400": {
-            "description": "Invalid input; no partial mutation.",
+            "description": "Invalid object/field or unknown property; fieldErrors identify invalid input.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR"
+            ]
           },
           "401": {
-            "description": "Missing or invalid session.",
+            "description": "Wrong password, absent email and passwordless identity share identical public credentials error.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
+            },
+            "x-error-codes": [
+              "INVALID_CREDENTIALS"
+            ]
           },
           "403": {
-            "description": "Role or operation not permitted.",
+            "description": "Correct credentials require verification, or mutation rejected.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
+              }
+            },
+            "x-error-codes": [
+              "EMAIL_NOT_VERIFIED",
+              "CSRF_REJECTED",
+              "ROLE_FORBIDDEN"
+            ]
+          },
+          "429": {
+            "description": "Client quota, email cooldown or rolling send limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMITED"
+            ],
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds to wait."
               }
             }
           },
-          "404": {
-            "description": "Missing resource or hidden by resource access policy.",
+          "503": {
+            "description": "Temporary provider/database/hash capacity failure; no secrets disclosed.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
-          },
-          "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            },
+            "x-error-codes": [
+              "SERVICE_UNAVAILABLE",
+              "AUTH_BUSY"
+            ]
           }
         },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured APP_ORIGIN."
+          },
+          {
+            "name": "X-Vivu-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -173,80 +297,114 @@
               }
             }
           }
-        },
-        "security": []
+        }
       }
     },
     "/auth/logout": {
       "post": {
-        "summary": "Revoke session",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
-        "operationId": "001_accounts_trips_post_auth_logout",
+        "operationId": "logout",
+        "summary": "Revoke current session and clear cookie",
+        "description": "Idempotent for absent/expired cookie. Other devices remain signed in. No response body.",
+        "security": [],
         "responses": {
           "204": {
-            "description": "Operation completed without response content."
+            "description": "Revoke current session and clear cookie"
           },
           "400": {
-            "description": "Invalid input; no partial mutation.",
+            "description": "Ambiguous credentials.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
+            },
+            "x-error-codes": [
+              "AMBIGUOUS_SESSION"
+            ]
           },
           "401": {
-            "description": "Missing or invalid session.",
+            "description": "Missing, malformed, revoked, expired or unverified session.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED"
+            ]
           },
           "403": {
-            "description": "Role or operation not permitted.",
+            "description": "Origin/content type/custom header rejected, or supplied role forbidden.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
+            },
+            "x-error-codes": [
+              "CSRF_REJECTED",
+              "ROLE_FORBIDDEN"
+            ]
           },
-          "404": {
-            "description": "Missing resource or hidden by resource access policy.",
+          "503": {
+            "description": "Temporary provider/database/hash capacity failure; no secrets disclosed.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
+            },
+            "x-error-codes": [
+              "SERVICE_UNAVAILABLE",
+              "AUTH_BUSY"
+            ]
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured APP_ORIGIN."
           },
-          "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
+          {
+            "name": "X-Vivu-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
             }
           }
-        }
+        ]
       }
     },
     "/me": {
       "get": {
+        "operationId": "readProfile",
         "summary": "Read own profile",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
-        "operationId": "001_accounts_trips_get_me",
+        "description": "",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "sessionBearer": []
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Successful operation; server authorization and business rules have been applied.",
+            "description": "Read own profile",
             "content": {
               "application/json": {
                 "schema": {
@@ -256,64 +414,62 @@
             }
           },
           "400": {
-            "description": "Invalid input; no partial mutation.",
+            "description": "Ambiguous credentials.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
+            },
+            "x-error-codes": [
+              "AMBIGUOUS_SESSION"
+            ]
           },
           "401": {
-            "description": "Missing or invalid session.",
+            "description": "Missing, malformed, revoked, expired or unverified session.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED"
+            ]
           },
-          "403": {
-            "description": "Role or operation not permitted.",
+          "503": {
+            "description": "Temporary provider/database/hash capacity failure; no secrets disclosed.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
-          },
-          "404": {
-            "description": "Missing resource or hidden by resource access policy.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            },
+            "x-error-codes": [
+              "SERVICE_UNAVAILABLE",
+              "AUTH_BUSY"
+            ]
           }
         }
       },
       "patch": {
-        "summary": "Update display name",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
-        "operationId": "001_accounts_trips_patch_me",
+        "operationId": "updateProfile",
+        "summary": "Update own display name only",
+        "description": "Reject email/password/role updates; authenticated ID determines ownership.",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "sessionBearer": []
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Successful operation; server authorization and business rules have been applied.",
+            "description": "Update own display name only",
             "content": {
               "application/json": {
                 "schema": {
@@ -323,62 +479,682 @@
             }
           },
           "400": {
-            "description": "Invalid input; no partial mutation.",
+            "description": "Invalid object/field or unknown property; fieldErrors identify invalid input.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR"
+            ]
           },
           "401": {
-            "description": "Missing or invalid session.",
+            "description": "Missing, malformed, revoked, expired or unverified session.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED"
+            ]
           },
           "403": {
-            "description": "Role or operation not permitted.",
+            "description": "Origin/content type/custom header rejected, or supplied role forbidden.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
+            },
+            "x-error-codes": [
+              "CSRF_REJECTED",
+              "ROLE_FORBIDDEN"
+            ]
           },
-          "404": {
-            "description": "Missing resource or hidden by resource access policy.",
+          "503": {
+            "description": "Temporary provider/database/hash capacity failure; no secrets disclosed.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
-            }
-          },
-          "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            },
+            "x-error-codes": [
+              "SERVICE_UNAVAILABLE",
+              "AUTH_BUSY"
+            ]
           }
         },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured APP_ORIGIN."
+          },
+          {
+            "name": "X-Vivu-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "operationId": "verifyEmail",
+        "summary": "Consume delivered email code and set ten-minute single-use signup proof; no User/session",
+        "description": "",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Consume delivered email code and set ten-minute single-use signup proof; no User/session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verified"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "vivu.signup: random256-bit proof; HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age=600; Secure on HTTPS. Raw proof never in JSON.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input or incorrect/expired/exhausted/undelivered/replayed proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "INVALID_VERIFICATION_CODE"
+            ]
+          },
+          "403": {
+            "description": "Origin/content type/custom header rejected, or supplied role forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CSRF_REJECTED",
+              "ROLE_FORBIDDEN"
+            ]
+          },
+          "409": {
+            "description": "Three optimistic attempts conflicted; retry the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CONFLICT"
+            ]
+          },
+          "429": {
+            "description": "Client quota, email cooldown or rolling send limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMITED"
+            ],
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds to wait."
+              }
+            }
+          },
+          "503": {
+            "description": "Temporary provider/database/hash capacity failure; no secrets disclosed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "SERVICE_UNAVAILABLE",
+              "AUTH_BUSY"
+            ]
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured APP_ORIGIN."
+          },
+          {
+            "name": "X-Vivu-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailVerification"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/verification/resend": {
+      "post": {
+        "operationId": "resendVerification",
+        "summary": "Generic resend acknowledgment",
+        "description": "Unknown/verified/provider-only accounts get generic acknowledgment. Cooldown 60s; five delivery reservations per trailing hour, failures included.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Generic resend acknowledgment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid object/field or unknown property; fieldErrors identify invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR"
+            ]
+          },
+          "403": {
+            "description": "Origin/content type/custom header rejected, or supplied role forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CSRF_REJECTED",
+              "ROLE_FORBIDDEN"
+            ]
+          },
+          "409": {
+            "description": "Optimistic conflicts exhausted or later challenge replaced this completion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CONFLICT",
+              "VERIFICATION_REPLACED"
+            ]
+          },
+          "429": {
+            "description": "Client quota, email cooldown or rolling send limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMITED"
+            ],
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds to wait."
+              }
+            }
+          },
+          "503": {
+            "description": "Delivery failed; matching challenge remains unusable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EMAIL_DELIVERY_FAILED",
+              "SERVICE_UNAVAILABLE"
+            ]
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured APP_ORIGIN."
+          },
+          {
+            "name": "X-Vivu-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationResend"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/options": {
+      "get": {
+        "operationId": "authOptions",
+        "summary": "Configured sign-in availability; no secrets or live-provider certification",
+        "description": "",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Configured sign-in availability; no secrets or live-provider certification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthOptions"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporary provider/database/hash capacity failure; no secrets disclosed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "SERVICE_UNAVAILABLE",
+              "AUTH_BUSY"
+            ]
+          }
+        }
+      }
+    },
+    "/auth/google/start": {
+      "post": {
+        "operationId": "startGoogle",
+        "summary": "Start bound Google authorization",
+        "description": "Authorization code with PKCE/state/nonce and independent HttpOnly binding cookie; no raw binding in JSON.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Start bound Google authorization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleRedirect"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid object/field or unknown property; fieldErrors identify invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR"
+            ]
+          },
+          "403": {
+            "description": "Origin/content type/custom header rejected, or supplied role forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CSRF_REJECTED",
+              "ROLE_FORBIDDEN"
+            ]
+          },
+          "429": {
+            "description": "Client quota, email cooldown or rolling send limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMITED"
+            ],
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds to wait."
+              }
+            }
+          },
+          "503": {
+            "description": "Google unavailable or unconfigured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "GOOGLE_UNAVAILABLE",
+              "SERVICE_UNAVAILABLE"
+            ]
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured APP_ORIGIN."
+          },
+          {
+            "name": "X-Vivu-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleStart"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/google/callback": {
+      "get": {
+        "operationId": "completeGoogle",
+        "summary": "Complete one-use Google authorization and redirect",
+        "description": "Clear only the consumed state-specific vivu.google.<state-hash> binding cookie; invalid/unbound/stale callbacks cannot erase another flow.",
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "Complete one-use Google authorization and redirect",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "APP_ORIGIN/ on success; otherwise fixed google_error cancelled/identity_conflict/invalid_flow/unavailable."
+              },
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Clear binding; session cookie on success only."
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/auth/registration/start": {
+      "post": {
+        "operationId": "startRegistration",
+        "summary": "Request email code before any User or password is stored",
+        "description": "Email-only request. Generic acknowledgment for existing identities; never activates or changes credentials. Shares register client quota. Delivery reservations commit before mail I/O.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Generic resend acknowledgment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid object/field or unknown property; fieldErrors identify invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR"
+            ]
+          },
+          "403": {
+            "description": "Origin/content type/custom header rejected, or supplied role forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CSRF_REJECTED",
+              "ROLE_FORBIDDEN"
+            ]
+          },
+          "409": {
+            "description": "Optimistic conflicts exhausted or later challenge replaced this completion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CONFLICT",
+              "VERIFICATION_REPLACED"
+            ]
+          },
+          "429": {
+            "description": "Client quota, email cooldown or rolling send limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMITED"
+            ],
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds to wait."
+              }
+            }
+          },
+          "503": {
+            "description": "Delivery failed; matching challenge remains unusable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EMAIL_DELIVERY_FAILED",
+              "SERVICE_UNAVAILABLE"
+            ]
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured APP_ORIGIN."
+          },
+          {
+            "name": "X-Vivu-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationResend"
               }
             }
           }
@@ -392,10 +1168,227 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "vivu.sid",
-        "description": "Proposed cookie name. Server session; HttpOnly/Secure/SameSite, CSRF protection on mutations."
+        "description": "Opaque token; HttpOnly, SameSite=Lax, Path=/api; Secure on HTTPS. 24h browser or 30d remembered lifetime."
+      },
+      "sessionBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Compatibility with main API clients; same live verified database session. No public demo token."
+      },
+      "signupCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "vivu.signup",
+        "description": "Email-bound hashed signup proof; ten minutes, single use. Issued after email code verification; consumed atomically at final register."
       }
     },
     "schemas": {
+      "Registration": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 30,
+            "description": "Trimmed Unicode code points."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254,
+            "description": "Trimmed/lowercased before lookup/persistence."
+          },
+          "password": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128,
+            "description": "Unicode/spaces allowed; never trimmed; uppercase letter, digit and punctuation/symbol required."
+          }
+        },
+        "required": [
+          "displayName",
+          "email",
+          "password"
+        ]
+      },
+      "Login": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254,
+            "description": "Trimmed/lowercased before lookup/persistence."
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "rememberMe": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "ProfileUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 30,
+            "description": "Trimmed Unicode code points."
+          }
+        },
+        "required": [
+          "displayName"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254,
+            "description": "Trimmed/lowercased before lookup/persistence."
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 30,
+            "description": "Trimmed Unicode code points."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "TRAVELER",
+              "ADMIN"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "role"
+        ]
+      },
+      "EmailVerification": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254,
+            "description": "Trimmed/lowercased before lookup/persistence."
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          }
+        },
+        "required": [
+          "email",
+          "code"
+        ]
+      },
+      "VerificationResend": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254,
+            "description": "Trimmed/lowercased before lookup/persistence."
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "GoogleStart": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rememberMe": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": []
+      },
+      "Verified": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "verified"
+        ]
+      },
+      "Message": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "GoogleRedirect": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "AuthOptions": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "googleEnabled": {
+            "type": "boolean"
+          },
+          "emailPreview": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "googleEnabled",
+          "emailPreview"
+        ]
+      },
       "Error": {
         "type": "object",
         "additionalProperties": false,
@@ -413,100 +1406,15 @@
             }
           },
           "requestId": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
           "code",
           "message"
         ]
-      },
-      "Login": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "required": [
-          "email",
-          "password"
-        ]
-      },
-      "ProfileUpdate": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "displayName": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "required": [
-          "displayName"
-        ]
-      },
-      "Registration": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "displayName": {
-            "type": "string",
-            "minLength": 1
-          },
-          "email": {
-            "type": "string",
-            "format": "email"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "required": [
-          "displayName",
-          "email",
-          "password"
-        ]
-      },
-      "User": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "email": {
-            "type": "string",
-            "format": "email"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "TRAVELER",
-              "ADMIN"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "email",
-          "displayName",
-          "role"
-        ]
       }
     }
-  },
-  "x-scope-status": "active",
-  "x-scope-authority": "specs/_shared/business/scope-update.md"
+  }
 }
