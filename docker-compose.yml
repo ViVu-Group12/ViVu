@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: vivu
       POSTGRES_PASSWORD: vivu
     ports:
-      - "55432:5432"
+      - "5433:5432"
     volumes:
       - vivu-postgres:/var/lib/postgresql/data
     healthcheck:

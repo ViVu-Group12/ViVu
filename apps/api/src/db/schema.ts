@@ -13,16 +13,34 @@ import {
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
+
 export const users = pgTable(
   'users',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
     email: text().notNull(),
+    displayName: text('display_name').notNull(),
+    passwordHash: text('password_hash').notNull(),
     role: text().default('TRAVELER').notNull(),
   },
   (table) => [
     unique('users_email_key').on(table.email),
-    check('users_role_check', sql`role = ANY (ARRAY['TRAVELER'::text, 'ADMIN'::text])`),
+    check(
+      'users_email_normalized_check',
+      sql`email = lower(btrim(email))`,
+    ),
+    check(
+      'users_display_name_check',
+      sql`length(btrim(display_name)) > 0`,
+    ),
+    check(
+      'users_password_hash_check',
+      sql`length(btrim(password_hash)) > 0`,
+    ),
+    check(
+      'users_role_check',
+      sql`role = ANY (ARRAY['TRAVELER'::text, 'ADMIN'::text])`,
+    ),
   ],
 );
 
@@ -122,6 +140,10 @@ export const tripDays = pgTable(
       name: 'trip_days_trip_id_fkey',
     }).onDelete('cascade'),
     unique('trip_days_trip_id_date_key').on(table.tripId, table.date),
+    check(
+      'trip_days_itinerary_version_check',
+      sql`itinerary_version >= 0`,
+    ),
   ],
 );
 
@@ -131,9 +153,17 @@ export const activities = pgTable(
     id: uuid().defaultRandom().primaryKey().notNull(),
     tripDayId: uuid('trip_day_id').notNull(),
     title: text().notNull(),
-    startAt: timestamp('start_at', { withTimezone: true, mode: 'string' }).notNull(),
-    endAt: timestamp('end_at', { withTimezone: true, mode: 'string' }).notNull(),
+    startAt: timestamp('start_at', {
+      withTimezone: true,
+      mode: 'string',
+    }).notNull(),
+    endAt: timestamp('end_at', {
+      withTimezone: true,
+      mode: 'string',
+    }).notNull(),
+    note: text(),
     position: integer().default(0).notNull(),
+    version: integer().default(0).notNull(),
   },
   (table) => [
     foreignKey({
@@ -142,5 +172,11 @@ export const activities = pgTable(
       name: 'activities_trip_day_id_fkey',
     }).onDelete('cascade'),
     check('activities_check', sql`start_at < end_at`),
+    check(
+      'activities_title_check',
+      sql`length(btrim(title)) > 0`,
+    ),
+    check('activities_position_check', sql`position >= 0`),
+    check('activities_version_check', sql`version >= 0`),
   ],
 );
