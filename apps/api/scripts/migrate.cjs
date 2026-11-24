@@ -3,6 +3,7 @@ const { drizzle } = require('drizzle-orm/node-postgres');
 const { migrate } = require('drizzle-orm/node-postgres/migrator');
 const { readMigrationFiles } = require('drizzle-orm/migrator');
 const { join } = require('path');
+const { validateLegacySchema } = require('./legacy-schema.cjs');
 
 if (!process.env.DATABASE_URL) {
   try {
@@ -16,37 +17,50 @@ async function main() {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   const migrationsFolder = join(__dirname, '../drizzle');
 
+  const client = await pool.connect();
+  let locked = false;
   try {
-    // Ensure pgcrypto extension is installed
-    await pool.query('CREATE EXTENSION IF NOT EXISTS pgcrypto;');
-
-    // Baseline existing databases where tables already exist prior to Drizzle migrations table
-    const tableCheck = await pool.query(`SELECT to_regclass('public.trips') as trips_table;`);
-    const drizzleCheck = await pool.query(
-      `SELECT to_regclass('drizzle.__drizzle_migrations') as mig_table;`,
-    );
-
-    if (tableCheck.rows[0]?.trips_table && !drizzleCheck.rows[0]?.mig_table) {
-      await pool.query(`CREATE SCHEMA IF NOT EXISTS "drizzle";`);
-      await pool.query(
-        `CREATE TABLE IF NOT EXISTS "drizzle"."__drizzle_migrations" (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at bigint);`,
+    // Keep one connection and a session lock across adoption and Drizzle's transaction.
+    await client.query('select pg_advisory_lock(18407, 18)');
+    locked = true;
+    const migrations = readMigrationFiles({ migrationsFolder });
+    if (!migrations.length) throw new Error('No Drizzle migrations found');
+    await client.query('BEGIN');
+    try {
+      await client.query('CREATE EXTENSION IF NOT EXISTS pgcrypto');
+      await client.query('CREATE SCHEMA IF NOT EXISTS "drizzle"');
+      await client.query(
+        'CREATE TABLE IF NOT EXISTS "drizzle"."__drizzle_migrations" (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at bigint)',
       );
-      const migrations = readMigrationFiles({ migrationsFolder });
-      if (migrations.length > 0) {
-        const m = migrations[0];
-        await pool.query(
-          `INSERT INTO "drizzle"."__drizzle_migrations" ("hash", "created_at") VALUES ($1, $2);`,
-          [m.hash, m.folderMillis],
+      const journal = await client.query('select id from drizzle.__drizzle_migrations limit 1');
+      const legacy = await client.query(
+        `select 1 from pg_tables where schemaname='public'
+        and tablename=any($1::text[]) limit 1`,
+        [['users', 'sessions', 'trips', 'trip_members', 'trip_days', 'activities']],
+      );
+      if (!journal.rowCount && legacy.rowCount) {
+        await validateLegacySchema(client);
+        const initial = migrations[0];
+        await client.query(
+          'insert into drizzle.__drizzle_migrations(hash,created_at) values($1,$2)',
+          [initial.hash, initial.folderMillis],
         );
-        console.log('Baselined initial Drizzle migration for existing database');
+        console.log('Validated and baselined initial Drizzle migration for existing database');
       }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
     }
-
-    const db = drizzle(pool);
-    await migrate(db, { migrationsFolder });
+    await migrate(drizzle(client), { migrationsFolder });
     console.log('Drizzle migrations applied successfully');
   } finally {
-    await pool.end();
+    try {
+      if (locked) await client.query('select pg_advisory_unlock(18407, 18)');
+    } finally {
+      client.release();
+      await pool.end();
+    }
   }
 }
 
