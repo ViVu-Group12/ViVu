@@ -9,8 +9,8 @@ must be managed by their owner, outside Git and chat.
 ## Email sender
 
 The default local mode is preview, explicitly labeled in the verification screen.
-For real delivery set MAIL_MODE=gmail in ignored .env.rebuild. Configure the owner
-sender in .env or .env.rebuild using GMAIL and GMAIL_PASSWORD (an owner-issued App
+For real delivery set MAIL_MODE=gmail in ignored root .env. Configure the owner
+sender in .env using GMAIL and GMAIL_PASSWORD (an owner-issued App
 Password, not an ordinary account password). SMTP_USER/SMTP_APP_PASSWORD are aliases.
 Alternatively configure SMTP_USER, SMTP_CLIENT_ID, SMTP_CLIENT_SECRET and
 SMTP_REFRESH_TOKEN for OAuth2. The adapter uses smtp.gmail.com:465 with TLS.

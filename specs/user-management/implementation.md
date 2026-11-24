@@ -26,11 +26,11 @@ npm run build
 ```
 
 Create those databases only once; existing database names must be inspected rather
-than dropped. accounts:init preserves an existing .env.rebuild and never overwrites
-.env. The new ignored file contains separate database URLs and a random AUTH_SECRET.
+than dropped. accounts:init preserves an existing .env and never overwrites its settings. When
+creating a new .env, it adds separate database URLs and a random AUTH_SECRET.
 Edit its connection details for your local server without sharing credentials.
-Configuration precedence: explicitly exported environment, then .env.rebuild, then
-.env. Clear stale shell DATABASE_URL exports before migration if they target old data.
+Configuration precedence: explicitly exported environment, then the single root
+.env file. Clear stale shell DATABASE_URL exports before migration if they target old data.
 The normal migration command refuses databases other than vivu_rebuild; an existing
 application upgrade requires reviewed explicit ALLOW_AUTH_SCHEMA_UPGRADE=true.
 
@@ -69,7 +69,8 @@ If this task's native test cluster is stopped, start it from your own PowerShell
 
 That command is specific to the cluster created on this machine, not a portable
 installation step. Do not apply it to your old clusters. The application loads the
-already-created .env.rebuild rather than changing the original credentials.
+single root .env. The user authorized merging the prior .env/.env.rebuild values
+into that file, preserving all effective database and sender settings.
 
 ## Reproduce validation
 

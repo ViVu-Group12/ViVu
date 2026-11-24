@@ -2,7 +2,7 @@
 
 Date: 24 November 2026 (Asia/Saigon).
 Baseline commit: d2aa072c61892261c700e7b89c17c19babb78594.
-Source build SHA-256: `aa35acb676a578a4f6afd552a6415e515b6ed70416b1d545b60b2a993bd1b26c`.
+Source build SHA-256: `861fb2e7c17a27e77356f41d200f733b7421fa10296f7a27a275cc8779ac5c47`.
 Build identifies the source, tests, assets and configuration independently of commit
 boundaries; commit IDs identify the subsequently published history. No old runtime/test evidence was reused. Final independent
 review findings were resolved in one tested fix pass; live-provider activation remains Pending as described below.
@@ -20,10 +20,10 @@ mail recipient or Google consent. PostgreSQL16 CI is configured but not executed
 | npm run build | Exit0; both workspace builds passed after clean install |
 | npm run db:migrate, twice | Exit0 both; fresh app database applied then replayed without changes |
 | npm run db:seed | Exit0; empty seed creates no credentials/demo token |
-| npm test | Exit0;9 suites,59 tests passed; existing6 Trip tests included |
+| npm test | Exit0;11 suites,67 tests passed; existing6 Trip tests included |
 | npm run test:e2e | Exit0 after clean install/build;8 browser cases passed |
 | python tools/test_validate_docs.py | Exit0; completed tasks require build/command/criterion evidence; missing/unidentified evidence rejected |
-| python tools/validate_docs.py | Exit0;116 Markdown files,17 stories,116 scenarios,8 contracts including the revised email-first scenarios |
+| python tools/validate_docs.py | Exit0;115 Markdown files,17 stories,116 scenarios,8 contracts including the revised email-first scenarios |
 | git diff --check | Exit0 |
 | Preserved Trip migration/service/DTO diff against main | Empty; business behavior unchanged |
 | Private configuration/artifact ignore check | .env,.env.rebuild,.local and test-results are ignored |
@@ -160,3 +160,55 @@ databases, mail previews, screenshots and local logs are excluded from the commi
 
 Staged whitespace validation removed one extra blank line at the end of verification.ts;
 the identified source above includes that formatting-only correction.
+
+## Single-file local configuration revision
+
+User requested consolidation on 24 November 2026. Local settings were merged into
+one ignored root .env, with all13 effective values verified unchanged before removing
+.env.rebuild. Updated API/CLI loaders, initializer, Playwright configuration and browser
+fixtures. Four new subprocess tests failed before the change and passed afterward:
+API and CLI ignore the obsolete file, terminal exports win, initialization preserves
+an existing .env, and browser configuration uses its dedicated database from .env.
+Historical preservation/preview statements above describe the earlier rebuild run;
+the consolidated file now carries the existing real Gmail settings and database URLs.
+
+Single-env validation: build Exit0; API10 suites/63 tests Pass; browser8 cases Pass;
+Python validator regression and documentation checks Pass; whitespace check Pass.
+The .env consolidation preserves the existing database targets and account data.
+At the single-env checkpoint these source/documentation changes remained local.
+The owner subsequently requested publishing the remaining changes while preserving
+the actual ignored .env; see the publishing follow-up below.
+
+## Current main integration, 24 November 2026
+
+Fetched origin/main249ed643db7f2cda12fc079c3e3c754408d42091 and fast-forwarded local
+main. Feature integration required resolving content conflicts in package-lock.json
+and apps/api/src/http-error.filter.ts. Lockfile resolution matches the merged manifests
+without changing account dependency choices. Preserve account error contracts and
+main server diagnostics, logging only request metadata with a correlated requestId;
+never raw exception details, credentials or OAuth query strings. A failing logging
+regression now passes. Main Trip fixes and build exclusions are retained.
+
+Main retired AGENT.md, so root discovery/private-path handling now follows AGENTS.md.
+The prior root finder failed against the merged tree before correction. Main's build
+now emits dist/main.js; the browser launcher's old path failed with ERR_MODULE_NOT_FOUND.
+Updated both production and browser launchers. Combined source passed both builds,
+11 API suites/67 tests,8 browser cases, docs checks and the compiled production startup
+HTTP200 check. No provider message was sent by these validations.
+
+Local single-env changes were stashed then restored. Their root-marker fixture was
+updated to match main. Existing editor preferences are retained alongside main's
+settings. The private .env checksum was unchanged. Main integration and its launcher fix were then pushed at the owner's request.
+The restored single-env/editor changes remained local until the publishing follow-up.
+No deployment or production database upgrade was performed.
+
+## Single-env publishing follow-up
+
+The owner clarified that the remaining12 changed files should be included in the
+feature-branch publication while keeping the actual .env local. Publish configuration
+loaders, initializer, browser fixtures, subprocess regression tests and documentation
+in focused commits; preserve the existing TypeScript editor settings and include the
+restored Python editor preferences separately. The real .env is ignored, unchanged
+and excluded from all commits. The identified source matches the build and67 API/8
+browser test results above. Repeat configuration and documentation checks before
+publication, and verify the remote commit plus clean working tree afterward.

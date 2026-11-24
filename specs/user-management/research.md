@@ -47,3 +47,8 @@ reservation dispatch. SMTP stays outside transactions; late completion matches i
 Remaining owner/environment work: live Gmail inbox observation, live Google consent,
 production rollout/retention/monitoring and an authorized existing-database upgrade.
 They are not silently counted as completed local acceptance.
+
+Local configuration consolidation, user requested 24 November 2026: use one ignored
+root .env for API, CLI scripts and browser acceptance configuration. Terminal-exported
+variables retain priority. Merge preserves the former effective values (.env.rebuild
+previously overrode .env), then removes the second file. No database is reset or renamed.
