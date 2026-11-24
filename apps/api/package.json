@@ -8,7 +8,7 @@
     "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand",
     "db:migrate": "node scripts/migrate.cjs",
     "db:seed": "node scripts/seed.cjs",
-    "start": "node dist/src/main.js"
+    "start": "node dist/main.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.0",
