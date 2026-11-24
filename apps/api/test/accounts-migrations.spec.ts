@@ -31,6 +31,53 @@ async function removeMigrationFixture(folder: string) {
   await rm(folder, { recursive: true });
 }
 describe('US001 additive migration and data safety', () => {
+  it('converts the earlier copied-SQL Drizzle hashes without replaying or changing an account', async () => {
+    const db = await isolatedDatabase();
+    try {
+      await migrate(db.pool);
+      const user = (
+        await db.pool.query(
+          "insert into users(email,display_name,password_hash,auth_method,email_verified_at) values('generated@example.com','Generated Traveler','keep-hash','password',now()) returning *",
+        )
+      ).rows[0];
+      const session = (
+        await db.pool.query(
+          "insert into sessions(user_id,token_hash,expires_at) values($1,'keep-session',now()+interval '1 day') returning *",
+          [user.id],
+        )
+      ).rows[0];
+      const entries = JSON.parse(
+        await readFile(resolve(ROOT, 'apps/api/drizzle/meta/_journal.json'), 'utf8'),
+      ).entries;
+      for (const [index, name] of [
+        [1, '002_accounts.sql'],
+        [2, '003_email_first_signup.sql'],
+      ] as const) {
+        const oldSql = (await readFile(resolve(ROOT, 'apps/api/migrations', name), 'utf8')).replace(
+          /\r\n/g,
+          '\n',
+        );
+        await db.pool.query('update drizzle.__drizzle_migrations set hash=$1 where created_at=$2', [
+          createHash('sha256').update(oldSql).digest('hex'),
+          entries[index].when,
+        ]);
+      }
+      await migrate(db.pool);
+      await migrate(db.pool);
+      expect((await db.pool.query('select * from users where id=$1', [user.id])).rows[0]).toEqual(
+        user,
+      );
+      expect(
+        (await db.pool.query('select * from sessions where id=$1', [session.id])).rows[0],
+      ).toEqual(session);
+      expect(
+        (await db.pool.query('select count(*)::int as count from drizzle.__drizzle_migrations'))
+          .rows[0].count,
+      ).toBe(3);
+    } finally {
+      await db.close();
+    }
+  });
   it('upgrades an existing main Drizzle core without replaying its initial migration', async () => {
     const db = await isolatedDatabase();
     try {

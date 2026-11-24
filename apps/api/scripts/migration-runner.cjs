@@ -5,6 +5,7 @@ const { drizzle } = require('drizzle-orm/node-postgres');
 const { migrate: ormMigrate } = require('drizzle-orm/node-postgres/migrator');
 const { readMigrationFiles } = require('drizzle-orm/migrator');
 const { validateLegacySchema } = require('./legacy-schema.cjs');
+const hashTransitions = require('./migration-hash-transitions.cjs');
 const DEFAULT_FOLDER = resolve(__dirname, '../drizzle');
 const legacyNames = ['001_trip_crud.sql', '002_accounts.sql', '003_email_first_signup.sql'];
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -58,7 +59,15 @@ async function migrate(pool, folder = DEFAULT_FOLDER) {
         const row = native[index];
         if (!migrations[index] || Number(row.created_at) !== migrations[index].folderMillis)
           throw new Error('Migration history is incomplete or unknown; owner review required.');
-        if (!accepted[index].has(row.hash))
+        const transition =
+          standard &&
+          hashTransitions.find(
+            (entry) =>
+              entry.tag === entries[index].tag &&
+              accepted[index].has(entry.to) &&
+              entry.from.includes(row.hash),
+          );
+        if (!accepted[index].has(row.hash) && !transition)
           throw new Error(`Applied migration was changed: ${entries[index].tag}`);
         if (row.hash !== migrations[index].hash)
           await client.query('update drizzle.__drizzle_migrations set hash=$1 where id=$2', [

@@ -1,3 +1,4 @@
+-- Data preflight and normalization are custom; all schema DDL below is Drizzle-generated.
 -- Add account credentials without rewriting the Trip CRUD migration or deleting its data.
 do $$ begin
   if exists(select 1 from users group by lower(btrim(email)) having count(*) > 1) then
@@ -5,58 +6,74 @@ do $$ begin
   end if;
 end $$;
 update users set email=lower(btrim(email));
-alter table users add column display_name text not null default 'Traveler';
-alter table users add column password_hash text;
-alter table users add column email_verified_at timestamptz;
-alter table users add column auth_method text not null default 'legacy';
-alter table users add column verification_version integer not null default 0 check(verification_version >= 0);
-alter table users add constraint users_email_normalized check(email=lower(btrim(email)) and char_length(email)<=254);
-alter table users add constraint users_display_name_length check(char_length(btrim(display_name)) between 3 and 30);
-alter table users add constraint users_credential_kind check(
-  (auth_method='password' and password_hash is not null) or
-  (auth_method in ('google','legacy') and password_hash is null)
-);
-alter table sessions add column created_at timestamptz not null default now();
--- Prior development sessions provide no mailbox/credential proof.
-update sessions set revoked_at=now() where revoked_at is null;
-create index sessions_user_idx on sessions(user_id);
-create index sessions_expiry_idx on sessions(expires_at);
 
-create table email_verifications (
-  user_id uuid primary key references users(id) on delete cascade,
-  challenge_id uuid not null unique,
-  code_hash text not null,
-  expires_at timestamptz not null,
-  attempts integer not null default 0 check(attempts between 0 and 5),
-  delivery_status text not null check(delivery_status in ('pending','sent','failed')),
-  reserved_at timestamptz not null default now()
+--> statement-breakpoint
+-- BEGIN DRIZZLE-GENERATED SCHEMA
+CREATE TABLE "auth_rate_limits" (
+	"key_hash" text PRIMARY KEY NOT NULL,
+	"window_start" bigint NOT NULL,
+	"hits" integer NOT NULL,
+	CONSTRAINT "auth_rate_limits_hits_check" CHECK ("auth_rate_limits"."hits" > 0)
 );
-create table verification_dispatches (
-  challenge_id uuid primary key,
-  user_id uuid not null references users(id) on delete cascade,
-  reserved_at timestamptz not null default now()
+--> statement-breakpoint
+CREATE TABLE "email_verifications" (
+	"user_id" uuid PRIMARY KEY NOT NULL,
+	"challenge_id" uuid NOT NULL,
+	"code_hash" text NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"delivery_status" text NOT NULL,
+	"reserved_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "email_verifications_challenge_id_key" UNIQUE("challenge_id"),
+	CONSTRAINT "email_verifications_attempts_check" CHECK ("email_verifications"."attempts" between 0 and 5),
+	CONSTRAINT "email_verifications_delivery_status_check" CHECK ("email_verifications"."delivery_status" in ('pending','sent','failed'))
 );
-create index verification_dispatches_user_time on verification_dispatches(user_id,reserved_at);
-create table google_identities (
-  subject text primary key check(char_length(subject) between 1 and 255),
-  user_id uuid not null unique references users(id) on delete cascade
+--> statement-breakpoint
+CREATE TABLE "google_auth_flows" (
+	"state_hash" text PRIMARY KEY NOT NULL,
+	"binding_hash" text NOT NULL,
+	"verifier_encrypted" text NOT NULL,
+	"nonce" text NOT NULL,
+	"remember_me" boolean NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"consumed_at" timestamp with time zone
 );
-create table google_auth_flows (
-  state_hash text primary key,
-  binding_hash text not null,
-  verifier_encrypted text not null,
-  nonce text not null,
-  remember_me boolean not null,
-  expires_at timestamptz not null,
-  consumed_at timestamptz
+--> statement-breakpoint
+CREATE TABLE "google_identities" (
+	"subject" text PRIMARY KEY NOT NULL,
+	"user_id" uuid NOT NULL,
+	CONSTRAINT "google_identities_user_id_key" UNIQUE("user_id"),
+	CONSTRAINT "google_identities_subject_check" CHECK (char_length("google_identities"."subject") between 1 and 255)
 );
-create index google_flows_expiry_idx on google_auth_flows(expires_at);
-create table auth_rate_limits (
-  key_hash text primary key,
-  window_start bigint not null,
-  hits integer not null check(hits > 0)
+--> statement-breakpoint
+CREATE TABLE "verification_dispatches" (
+	"challenge_id" uuid PRIMARY KEY NOT NULL,
+	"user_id" uuid NOT NULL,
+	"reserved_at" timestamp with time zone DEFAULT now() NOT NULL
 );
-create index auth_rate_window_idx on auth_rate_limits(window_start);
+--> statement-breakpoint
+ALTER TABLE "sessions" ADD COLUMN "created_at" timestamp with time zone DEFAULT now() NOT NULL;--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "display_name" text DEFAULT 'Traveler' NOT NULL;--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "password_hash" text;--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "email_verified_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "auth_method" text DEFAULT 'legacy' NOT NULL;--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "verification_version" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "email_verifications" ADD CONSTRAINT "email_verifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "google_identities" ADD CONSTRAINT "google_identities_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "verification_dispatches" ADD CONSTRAINT "verification_dispatches_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "auth_rate_window_idx" ON "auth_rate_limits" USING btree ("window_start");--> statement-breakpoint
+CREATE INDEX "google_flows_expiry_idx" ON "google_auth_flows" USING btree ("expires_at");--> statement-breakpoint
+CREATE INDEX "verification_dispatches_user_time" ON "verification_dispatches" USING btree ("user_id","reserved_at");--> statement-breakpoint
+CREATE INDEX "sessions_user_idx" ON "sessions" USING btree ("user_id");--> statement-breakpoint
+CREATE INDEX "sessions_expiry_idx" ON "sessions" USING btree ("expires_at");--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_verification_version_check" CHECK (verification_version >= 0);--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_email_normalized" CHECK (email=lower(btrim(email)) and char_length(email)<=254);--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_display_name_length" CHECK (char_length(btrim(display_name)) between 3 and 30);--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_credential_kind" CHECK ((auth_method='password' and password_hash is not null) or (auth_method in ('google','legacy') and password_hash is null));
+-- END DRIZZLE-GENERATED SCHEMA
+--> statement-breakpoint
+-- Prior sessions have no credential proof; run only for a genuinely new account upgrade.
+update sessions set revoked_at=now() where revoked_at is null;
 
 -- Cross-table identity invariant is deferred so User and identity can be inserted atomically.
 create function assert_account_identity(account_id uuid) returns void language plpgsql as $$

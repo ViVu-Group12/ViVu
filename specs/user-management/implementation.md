@@ -1,6 +1,6 @@
 # Account rebuild and Trip integration
 
-Branch: feat/7-account-login-register-role-access. Integrated baseline: main d74121b.
+Branch: feat/7-account-login-register-role-access. Integrated baseline: main6362978.
 The account implementation is fresh under apps/api/src/accounts and apps/web/src/accounts.
 Existing Trip CRUD remains under its original module and now receives real verified
 cookie identity. Its fixed public demo-token fallback and seed have been removed.
@@ -121,3 +121,10 @@ was upgraded as part of local validation.
 The single ci.yml combines main’s format/lint/typecheck/web checks with account
 API/Trip/browser acceptance and safe migration replay. Separate accounts.yml is
 removed. CI uses only disposable PostgreSQL databases and offline email previews.
+
+
+Account tables follow the same Drizzle pgTable and drizzle-kit generate workflow as
+CRUD. The active table/column/constraint/index/FK migration DDL is generated from
+apps/api/src/db/schema.ts. Custom SQL is limited to data preflight/normalization,
+legacy-session revocation and PostgreSQL identity triggers. The earlier unpublished
+copied-SQL journal hashes have an exact, content-pinned transition that avoids replay.

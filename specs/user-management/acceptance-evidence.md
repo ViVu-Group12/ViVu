@@ -1,6 +1,36 @@
 # US001-US002 fresh rebuild acceptance evidence
 
-## Latest ORM and unified CI integration, 24 November 2026
+## Current schema-generated Drizzle migrations, 24 November 2026
+
+Pulled and integrated current main `6362978`, including PR22's migration and TripDay
+fixes, on the login branch. Source build SHA-256: `b8c1cbd2185712e5db140b1a9e5f90937338806209878bb9985a15d85360f44a`.
+
+User clarified that account table creation must follow the same pgTable and
+Drizzle Kit generation workflow as CRUD. Regenerated the account and email-first
+DDL through drizzle-kit generate from the actual src/db/schema.ts definitions.
+The first staged export contains the11 core/account tables; the second uses all14
+tables. Generated CREATE TABLE / ALTER TABLE, checks, keys and indexes replace
+copied business-schema SQL. Only normalization, old-session revocation and deferred
+identity triggers are custom SQL. Original main migration and legacy audit SQL are
+unchanged. Normal generation reports no schema differences.
+
+The earlier unpublished copied-SQL journal hashes have a fixed exact-source and
+exact-target transition, avoiding replay and preserving registered users/current
+sessions. The new regression failed on the old hash before this compatibility step
+and passes afterward. Fresh review verified the fixed hash pairs, unchanged schema
+constraints and no additional important correctness or safety issues.
+
+Final results:13 API suites/107 tests Pass;1 web unit test Pass;16 browser cases
+Pass; both builds/typechecks, zero-warning lint, full formatting, documentation
+validator and its regression Pass. Targeted account/main migration/CRUD suite:
+32 tests Pass. Documentation:119 Markdown files,17 stories,116 scenarios,8 contracts.
+Logs: .local/pr18-review/generated-ddl-all-tests.log, generated-ddl-build.log and
+generated-ddl-browser.log. Generation artifacts are private local test artifacts.
+No real account database or private.env was changed; remote CI not executed and
+these local corrections are not pushed.
+
+
+## Previous ORM runner integration checkpoint, 24 November 2026
 
 Integrated main: `d74121b6ac69c02cebe5137f3b17b004bd351411` on the existing login branch.
 Current source build SHA-256: `50fa3d4d4595955dd21877a5bf60d49dc040e656be7f20d14cd3dff70a046b80`.

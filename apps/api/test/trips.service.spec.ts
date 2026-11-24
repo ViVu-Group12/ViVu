@@ -63,6 +63,76 @@ function harness(results: Array<{ rows: any[]; rowCount?: number }>) {
 }
 
 describe('TripsService US003/US004', () => {
+  it('creates inclusive TripDays for accepted full ISO timestamps', async () => {
+    const trip = {
+      id: tripId,
+      ownerId,
+      title: 'Hue',
+      destination: 'Hue',
+      startDate: '2026-12-01',
+      endDate: '2026-12-03',
+      timezone: 'UTC',
+      version: 0,
+    };
+    const { service, query } = harness([
+      { rows: [{ id: tripId }] },
+      { rows: [] },
+      { rows: [] },
+      { rows: [trip] },
+    ]);
+    await expect(
+      service.create(ownerId, {
+        title: 'Hue',
+        destination: 'Hue',
+        startDate: '2026-12-01T23:00:00-07:00',
+        endDate: '2026-12-03T00:00:00Z',
+        timezone: 'UTC',
+      }),
+    ).resolves.toEqual(trip);
+    const insert = query.mock.calls.find((call) =>
+      String((call[0] as any)?.text).includes('insert into "trip_days"'),
+    );
+    expect(insert?.[1]).toEqual(expect.arrayContaining(['2026-12-01', '2026-12-02', '2026-12-03']));
+  });
+  it('normalizes supplied timestamps when extending a Trip date range', async () => {
+    const trip = {
+      id: tripId,
+      ownerId,
+      title: 'Hue',
+      destination: 'Hue',
+      startDate: '2026-12-01',
+      endDate: '2026-12-04',
+      timezone: 'UTC',
+      version: 1,
+    };
+    const { service, query } = harness([
+      {
+        rows: [
+          {
+            id: tripId,
+            owner_id: ownerId,
+            version: 0,
+            currentStartDate: '2026-12-01',
+            currentEndDate: '2026-12-03',
+          },
+        ],
+      },
+      { rows: [{ count: 0 }] },
+      { rows: [] },
+      { rows: [] },
+      { rows: [] },
+      { rows: [trip] },
+    ]);
+    await expect(
+      service.update(ownerId, tripId, { endDate: '2026-12-04T00:00:00Z', expectedVersion: 0 }),
+    ).resolves.toEqual(trip);
+    const insert = query.mock.calls.find((call) =>
+      String((call[0] as any)?.text).includes('insert into "trip_days"'),
+    );
+    expect(insert?.[1]).toEqual(
+      expect.arrayContaining(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']),
+    );
+  });
   it('creates Trip, Owner and inclusive TripDays in one transaction', async () => {
     const trip = {
       id: tripId,
