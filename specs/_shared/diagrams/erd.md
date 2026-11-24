@@ -1,4 +1,6 @@
-# Current Conceptual ERD 
+# Current Conceptual ERD (revised)
+
+Proposed mapping, not an executed schema. Matching DDL: [schema.sql](schema.sql).
 Data-source authorization, retention, publication policy and evidence-review roles
 remain open. 
 This version does not support any money transactions or payment processing related; it only provides expense recording, sharing, and balance tracking among trip members.
@@ -10,7 +12,7 @@ erDiagram
     uuid id PK
     text email UK
     text credential_hash
-    enum role "traveler|admin"
+    enum role "TRAVELER|ADMIN"
   }
   SESSION {
     uuid id PK
@@ -21,30 +23,37 @@ erDiagram
   }
   TRIP {
     uuid id PK
+    uuid owner_id FK
     text title
+    text destination
+    text timezone
     date start_date
     date end_date
+    int version
+    timestamptz created_at
+    timestamptz updated_at
   }
   TRIP_MEMBER {
     uuid id PK
     uuid trip_id FK
     uuid user_id FK
-    enum role "owner|editor|viewer"
-    bool is_active
+    enum role "OWNER|EDITOR|VIEWER"
+    bool active
   }
   TRIP_DAY {
     uuid id PK
     uuid trip_id FK
-    date day_date
+    date date
     int itinerary_version
   }
   ACTIVITY {
     uuid id PK
     uuid trip_day_id FK
+    text title
     text loc_name
     text location
-    time start_time
-    time end_time
+    timestamptz start_at
+    timestamptz end_at
     int position
     int version
   }
@@ -52,8 +61,11 @@ erDiagram
     uuid id PK
     uuid trip_id FK
     text email
+    enum role "EDITOR|VIEWER"
     text token_hash UK
     enum status
+    timestamptz expires_at
+    uuid invited_by_member_id FK
     uuid accepted_by_user_id FK
   }
   EXPENSE {
@@ -73,6 +85,8 @@ erDiagram
     text name
     text region
     bigint price_min_vnd
+    text external_url
+    text phone_number
     text provenance
     timestamptz source_updated_at
     enum ingredient_knowledge "unknown|known"
@@ -130,6 +144,7 @@ erDiagram
   }
 
   USER ||--o{ SESSION : authenticates
+  USER ||--o{ TRIP : owns
   USER ||--o{ TRIP_MEMBER : joins
   USER |o--o{ INVITATION : accepts
   TRIP ||--|{ TRIP_MEMBER : contains
@@ -163,10 +178,15 @@ erDiagram
 | Added `DISCOVERY_ALLERGEN_FACT` | Gives ingredient/cross-contact knowledge explicit rows. |
 | Added `TRIP_MEMBER ||--o{ INVITATION` and `USER |o--o{ INVITATION` | Records who sent and who accepted a single-use invitation. |
 | Added `REVIEW_SUMMARY.status` | Supports invalidating stale summaries when evidence or visibility changes. |
-| `TRIP_MEMBER.role` is `owner\|editor\|viewer` | Preserves the Editor and Viewer permissions defined in US014. |
+| `TRIP_MEMBER.role` is `OWNER\|EDITOR\|VIEWER`; `is_active` renamed `active` | Preserves the Editor and Viewer permissions defined in US014 and matches `apps/api` (`001_trip_crud.sql`). |
+| `TRIP`: restored `owner_id`, `destination`, `timezone`, `version`, `created_at`, `updated_at`; added `USER ||--o{ TRIP : owns` | The API uses them for authorization and concurrency control (`for update`). |
+| `TRIP_DAY.day_date` renamed `date` | Matches `apps/api`. |
+| `ACTIVITY`: `title`, `start_at` / `end_at` as required `timestamptz` (replacing `time`) | Matches `apps/api` and keeps time zone information. |
+| `INVITATION`: added `role` (`EDITOR\|VIEWER`), `expires_at`, `invited_by_member_id` | Missing domain fields; an invitation never grants Owner. |
+| `DISCOVERY_RECORD`: added `external_url`, `phone_number` | Required by US020 / BR35. |
 | `REVIEW ||--o{ REVIEW_ATTACHMENT` (attachments optional) | Receipts, invoices and photos are no longer required to submit a review. |
 | Added `loc_name` / `location` on `ACTIVITY` only | A review is tied to a discovery record and does not need an itinerary activity. |
-| `USER.role` kept (`traveler` default) | Traveler/Admin boundary stays in the data model. |
+| `USER.role` kept (`TRAVELER` default, uppercase as in `apps/api`) | Traveler/Admin boundary stays in the data model. |
 
 ## Rules enforced in `schema.sql` (beyond plain foreign keys)
 
@@ -174,10 +194,10 @@ erDiagram
 - Payer and share members must belong to the same trip as the expense (composite FKs).
 - Shares must sum to the expense amount (deferred trigger); balances are derived, so they total zero.
 - Review attachments are optional; when present, the asset must have the same author and record as the review.
-- Every summary claim needs at least one evidence row, from the same record, whose except appears in the evidence text.
+- Every summary claim needs at least one evidence row, from the same record, whose excerpt appears in the evidence text.
 - Evidence or review visibility changes mark summaries `stale`.
 - Private assets are never exposed by the public views.
 
 ## Not enforced by the database
 
-Owner/Editor/Viewer permission checks, exact selected-ID reorder validation, "no implicit time/date edits", invitation email matching the accepting user, and role selection at registration are application rules.
+Owner/Editor/Viewer permission checks, `trip_days.itinerary_version` updates, exact selected-ID reorder validation, "no implicit time/date edits", invitation email matching the accepting user, and role selection at registration are application rules.
