@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react(), { name: 'private-path-denial', configureServer(server) {
     server.middlewares.use((request, response, next) => {
       let path: string; try { path = decodeURIComponent(new URL(request.url || '/', 'http://localhost').pathname); } catch { response.statusCode = 400; response.end(); return; }
-      if (/(^|\/)(\.env(?:[./]|$)|\.local(?:\/|$)|\.git(?:\/|$))/.test(path) || /^\/(apps\/api|specs|server)\//.test(path) || ['/package.json', '/package-lock.json', '/AGENT.md'].includes(path)) { response.statusCode = 404; response.end(); return; }
+      if (/(^|\/)(\.env(?:[./]|$)|\.local(?:\/|$)|\.git(?:\/|$))/.test(path) || /^\/(apps\/api|specs|server)\//.test(path) || ['/package.json', '/package-lock.json', '/AGENT.md', '/AGENTS.md'].includes(path)) { response.statusCode = 404; response.end(); return; }
       next();
     });
   } }],

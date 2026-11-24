@@ -317,7 +317,7 @@ References: [unique constraints](https://www.postgresql.org/docs/18/ddl-constrai
 
 ## Related requirements
 
-Read [repository rules](../../AGENT.md),
+Read [repository rules](../../AGENTS.md),
 [constitution](../../.specify/memory/constitution.md),
 [current scope](../_shared/business/scope-update.md),
 [US001](us-001-register-account/spec.md) and

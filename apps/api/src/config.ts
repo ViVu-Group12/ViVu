@@ -4,7 +4,7 @@ import { parseEnv } from 'node:util';
 
 function findRoot() {
   let directory = process.cwd();
-  while (!existsSync(resolve(directory, 'AGENT.md'))) {
+  while (!existsSync(resolve(directory, 'AGENTS.md'))) {
     const parent = dirname(directory);
     if (parent === directory) throw new Error('Run ViVu inside its repository.');
     directory = parent;

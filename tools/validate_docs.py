@@ -218,7 +218,7 @@ def main():
     markdown = [p for source in sources for p in source.rglob("*.md")]
     require((ROOT / "specs/_shared/README.md").is_file(), "Missing shared specification index")
     if not args.specs_only:
-        markdown.extend(ROOT / name for name in ["README.md", "AGENT.md", "AGENTS.md"])
+        markdown.extend(ROOT / name for name in ["README.md", "AGENTS.md"])
     for path in markdown:
         require(path.exists(), f"Missing {path.relative_to(ROOT)}")
         if not path.exists():
