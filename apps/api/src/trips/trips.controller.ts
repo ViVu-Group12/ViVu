@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { CurrentPrincipal, Principal, SessionGuard } from '../auth.js';
+import { CurrentPrincipal, SessionGuard } from '../auth.js';
+import type { Principal } from '../auth.js';
 import { CreateTripDto, UpdateTripDto } from './dto.js';
 import { TripsService } from './trips.service.js';
 @Controller('trips') @UseGuards(SessionGuard)
