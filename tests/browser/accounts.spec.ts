@@ -21,7 +21,7 @@ async function preview(email: string) {
 }
 test('US001/US002 register, verify, login, create Trip, reload and revoke session', async ({ page, context }) => {
   const email = `browser-${randomUUID()}@example.com`;
-  await page.goto('/'); await page.getByRole('button', { name: 'Create account', exact: true }).first().click();
+  await page.goto('/'); await page.getByRole('button', { name: 'Sign Up', exact: true }).first().click();
   await page.getByLabel('Email address', { exact: true }).fill(email);
   await expect(page.getByLabel('Password', {exact:true})).toHaveCount(0);
   await page.getByRole('button', {name:'Send verification code',exact:true}).click();
@@ -30,17 +30,21 @@ test('US001/US002 register, verify, login, create Trip, reload and revoke sessio
   await expect(page.getByRole('heading',{name:'Check your inbox'})).toBeVisible();
   await page.getByLabel('Verification code').fill(await preview(email));
   await page.getByRole('button',{name:'Verify email',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Make it yours'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Create your account'})).toBeVisible();
   await page.screenshot({path:'test-results/account-credentials-desktop.png',fullPage:true});
   const proof=(await context.cookies()).find(cookie=>cookie.name==='vivu.signup'); expect(proof?.httpOnly).toBe(true);
   expect(await page.evaluate(()=>document.cookie)).not.toContain('vivu.signup');
   await page.getByLabel('Display name').fill('Browser Traveler');
   await page.getByLabel('Password',{exact:true}).fill(password);
-  await page.getByRole('button',{name:'Create my account'}).click();
+  await page.getByRole('button',{name:'Create Account'}).click();
   await expect(page.getByRole('heading',{name:'Welcome back'})).toBeVisible();
   await page.getByLabel('Password',{exact:true}).fill(password);
-  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await page.getByRole('button',{name:'Sign In',exact:true}).click();
   await expect(page.getByRole('heading', { name: 'Your trips' })).toBeVisible();
+  await page.setViewportSize({width:700,height:900});
+  await expect(page.getByRole('heading',{name:'Your trips'})).toHaveCSS('font-size','49px');
+  expect((await page.locator('.session-card').boundingBox())!.width).toBe(652);
+  await page.setViewportSize({width:1280,height:720});
   const session = (await context.cookies()).find(cookie => cookie.name === 'vivu.sid'); expect(session?.httpOnly).toBe(true);
   expect(await page.evaluate(() => document.cookie)).not.toContain('vivu.sid');
   await page.getByLabel('Trip name').fill('A few days in Hue'); await page.getByLabel('Destination').fill('Hue');
@@ -56,14 +60,22 @@ test('US001/US002 register, verify, login, create Trip, reload and revoke sessio
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
   expect((await page.request.get('/api/v1/me')).status()).toBe(401);
+  await page.getByRole('button',{name:'Sign Up',exact:true}).click();
+  await page.getByLabel('Email address',{exact:true}).fill(email);
+  await page.getByRole('button',{name:'Send verification code',exact:true}).click();
+  await expect(page.getByRole('alert')).toContainText('already registered');
+  await expect(page.getByRole('heading',{name:'Create your account'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Check your inbox'})).toHaveCount(0);
+  await expect(page.getByLabel('Email address',{exact:true})).toHaveAttribute('aria-invalid','true');
+  await page.screenshot({path:'test-results/account-existing-email.png',fullPage:true});
 });
 test('US001/US002 desktop account screens remain readable at the design size', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 }); await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
   await page.screenshot({ path: 'test-results/account-login-desktop.png', fullPage: true });
-  await page.getByRole('button', { name: 'Create account', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Sign Up', exact: true }).first().click();
   await page.screenshot({ path: 'test-results/account-register-desktop.png', fullPage: true });
-  await page.getByRole('button', { name: 'Sign in instead' }).click();
+  await page.locator('.auth-card').getByRole('button', { name: 'Sign In',exact:true }).click();
   await page.getByRole('button', { name: 'Verify an email' }).click();
   await page.screenshot({ path: 'test-results/account-verification-desktop.png', fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -77,15 +89,15 @@ test('US001/US002 shows field/network/login errors and disables unconfigured Goo
   await page.getByLabel('Verification code').fill(await preview(email));
   await page.getByRole('button',{name:'Verify email',exact:true}).click();
   await page.getByLabel('Display name').fill('ab'); await page.getByLabel('Password',{exact:true}).fill(password);
-  await page.getByRole('button',{name:'Create my account'}).click();
+  await page.getByRole('button',{name:'Create Account'}).click();
   await expect(page.getByText('Use 3–30 characters.',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Log in',exact:true}).click();
+  await page.locator('.auth-utility').getByRole('button',{name:'Sign In',exact:true}).click();
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
   await page.getByRole('button', { name: 'Show password' }).click(); await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
   await page.route('**/api/v1/auth/login', route => route.abort());
-  await page.getByLabel('Password', { exact: true }).fill(password); await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByLabel('Password', { exact: true }).fill(password); await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('connect');
-  await page.unroute('**/api/v1/auth/login'); await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.unroute('**/api/v1/auth/login'); await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Email or password is incorrect');
 });
 test('US001/US002 mobile keyboard flow and fixed Google callback errors', async ({ page }) => {
@@ -137,3 +149,41 @@ test('verification recovery accepts an email from the login screen',async({page}
   await page.goto('/login'); await page.getByRole('button',{name:'Verify an email'}).click();
   await expect(page.getByLabel('Email address',{exact:true})).toBeEditable();
 });
+
+test('an account created during signup exits a stale verification screen',async({page})=>{
+  await page.route('**/api/v1/auth/registration/start',route=>route.fulfill({json:{message:'Code requested.'}}));
+  await page.route('**/api/v1/auth/verify-email',route=>route.fulfill({status:409,json:{code:'EMAIL_EXISTS',message:'This email is already registered. Sign in instead.',fieldErrors:{email:'Use another email or sign in.'}}}));
+  await page.goto('/register');await page.getByLabel('Email address',{exact:true}).fill('existing@example.com');
+  await page.getByRole('button',{name:'Send verification code',exact:true}).click();
+  await page.getByLabel('Verification code').fill('123456');await page.getByRole('button',{name:'Verify email',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Create your account'})).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('already registered');
+  await expect(page.getByLabel('Verification code')).toHaveCount(0);
+  await page.locator('.auth-utility').getByRole('button',{name:'Sign In',exact:true}).click();
+  await expect(page.getByLabel('Email address',{exact:true})).toHaveValue('existing@example.com');
+});
+
+test('a rejected domain on resend returns to editable email entry',async({page})=>{
+  await page.clock.install();
+  await page.route('**/api/v1/auth/registration/start',route=>route.fulfill({json:{message:'Code requested.'}}));
+  await page.route('**/api/v1/auth/verification/resend',route=>route.fulfill({status:400,json:{code:'EMAIL_DOMAIN_INVALID',message:'This email domain cannot receive mail.',fieldErrors:{email:'Check your email domain.'}}}));
+  await page.goto('/register');await page.getByLabel('Email address',{exact:true}).fill('person@example.com');
+  await page.getByRole('button',{name:'Send verification code',exact:true}).click();
+  await page.clock.runFor(61000);await page.getByRole('button',{name:'Resend code',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Create your account'})).toBeVisible();
+  await expect(page.getByLabel('Email address',{exact:true})).toBeEditable();
+  await expect(page.getByRole('alert')).toContainText('cannot receive mail');
+  await expect(page.getByLabel('Verification code')).toHaveCount(0);
+});
+
+for(const code of ['EMAIL_DOMAIN_INVALID','EMAIL_DOMAIN_UNAVAILABLE']) {
+  test(`signup stays on email entry after ${code}`,async({page})=>{
+    await page.route('**/api/v1/auth/registration/start',route=>route.fulfill({status:code==='EMAIL_DOMAIN_INVALID'?400:503,json:{code,message:'Check your email domain or try again.'}}));
+    await page.goto('/register');await page.getByLabel('Email address',{exact:true}).fill('person@example.com');
+    await page.getByRole('button',{name:'Send verification code',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('email domain');
+    await expect(page.getByRole('heading',{name:'Create your account'})).toBeVisible();
+    await expect(page.getByLabel('Verification code')).toHaveCount(0);
+    await expect(page.getByRole('button',{name:'Send verification code',exact:true})).toBeEnabled();
+  });
+}
