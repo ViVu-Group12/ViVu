@@ -1,4 +1,10 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { and, asc, eq, gt, lt, or, sql } from 'drizzle-orm';
 import { Database } from '../database.js';
 import { activities, tripDays, tripMembers, trips } from '../db/index.js';
@@ -56,11 +62,7 @@ export class TripsService {
       .from(trips)
       .innerJoin(tripMembers, eq(tripMembers.tripId, trips.id))
       .where(
-        and(
-          eq(trips.id, tripId),
-          eq(tripMembers.userId, userId),
-          eq(tripMembers.active, true),
-        ),
+        and(eq(trips.id, tripId), eq(tripMembers.userId, userId), eq(tripMembers.active, true)),
       );
     if (!rows.length) throw new NotFoundException('Trip not found');
     return rows[0];
@@ -98,10 +100,7 @@ export class TripsService {
         await tx.insert(tripDays).values(days);
       }
 
-      const [trip] = await tx
-        .select(tripSelection)
-        .from(trips)
-        .where(eq(trips.id, id));
+      const [trip] = await tx.select(tripSelection).from(trips).where(eq(trips.id, id));
       return trip;
     });
   }
@@ -119,18 +118,16 @@ export class TripsService {
         .from(trips)
         .innerJoin(tripMembers, eq(tripMembers.tripId, trips.id))
         .where(
-          and(
-            eq(trips.id, tripId),
-            eq(tripMembers.userId, userId),
-            eq(tripMembers.active, true),
-          ),
+          and(eq(trips.id, tripId), eq(tripMembers.userId, userId), eq(tripMembers.active, true)),
         )
         .for('update', { of: trips });
 
       if (!currentRows.length) throw new NotFoundException('Trip not found');
       const current = currentRows[0];
-      if (current.ownerId !== userId) throw new ForbiddenException('Only the Trip Owner can update this Trip');
-      if (current.version !== dto.expectedVersion) throw new ConflictException('Trip version is stale');
+      if (current.ownerId !== userId)
+        throw new ForbiddenException('Only the Trip Owner can update this Trip');
+      if (current.version !== dto.expectedVersion)
+        throw new ConflictException('Trip version is stale');
 
       const start = dto.startDate ?? current.currentStartDate;
       const end = dto.endDate ?? current.currentEndDate;
@@ -142,14 +139,13 @@ export class TripsService {
         .from(activities)
         .innerJoin(tripDays, eq(tripDays.id, activities.tripDayId))
         .where(
-          and(
-            eq(tripDays.tripId, tripId),
-            or(lt(tripDays.date, start), gt(tripDays.date, end)),
-          ),
+          and(eq(tripDays.tripId, tripId), or(lt(tripDays.date, start), gt(tripDays.date, end))),
         );
 
       if ((outside?.count ?? 0) > 0) {
-        throw new ConflictException('Move or remove activities outside the proposed date range first');
+        throw new ConflictException(
+          'Move or remove activities outside the proposed date range first',
+        );
       }
 
       const days = getDatesInRange(start, end).map((date) => ({
@@ -163,10 +159,7 @@ export class TripsService {
       await tx
         .delete(tripDays)
         .where(
-          and(
-            eq(tripDays.tripId, tripId),
-            or(lt(tripDays.date, start), gt(tripDays.date, end)),
-          ),
+          and(eq(tripDays.tripId, tripId), or(lt(tripDays.date, start), gt(tripDays.date, end))),
         );
 
       const updateValues: Record<string, any> = {
@@ -181,10 +174,7 @@ export class TripsService {
 
       await tx.update(trips).set(updateValues).where(eq(trips.id, tripId));
 
-      const [updatedTrip] = await tx
-        .select(tripSelection)
-        .from(trips)
-        .where(eq(trips.id, tripId));
+      const [updatedTrip] = await tx.select(tripSelection).from(trips).where(eq(trips.id, tripId));
       return updatedTrip;
     });
   }
@@ -199,11 +189,7 @@ export class TripsService {
         .from(trips)
         .innerJoin(tripMembers, eq(tripMembers.tripId, trips.id))
         .where(
-          and(
-            eq(trips.id, tripId),
-            eq(tripMembers.userId, userId),
-            eq(tripMembers.active, true),
-          ),
+          and(eq(trips.id, tripId), eq(tripMembers.userId, userId), eq(tripMembers.active, true)),
         )
         .for('update', { of: trips });
 
@@ -219,7 +205,8 @@ export class TripsService {
     if (start > end) throw new BadRequestException('startDate must be on or before endDate');
     const startDate = new Date(`${start}T00:00:00Z`);
     const endDate = new Date(`${end}T00:00:00Z`);
-    const diffDays = Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    const diffDays =
+      Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
     if (diffDays > 365) throw new BadRequestException('Trip duration cannot exceed 365 days');
   }
 

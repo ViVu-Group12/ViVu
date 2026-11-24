@@ -53,12 +53,8 @@
           "name": "activities_trip_day_id_fkey",
           "tableFrom": "activities",
           "tableTo": "trip_days",
-          "columnsFrom": [
-            "trip_day_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["trip_day_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -116,12 +112,8 @@
           "name": "sessions_user_id_fkey",
           "tableFrom": "sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -131,9 +123,7 @@
         "sessions_token_hash_key": {
           "name": "sessions_token_hash_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
+          "columns": ["token_hash"]
         }
       },
       "policies": {},
@@ -177,12 +167,8 @@
           "name": "trip_days_trip_id_fkey",
           "tableFrom": "trip_days",
           "tableTo": "trips",
-          "columnsFrom": [
-            "trip_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["trip_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -192,10 +178,7 @@
         "trip_days_trip_id_date_key": {
           "name": "trip_days_trip_id_date_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "trip_id",
-            "date"
-          ]
+          "columns": ["trip_id", "date"]
         }
       },
       "policies": {},
@@ -263,12 +246,8 @@
           "name": "trip_members_trip_id_fkey",
           "tableFrom": "trip_members",
           "tableTo": "trips",
-          "columnsFrom": [
-            "trip_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["trip_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -276,12 +255,8 @@
           "name": "trip_members_user_id_fkey",
           "tableFrom": "trip_members",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -291,10 +266,7 @@
         "trip_members_trip_id_user_id_key": {
           "name": "trip_members_trip_id_user_id_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "trip_id",
-            "user_id"
-          ]
+          "columns": ["trip_id", "user_id"]
         }
       },
       "policies": {},
@@ -381,12 +353,8 @@
           "name": "trips_owner_id_fkey",
           "tableFrom": "trips",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -446,9 +414,7 @@
         "users_email_key": {
           "name": "users_email_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
