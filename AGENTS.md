@@ -55,6 +55,10 @@ When assigned a specific user story (e.g. `USxxx`):
   - Style: lowercase kebab-case.
   - **STRICT RESTRICTION**: Never use `codex/` or include `codex` anywhere in a branch name.
   - Do not invent issue numbers.
+- **Single-Issue Scope & Branch Purpose Fidelity**:
+  - Never work on multiple unrelated issues inside one branch.
+  - Every branch must strictly adhere to its declared purpose and branch naming (e.g. do not bundle formatters, linter setups, CI/CD, or unrelated refactors into a feature or migration branch).
+  - Unrelated work, peripheral tooling, or follow-up tasks must be executed on separate, dedicated branches with their own issue tracking and review cycle.
 - **Commits & Merges**:
   - Conventional Commits: `<type>: <specific description>`.
   - Atomic purpose: never bundle unrelated changes.

@@ -11,6 +11,8 @@ Use Node.js 22.22.3 or newer.
 4. Run `npm run db:migrate`, then `npm run db:seed`.
 5. In separate shells run `npm run dev:api` and `npm run dev:web`.
 
+For database architecture, Drizzle ORM query patterns, and schema migration instructions, see the [Database Guide](docs/database-guide.md).
+
 The repeatable development seed creates `traveler@vivu.local` and the non-production
 Bearer token `dev-traveler-token`. The web client uses it only when no session is
 already stored under `vivu.session`.
