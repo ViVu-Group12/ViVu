@@ -13,7 +13,6 @@ import {
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-
 export const users = pgTable(
   'users',
   {
@@ -25,22 +24,10 @@ export const users = pgTable(
   },
   (table) => [
     unique('users_email_key').on(table.email),
-    check(
-      'users_email_normalized_check',
-      sql`email = lower(btrim(email))`,
-    ),
-    check(
-      'users_display_name_check',
-      sql`length(btrim(display_name)) > 0`,
-    ),
-    check(
-      'users_password_hash_check',
-      sql`length(btrim(password_hash)) > 0`,
-    ),
-    check(
-      'users_role_check',
-      sql`role = ANY (ARRAY['TRAVELER'::text, 'ADMIN'::text])`,
-    ),
+    check('users_email_normalized_check', sql`email = lower(btrim(email))`),
+    check('users_display_name_check', sql`length(btrim(display_name)) > 0`),
+    check('users_password_hash_check', sql`length(btrim(password_hash)) > 0`),
+    check('users_role_check', sql`role = ANY (ARRAY['TRAVELER'::text, 'ADMIN'::text])`),
   ],
 );
 
@@ -140,10 +127,7 @@ export const tripDays = pgTable(
       name: 'trip_days_trip_id_fkey',
     }).onDelete('cascade'),
     unique('trip_days_trip_id_date_key').on(table.tripId, table.date),
-    check(
-      'trip_days_itinerary_version_check',
-      sql`itinerary_version >= 0`,
-    ),
+    check('trip_days_itinerary_version_check', sql`itinerary_version >= 0`),
   ],
 );
 
@@ -172,10 +156,7 @@ export const activities = pgTable(
       name: 'activities_trip_day_id_fkey',
     }).onDelete('cascade'),
     check('activities_check', sql`start_at < end_at`),
-    check(
-      'activities_title_check',
-      sql`length(btrim(title)) > 0`,
-    ),
+    check('activities_title_check', sql`length(btrim(title)) > 0`),
     check('activities_position_check', sql`position >= 0`),
     check('activities_version_check', sql`version >= 0`),
   ],
