@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 
-const local = existsSync('.env.rebuild') ? parseEnv(readFileSync('.env.rebuild', 'utf8')) : {};
+const local = existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {};
 const database = process.env.BROWSER_DATABASE_URL || local.BROWSER_DATABASE_URL;
 if (!database || new URL(database).pathname !== '/vivu_rebuild_browser') throw new Error('Browser tests require an explicit vivu_rebuild_browser database.');
 export default defineConfig({

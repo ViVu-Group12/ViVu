@@ -12,11 +12,8 @@ function findRoot() {
   return directory;
 }
 export const ROOT = findRoot();
-const files: Record<string, string> = {};
-for (const name of ['.env', '.env.rebuild']) {
-  const path = resolve(ROOT, name);
-  if (existsSync(path)) Object.assign(files, parseEnv(readFileSync(path, 'utf8')));
-}
+const environmentFile = resolve(ROOT, '.env');
+const files = existsSync(environmentFile) ? parseEnv(readFileSync(environmentFile, 'utf8')) : {};
 for (const [key, value] of Object.entries(files)) if (process.env[key] === undefined) process.env[key] = value;
 
 export function settings() {

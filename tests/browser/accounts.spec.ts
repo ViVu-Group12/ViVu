@@ -7,7 +7,7 @@ import { parseEnv } from 'node:util';
 import { Pool } from 'pg';
 
 const root = process.cwd(), password = 'Travel Safely!2026';
-const local = existsSync('.env.rebuild') ? parseEnv(readFileSync('.env.rebuild', 'utf8')) : {};
+const local = existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {};
 const database = process.env.BROWSER_DATABASE_URL || local.BROWSER_DATABASE_URL;
 test.beforeEach(async () => {
   if (!database || new URL(database).pathname !== '/vivu_rebuild_browser') throw new Error('Unsafe browser database');
