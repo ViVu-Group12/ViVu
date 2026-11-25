@@ -15,6 +15,7 @@ export default tseslint.config(
       '**/specs/**',
       '**/docs/superpowers/**',
       '**/.superpowers/**',
+      '**/prototype/**',
       '**/*.tsbuildinfo',
     ],
   },
