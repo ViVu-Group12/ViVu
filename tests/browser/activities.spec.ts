@@ -58,6 +58,7 @@ async function start(page: import('@playwright/test').Page) {
   await page.getByLabel('End date', { exact: true }).fill('2026-12-03');
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+  await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'A day full of possibilities' })).toBeVisible();
   return page.url().split('#trip/')[1];
 }
@@ -186,6 +187,7 @@ test('switching Trips through a hash link never transfers an unsaved activity dr
   });
   expect(response.status()).toBe(201);
   const other = await response.json();
+  page.once('dialog', (dialog) => dialog.accept());
   await page.evaluate((id) => {
     location.hash = `trip/${id}`;
   }, other.id);
