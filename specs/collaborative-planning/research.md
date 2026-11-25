@@ -1,25 +1,8 @@
 # Collaborative Planning Research and Decisions
 
-The split into business feature/story folders preserves existing behavior; it
-does not approve new scope, estimates, technology vendors or deployments.
-
-## Inputs
-
-Topic Proposal.docx and ViVu Agile Plan provide product/sprint requirements.
-[Business rules](../_shared/business/business-rules.md) and
-[Open Points](../_shared/business/open-points.md) distinguish source rules,
-user-confirmed scope and proposed technical details. Read the individual story's
-FR mapping before implementation.
+Authority: [Business Rules](../_shared/business/business-rules.md) (BR19–BR20) and [Open Points](../_shared/business/open-points.md).
 
 ## Decisions to Preserve
-
-Server policies protect resource scope; constraints and transactions preserve
-business invariants; manual planning works without LLM service availability.
-No autonomous destination selection or whole-trip generation is introduced.
-OP01 stack and OP13 vendor/routing/scheduling decisions remain open as documented.
-
-## Remaining Work
-
-Confirm relevant field limits, numeric limits, migration strategy, API error
-behavior and actual decision owner/date. Record real experiment results rather
-than representing a design proposal as completed research.
+- Invitations are email-bound, single-use, and revocable.
+- Server enforces Owner, Editor, and Viewer permission boundaries; UI element visibility does not protect data.
+- Technology stack remains subject to OP01 approval.
