@@ -114,7 +114,17 @@ function TripsContent({
     setBusy(true);
     setError('');
     try {
-      setTrips((await request<{ items: Trip[] }>('/trips')).items);
+      type TripPage = { items: Trip[]; pageSize?: number; total?: number };
+      const first = await request<TripPage>('/trips');
+      const items = [...first.items];
+      const pageSize = first.pageSize ?? 20;
+      const pages = Math.ceil((first.total ?? items.length) / pageSize);
+      for (let page = 2; page <= pages; page++) {
+        const next = await request<TripPage>(`/trips?page=${page}&pageSize=${pageSize}`);
+        items.push(...next.items);
+        if (!next.items.length) break;
+      }
+      setTrips([...new Map(items.map((trip) => [trip.id, trip])).values()]);
     } catch (e) {
       setError((e as Error).message);
     } finally {
