@@ -57,7 +57,10 @@ async function fill(page: import('@playwright/test').Page) {
   await expect(
     page.getByRole('heading', { name: 'Create Travel Group', exact: true }),
   ).toBeVisible();
-  await page.getByRole('tab', { name: 'Start Blank' }).click();
+  await expect(page.getByRole('tab', { name: 'Start Blank' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await page.getByLabel('Group name', { exact: true }).fill('A few days in Hoi An');
   await page.getByLabel('Destination', { exact: true }).fill('Hoi An, Vietnam');
   await page.getByLabel('Start date', { exact: true }).fill('2026-12-01');
@@ -214,6 +217,8 @@ test('My Trips uses the photo card layout and opens a separate Create Travel Gro
     page.getByRole('heading', { name: 'Create Travel Group', exact: true }),
   ).toBeVisible();
   await expect(page.locator('.planner-trip-card')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Create Group', exact: true })).toBeEnabled();
+  await page.getByRole('tab', { name: 'My Plans (3)' }).click();
   await page.getByRole('button', { name: 'Create Group & Import Plan' }).click();
   await expect(page.getByRole('dialog')).toContainText('Importing plans');
   await page.getByRole('button', { name: 'Got it' }).click();

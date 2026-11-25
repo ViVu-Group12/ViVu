@@ -50,6 +50,11 @@ the real API. Collaboration, finance, invitation, import and preference controls
 display feedback without writing those entities or sending email. Loading,
 pending-save and permission restrictions can still disable guarded actions.
 
+New Trip forms default to **Start Blank**, so their primary **Create Group**
+action saves a Trip immediately after validation. **My Plans** is an explicit
+optional choice: its combined create/import action still displays the unfinished
+import message. Switching tabs preserves entered Trip details.
+
 New-place actions open an editable activity draft rather than silently changing
 an itinerary. The existing server authorization/version/overlap checks still run
 when the user chooses Save. Browser history and header navigation share the

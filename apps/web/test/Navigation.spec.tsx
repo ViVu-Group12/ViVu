@@ -93,6 +93,7 @@ describe('Figma traveler button interactions', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('Inviting members');
     fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
     expect(screen.getByLabelText('Group name', { exact: true })).toHaveValue('My next trip');
+    fireEvent.click(screen.getByRole('tab', { name: 'My Plans (1)' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create Group & Import Plan' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Importing plans');
     expect(fetch).toHaveBeenCalledTimes(1);
