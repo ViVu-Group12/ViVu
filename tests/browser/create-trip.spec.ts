@@ -67,6 +67,43 @@ async function fill(page: import('@playwright/test').Page) {
   await page.getByLabel('End date', { exact: true }).fill('2026-12-03');
 }
 
+test('MapLibre worker loads and Photon selection creates a real marker and safe popup', async ({
+  page,
+}) => {
+  await page.route('https://tiles.openfreemap.org/styles/liberty', (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: {},
+        layers: [
+          { id: 'background', type: 'background', paint: { 'background-color': '#eef3ed' } },
+        ],
+      },
+    }),
+  );
+  await page.route('https://photon.komoot.io/api/**', (route) =>
+    route.fulfill({
+      json: {
+        features: [
+          {
+            geometry: { type: 'Point', coordinates: [105.85, 21.03] },
+            properties: { countrycode: 'VN', name: 'Cafe demo', city: 'Hanoi', osm_value: 'cafe' },
+          },
+        ],
+      },
+    }),
+  );
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await expect(page.getByLabel('Interactive Vietnam map')).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('combobox', { name: 'Search Vietnam places' }).fill('Cafe demo');
+  await page.getByRole('option').click();
+  await expect(page.locator('.vietnam-place-marker')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Open in Google Maps ↗' })).toHaveAttribute(
+    'href',
+    'https://www.google.com/maps/search/?api=1&query=21.03,105.85',
+  );
+});
+
 test('My Trips includes saved trips beyond the first API page', async ({ page }) => {
   for (let index = 1; index <= 21; index++)
     expect(
@@ -126,10 +163,7 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   await page.screenshot({ path: 'test-results/buttons-home.png', fullPage: true });
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
-  const art = page.locator('.discovery-map-art');
-  await page.getByRole('button', { name: 'Zoom in' }).click();
-  await expect(art).toHaveCSS('transform', 'matrix(1.1, 0, 0, 1.1, 0, 0)');
-  await page.getByRole('button', { name: 'Reset map view' }).click();
+  await expect(page.getByRole('combobox', { name: 'Search Vietnam places' })).toBeVisible();
   await page.screenshot({ path: 'test-results/buttons-explore.png', fullPage: true });
   await page.getByRole('button', { name: 'Close Trip Assistant' }).click();
   await page.getByRole('button', { name: 'Trip Assistant · Ask about your trip' }).click();
@@ -149,7 +183,7 @@ test('save draft survives reload and new navigation guards a suggested activity'
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await expect(page.locator('.planner-trip-card')).toHaveCount(1);
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
-  await page.getByRole('button', { name: '+ Add to Trip', exact: true }).click();
+  await page.getByRole('button', { name: 'Add to Trip', exact: true }).first().click();
   await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue(
     'Dragon Bridge · Han River',
   );
