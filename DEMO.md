@@ -41,7 +41,10 @@ preview mail supports local email-verification demos without sending real email.
 ## Demo boundaries
 
 Accounts, saved Trip CRUD and daily activity scheduling use the real API and
-database. Discovery/map examples are labeled Figma design previews. Live catalog
+database. Explore now has an interactive MapLibre/OpenFreeMap map and Photon
+Vietnam place search with no API keys. Selecting a search result shows a marker
+and Google Maps link; it does not automatically save a database record.
+The recommendation cards remain labeled Figma design previews. Live catalog
 sources, AI assistance and verified venue contacts are unfinished Sprint 2 work.
 Group invitations, importing plans, expenses, reviews, saved places and preference
 storage show in-progress feedback rather than pretending to save or send data.
@@ -61,8 +64,8 @@ storage show in-progress feedback rather than pretending to save or send data.
 Local merged-branch verification on 25 November 2026:
 
 - `npm run verify`: passed documentation validation, lint, both workspace
-  typechecks, 133 API tests and 17 web tests.
-- Full Edge browser suite: 28 passed, including real create/reload/edit activity
+  typechecks, 133 API tests and 20 web tests.
+- Full Edge browser suite: 29 passed, including real create/reload/edit activity
   flows, account privacy, 21-Trip pagination and draft/history guards.
 - Production builds and `git diff --check`: passed.
 - Independent API review found the numeric timezone discrepancy; the fix passed

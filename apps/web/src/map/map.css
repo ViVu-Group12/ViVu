@@ -1,0 +1,122 @@
+.vietnam-map {
+  position: absolute;
+  inset: 0;
+}
+.vietnam-map-canvas {
+  position: absolute;
+  inset: 0;
+}
+.vietnam-map-search {
+  position: absolute;
+  top: 24px;
+  left: 450px;
+  width: min(400px, calc(100% - 530px));
+  z-index: 3;
+}
+.vietnam-map-search input {
+  width: 100%;
+  background: white;
+  border: 1px solid #b6cdc2;
+  border-radius: 10px;
+  box-shadow: 0 3px 16px #053b3020;
+  font-size: 13px;
+  padding: 12px;
+}
+.vietnam-map-search ul {
+  list-style: none;
+  margin: 4px 0;
+  padding: 4px;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px #053b3025;
+  max-height: 360px;
+  overflow: auto;
+}
+.vietnam-map-search li {
+  padding: 12px;
+  cursor: pointer;
+  border-radius: 6px;
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+.vietnam-map-search li:hover,
+.vietnam-map-search li[aria-selected='true'] {
+  background: #e0ebe3;
+}
+.vietnam-map-search small {
+  font-size: 11px;
+  color: #60716e;
+}
+.vietnam-map-search > p,
+.vietnam-map-error {
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #54635f;
+}
+.vietnam-map-controls {
+  position: absolute;
+  right: 24px;
+  top: 24px;
+  display: grid;
+  gap: 4px;
+  z-index: 3;
+}
+.vietnam-map-controls button {
+  background: white;
+  color: #053b30;
+  border: 1px solid #dce3e0;
+  font-size: 20px;
+}
+.vietnam-place-marker {
+  width: 26px;
+  height: 26px;
+  background: #087e78;
+  border: 3px solid white;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 8px #0005;
+}
+.vietnam-map-error {
+  position: absolute;
+  bottom: 26px;
+  left: 450px;
+  max-width: 320px;
+}
+.maplibregl-popup-content {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #172027;
+}
+.maplibregl-popup-content a {
+  color: #087e78;
+}
+.maplibregl-ctrl-attrib {
+  font-size: 10px !important;
+}
+@media (max-width: 760px) {
+  .vietnam-map {
+    position: relative;
+    height: 440px;
+    flex-shrink: 0;
+    order: -1;
+  }
+  .vietnam-map-search {
+    top: 12px;
+    left: 12px;
+    width: calc(100% - 76px);
+  }
+  .vietnam-map-controls {
+    right: 10px;
+    top: 12px;
+  }
+  .vietnam-map-error {
+    left: 12px;
+    bottom: 30px;
+  }
+  .vietnam-map-canvas {
+    border-radius: 12px;
+    overflow: hidden;
+  }
+}

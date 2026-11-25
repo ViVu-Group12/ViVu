@@ -1,14 +1,10 @@
+import { VietnamMap } from '../map/VietnamMap';
+import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
 import { useState } from 'react';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
-import water from '../assets/itinerary/MapWaterRivers.svg';
-import parks from '../assets/itinerary/MapParksGreenZones.svg';
-import blocks from '../assets/itinerary/MapUrbanBlocksMinorRoads.svg';
-import roads from '../assets/itinerary/MapMajorRoadsBridges.svg';
-import route from '../assets/traveler/8e9c5.svg';
-import pin from '../assets/traveler/e326f.svg';
 import landmark from '../assets/traveler/ebd22.svg';
 import mountain from '../assets/traveler/c8872.svg';
 import nature from '../assets/traveler/cf6d5.svg';
@@ -22,6 +18,7 @@ type Props = {
   tripDestination?: string;
   tripDays?: number;
   initialQuery?: string;
+  onSelectPlace?: (place: SelectedPlace) => void;
 };
 export function DesignPreview() {
   return (
@@ -119,18 +116,17 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
   );
 }
 export function Explore({
-  onDetails,
   onItinerary,
   onAdd,
   tripTitle = 'Da Nang – Hoi An',
   tripDestination = 'Central Vietnam',
   tripDays = 3,
   initialQuery = '',
+  onSelectPlace,
 }: Props) {
   const showFeature = useFeatureNotice();
   const [query, setQuery] = useState(initialQuery),
     [selected, setSelected] = useState(designPlaces[0]),
-    [zoom, setZoom] = useState(1),
     [collapsed, setCollapsed] = useState(false),
     [assistant, setAssistant] = useState(true);
   const list = designPlaces.filter((p) =>
@@ -138,11 +134,7 @@ export function Explore({
   );
   return (
     <main className="discovery-map" aria-label="Explore map">
-      <div className="discovery-map-art" style={{ transform: `scale(${zoom})` }}>
-        {[water, parks, blocks, roads, route].map((src) => (
-          <img key={src} src={src} alt="" />
-        ))}
-      </div>
+      <VietnamMap onSelectPlace={onSelectPlace} />
       <section className={`discovery-sidebar ${collapsed ? 'is-collapsed' : ''}`}>
         <small>
           {tripDays}-DAY TRIP · {tripDestination.toUpperCase()}
@@ -162,12 +154,12 @@ export function Explore({
         <input
           type="search"
           aria-label="Search places"
-          placeholder="Search places, landmarks, beaches…"
+          placeholder="Filter example cards…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         <div className="discovery-manual">
-          <span>Find places for your trip</span>
+          <span>Figma example cards</span>
           <button onClick={() => showFeature('assistant')}>Manual filters</button>
         </div>
         {list.slice(0, 3).map((place, i) => (
@@ -214,38 +206,6 @@ export function Explore({
       >
         {collapsed ? '›' : '‹'}
       </button>
-      <div className="discovery-map-tools">
-        <button aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(1.6, z + 0.1))}>
-          +
-        </button>
-        <button aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.8, z - 0.1))}>
-          −
-        </button>
-        <button aria-label="Reset map view" onClick={() => setZoom(1)}>
-          ⌖
-        </button>
-      </div>
-      <div className="discovery-map-preview">
-        <div>
-          <img src={landmark} alt="" />
-          <div>
-            <strong>{selected.subtitle}</strong>
-            <small>
-              <img src={ratingStar} alt="" /> {selected.rating} · {selected.category}
-            </small>
-            <small>Da Nang, Vietnam</small>
-          </div>
-        </div>
-        <div>
-          <button className="planner-primary" onClick={() => onAdd(selected)}>
-            + Add to Trip
-          </button>
-          <button className="planner-secondary" onClick={() => onDetails(selected)}>
-            Details
-          </button>
-        </div>
-      </div>
-      <img className="discovery-selected-pin" src={pin} alt="Selected place on illustrative map" />
       {assistant ? (
         <aside className="discovery-assistant">
           <div>
