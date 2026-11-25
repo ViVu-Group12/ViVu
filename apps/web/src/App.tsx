@@ -83,26 +83,13 @@ export function App() {
     );
   return (
     <div className="trip-shell">
-      <section className="session-card" aria-label="Signed-in account">
-        <a className="session-brand" href="/">
-          ViVu.
-        </a>
-        <div>
-          <strong>{user.displayName}</strong>
-          <span>
-            {user.email} · {user.role === 'ADMIN' ? 'Admin' : 'Traveler'}
-          </span>
-        </div>
-        <button onClick={() => void logout()} disabled={signingOut}>
-          {signingOut ? 'Signing out…' : 'Sign out'}
-        </button>
-      </section>
-      {fatal && (
-        <p className="error session-error" role="alert">
-          {fatal}
-        </p>
-      )}
-      <Trips onExpired={expired} />
+      <Trips
+        onExpired={expired}
+        user={user}
+        onLogout={() => void logout()}
+        signingOut={signingOut}
+        accountError={fatal}
+      />
     </div>
   );
 }

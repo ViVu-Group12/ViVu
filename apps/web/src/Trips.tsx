@@ -1,18 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiFailure } from './api';
 import { Itinerary } from './itinerary/Itinerary';
+import { CreateTripForm } from './trips/CreateTripForm';
+import { parseTripDate } from './trips/dates';
+import type { User } from './api';
+import { PlannerHeader } from './trips/PlannerHeader';
+import { MyTrips } from './trips/MyTrips';
+import type { PlannerTrip } from './trips/types';
 
-type Trip = {
-  id: string;
-  ownerId: string;
-  title: string;
-  destination: string;
-  startDate: string;
-  endDate: string;
-  timezone: string;
-  version: number;
-};
+type Trip = PlannerTrip;
 type Draft = {
   title: string;
   destination: string;
@@ -27,7 +24,20 @@ const empty: Draft = {
   endDate: '',
   timezone: 'Asia/Ho_Chi_Minh',
 };
-export function Trips({ onExpired }: { onExpired: () => void }) {
+export function Trips({
+  onExpired,
+  user,
+  onLogout,
+  signingOut,
+  accountError,
+}: {
+  onExpired: () => void;
+  user?: User;
+  onLogout?: () => void;
+  signingOut?: boolean;
+  accountError?: string;
+}) {
+  const [creating, setCreating] = useState(false);
   const [selectedTrip, setSelectedTrip] = useState<string | null>(
     () => /^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null,
   );
@@ -54,6 +64,10 @@ export function Trips({ onExpired }: { onExpired: () => void }) {
     [editing, setEditing] = useState<Trip | null>(null),
     [busy, setBusy] = useState(true),
     [error, setError] = useState('');
+  const [saving, setSaving] = useState(false),
+    [fieldErrors, setFieldErrors] = useState<Record<string, string>>({}),
+    [notice, setNotice] = useState('');
+  const mutationPending = useRef(false);
   const load = useCallback(async () => {
     setBusy(true);
     setError('');
@@ -70,7 +84,36 @@ export function Trips({ onExpired }: { onExpired: () => void }) {
   }, [load]);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (mutationPending.current || busy) return;
     setError('');
+    setNotice('');
+    const fields: Record<string, string> = {};
+    if (!draft.title.trim()) fields.title = 'Give your trip a name.';
+    if (!draft.destination.trim()) fields.destination = 'Choose a destination.';
+    const start = parseTripDate(draft.startDate),
+      end = parseTripDate(draft.endDate);
+    if (!start)
+      fields.startDate = draft.startDate
+        ? 'Choose a valid date between years 0001 and 9999.'
+        : 'Choose a start date.';
+    if (!end)
+      fields.endDate = draft.endDate
+        ? 'Choose a valid date between years 0001 and 9999.'
+        : 'Choose an end date.';
+    if (start && end && end < start)
+      fields.endDate = 'End date must be on or after the start date.';
+    if (start && end && (end.getTime() - start.getTime()) / 86400000 >= 365)
+      fields.endDate = 'A trip can be at most 365 days.';
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: draft.timezone });
+      if (!draft.timezone) throw new Error();
+    } catch {
+      fields.timezone = 'Choose a valid destination timezone.';
+    }
+    setFieldErrors(fields);
+    if (Object.keys(fields).length) return;
+    mutationPending.current = true;
+    setSaving(true);
     try {
       if (editing) {
         await request(`/trips/${editing.id}`, {
@@ -82,13 +125,28 @@ export function Trips({ onExpired }: { onExpired: () => void }) {
       }
       setDraft(empty);
       setEditing(null);
+      setCreating(false);
       await load();
+      setNotice(
+        editing
+          ? 'Trip updated. Your itinerary is ready.'
+          : 'Trip created. Open its itinerary to start planning.',
+      );
     } catch (e) {
       setError((e as Error).message);
+      if (e instanceof ApiFailure) setFieldErrors(e.fieldErrors);
+    } finally {
+      mutationPending.current = false;
+      setSaving(false);
     }
   };
   const edit = (trip: Trip) => {
+    if (mutationPending.current) return;
+    setError('');
+    setFieldErrors({});
+    setNotice('');
     setEditing(trip);
+    setCreating(true);
     setDraft({
       title: trip.title,
       destination: trip.destination,
@@ -96,10 +154,14 @@ export function Trips({ onExpired }: { onExpired: () => void }) {
       endDate: trip.endDate,
       timezone: trip.timezone,
     });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const remove = async (trip: Trip) => {
+    if (mutationPending.current) return;
     if (!confirm(`Delete “${trip.title}” and its planning data? This cannot be undone.`)) return;
     setError('');
+    mutationPending.current = true;
+    setSaving(true);
     try {
       await request(`/trips/${trip.id}`, {
         method: 'DELETE',
@@ -108,6 +170,9 @@ export function Trips({ onExpired }: { onExpired: () => void }) {
       await load();
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      mutationPending.current = false;
+      setSaving(false);
     }
   };
   if (selectedTrip)
@@ -116,136 +181,114 @@ export function Trips({ onExpired }: { onExpired: () => void }) {
         key={selectedTrip}
         tripId={selectedTrip}
         onExpired={onExpired}
+        renderHeader={(back) => (
+          <>
+            <PlannerHeader
+              user={user}
+              trip={trips.find((trip) => trip.id === selectedTrip)}
+              onPlanner={back}
+              onOpen={() => {}}
+              onLogout={onLogout}
+              signingOut={signingOut}
+            />
+            {accountError && (
+              <p role="alert" className="planner-error">
+                {accountError}
+              </p>
+            )}
+          </>
+        )}
         onBack={() => {
           history.pushState(null, '', location.pathname);
           setSelectedTrip(null);
+          void load();
         }}
       />
     );
+  const back = () => {
+    if (saving) return;
+    setCreating(false);
+    setEditing(null);
+    setDraft(empty);
+    setError('');
+    setFieldErrors({});
+  };
+  const open = (trip: Trip) => {
+    location.hash = `trip/${trip.id}`;
+    setSelectedTrip(trip.id);
+  };
   return (
-    <main>
-      <header>
-        <p className="eyebrow">ViVu · Private itinerary</p>
-        <h1>Your trips</h1>
-        <p>Create a plan that remains yours. Only active members can see it.</p>
-      </header>
-      <section className="panel">
-        <h2>{editing ? 'Edit trip' : 'Plan a new trip'}</h2>
-        <form onSubmit={submit}>
-          <label>
-            Trip name
-            <input
-              required
-              value={draft.title}
-              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            />
-          </label>
-          <label>
-            Destination
-            <input
-              required
-              value={draft.destination}
-              onChange={(e) => setDraft({ ...draft, destination: e.target.value })}
-            />
-          </label>
-          <div className="row">
-            <label>
-              Start date
-              <input
-                required
-                type="date"
-                value={draft.startDate}
-                onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
-              />
-            </label>
-            <label>
-              End date
-              <input
-                required
-                type="date"
-                value={draft.endDate}
-                min={draft.startDate}
-                onChange={(e) => setDraft({ ...draft, endDate: e.target.value })}
-              />
-            </label>
-          </div>
-          <label>
-            Timezone
-            <input
-              required
-              value={draft.timezone}
-              onChange={(e) => setDraft({ ...draft, timezone: e.target.value })}
-            />
-          </label>
-          <div className="actions">
-            <button disabled={busy}>{editing ? 'Save changes' : 'Create trip'}</button>
-            {editing && (
-              <button
-                className="secondary"
-                type="button"
-                onClick={() => {
-                  setEditing(null);
-                  setDraft(empty);
-                }}
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        </form>
-      </section>
-      {error && (
-        <p className="error" role="alert">
-          {error}
+    <>
+      <PlannerHeader
+        user={user}
+        trip={trips[0]}
+        onPlanner={back}
+        onOpen={open}
+        onLogout={onLogout}
+        signingOut={signingOut}
+      />
+      {accountError && (
+        <p role="alert" className="planner-error">
+          {accountError}
         </p>
       )}
-      <section>
-        <div className="section-title">
-          <h2>Saved trips</h2>
-          <button className="text" onClick={() => void load()}>
-            Refresh
+      {creating ? (
+        <main className="planner-page create-group-page">
+          <button className="planner-back" onClick={back} disabled={saving}>
+            ← Back to My Trips
           </button>
-        </div>
-        {busy ? (
-          <p className="state">Loading trips…</p>
-        ) : trips.length === 0 ? (
-          <p className="state">No trips yet. Start with the plan above.</p>
-        ) : (
-          <div className="grid">
-            {trips.map((t) => (
-              <article key={t.id}>
-                <div>
-                  <span className="pill">Private</span>
-                  <h3>{t.title}</h3>
-                  <p className="destination">{t.destination}</p>
-                  <p>
-                    {t.startDate} → {t.endDate}
-                  </p>
-                  <small>
-                    {t.timezone} · version {t.version}
-                  </small>
-                </div>
-                <div className="actions">
-                  <button
-                    onClick={() => {
-                      location.hash = `trip/${t.id}`;
-                      setSelectedTrip(t.id);
-                    }}
-                  >
-                    Open itinerary
-                  </button>
-                  <button className="secondary" onClick={() => edit(t)}>
-                    Edit
-                  </button>
-                  <button className="danger" onClick={() => void remove(t)}>
-                    Delete
-                  </button>
-                </div>
-              </article>
-            ))}
+          <div className="planner-page-heading">
+            <div className="create-group-title">
+              <h1>{editing ? 'Edit Travel Group' : 'Create Travel Group'}</h1>
+              <span className="planner-chip">Details · Invite · Import Plan</span>
+            </div>
+            <button
+              className="planner-secondary"
+              disabled
+              title="Draft saving is not available yet"
+            >
+              Save Draft
+            </button>
           </div>
-        )}
-      </section>
-    </main>
+          <CreateTripForm
+            key={editing?.id ?? 'new'}
+            user={user}
+            trips={trips}
+            draft={draft}
+            editing={!!editing}
+            busy={busy}
+            saving={saving}
+            error={error}
+            fieldErrors={fieldErrors}
+            onChange={(value) => {
+              setDraft(value);
+              setFieldErrors({});
+              setError('');
+              setNotice('');
+            }}
+            onSubmit={(event) => void submit(event)}
+            onCancel={back}
+          />
+        </main>
+      ) : (
+        <MyTrips
+          user={user}
+          trips={trips}
+          busy={busy}
+          saving={saving}
+          error={error}
+          notice={notice}
+          onNew={() => {
+            setCreating(true);
+            setNotice('');
+            setError('');
+          }}
+          onOpen={open}
+          onEdit={edit}
+          onDelete={(trip) => void remove(trip)}
+          onRefresh={() => void load()}
+        />
+      )}
+    </>
   );
 }

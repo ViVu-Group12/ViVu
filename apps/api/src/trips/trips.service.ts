@@ -45,7 +45,12 @@ export class TripsService {
         .innerJoin(tripMembers, eq(tripMembers.tripId, trips.id))
         .where(and(eq(tripMembers.userId, userId), eq(tripMembers.active, true))),
       this.db.orm
-        .select(tripSelection)
+        .select({
+          ...tripSelection,
+          role: tripMembers.role,
+          memberCount: sql<number>`(SELECT count(*)::int FROM trip_members AS members WHERE members.trip_id = ${trips.id} AND members.active = true)`,
+          activityCount: sql<number>`(SELECT count(*)::int FROM activities AS activity JOIN trip_days AS day ON day.id = activity.trip_day_id WHERE day.trip_id = ${trips.id})`,
+        })
         .from(trips)
         .innerJoin(tripMembers, eq(tripMembers.tripId, trips.id))
         .where(and(eq(tripMembers.userId, userId), eq(tripMembers.active, true)))
