@@ -22,6 +22,19 @@ async function openForm() {
 }
 beforeEach(() => history.replaceState(null, '', '/'));
 describe('Exact Travel Planner navigation', () => {
+  it('rejects numeric timezone offsets before sending a trip write', async () => {
+    const fetch = vi.fn(async () => response({ items: [] }));
+    vi.stubGlobal('fetch', fetch);
+    render(<Trips onExpired={vi.fn()} />);
+    await openForm();
+    fillTrip();
+    fireEvent.change(screen.getByLabelText('Timezone', { exact: true }), {
+      target: { value: '+07:00' },
+    });
+    fireEvent.submit(screen.getByRole('form', { name: 'Trip details' }));
+    expect(await screen.findAllByText('Choose a valid destination timezone.')).not.toHaveLength(0);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
   it('loads every trip page so later saved trips are visible', async () => {
     const base = {
       ownerId: 'owner',
