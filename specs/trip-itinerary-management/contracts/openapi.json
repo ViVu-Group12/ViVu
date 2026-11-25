@@ -1295,6 +1295,25 @@
           "version": {
             "type": "integer",
             "minimum": 0
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "EDITOR",
+              "VIEWER"
+            ],
+            "description": "Current user membership role; present in list responses."
+          },
+          "memberCount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Active membership count; present in list responses."
+          },
+          "activityCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Saved activity count across trip days; present in list responses."
           }
         },
         "required": [

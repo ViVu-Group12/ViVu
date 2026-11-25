@@ -182,8 +182,32 @@ describe('TripsService US003/US004', () => {
       endDate: '2026-12-01',
       timezone: 'Asia/Ho_Chi_Minh',
       version: 0,
+      role: 'OWNER',
+      memberCount: 1,
+      activityCount: 0,
     };
-    const { service } = harness([{ rows: [{ total: 5 }] }, { rows: [trip] }]);
+    // Use the driver's positional row format: the lightweight SQL parser cannot
+    // parse nested SELECT expressions in the list's count projections.
+    const { service } = harness([
+      { rows: [{ total: 5 }] },
+      {
+        rows: [
+          [
+            trip.id,
+            trip.ownerId,
+            trip.title,
+            trip.destination,
+            trip.startDate,
+            trip.endDate,
+            trip.timezone,
+            trip.version,
+            trip.role,
+            trip.memberCount,
+            trip.activityCount,
+          ],
+        ],
+      },
+    ]);
     await expect(service.list(ownerId, 1, 20)).resolves.toEqual({
       page: 1,
       pageSize: 20,

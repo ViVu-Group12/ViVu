@@ -70,6 +70,29 @@ beforeEach(async () => {
     ]);
 });
 describe('US005 daily activities and private itinerary', () => {
+  it('lists actual membership and activity summaries only for accessible trips', async () => {
+    const trips = new TripsService(new Database(fixture.pool));
+    await service.create(owner, trip, day, input());
+    const owned = await trips.list(owner, 1, 20);
+    expect(owned.items.find((item) => item.id === trip)).toMatchObject({
+      role: 'OWNER',
+      memberCount: 3,
+      activityCount: 1,
+    });
+    expect(owned.items.find((item) => item.id === otherTrip)).toMatchObject({
+      memberCount: 1,
+      activityCount: 0,
+    });
+    const shared = await trips.list(editor, 1, 20);
+    expect(shared.items).toHaveLength(1);
+    expect(shared.items[0]).toMatchObject({
+      id: trip,
+      role: 'EDITOR',
+      memberCount: 3,
+      activityCount: 1,
+    });
+    expect((await trips.list(outsider, 1, 20)).items).toEqual([]);
+  });
   it('rejects timezone changes that move saved activities onto another local day', async () => {
     await service.create(
       owner,

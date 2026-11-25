@@ -1,0 +1,166 @@
+import { test, expect } from '@playwright/test';
+import { randomUUID, createHash } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { Pool } from 'pg';
+
+const headers = {
+  Origin: 'http://127.0.0.1:5174',
+  'Content-Type': 'application/json',
+  'X-Vivu-Request': '1',
+};
+test.beforeEach(async ({ page }) => {
+  const url = process.env.BROWSER_DATABASE_URL;
+  if (!url || new URL(url).pathname !== '/vivu_rebuild_browser')
+    throw new Error('Unsafe browser fixture database');
+  const pool = new Pool({ connectionString: url });
+  try {
+    await pool.query('delete from auth_rate_limits');
+  } finally {
+    await pool.end();
+  }
+  const email = `trip-ui-${randomUUID()}@example.com`;
+  expect(
+    (
+      await page.request.post('/api/v1/auth/registration/start', { headers, data: { email } })
+    ).status(),
+  ).toBe(200);
+  const folder = resolve('.local/account-rebuild/mail');
+  const prefix = createHash('sha256').update(email).digest('hex');
+  const files = (await readdir(folder)).filter((name) => name.startsWith(prefix)).sort();
+  const code = JSON.parse(await readFile(resolve(folder, files.at(-1)!), 'utf8')).code;
+  expect(
+    (
+      await page.request.post('/api/v1/auth/verify-email', { headers, data: { email, code } })
+    ).status(),
+  ).toBe(200);
+  const password = 'Travel Safely!2026';
+  expect(
+    (
+      await page.request.post('/api/v1/auth/register', {
+        headers,
+        data: { email, displayName: 'Trip Traveler', password },
+      })
+    ).status(),
+  ).toBe(201);
+  expect(
+    (
+      await page.request.post('/api/v1/auth/login', { headers, data: { email, password } })
+    ).status(),
+  ).toBe(200);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'My Trips', exact: true })).toBeVisible();
+});
+
+async function fill(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: '+ Plan New Trip' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Create Travel Group', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('tab', { name: 'Start Blank' }).click();
+  await page.getByLabel('Group name', { exact: true }).fill('A few days in Hoi An');
+  await page.getByLabel('Destination', { exact: true }).fill('Hoi An, Vietnam');
+  await page.getByLabel('Start date', { exact: true }).fill('2026-12-01');
+  await page.getByLabel('End date', { exact: true }).fill('2026-12-03');
+}
+
+test('My Trips uses the photo card layout and opens a separate Create Travel Group screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [title, destination] of [
+    ['Da Nang – Hoi An', 'Da Nang'],
+    ['Ha Long Bay Cruise', 'Ha Long'],
+    ['Hoi An Lantern Escape', 'Hoi An'],
+  ]) {
+    expect(
+      (
+        await page.request.post('/api/trips', {
+          headers,
+          data: {
+            title,
+            destination,
+            startDate: '2026-12-01',
+            endDate: '2026-12-03',
+            timezone: 'Asia/Ho_Chi_Minh',
+          },
+        })
+      ).status(),
+    ).toBe(201);
+  }
+  await page.reload();
+  await expect(page.locator('.planner-trip-card')).toHaveCount(3);
+  await expect(page.getByRole('tab', { name: 'Upcoming (3)' })).toBeVisible();
+  const cards = await page.locator('.planner-trip-card').all();
+  const boxes = await Promise.all(cards.map((card) => card.boundingBox()));
+  expect(boxes.every((box) => box && box.width > 400 && box.y === boxes[0]!.y)).toBe(true);
+  await expect(page.locator('.planner-trip-metadata').first()).toContainText('1 Traveler · Owner');
+  await expect(page.locator('.planner-trip-metadata').first()).toContainText('0 stops planned');
+  await page.screenshot({ path: 'test-results/my-trips-desktop.png', fullPage: true });
+  await page.getByRole('tab', { name: 'Completed (0)' }).click();
+  await expect(page.getByRole('heading', { name: 'No completed trips yet' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Upcoming (3)' }).click();
+  await page.getByRole('button', { name: '+ Plan New Trip' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Create Travel Group', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('.planner-trip-card')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Create Group & Import Plan' })).toBeDisabled();
+  await page.screenshot({ path: 'test-results/create-travel-group-desktop.png', fullPage: true });
+  await page.getByRole('button', { name: '← Back to My Trips' }).click();
+  await expect(page.locator('.planner-trip-card')).toHaveCount(3);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/my-trips-mobile.png', fullPage: true });
+});
+test('Figma Trip form creates and edits a persisted private trip', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await fill(page);
+  await expect(page.getByRole('heading', { name: '2. Invite Members' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Import plan' })).toBeVisible();
+  await expect(page.locator('.create-group-workspace')).toHaveCSS(
+    'grid-template-columns',
+    '744px 528px',
+  );
+  await page.screenshot({ path: 'test-results/create-trip-desktop.png', fullPage: true });
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Trip created');
+  await expect(page.locator('.planner-trip-card h2')).toHaveText('A few days in Hoi An');
+  await page.reload();
+  await page.getByLabel('Actions for A few days in Hoi An').click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('A few days in Hoi An');
+  await page.getByLabel('Group name', { exact: true }).fill('Hoi An lantern escape');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.locator('.planner-trip-card h2')).toHaveText('Hoi An lantern escape');
+  await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Hoi An lantern escape', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+});
+test('Figma Trip form remains usable on phones and preserves a failed draft', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fill(page);
+  await page.route('**/api/trips', async (route) => {
+    if (route.request().method() === 'POST')
+      await route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'UNAVAILABLE', message: 'Please try again shortly.' }),
+      });
+    else await route.continue();
+  });
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Please try again shortly.');
+  await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('A few days in Hoi An');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await page.screenshot({ path: 'test-results/create-trip-mobile.png', fullPage: true });
+  await page.unroute('**/api/trips');
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  await expect(page.locator('.planner-trip-card h2')).toHaveText('A few days in Hoi An');
+});
