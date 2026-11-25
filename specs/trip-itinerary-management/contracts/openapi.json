@@ -3,12 +3,12 @@
   "info": {
     "title": "ViVu Trip and Itinerary Management",
     "version": "0.1.0",
-    "description": "Proposed API contract, not a running service. Related policies require team approval."
+    "description": "Trip CRUD, private itinerary reads and Activity CRUD run under /api. Ordering suggestion/application paths remain draft Sprint 2 interfaces."
   },
   "servers": [
     {
-      "url": "/api/v1",
-      "description": "Relative API root; no deployment URL is claimed."
+      "url": "/api",
+      "description": "Implemented Trip and Activity API root."
     }
   ],
   "security": [
@@ -462,7 +462,7 @@
     "/trips/{tripId}/days/{dayId}/activities": {
       "post": {
         "summary": "Create Activity",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Owner/Editor only; validate active membership and Trip/TripDay/Activity parent relationships. Lock Trip, membership and day; check expectedVersion against the day version. All successful writes increment the day version. Edits also increment Activity.version. No LLM dependency.",
         "operationId": "001_accounts_trips_post_trips_tripId_days_dayId_activities",
         "responses": {
           "201": {
@@ -516,7 +516,7 @@
             }
           },
           "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
+            "description": "STALE_ITINERARY requires reload and fresh review. OVERLAP_CONFIRMATION_REQUIRED (create/edit) requires an explicit confirmOverlap resubmission; no data or version is changed by a warning.",
             "content": {
               "application/json": {
                 "schema": {
@@ -561,7 +561,7 @@
     "/trips/{tripId}/activities/{activityId}": {
       "patch": {
         "summary": "Update Activity",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Owner/Editor only; validate active membership and Trip/TripDay/Activity parent relationships. Lock Trip, membership and day; check expectedVersion against the day version. All successful writes increment the day version. Edits also increment Activity.version. No LLM dependency.",
         "operationId": "001_accounts_trips_patch_trips_tripId_activities_activityId",
         "responses": {
           "200": {
@@ -615,7 +615,7 @@
             }
           },
           "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
+            "description": "STALE_ITINERARY requires reload and fresh review. OVERLAP_CONFIRMATION_REQUIRED (create/edit) requires an explicit confirmOverlap resubmission; no data or version is changed by a warning.",
             "content": {
               "application/json": {
                 "schema": {
@@ -658,7 +658,7 @@
       },
       "delete": {
         "summary": "Delete Activity",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Owner/Editor only; validate active membership and Trip/TripDay/Activity parent relationships. Lock Trip, membership and day; check expectedVersion against the day version. All successful writes increment the day version. Edits also increment Activity.version. No LLM dependency.",
         "operationId": "001_accounts_trips_delete_trips_tripId_activities_activityId",
         "responses": {
           "204": {
@@ -705,7 +705,7 @@
             }
           },
           "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
+            "description": "STALE_ITINERARY requires reload and fresh review. OVERLAP_CONFIRMATION_REQUIRED (create/edit) requires an explicit confirmOverlap resubmission; no data or version is changed by a warning.",
             "content": {
               "application/json": {
                 "schema": {
@@ -734,7 +734,17 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityDelete"
+              }
+            }
+          }
+        }
       }
     },
     "/trips/{tripId}/days/{dayId}/ordering-suggestions": {
@@ -942,6 +952,66 @@
           }
         }
       }
+    },
+    "/trips/{tripId}/itinerary": {
+      "get": {
+        "summary": "Read the private daily itinerary and current membership role",
+        "operationId": "get_trip_itinerary",
+        "description": "Active members only. Nonmembers and inactive members receive 404. Days are in date order; activities are in saved position order.",
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current Trip, role and daily activities",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Itinerary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Trip missing or hidden from nonmembers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -983,6 +1053,10 @@
           "version": {
             "type": "integer",
             "minimum": 0
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -991,7 +1065,8 @@
           "title",
           "startAt",
           "endAt",
-          "version"
+          "version",
+          "position"
         ]
       },
       "ActivityOrderResult": {
@@ -1060,22 +1135,26 @@
           },
           "startAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "ISO timestamp with an explicit Z or numeric offset. Must fall on the selected TripDay in the Trip timezone."
           },
           "endAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "ISO timestamp with an explicit Z or numeric offset, later than startAt and on the same local TripDay."
           },
           "note": {
             "type": "string"
           },
           "expectedVersion": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Current TripDay.itineraryVersion. Every successful activity create, edit or delete increments this day version."
           },
           "confirmOverlap": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "Explicit confirmation of the submitted time proposal. Overlap warnings save nothing; confirmation rechecks current membership, day version and times."
           }
         },
         "required": [
@@ -1293,6 +1372,126 @@
         "required": [
           "expectedVersion"
         ]
+      },
+      "ActivityDelete": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Current TripDay.itineraryVersion, checked before deletion."
+          }
+        }
+      },
+      "TripDay": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "tripId",
+          "date",
+          "itineraryVersion",
+          "activities"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "itineraryVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Activity"
+            }
+          }
+        }
+      },
+      "Itinerary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "ownerId",
+          "title",
+          "destination",
+          "startDate",
+          "endDate",
+          "timezone",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "role",
+          "days"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "EDITOR",
+              "VIEWER"
+            ]
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TripDay"
+            }
+          }
+        }
       }
     }
   },

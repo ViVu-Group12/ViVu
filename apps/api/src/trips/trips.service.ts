@@ -116,6 +116,7 @@ export class TripsService {
           version: trips.version,
           currentStartDate: trips.startDate,
           currentEndDate: trips.endDate,
+          currentTimezone: trips.timezone,
         })
         .from(trips)
         .innerJoin(tripMembers, eq(tripMembers.tripId, trips.id))
@@ -135,6 +136,28 @@ export class TripsService {
       const end = dto.endDate?.slice(0, 10) ?? current.currentEndDate;
       this.validateRange(start, end);
       if (dto.timezone) this.validateTimezone(dto.timezone);
+
+      const timezoneChanged =
+        dto.timezone !== undefined && dto.timezone !== current.currentTimezone;
+      if (timezoneChanged) {
+        const [moved] = await tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(activities)
+          .innerJoin(tripDays, eq(tripDays.id, activities.tripDayId))
+          .where(
+            and(
+              eq(tripDays.tripId, tripId),
+              sql`(
+            (${activities.startAt} AT TIME ZONE ${dto.timezone})::date <> ${tripDays.date}
+            OR (${activities.endAt} AT TIME ZONE ${dto.timezone})::date <> ${tripDays.date}
+          )`,
+            ),
+          );
+        if ((moved?.count ?? 0) > 0)
+          throw new ConflictException(
+            'Move or remove activities that would fall outside their day in the new timezone first',
+          );
+      }
 
       const [outside] = await tx
         .select({ count: sql<number>`count(*)::int` })
@@ -163,6 +186,14 @@ export class TripsService {
         .where(
           and(eq(tripDays.tripId, tripId), or(lt(tripDays.date, start), gt(tripDays.date, end))),
         );
+
+      if (timezoneChanged) {
+        // All open activity drafts used the previous timezone, even on empty days.
+        await tx
+          .update(tripDays)
+          .set({ itineraryVersion: sql`${tripDays.itineraryVersion} + 1` })
+          .where(eq(tripDays.tripId, tripId));
+      }
 
       const updateValues: Record<string, any> = {
         startDate: start,

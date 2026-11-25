@@ -2,7 +2,7 @@
 
 Feature: [Trip and Itinerary Management](../README.md)
 Story ID: US005
-Status: Draft, implementation and acceptance tests not run
+Status: Local implementation and acceptance passed; see [evidence](../acceptance-evidence.md). Remote CI and PostgreSQL 16 Not Run.
 Delivery: Sprint 1, Weeks 10–11
 
 ## User Story and Acceptance Scenarios
@@ -47,4 +47,4 @@ also contains other stories from this feature.
 
 Every US005-AC scenario is verified on an identified build with actual outcomes.
 NFR01–NFR06 and relevant global test cases apply. Documentation checks are not
-application acceptance evidence. No implementation or passing test result is claimed.
+application acceptance evidence. Local results are recorded in [acceptance evidence](../acceptance-evidence.md); no deployment or remote CI result is claimed.

@@ -1,0 +1,75 @@
+# Daily activity scheduling implementation
+
+Issue: [#9](https://github.com/VuxLaan156/ViVu/issues/9). Branch:
+`feat/9-daily-activity-scheduling`, based on account integration `2f08c9a`.
+This increment implements [US005](us-005-manage-activities/spec.md) and
+[US006](us-006-confirm-overlaps/spec.md). It depends on the existing account and
+Trip CRUD modules; it does not replace them.
+
+## User workflow
+
+Sign in, create or locate a Trip, and choose **Open itinerary**. Select a day and
+use **Add Activity** to enter a name, local start/end times and optional notes.
+Select a saved activity to edit or remove it. Changes persist through reload;
+the URL hash identifies the selected Trip. Viewer memberships can read the
+itinerary and have no editing controls.
+
+An overlap response saves nothing. Adjust the times, cancel, or explicitly choose
+**Keep overlap & save**. A stale write disables saving until **Reload Latest**;
+the draft remains available for review, and overlap confirmation must be renewed.
+Times use the Trip timezone, independently of the browser timezone. Nonexistent
+and ambiguous daylight-saving inputs require choosing an unambiguous time.
+
+The UI follows Figma Concept A's [A3 itinerary](https://www.figma.com/design/gtDCIwVgmYKBV4n7dkmb7D/ViVu---UI_UX-Design?node-id=43-212)
+and [A14 conflict states](https://www.figma.com/design/gtDCIwVgmYKBV4n7dkmb7D/ViVu---UI_UX-Design?node-id=162-559).
+The downloaded background/vector assets live under `apps/web/src/assets/itinerary/`.
+The map backdrop is illustrative. Manually entered activities have no geographic
+coordinates, so this increment does not fabricate pins, directions, ratings or
+travel times. Discovery, group expenses and AI ordering are separate increments.
+
+## API and persistence
+
+The implemented routes use `/api`, matching the existing Trip API:
+
+| Method and path | Behavior |
+|---|---|
+| `GET /trips/{tripId}/itinerary` | Private Trip, current membership role, ordered days and saved activities |
+| `POST /trips/{tripId}/days/{dayId}/activities` | Add an activity to an authorized day |
+| `PATCH /trips/{tripId}/activities/{activityId}` | Replace the activity's editable fields |
+| `DELETE /trips/{tripId}/activities/{activityId}` | Delete using a JSON body containing `expectedVersion` |
+
+Write payloads and responses are defined in the [contract](contracts/openapi.json).
+`expectedVersion` always means the current `TripDay.itineraryVersion`. Every
+successful activity mutation advances that version; edits also advance
+`Activity.version`. The current client and API use the existing real session cookie,
+Origin checks, JSON content type and `X-Vivu-Request: 1` header.
+
+Transactions lock Trip, active membership and TripDay before writing. The API checks
+Owner/Editor rights, all parent relationships, timestamp ordering and both local
+dates. Nonmembers/inactive members receive 404; Viewer writes receive 403. An
+overlap returns `OVERLAP_CONFIRMATION_REQUIRED`; a stale version returns
+`STALE_ITINERARY`. Neither changes data or versions.
+
+Changing a Trip timezone rejects existing activities that would fall outside their
+assigned local day. Accepted timezone changes advance all retained day versions so
+open drafts cannot save using an obsolete timezone. Switching Trips remounts the
+itinerary so unsaved drafts cannot transfer to another Trip.
+
+The generated additive Drizzle migration adds activity `note`/`version` and
+nonblank-title/nonnegative-version/position checks. Existing valid activities are
+preserved, and migration replay is tested. Existing migration SQL remains unchanged.
+Invalid historical activity data may require explicit correction before the new
+constraints can apply; no automatic data deletion or repair is performed.
+
+## Running and verifying
+
+Use the existing [account startup guide](../user-management/implementation.md).
+Apply `npm run db:migrate` to the intended development database before starting the
+updated application, then run `npm run dev:api` and `npm run dev:web`.
+Use dedicated test/browser databases; never reset shared application data.
+
+Run `npm run verify`, `npm run build`, `npm run format:check` and
+`npm run test:e2e`. The scheduling API cases are in
+`apps/api/test/activities.spec.ts`, browser cases in `tests/browser/activities.spec.ts`,
+and timezone cases in `apps/web/test/itinerary-time.spec.ts`.
+Local results and scenario mapping belong in [acceptance evidence](acceptance-evidence.md).

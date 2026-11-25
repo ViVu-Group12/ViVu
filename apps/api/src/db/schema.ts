@@ -141,6 +141,7 @@ export const tripDays = pgTable(
       name: 'trip_days_trip_id_fkey',
     }).onDelete('cascade'),
     unique('trip_days_trip_id_date_key').on(table.tripId, table.date),
+    check('trip_days_itinerary_version_check', sql`itinerary_version >= 0`),
   ],
 );
 
@@ -152,7 +153,9 @@ export const activities = pgTable(
     title: text().notNull(),
     startAt: timestamp('start_at', { withTimezone: true, mode: 'string' }).notNull(),
     endAt: timestamp('end_at', { withTimezone: true, mode: 'string' }).notNull(),
+    note: text(),
     position: integer().default(0).notNull(),
+    version: integer().default(0).notNull(),
   },
   (table) => [
     foreignKey({
@@ -161,6 +164,9 @@ export const activities = pgTable(
       name: 'activities_trip_day_id_fkey',
     }).onDelete('cascade'),
     check('activities_check', sql`start_at < end_at`),
+    check('activities_title_check', sql`length(btrim(title)) > 0`),
+    check('activities_position_check', sql`position >= 0`),
+    check('activities_version_check', sql`version >= 0`),
   ],
 );
 

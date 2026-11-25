@@ -4,9 +4,14 @@ import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { ROOT } from '../src/config.js';
 import { migrate } from '../src/migrations.js';
 import { isolatedDatabase } from './db-helper.js';
+
+const expectedMigrationCount = JSON.parse(
+  readFileSync(resolve(ROOT, 'apps/api/drizzle/meta/_journal.json'), 'utf8'),
+).entries.length;
 
 async function journal(folder: string, tags: string[]) {
   await mkdir(resolve(folder, 'meta'), { recursive: true });
@@ -73,7 +78,7 @@ describe('US001 additive migration and data safety', () => {
       expect(
         (await db.pool.query('select count(*)::int as count from drizzle.__drizzle_migrations'))
           .rows[0].count,
-      ).toBe(3);
+      ).toBe(expectedMigrationCount);
     } finally {
       await db.close();
     }
@@ -107,7 +112,7 @@ describe('US001 additive migration and data safety', () => {
       expect(
         (await db.pool.query('select count(*)::int as count from drizzle.__drizzle_migrations'))
           .rows[0].count,
-      ).toBe(3);
+      ).toBe(expectedMigrationCount);
     } finally {
       await db.close();
     }
@@ -137,7 +142,7 @@ describe('US001 additive migration and data safety', () => {
       expect(
         (await db.pool.query('select count(*)::int as count from drizzle.__drizzle_migrations'))
           .rows[0].count,
-      ).toBe(3);
+      ).toBe(expectedMigrationCount);
     } finally {
       await db.close();
     }
@@ -181,7 +186,7 @@ describe('US001 additive migration and data safety', () => {
       expect(
         (await db.pool.query('select count(*)::int as count from drizzle.__drizzle_migrations'))
           .rows[0].count,
-      ).toBe(3);
+      ).toBe(expectedMigrationCount);
       expect(
         (await db.pool.query('select count(*)::int as count from schema_migrations')).rows[0].count,
       ).toBe(3);
@@ -211,7 +216,7 @@ describe('US001 additive migration and data safety', () => {
       expect(
         (await db.pool.query('select count(*)::int as count from drizzle.__drizzle_migrations'))
           .rows[0].count,
-      ).toBe(3);
+      ).toBe(expectedMigrationCount);
       await expect(
         db.pool.query("insert into users(email,display_name) values('invalid@example.com','xx')"),
       ).rejects.toMatchObject({ code: '23514' });

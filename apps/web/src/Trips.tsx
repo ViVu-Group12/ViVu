@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiFailure } from './api';
+import { Itinerary } from './itinerary/Itinerary';
 
 type Trip = {
   id: string;
@@ -27,6 +28,15 @@ const empty: Draft = {
   timezone: 'Asia/Ho_Chi_Minh',
 };
 export function Trips({ onExpired }: { onExpired: () => void }) {
+  const [selectedTrip, setSelectedTrip] = useState<string | null>(
+    () => /^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null,
+  );
+  useEffect(() => {
+    const changed = () =>
+      setSelectedTrip(/^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null);
+    window.addEventListener('hashchange', changed);
+    return () => window.removeEventListener('hashchange', changed);
+  }, []);
   const request = useCallback(
     async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
       try {
@@ -100,6 +110,18 @@ export function Trips({ onExpired }: { onExpired: () => void }) {
       setError((e as Error).message);
     }
   };
+  if (selectedTrip)
+    return (
+      <Itinerary
+        key={selectedTrip}
+        tripId={selectedTrip}
+        onExpired={onExpired}
+        onBack={() => {
+          history.pushState(null, '', location.pathname);
+          setSelectedTrip(null);
+        }}
+      />
+    );
   return (
     <main>
       <header>
@@ -204,6 +226,14 @@ export function Trips({ onExpired }: { onExpired: () => void }) {
                   </small>
                 </div>
                 <div className="actions">
+                  <button
+                    onClick={() => {
+                      location.hash = `trip/${t.id}`;
+                      setSelectedTrip(t.id);
+                    }}
+                  >
+                    Open itinerary
+                  </button>
                   <button className="secondary" onClick={() => edit(t)}>
                     Edit
                   </button>
