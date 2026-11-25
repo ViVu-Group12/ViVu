@@ -64,6 +64,28 @@ async function fill(page: import('@playwright/test').Page) {
   await page.getByLabel('End date', { exact: true }).fill('2026-12-03');
 }
 
+test('My Trips includes saved trips beyond the first API page', async ({ page }) => {
+  for (let index = 1; index <= 21; index++)
+    expect(
+      (
+        await page.request.post('/api/trips', {
+          headers,
+          data: {
+            title: `Demo trip ${index}`,
+            destination: 'Da Nang',
+            startDate: '2099-12-01',
+            endDate: '2099-12-03',
+            timezone: 'Asia/Ho_Chi_Minh',
+          },
+        })
+      ).status(),
+    ).toBe(201);
+  await page.reload();
+  await expect(page.locator('.planner-trip-card')).toHaveCount(21);
+  await expect(page.getByRole('tab', { name: 'Upcoming (21)' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Demo trip 21', exact: true })).toBeVisible();
+});
+
 test('Figma navigation opens destinations, details, profile and future-feature messages', async ({
   page,
 }) => {

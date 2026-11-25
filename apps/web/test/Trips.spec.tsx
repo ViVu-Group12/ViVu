@@ -22,6 +22,38 @@ async function openForm() {
 }
 beforeEach(() => history.replaceState(null, '', '/'));
 describe('Exact Travel Planner navigation', () => {
+  it('loads every trip page so later saved trips are visible', async () => {
+    const base = {
+      ownerId: 'owner',
+      destination: 'Da Nang',
+      startDate: '2099-12-01',
+      endDate: '2099-12-03',
+      timezone: 'Asia/Ho_Chi_Minh',
+      version: 0,
+    };
+    const fetch = vi.fn(async (url: unknown) =>
+      response(
+        String(url).includes('page=2')
+          ? {
+              items: [{ ...base, id: 'second', title: 'Trip on page two' }],
+              page: 2,
+              pageSize: 1,
+              total: 2,
+            }
+          : {
+              items: [{ ...base, id: 'first', title: 'First trip' }],
+              page: 1,
+              pageSize: 1,
+              total: 2,
+            },
+      ),
+    );
+    vi.stubGlobal('fetch', fetch);
+    render(<Trips onExpired={vi.fn()} />);
+    expect(await screen.findByRole('heading', { name: 'Trip on page two' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Upcoming (2)' })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
   it('opens Create Travel Group from the My Trips card page', async () => {
     vi.stubGlobal(
       'fetch',
