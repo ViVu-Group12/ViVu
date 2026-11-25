@@ -3,6 +3,7 @@ import type { User } from '../api';
 import type { PlannerTrip } from './types';
 import { tripCover, tripDates, tripStatus } from './presentation';
 import arrow from '../assets/planner/arrow-right.svg';
+import { useFeatureNotice } from './futureFeature';
 
 export function MyTrips({
   trips,
@@ -29,6 +30,7 @@ export function MyTrips({
   onDelete: (trip: PlannerTrip) => void;
   onRefresh: () => void;
 }) {
+  const showFeature = useFeatureNotice();
   const [tab, setTab] = useState<'upcoming' | 'completed' | 'saved'>('upcoming');
   const upcoming = trips.filter((t) => tripStatus(t) !== 'Completed'),
     completed = trips.filter((t) => tripStatus(t) === 'Completed');
@@ -56,7 +58,7 @@ export function MyTrips({
           >
             Completed ({completed.length})
           </button>
-          <button role="tab" aria-selected={tab === 'saved'} onClick={() => setTab('saved')}>
+          <button role="tab" aria-selected={tab === 'saved'} onClick={() => showFeature('saved')}>
             Saved Places
           </button>
         </div>
@@ -153,11 +155,7 @@ export function MyTrips({
                     >
                       Open Map
                     </button>
-                    <button
-                      className="planner-secondary"
-                      disabled
-                      title="Group expenses are not available yet"
-                    >
+                    <button className="planner-secondary" onClick={() => showFeature('group')}>
                       Group &amp; VND
                     </button>
                   </div>
@@ -189,11 +187,7 @@ export function MyTrips({
             automatically in VND.
           </p>
         </div>
-        <button
-          className="planner-primary"
-          disabled
-          title="Group collaboration is not available yet"
-        >
+        <button className="planner-primary" onClick={() => showFeature('group')}>
           Manage Group
           <img src={arrow} alt="" />
         </button>

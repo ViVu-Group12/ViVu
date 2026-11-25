@@ -30,11 +30,15 @@ export function Itinerary({
   onBack,
   onExpired,
   renderHeader,
+  suggestedTitle,
+  onNavigationGuard,
 }: {
   tripId: string;
   onBack: () => void;
   onExpired: () => void;
-  renderHeader?: (onBack: () => void) => ReactNode;
+  renderHeader?: (onBack: () => boolean) => ReactNode;
+  suggestedTitle?: string;
+  onNavigationGuard?: (tripId: string, canLeave: (() => boolean) | null) => void;
 }) {
   const [data, setData] = useState<ItineraryData | null>(null),
     [dayId, setDayId] = useState('');
@@ -52,6 +56,14 @@ export function Itinerary({
     generation = useRef(0);
   const day = data?.days.find((d) => d.id === dayId);
   const canEdit = !!data && data.role !== 'VIEWER';
+  const canLeave = useCallback(() => {
+    if (saving) return false;
+    return !draft || window.confirm('Discard the unsaved activity and return to your trips?');
+  }, [saving, draft]);
+  useEffect(() => {
+    onNavigationGuard?.(tripId, canLeave);
+    return () => onNavigationGuard?.(tripId, null);
+  }, [onNavigationGuard, tripId, canLeave]);
   const activity = day?.activities.find((a) => a.id === selected);
 
   const request = useCallback(
@@ -87,6 +99,18 @@ export function Itinerary({
     void load().catch((e) => setError((e as Error).message));
     return invalidate;
   }, [load, invalidate]);
+  const suggested = useRef(false);
+  useEffect(() => {
+    if (suggested.current || !suggestedTitle || !data || !day || !canEdit) return;
+    suggested.current = true;
+    setDraft({
+      title: suggestedTitle,
+      start: '09:00',
+      end: '10:00',
+      note: '',
+      expectedVersion: day.itineraryVersion,
+    });
+  }, [suggestedTitle, data, day, canEdit]);
   const draftKey = draft?.id ?? (draft ? 'new' : null);
   useEffect(() => {
     if (draftKey !== null) titleInput.current?.focus();
@@ -208,9 +232,9 @@ export function Itinerary({
     setNotice('');
   }
   function back() {
-    if (saving) return;
-    if (draft && !window.confirm('Discard the unsaved activity and return to your trips?')) return;
+    if (!canLeave()) return false;
     onBack();
+    return true;
   }
   function change(key: keyof Draft, value: string) {
     setDraft((current) => (current ? { ...current, [key]: value } : null));

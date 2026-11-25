@@ -1,13 +1,24 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ComponentProps } from 'react';
 import { api, ApiFailure } from './api';
 import { Itinerary } from './itinerary/Itinerary';
 import { CreateTripForm } from './trips/CreateTripForm';
 import { parseTripDate } from './trips/dates';
+import { tripDuration } from './trips/presentation';
 import type { User } from './api';
 import { PlannerHeader } from './trips/PlannerHeader';
 import { MyTrips } from './trips/MyTrips';
 import type { PlannerTrip } from './trips/types';
+import { FeatureProvider } from './trips/FeatureNotice';
+import { pageFromHash } from './trips/navigation';
+import type { TravelerPage } from './trips/navigation';
+import { Destinations, Explore, PlaceDetail } from './trips/Discovery';
+import { TravelerHome } from './trips/Home';
+import { Profile } from './trips/Profile';
+import { designPlaces } from './trips/destinations';
+import type { DesignPlace } from './trips/destinations';
+import { readTripDraft, saveTripDraft, clearTripDraft } from './trips/draft';
+import './trips/navigation.css';
 
 type Trip = PlannerTrip;
 type Draft = {
@@ -24,7 +35,7 @@ const empty: Draft = {
   endDate: '',
   timezone: 'Asia/Ho_Chi_Minh',
 };
-export function Trips({
+function TripsContent({
   onExpired,
   user,
   onLogout,
@@ -37,13 +48,43 @@ export function Trips({
   signingOut?: boolean;
   accountError?: string;
 }) {
+  const [page, setPage] = useState<TravelerPage>(() => pageFromHash(location.hash));
+  const [query, setQuery] = useState('');
+  const [place, setPlace] = useState<DesignPlace>(
+    () => designPlaces.find((p) => p.id === location.hash.split('/')[1]) ?? designPlaces[0],
+  );
+  const [activitySuggestion, setActivitySuggestion] = useState('');
+  const [activeTripId, setActiveTripId] = useState(
+    () => /^#(?:trip|explore)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? '',
+  );
   const [creating, setCreating] = useState(false);
   const [selectedTrip, setSelectedTrip] = useState<string | null>(
     () => /^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null,
   );
+  const navigationGuard = useRef<{ tripId: string; canLeave: () => boolean } | null>(null);
+  const registerNavigationGuard = useCallback(
+    (tripId: string, canLeave: (() => boolean) | null) => {
+      if (canLeave) navigationGuard.current = { tripId, canLeave };
+      else if (navigationGuard.current?.tripId === tripId) navigationGuard.current = null;
+    },
+    [],
+  );
   useEffect(() => {
-    const changed = () =>
-      setSelectedTrip(/^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null);
+    const changed = () => {
+      const nextTrip = /^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null;
+      const active = navigationGuard.current;
+      if (active && nextTrip !== active.tripId && !active.canLeave()) {
+        history.pushState(null, '', `#trip/${active.tripId}`);
+        return;
+      }
+      setActivitySuggestion('');
+      setSelectedTrip(nextTrip);
+      const nextActive = /^#(?:trip|explore)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
+      if (nextActive) setActiveTripId(nextActive);
+      setPage(pageFromHash(location.hash));
+      const nextPlace = designPlaces.find((p) => p.id === location.hash.split('/')[1]);
+      if (nextPlace) setPlace(nextPlace);
+    };
     window.addEventListener('hashchange', changed);
     return () => window.removeEventListener('hashchange', changed);
   }, []);
@@ -68,6 +109,7 @@ export function Trips({
     [fieldErrors, setFieldErrors] = useState<Record<string, string>>({}),
     [notice, setNotice] = useState('');
   const mutationPending = useRef(false);
+  const activeTrip = trips.find((trip) => trip.id === activeTripId) ?? trips[0];
   const load = useCallback(async () => {
     setBusy(true);
     setError('');
@@ -123,6 +165,7 @@ export function Trips({
       } else {
         await request('/trips', { method: 'POST', body: JSON.stringify(draft) });
       }
+      clearTripDraft(user?.id, editing?.id);
       setDraft(empty);
       setEditing(null);
       setCreating(false);
@@ -147,13 +190,15 @@ export function Trips({
     setNotice('');
     setEditing(trip);
     setCreating(true);
-    setDraft({
-      title: trip.title,
-      destination: trip.destination,
-      startDate: trip.startDate,
-      endDate: trip.endDate,
-      timezone: trip.timezone,
-    });
+    setDraft(
+      readTripDraft(user?.id, trip.id) ?? {
+        title: trip.title,
+        destination: trip.destination,
+        startDate: trip.startDate,
+        endDate: trip.endDate,
+        timezone: trip.timezone,
+      },
+    );
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const remove = async (trip: Trip) => {
@@ -175,11 +220,54 @@ export function Trips({
       setSaving(false);
     }
   };
+  const navigate = (next: TravelerPage, path = next as string) => {
+    if (mutationPending.current) return;
+    setPage(next);
+    setSelectedTrip(null);
+    history.pushState(null, '', next === 'trips' ? location.pathname : `#${path}`);
+    setError('');
+  };
+  const newTrip = () => {
+    setDraft(readTripDraft(user?.id) ?? empty);
+    setEditing(null);
+    setCreating(true);
+    setPage('trips');
+    history.pushState(null, '', location.pathname);
+    setNotice('');
+    setError('');
+  };
+  const details = (next: DesignPlace) => {
+    setPlace(next);
+    navigate('place', `place/${next.id}`);
+  };
+  const addPlace = (next: DesignPlace) => {
+    if (!activeTrip || (activeTrip.role === 'VIEWER' && activeTrip.ownerId !== user?.id)) {
+      newTrip();
+      setDraft({ ...empty, destination: next.title });
+      return;
+    }
+    setCreating(false);
+    setActivitySuggestion(next.subtitle);
+    history.pushState(null, '', `#trip/${activeTrip.id}`);
+    setSelectedTrip(activeTrip.id);
+  };
+  const explore = () => navigate('explore');
+  const showItinerary = () => {
+    if (!activeTrip) {
+      newTrip();
+      return;
+    }
+    setActivitySuggestion('');
+    history.pushState(null, '', `#trip/${activeTrip.id}`);
+    setSelectedTrip(activeTrip.id);
+  };
   if (selectedTrip)
     return (
       <Itinerary
         key={selectedTrip}
         tripId={selectedTrip}
+        suggestedTitle={activitySuggestion}
+        onNavigationGuard={registerNavigationGuard}
         onExpired={onExpired}
         renderHeader={(back) => (
           <>
@@ -187,6 +275,10 @@ export function Trips({
               user={user}
               trip={trips.find((trip) => trip.id === selectedTrip)}
               onPlanner={back}
+              activePage="explore"
+              onNavigate={(next) => {
+                if (back() !== false) navigate(next);
+              }}
               onOpen={() => {}}
               onLogout={onLogout}
               signingOut={signingOut}
@@ -201,12 +293,16 @@ export function Trips({
         onBack={() => {
           history.pushState(null, '', location.pathname);
           setSelectedTrip(null);
+          setPage('trips');
+          setCreating(false);
+          setActivitySuggestion('');
           void load();
         }}
       />
     );
   const back = () => {
     if (saving) return;
+    navigate('trips');
     setCreating(false);
     setEditing(null);
     setDraft(empty);
@@ -214,15 +310,18 @@ export function Trips({
     setFieldErrors({});
   };
   const open = (trip: Trip) => {
-    location.hash = `trip/${trip.id}`;
-    setSelectedTrip(trip.id);
+    setActivitySuggestion('');
+    setActiveTripId(trip.id);
+    navigate('explore', `explore/${trip.id}`);
   };
   return (
     <>
       <PlannerHeader
         user={user}
-        trip={trips[0]}
+        trip={activeTrip}
         onPlanner={back}
+        onNavigate={navigate}
+        activePage={page}
         onOpen={open}
         onLogout={onLogout}
         signingOut={signingOut}
@@ -232,7 +331,45 @@ export function Trips({
           {accountError}
         </p>
       )}
-      {creating ? (
+      {page === 'home' ? (
+        <TravelerHome
+          onSearch={(value) => {
+            setQuery(value);
+            explore();
+          }}
+          onDetails={details}
+          onDestinations={() => navigate('destinations')}
+        />
+      ) : page === 'destinations' ? (
+        <Destinations
+          onDetails={details}
+          onExplore={explore}
+          onItinerary={showItinerary}
+          onAdd={addPlace}
+          initialQuery={query}
+        />
+      ) : page === 'explore' ? (
+        <Explore
+          onDetails={details}
+          onExplore={explore}
+          onItinerary={showItinerary}
+          onAdd={addPlace}
+          tripTitle={activeTrip?.title}
+          tripDestination={activeTrip?.destination}
+          tripDays={activeTrip ? tripDuration(activeTrip) : undefined}
+          initialQuery={query}
+        />
+      ) : page === 'place' ? (
+        <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />
+      ) : page === 'profile' ? (
+        <Profile
+          user={user}
+          tripCount={trips.length}
+          onTrips={back}
+          onLogout={onLogout}
+          signingOut={signingOut}
+        />
+      ) : creating ? (
         <main className="planner-page create-group-page">
           <button className="planner-back" onClick={back} disabled={saving}>
             ← Back to My Trips
@@ -244,8 +381,24 @@ export function Trips({
             </div>
             <button
               className="planner-secondary"
-              disabled
-              title="Draft saving is not available yet"
+              disabled={saving || busy}
+              onClick={() => {
+                if (!user) {
+                  setError('Sign in to save your draft.');
+                  return;
+                }
+                try {
+                  saveTripDraft(user.id, draft, editing?.id);
+                  back();
+                  setNotice(
+                    `Draft saved in this browser session. Choose ${editing ? 'Edit this trip' : 'Plan New Trip'} to continue.`,
+                  );
+                } catch {
+                  setError(
+                    'Draft could not be saved in this browser. Your details are still here.',
+                  );
+                }
+              }}
             >
               Save Draft
             </button>
@@ -278,11 +431,7 @@ export function Trips({
           saving={saving}
           error={error}
           notice={notice}
-          onNew={() => {
-            setCreating(true);
-            setNotice('');
-            setError('');
-          }}
+          onNew={newTrip}
           onOpen={open}
           onEdit={edit}
           onDelete={(trip) => void remove(trip)}
@@ -290,5 +439,13 @@ export function Trips({
         />
       )}
     </>
+  );
+}
+
+export function Trips(props: ComponentProps<typeof TripsContent>) {
+  return (
+    <FeatureProvider>
+      <TripsContent {...props} />
+    </FeatureProvider>
   );
 }

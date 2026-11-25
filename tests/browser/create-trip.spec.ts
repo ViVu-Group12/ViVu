@@ -64,6 +64,93 @@ async function fill(page: import('@playwright/test').Page) {
   await page.getByLabel('End date', { exact: true }).fill('2026-12-03');
 }
 
+test('Figma navigation opens destinations, details, profile and future-feature messages', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('button', { name: 'Destinations', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
+  await expect(page.locator('.destination-card')).toHaveCount(6);
+  await page.screenshot({ path: 'test-results/buttons-destinations.png', fullPage: true });
+  await page.getByRole('button', { name: 'Highlands', exact: true }).click();
+  await expect(page.locator('.destination-card')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Ba Na Hills', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
+  await page.getByRole('button', { name: 'Details', exact: true }).first().click();
+  await page.getByRole('button', { name: '+ Write a Review', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Sprint 3');
+  await expect(page.getByRole('dialog')).toContainText('This feature is being worked on');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: '+ Write a Review', exact: true })).toBeFocused();
+  await page.screenshot({ path: 'test-results/buttons-place-detail.png', fullPage: true });
+  await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Account & Travel Preferences' })).toBeVisible();
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Trip Traveler');
+  await page.getByRole('button', { name: 'Save Preferences', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Travel preferences');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.screenshot({ path: 'test-results/buttons-profile.png', fullPage: true });
+  await page.getByRole('button', { name: 'View My Trips (0)' }).click();
+  await page.getByRole('button', { name: 'Manage Group', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Group & expenses');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.getByRole('button', { name: 'ViVu', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Discover the world, your way.' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/buttons-home.png', fullPage: true });
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
+  const art = page.locator('.discovery-map-art');
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(art).toHaveCSS('transform', 'matrix(1.1, 0, 0, 1.1, 0, 0)');
+  await page.getByRole('button', { name: 'Reset map view' }).click();
+  await page.screenshot({ path: 'test-results/buttons-explore.png', fullPage: true });
+  await page.getByRole('button', { name: 'Close Trip Assistant' }).click();
+  await page.getByRole('button', { name: 'Trip Assistant · Ask about your trip' }).click();
+  await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
+});
+
+test('save draft survives reload and new navigation guards a suggested activity', async ({
+  page,
+}) => {
+  await fill(page);
+  await page.getByRole('button', { name: 'Save Draft', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('this browser session');
+  await page.reload();
+  await page.getByRole('button', { name: '+ Plan New Trip' }).click();
+  await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('A few days in Hoi An');
+  await page.getByRole('tab', { name: 'Start Blank' }).click();
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  await expect(page.locator('.planner-trip-card')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await page.getByRole('button', { name: '+ Add to Trip', exact: true }).click();
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue(
+    'Dragon Bridge · Han River',
+  );
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.goBack();
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue(
+    'Dragon Bridge · Han River',
+  );
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Destinations', exact: true }).click();
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue(
+    'Dragon Bridge · Han River',
+  );
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Destinations', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/buttons-profile-mobile.png', fullPage: true });
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/buttons-explore-mobile.png', fullPage: true });
+});
+
 test('My Trips uses the photo card layout and opens a separate Create Travel Group screen', async ({
   page,
 }) => {
@@ -105,7 +192,9 @@ test('My Trips uses the photo card layout and opens a separate Create Travel Gro
     page.getByRole('heading', { name: 'Create Travel Group', exact: true }),
   ).toBeVisible();
   await expect(page.locator('.planner-trip-card')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Create Group & Import Plan' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Create Group & Import Plan' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Importing plans');
+  await page.getByRole('button', { name: 'Got it' }).click();
   await page.screenshot({ path: 'test-results/create-travel-group-desktop.png', fullPage: true });
   await page.getByRole('button', { name: '← Back to My Trips' }).click();
   await expect(page.locator('.planner-trip-card')).toHaveCount(3);
@@ -134,6 +223,8 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.locator('.planner-trip-card h2')).toHaveText('Hoi An lantern escape');
   await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+  await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Hoi An lantern escape', exact: true }),
   ).toBeVisible();

@@ -5,6 +5,8 @@ import type { PlannerTrip } from './types';
 import { parseTripDate } from './dates';
 import { tripCover, tripDuration } from './presentation';
 import './trips.css';
+import { useFeatureNotice } from './futureFeature';
+import down from '../assets/traveler/2a12d.svg';
 
 export type TripDraft = {
   title: string;
@@ -38,6 +40,8 @@ export function CreateTripForm({
   user,
   trips = [],
 }: Props) {
+  const showFeature = useFeatureNotice();
+  const [selectedPlan, setSelectedPlan] = useState(trips[0]?.id ?? '');
   const [tab, setTab] = useState<'plans' | 'blank'>(editing ? 'blank' : 'plans');
   const start = parseTripDate(draft.startDate);
   const field = (key: keyof TripDraft, label: string, type = 'text', placeholder?: string) => {
@@ -83,6 +87,7 @@ export function CreateTripForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (tab === 'blank') onSubmit(event);
+        else showFeature('import');
       }}
       noValidate
     >
@@ -108,15 +113,27 @@ export function CreateTripForm({
                 </div>
                 <div className="planner-form-field">
                   <label htmlFor="group-currency">Group currency</label>
-                  <select id="group-currency" disabled value="VND">
-                    <option>VND (₫)</option>
-                  </select>
+                  <button
+                    type="button"
+                    className="planner-form-select"
+                    id="group-currency"
+                    onClick={() => showFeature('expenses')}
+                  >
+                    VND (₫)
+                    <img src={down} alt="" />
+                  </button>
                 </div>
                 <div className="planner-form-field">
                   <label htmlFor="group-split">Default split</label>
-                  <select id="group-split" disabled value="equal">
-                    <option value="equal">Split equally</option>
-                  </select>
+                  <button
+                    type="button"
+                    className="planner-form-select"
+                    id="group-split"
+                    onClick={() => showFeature('expenses')}
+                  >
+                    Split equally
+                    <img src={down} alt="" />
+                  </button>
                 </div>
               </div>
               <details className="planner-timezone">
@@ -140,13 +157,16 @@ export function CreateTripForm({
               <input
                 aria-label="Invite email"
                 placeholder="Enter friend's email (e.g. huy.tran@gmail.com)…"
-                disabled
               />
-              <select aria-label="Invitation role" disabled value="Editor">
+              <select aria-label="Invitation role" defaultValue="Editor">
                 <option>Editor</option>
                 <option>Viewer</option>
               </select>
-              <button type="button" className="planner-primary" disabled>
+              <button
+                type="button"
+                className="planner-primary"
+                onClick={() => showFeature('invite')}
+              >
                 + Invite
               </button>
             </div>
@@ -162,7 +182,7 @@ export function CreateTripForm({
             </div>
             <div className="group-share-link">
               <span>Share join link: available after invitations are enabled</span>
-              <button type="button" disabled>
+              <button type="button" onClick={() => showFeature('invite')}>
                 Copy Invite Link
               </button>
             </div>
@@ -192,8 +212,7 @@ export function CreateTripForm({
               type="button"
               role="tab"
               aria-selected={false}
-              disabled
-              title="Planning assistance is not available yet"
+              onClick={() => showFeature('assistant')}
             >
               Trip Assistant
             </button>
@@ -223,7 +242,13 @@ export function CreateTripForm({
                         </small>
                         <small>Saved in My Trips</small>
                       </div>
-                      <input type="radio" disabled aria-label={`Import ${trip.title}`} />
+                      <input
+                        type="radio"
+                        name="import-plan"
+                        checked={selectedPlan === trip.id}
+                        onChange={() => setSelectedPlan(trip.id)}
+                        aria-label={`Import ${trip.title}`}
+                      />
                     </div>
                   ))
                 ) : (
@@ -240,7 +265,7 @@ export function CreateTripForm({
                   'Keep my original personal copy untouched',
                 ].map((text) => (
                   <label key={text}>
-                    <input type="checkbox" disabled checked readOnly />
+                    <input type="checkbox" defaultChecked />
                     {text}
                   </label>
                 ))}
@@ -271,7 +296,7 @@ export function CreateTripForm({
           <button
             className="planner-primary group-create-button"
             type="submit"
-            disabled={busy || saving || tab !== 'blank'}
+            disabled={busy || saving}
           >
             {saving
               ? 'Saving…'
