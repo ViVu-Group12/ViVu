@@ -3,9 +3,11 @@ import { SessionGuard } from './auth.js';
 import { AccountsModule } from './accounts/accounts.module.js';
 import { TripsController } from './trips/trips.controller.js';
 import { TripsService } from './trips/trips.service.js';
+import { ActivitiesController } from './activities/activities.controller.js';
+import { ActivitiesService } from './activities/activities.service.js';
 @Module({
   imports: [AccountsModule],
-  controllers: [TripsController],
-  providers: [SessionGuard, TripsService],
+  controllers: [TripsController, ActivitiesController],
+  providers: [SessionGuard, TripsService, ActivitiesService],
 })
 export class AppModule {}

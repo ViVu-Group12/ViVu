@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1440" height="900" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Map / Water &#38; Rivers" clip-path="url(#clip0_0_59)">
+<path id="Vector" d="M1040 0H1440V900H910C928 815 955 725 978 625C1002 520 1022 420 1030 315C1038 220 1088 188 1135 162C1176 140 1190 92 1142 66C1098 42 1060 24 1040 0Z" fill="#D8EAE7"/>
+<path id="Vector_2" d="M460 0H815C790 52 752 96 710 124C658 158 585 164 525 130C486 108 468 58 460 0Z" fill="#D8EAE7"/>
+<path id="Vector_3" d="M726 95C724 185 718 280 722 375C726 472 754 552 792 640C820 704 832 768 818 900" stroke-width="26" stroke-linecap="round" stroke="#D8EAE7"/>
+<path id="Vector_4" d="M580 790C675 776 765 782 848 796C892 804 934 818 972 828" stroke-width="18" stroke-linecap="round" stroke="#D8EAE7"/>
+</g>
+<defs>
+<clipPath id="clip0_0_59">
+<rect width="1440" height="900" fill="white"/>
+</clipPath>
+</defs>
+</svg>
