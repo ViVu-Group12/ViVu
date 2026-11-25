@@ -273,9 +273,89 @@ const PLACES = {
     reviews: [{ a: "Trang Le", d: "Nov 12, 2026", r: 5.0, t: "Calm emerald water and far fewer boats if you leave before 09:00." }],
   },
 };
+/* Ha Long plan stops: off the Da Nang map (pos: null) and outside discovery lists */
+const lightPlace = (id, name, cat, icon, desc, slot) => ({
+  id, name, title: name, cat, icon, rating: null, count: 0, desc, blurb: desc,
+  area: "Ha Long Bay · Quang Ninh", address: "Ha Long Bay, Quang Ninh Province", region: "ha long",
+  tags: ["nature"], times: [], allergens: [], food: false, pos: null, side: "r", quiet: true,
+  image: IMG.halong, from: "", groups: [], about: desc, facts: [["Region", "Ha Long Bay"]],
+  web: null, phone: null, slot, cost: "Confirm with the operator", source: "Quang Ninh Visitor Guide",
+  fresh: "4d ago", cross: "Not a food venue", summary: null, reviews: [],
+});
+PLACES.sungsot = lightPlace("sungsot", "Sung Sot Cave", "Nature", "hills", "Large cave chamber reached by a short island climb.", { s: 900, e: 990, note: "Cave walk" });
+PLACES.titop = lightPlace("titop", "Ti Top Island", "Beach", "waves", "Small beach and summit viewpoint over the bay.", { s: 1020, e: 1110, note: "Viewpoint" });
+PLACES.baichay = lightPlace("baichay", "Bai Chay Waterfront", "Coastline", "waves", "Seafront promenade and night market near the pier.", { s: 480, e: 570, note: "Morning walk" });
+
 const PLACE_ORDER = ["dragon", "banahills", "marble", "mykhe", "nonnuoc", "hoian", "bepque", "miquang", "anbang", "caolau", "halong"];
 const DEST_ORDER = ["dragon", "hoian", "halong", "banahills", "mykhe", "marble"];
 const LEGS = { "mykhe>nonnuoc": { min: 18, km: 9.5 }, "nonnuoc>hoian": { min: 25, km: 18 } };
+
+/* ---------- plan templates (each trip receives its own deep copy) ---------- */
+const PLAN_META = [
+  { title: "Da Nang – Hoi An · 3-Day Plan", img: IMG.danang, est: 12400000 },
+  { title: "Ha Long Bay Cruise · 2-Day Plan", img: IMG.halong, est: 6800000 },
+  { title: "Hoi An Lantern & Food Escape", img: IMG.hoian, est: 8250000 },
+];
+const PLAN_DAYS = [
+  [
+    { sub: "Da Nang", stops: [
+      { id: "s1", pid: "mykhe", s: 510, e: 660, tag: "Beach", desc: "Morning swim, coastal walk & iced coffee." },
+      { id: "s2", pid: "nonnuoc", s: 810, e: 930, tag: "Coastline", desc: "Marble craft village & scenic coastal drive." },
+      { id: "s3", pid: "hoian", s: 1050, e: 1260, tag: "Heritage", desc: "Lantern-lit Old Quarter stroll & riverside dinner." },
+    ] },
+    { sub: "Coast", stops: [
+      { id: "s4", pid: "marble", s: 540, e: 690, tag: "Nature", desc: "Limestone hills with quiet caves & coastal views." },
+      { id: "s5", pid: "banahills", s: 750, e: 960, tag: "Attraction", desc: "Golden Bridge & cable-car views." },
+      { id: "s6", pid: "dragon", s: 930, e: 1020, tag: "Landmark", desc: "Riverside stroll before the evening crowd." },
+    ] },
+    { sub: "Hoi An", stops: [
+      { id: "s7", pid: "hoian", s: 540, e: 720, tag: "Heritage", desc: "Morning lanes, tailors and coffee." },
+      { id: "s8", pid: "caolau", s: 750, e: 840, tag: "Food", desc: "Late lunch of traditional Cao Lau." },
+      { id: "s9", pid: "anbang", s: 900, e: 1020, tag: "Hotel", desc: "Garden courtyard & easy beach walk." },
+    ] },
+  ],
+  [
+    { sub: "Bay cruise", stops: [
+      { id: "h1", pid: "halong", s: 540, e: 840, tag: "Nature", desc: "Day cruise through the limestone karsts." },
+      { id: "h2", pid: "sungsot", s: 900, e: 990, tag: "Nature", desc: "Cave walk on Bo Hon Island." },
+      { id: "h3", pid: "titop", s: 1020, e: 1110, tag: "Beach", desc: "Summit viewpoint & short swim." },
+    ] },
+    { sub: "Bai Chay", stops: [
+      { id: "h4", pid: "baichay", s: 480, e: 570, tag: "Coastline", desc: "Waterfront walk before checkout." },
+      { id: "h5", pid: "halong", s: 600, e: 720, tag: "Nature", desc: "Kayaking among the karsts." },
+    ] },
+  ],
+  [
+    { sub: "Old Town", stops: [
+      { id: "l1", pid: "hoian", s: 960, e: 1260, tag: "Heritage", desc: "Lantern lanes at dusk & river boat." },
+      { id: "l2", pid: "anbang", s: 840, e: 930, tag: "Hotel", desc: "Check in to the garden courtyard." },
+    ] },
+    { sub: "Food", stops: [
+      { id: "l3", pid: "miquang", s: 450, e: 510, tag: "Food", desc: "Mi Quang breakfast (lists peanuts & shrimp)." },
+      { id: "l4", pid: "caolau", s: 750, e: 840, tag: "Food", desc: "Traditional Cao Lau lunch." },
+      { id: "l5", pid: "nonnuoc", s: 900, e: 1020, tag: "Coastline", desc: "Craft village & coastal drive." },
+    ] },
+    { sub: "Coast", stops: [
+      { id: "l6", pid: "marble", s: 540, e: 660, tag: "Nature", desc: "Caves & viewpoints before the heat." },
+      { id: "l7", pid: "bepque", s: 1110, e: 1200, tag: "Restaurant", desc: "Farewell seafood dinner — confirm allergens." },
+    ] },
+  ],
+];
+/* Deep-copies a plan so edits in one trip never leak into another trip or the template. */
+function buildDays(planIdx, dates, prefix = "", withStops = true) {
+  return PLAN_DAYS[planIdx].slice(0, dates.length).map((d, i) => ({
+    n: i + 1, sub: withStops ? d.sub : "Open", date: dates[i],
+    stops: withStops ? d.stops.map((s) => ({ ...s, id: prefix ? `${prefix}-${s.id}` : s.id })) : [],
+  }));
+}
+const DEFAULT_MEMBERS = [
+  { id: "m1", name: "Minh Tran", email: "minh.tran@vivu.vn", role: "Owner", status: "Joined", part: true, ini: "MT", tone: "" },
+  { id: "m2", name: "Linh Nguyen", email: "linh.nguyen@vivu.vn", role: "Editor", status: "Joined", part: true, ini: "LN", tone: "avatar--teal" },
+  { id: "m3", name: "Khoa Pham", email: "khoa.pham@vivu.vn", role: "Editor", status: "Joined", part: true, ini: "KP", tone: "" },
+  { id: "m4", name: "An Le", email: "an.le@vivu.vn", role: "Viewer", status: "Pending", part: true, ini: "AL", tone: "avatar--muted" },
+];
+const cloneMembers = (n = DEFAULT_MEMBERS.length) => DEFAULT_MEMBERS.slice(0, n).map((m) => ({ ...m }));
+const NEW_TRIP_DATES = ["Fri, Nov 21", "Sat, Nov 22", "Sun, Nov 23"];
 
 /* ---------- application state ---------- */
 const S = {
@@ -300,34 +380,17 @@ const S = {
   profile: { currency: "VND", lang: "English", notif: { exp: true, rem: true, spot: false, retain: false } },
   cg: { plan: 0, tab: "plans", imports: [true, true, true], invited: [], role: "Editor" },
   review: { tab: "write", rating: 5, hl: ["Great night view", "Family friendly"], uploadFail: false, failShown: false },
+  // Each trip owns its itinerary, members and ledger in `data`; the active trip's data is mirrored on S.
+  activeTrip: "t1",
   trips: [
-    { id: "t1", title: "Da Nang – Hoi An", dates: "Nov 21 – Nov 23, 2026 · 3 Days", img: IMG.danang, badge: "Active Trip", status: "Upcoming", people: 4, role: "Owner", stops: "9 stops planned", budget: 12400000 },
-    { id: "t2", title: "Ha Long Bay Cruise", dates: "Dec 18 – Dec 20, 2026 · 2 Days", img: IMG.halong, badge: "Upcoming", status: "Upcoming", people: 2, role: "Owner", stops: "5 stops planned", budget: 6800000 },
-    { id: "t3", title: "Hoi An Lantern Escape", dates: "Oct 04 – Oct 06, 2026 · 3 Days", img: IMG.hoian, badge: "Completed", status: "Completed", people: 3, role: "Editor", stops: "7 stops visited", budget: 8250000 },
+    { id: "t1", title: "Da Nang – Hoi An", dates: "Nov 21 – Nov 23, 2026 · 3 Days", img: IMG.danang, badge: "Active Trip", status: "Upcoming", people: 4, role: "Owner", budget: 12400000 },
+    { id: "t2", title: "Ha Long Bay Cruise", dates: "Dec 18 – Dec 19, 2026 · 2 Days", img: IMG.halong, badge: "Upcoming", status: "Upcoming", people: 2, role: "Owner", budget: 6800000,
+      data: { days: buildDays(1, ["Fri, Dec 18", "Sat, Dec 19"], "t2"), members: cloneMembers(2), expenses: [], settled: new Set(), version: 4, kept: {} } },
+    { id: "t3", title: "Hoi An Lantern Escape", dates: "Oct 04 – Oct 06, 2026 · 3 Days", img: IMG.hoian, badge: "Completed", status: "Completed", people: 3, role: "Editor", budget: 8250000,
+      data: { days: buildDays(2, ["Sun, Oct 04", "Mon, Oct 05", "Tue, Oct 06"], "t3"), members: cloneMembers(3), expenses: [], settled: new Set(), version: 7, kept: {} } },
   ],
-  days: [
-    { n: 1, sub: "Da Nang", date: "Fri, Nov 21", stops: [
-      { id: "s1", pid: "mykhe", s: 510, e: 660, tag: "Beach", desc: "Morning swim, coastal walk & iced coffee." },
-      { id: "s2", pid: "nonnuoc", s: 810, e: 930, tag: "Coastline", desc: "Marble craft village & scenic coastal drive." },
-      { id: "s3", pid: "hoian", s: 1050, e: 1260, tag: "Heritage", desc: "Lantern-lit Old Quarter stroll & riverside dinner." },
-    ] },
-    { n: 2, sub: "Coast", date: "Sat, Nov 22", stops: [
-      { id: "s4", pid: "marble", s: 540, e: 690, tag: "Nature", desc: "Limestone hills with quiet caves & coastal views." },
-      { id: "s5", pid: "banahills", s: 750, e: 960, tag: "Attraction", desc: "Golden Bridge & cable-car views." },
-      { id: "s6", pid: "dragon", s: 930, e: 1020, tag: "Landmark", desc: "Riverside stroll before the evening crowd." },
-    ] },
-    { n: 3, sub: "Hoi An", date: "Sun, Nov 23", stops: [
-      { id: "s7", pid: "hoian", s: 540, e: 720, tag: "Heritage", desc: "Morning lanes, tailors and coffee." },
-      { id: "s8", pid: "caolau", s: 750, e: 840, tag: "Food", desc: "Late lunch of traditional Cao Lau." },
-      { id: "s9", pid: "anbang", s: 900, e: 1020, tag: "Hotel", desc: "Garden courtyard & easy beach walk." },
-    ] },
-  ],
-  members: [
-    { id: "m1", name: "Minh Tran", email: "minh.tran@vivu.vn", role: "Owner", status: "Joined", part: true, ini: "MT", tone: "" },
-    { id: "m2", name: "Linh Nguyen", email: "linh.nguyen@vivu.vn", role: "Editor", status: "Joined", part: true, ini: "LN", tone: "avatar--teal" },
-    { id: "m3", name: "Khoa Pham", email: "khoa.pham@vivu.vn", role: "Editor", status: "Joined", part: true, ini: "KP", tone: "" },
-    { id: "m4", name: "An Le", email: "an.le@vivu.vn", role: "Viewer", status: "Pending", part: true, ini: "AL", tone: "avatar--muted" },
-  ],
+  days: buildDays(0, NEW_TRIP_DATES),
+  members: cloneMembers(),
   expenses: [
     { id: "e1", title: "Boutique Hotel · My Khe (2 nights)", date: "Nov 21", cat: "Stay", paidBy: "m1", amount: 5600000 },
     { id: "e2", title: "Ba Na Hills Cable Car Tickets (×4)", date: "Nov 22", cat: "Tickets", paidBy: "m2", amount: 3600000 },
@@ -342,10 +405,39 @@ S.chips = [
   { id: "c3", type: "allergy", label: "Nut-free?", value: "Peanuts" },
 ];
 S.selStop = "s1";
+S.trips[0].data = { days: S.days, members: S.members, expenses: S.expenses, settled: S.settled, version: S.version, kept: S.kept };
+
+/* ---------- trip selection (trip-specific itinerary, members and ledger) ---------- */
+const TRIP_KEYS = ["days", "members", "expenses", "settled", "version", "kept"];
+const NO_TRIP = { id: null, title: "No active trip", dates: "", data: null };
+const curTrip = () => S.trips.find((t) => t.id === S.activeTrip) || NO_TRIP;
+const tripDates = () => curTrip().dates.split("·")[0].trim();
+function saveActiveTrip() {
+  const t = curTrip();
+  if (t.data) TRIP_KEYS.forEach((k) => { t.data[k] = S[k]; });
+}
+function selectTrip(id) {
+  const t = S.trips.find((x) => x.id === id);
+  if (!t) return;
+  if (t.id !== S.activeTrip) saveActiveTrip();
+  S.activeTrip = t.id;
+  TRIP_KEYS.forEach((k) => { S[k] = t.data[k]; });
+  S.day = 1; S.addDay = 1; S.preview = null;
+  const first = S.days[0]?.stops[0];
+  S.selStop = first ? first.id : null;
+  if (first) S.hl = first.pid;
+}
+const tripStopCount = (t) => (t.id === S.activeTrip ? S.days : t.data.days).reduce((n, d) => n + d.stops.length, 0);
 
 /* ---------- permissions ---------- */
 const canEdit = () => S.role === "Owner" || S.role === "Editor";
 const isOwner = () => S.role === "Owner";
+/* Every itinerary write (manual or preview) must pass this: role check + stale-version protection. */
+function canWriteItinerary(notify) {
+  if (!canEdit()) { notify?.("Viewer role is read-only"); return false; }
+  if (S.stale) { notify?.(`A newer version (v${S.version + 1}) exists — Reload Latest before editing`); return false; }
+  return true;
+}
 const curDay = () => S.days.find((d) => d.n === S.day);
 const stopOf = (pid) => curDay().stops.find((s) => s.pid === pid);
 

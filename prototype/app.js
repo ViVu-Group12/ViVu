@@ -62,7 +62,7 @@ function updateExpensePreview() {
 
 /* ---------- itinerary actions ---------- */
 function addStop(pid, dayN) {
-  if (!canEdit()) return toast("Viewer role is read-only");
+  if (!canWriteItinerary(toast)) return;
   const d = S.days.find((x) => x.n === dayN);
   const p = PLACES[pid];
   if (d.stops.some((s) => s.pid === pid)) return toast(`${p.name} is already in Day ${dayN}`);
@@ -141,7 +141,7 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "open": S.detail = d.id; S.hl = PLACES[d.id].pos ? d.id : S.hl; go("detail"); break;
-    case "open-itinerary": S.exTab = "itinerary"; S.assistantOpen = false; S.preview = null; { const ds = curDay(); if (ds.stops.length) { S.selStop = ds.stops[0].id; S.hl = ds.stops[0].pid; } } go("explore"); break;
+    case "open-itinerary": if (d.id) selectTrip(d.id); S.exTab = "itinerary"; S.assistantOpen = false; S.preview = null; { const ds = curDay(); if (ds.stops.length) { S.selStop = ds.stops[0].id; S.hl = ds.stops[0].pid; } } go("explore"); break;
     case "explore-place": {
       S.chips = []; S.text = ""; S.query = "";
       if (!PLACES[d.id].pos) { S.chips = [{ id: `c${++chipSeq}`, type: "region", label: "Ha Long Bay", value: "ha long" }]; }
@@ -165,20 +165,20 @@ document.addEventListener("click", (e) => {
     case "reset-filters": S.chips = []; S.text = ""; S.query = ""; S.ui = "success"; render(); break;
     case "day": S.day = Number(d.n); S.preview = null; { const ds = curDay(); if (ds.stops.length) { S.selStop = ds.stops[0].id; S.hl = ds.stops[0].pid; } } render(); break;
     case "mv": {
-      if (!canEdit()) break;
+      if (!canWriteItinerary(toast)) break;
       const list = curDay().stops, i = list.findIndex((s) => s.id === d.id), j = i + Number(d.d);
       if (i >= 0 && j >= 0 && j < list.length) { [list[i], list[j]] = [list[j], list[i]]; S.version += 1; S.preview = null; toast(`Reordered manually · v${S.version}`); }
       render();
       break;
     }
     case "rm": {
-      if (!canEdit()) break;
+      if (!canWriteItinerary(toast)) break;
       const dd = curDay(); dd.stops = dd.stops.filter((s) => s.id !== d.id);
       S.version += 1; S.preview = null; S.selStop = dd.stops[0]?.id || null; toast(`Removed stop · v${S.version}`); render();
       break;
     }
-    case "edit-time": if (canEdit()) showModal("edit", d.id); break;
-    case "keep-overlap": S.kept[d.key] = true; toast("Overlap kept — your decision is saved"); render(); break;
+    case "edit-time": if (canWriteItinerary(toast)) showModal("edit", d.id); break;
+    case "keep-overlap": if (!canWriteItinerary(toast)) break; S.kept[d.key] = true; toast("Overlap kept — your decision is saved"); render(); break;
     case "pv-start": {
       const ds = curDay();
       if (ds.stops.length < 2) { toast("Add at least two stops to preview an order"); break; }
@@ -186,12 +186,11 @@ document.addEventListener("click", (e) => {
       render({ top: true });
       break;
     }
-    case "pv-toggle": { const sel = S.preview.sel; sel.has(d.id) ? sel.delete(d.id) : sel.add(d.id); if (sel.size < 2) toast("Select at least two stops to preview an order"); render(); break; }
+    case "pv-toggle": { if (!S.preview) break; const sel = S.preview.sel; sel.has(d.id) ? sel.delete(d.id) : sel.add(d.id); if (sel.size < 2) toast("Select at least two stops to preview an order"); render(); break; }
     case "pv-apply": {
       const pv = S.preview;
       if (!pv || !pv.res || !pv.res.changed) break;
-      if (S.stale) return toast("A newer version exists — Reload Latest first");
-      if (!canEdit()) return toast("Viewer role is read-only");
+      if (!canWriteItinerary(toast)) break;
       curDay().stops = pv.res.merged;
       S.version += 1; S.preview = null; toast(`Applied your confirmed order · v${S.version}`); render();
       break;
@@ -207,7 +206,12 @@ document.addEventListener("click", (e) => {
     case "dest-reset": S.destFilter = "All Regions"; S.destQuery = ""; S.ui = "success"; render(); break;
     case "ttab": S.tripsTab = d.v; render(); break;
     case "del-trip": showModal("del", d.id); break;
-    case "del-confirm": S.trips = S.trips.filter((x) => x.id !== d.id); closeModal(); toast("Trip deleted by its Owner"); render(); break;
+    case "del-confirm": {
+      S.trips = S.trips.filter((x) => x.id !== d.id);
+      if (d.id === S.activeTrip && S.trips.length) selectTrip(S.trips[0].id);
+      closeModal(); toast("Trip deleted by its Owner"); render();
+      break;
+    }
     case "user-menu": S.userMenu = !S.userMenu; render(); break;
     case "sign-out": S.signedIn = false; S.authMode = "signin"; go("auth"); break;
     case "auth-mode": S.authMode = d.v; render(); break;
@@ -218,14 +222,25 @@ document.addEventListener("click", (e) => {
     case "cg-tab": S.cg.tab = d.v; render(); break;
     case "cg-imp": S.cg.imports[Number(d.i)] = !S.cg.imports[Number(d.i)]; render(); break;
     case "cg-create": {
-      const plans = [["Da Nang – Hoi An · 3-Day Plan", IMG.danang, 12400000], ["Ha Long Bay Cruise · 2-Day Plan", IMG.halong, 6800000], ["Hoi An Lantern & Food Escape", IMG.hoian, 8250000]];
-      const pl = plans[S.cg.plan];
-      const name = ($("#cg-name")?.value || "New Travel Group").trim();
-      S.trips.unshift({ id: `t${Date.now()}`, title: name, dates: "Nov 21 – Nov 23, 2026 · 3 Days", img: pl[1], badge: "Upcoming", status: "Upcoming", people: 4 + S.cg.invited.length, role: "Owner", stops: S.cg.tab === "plans" ? "9 stops planned" : "0 stops planned", budget: S.cg.tab === "plans" ? pl[2] : 0 });
+      const pi = S.cg.plan, plan = PLAN_META[pi];
+      const fromPlan = S.cg.tab === "plans";
+      const copyStops = fromPlan && S.cg.imports[0];
+      const prefill = fromPlan && S.cg.imports[1];
+      const name = ($("#cg-name")?.value || "New Travel Group").trim() || "New Travel Group";
+      const id = `t${Date.now()}`;
+      // Blank trips get an empty 3-day schedule; imports deep-copy the selected plan (the template stays untouched).
+      const dates = fromPlan ? NEW_TRIP_DATES.slice(0, PLAN_DAYS[pi].length) : NEW_TRIP_DATES;
+      const days = buildDays(fromPlan ? pi : 0, dates, id, copyStops);
+      const members = cloneMembers().concat(S.cg.invited.map((e, i) => ({ id: `${id}-m${i}`, name: e.split("@")[0], email: e, role: S.cg.role, status: "Pending", part: false, ini: e.slice(0, 2).toUpperCase(), tone: "avatar--muted" })));
+      const expenses = prefill ? [{ id: `${id}-e1`, title: `Imported estimate · ${plan.title}`, date: "Nov 21", cat: "Other", paidBy: "m1", amount: plan.est }] : [];
+      S.trips.unshift({ id, title: name, dates: `Nov 21 – Nov ${20 + days.length}, 2026 · ${days.length} Days`, img: plan.img, badge: "Upcoming", status: "Upcoming", people: members.length, role: "Owner", budget: prefill ? plan.est : 0,
+        data: { days, members, expenses, settled: new Set(), version: 1, kept: {} } });
+      selectTrip(id);
       S.tripsTab = "Upcoming"; S.cg.invited = [];
       toast(`Created “${name}” — you're the Owner`); go("trips");
       break;
     }
+    case "open-group": if (d.id) selectTrip(d.id); go("group"); break;
     case "invite": if (isOwner()) showModal("invite"); break;
     case "add-expense": if (isOwner()) showModal("expense"); break;
     case "settle": { S.settled.add(Number(d.i)); toast("Settlement recorded by Owner"); render(); break; }
@@ -311,6 +326,7 @@ document.addEventListener("submit", (e) => {
       break;
     }
     case "edit-time": {
+      if (!canWriteItinerary((m) => { closeModal(); toast(m); })) break;
       const s = curDay().stops.find((x) => x.id === f.dataset.id);
       const a = toMin(fd.get("s")), b = toMin(fd.get("e"));
       if (!(b > a)) { $("#et-err").innerHTML = `<div class="banner banner-red" style="margin:6px 0 8px;font-size:12.5px"><div>End time must be after the start time.</div></div>`; break; }
@@ -364,8 +380,9 @@ document.addEventListener("dragstart", (e) => { const s = e.target.closest?.("[d
 document.addEventListener("dragover", (e) => { const s = e.target.closest?.("[data-stop]"); if (s && dragId) { e.preventDefault(); $$(".stop__card.drag-over").forEach((x) => x.classList.remove("drag-over")); s.querySelector(".stop__card")?.classList.add("drag-over"); } });
 document.addEventListener("drop", (e) => {
   const s = e.target.closest?.("[data-stop]");
-  if (!s || !dragId || !canEdit()) { dragId = null; return; }
+  if (!s || !dragId) { dragId = null; return; }
   e.preventDefault();
+  if (!canWriteItinerary(toast)) { dragId = null; render(); return; }
   const list = curDay().stops, from = list.findIndex((x) => x.id === dragId), to = list.findIndex((x) => x.id === s.dataset.stop);
   if (from >= 0 && to >= 0 && from !== to) { const [it] = list.splice(from, 1); list.splice(to, 0, it); S.version += 1; S.preview = null; toast(`Reordered by drag · v${S.version}`); }
   dragId = null; render();

@@ -12,7 +12,7 @@ function renderNav() {
   const link = (key, label, view, extra = "") =>
     `<button class="nav__link ${active === key ? "is-active" : ""}" data-act="nav" data-view="${view}">${label}${extra}</button>`;
   const userPill = `<button class="user-pill" data-act="user-menu"><span class="avatar">MT</span>Minh Tran ${ic("down", 14)}</button>
-    ${S.userMenu ? `<div class="menu"><div class="menu__head"><strong>Minh Tran</strong><span>Traveler · ${S.role} on Da Nang – Hoi An</span></div>
+    ${S.userMenu ? `<div class="menu"><div class="menu__head"><strong>Minh Tran</strong><span>Traveler · ${S.role} on ${esc(curTrip().title)}</span></div>
       <button data-act="nav" data-view="profile">${ic("gear", 16)} Profile &amp; Settings</button>
       <button data-act="nav" data-view="trips">${ic("calendar", 16)} My Trips</button>
       <button data-act="sign-out">${ic("logout", 16)} Sign Out</button></div>` : ""}`;
@@ -49,7 +49,7 @@ function renderNav() {
       ${burger}
       <button data-act="nav" data-view="home">${logo()}</button>
       <span class="nav__divider"></span>
-      <button class="trip-chip" data-act="nav" data-view="trips">${ic("calendar", 14)} Da Nang – Hoi An · 3 Days</button>
+      <button class="trip-chip" data-act="nav" data-view="trips">${ic("calendar", 14)} ${esc(curTrip().title)} · ${S.days.length} Days</button>
     </div>
     <nav class="nav__links">
       ${link("explore", "Explore", "explore")}
@@ -266,7 +266,7 @@ function panelItinerary() {
     stops.forEach((s) => {
       const row = res.rows.find((r) => r.stop.id === s.id);
       const p = PLACES[s.pid];
-      if (!row) { html += `<div class="prow"><div class="prow__top"><span class="cbox cbox--off"></span>${esc(p.name)}<span class="tag" style="background:var(--field);color:#6a7771">Not selected</span></div><div class="prow__sub">${fmtT(s.s)} – ${fmtT(s.e)} · left untouched</div></div>`; return; }
+      if (!row) { html += `<div class="prow"><div class="prow__top"><button type="button" class="cbox cbox--off" data-act="pv-toggle" data-id="${s.id}" aria-label="Select ${esc(p.name)} for the preview"></button>${esc(p.name)}<span class="tag" style="background:var(--field);color:#6a7771">Not selected</span></div><div class="prow__sub">${fmtT(s.s)} – ${fmtT(s.e)} · left untouched</div></div>`; return; }
       const ovHere = res.overlaps.filter((o) => o.b.id === s.id || o.a.id === s.id);
       html += ovHere.filter((o, i, a) => a.findIndex((x) => x.key === o.key) === i && o.b.id === s.id).map((o) => `<div class="overlap">${ic("alert", 15)} ${o.min} min overlap (${fmtT(o.s)}–${fmtT(o.e)}) · Adjust time slot</div>`).join("");
       html += `<div class="prow ${row.moved ? "moved" : ""}"><div class="prow__top"><button class="cbox ${pv.sel.has(s.id) ? "" : "cbox--off"}" data-act="pv-toggle" data-id="${s.id}">${pv.sel.has(s.id) ? ic("check", 13, 'stroke-width="3"') : ""}</button>${row.to}. ${esc(p.name)}<span class="tag">${row.moved ? `Moved #${row.from} → #${row.to}` : "Unchanged"}</span></div>
@@ -276,7 +276,7 @@ function panelItinerary() {
   }
 
   html += `<div class="daybox"><div class="days">${S.days.map((d) => `<button class="day ${d.n === S.day ? "is-on" : ""}" data-act="day" data-n="${d.n}"><b>Day ${d.n}</b>${esc(d.sub)}</button>`).join("")}
-    <button class="day-add" data-act="toast" data-msg="This trip is fixed at 3 days (Nov 21–23)" aria-label="Add day">${ic("plus", 16)}</button></div>
+    <button class="day-add" data-act="toast" data-msg="This trip is fixed at ${S.days.length} days (${esc(tripDates())})" aria-label="Add day">${ic("plus", 16)}</button></div>
     <div class="dprog"><i style="width:${Math.min(100, Math.round((stops.length / 9) * 100))}%"></i></div>
     <div class="dmeta"><span>${esc(day.date)} · ${stops.length} stop${stops.length === 1 ? "" : "s"}</span><span>${tr.km} km · ~${tr.min} min transit</span></div></div>`;
   if (!stops.length) {
@@ -341,7 +341,7 @@ function assistantMarkup() {
       <button class="btn btn-dark btn-block" data-act="add" data-id="${p.id}" ${canEdit() && !stopOf(p.id) ? "" : "disabled"}>${stopOf(p.id) ? `In Day ${S.day} ✓` : "Add to Trip"}</button></div>` : "");
   }).join("");
   return `<section class="assistant" aria-label="Trip Assistant">
-    <div class="assistant__head"><span class="assistant__icon">${ic("compass", 18)}</span><div><strong>Trip Assistant</strong><small>Da Nang – Hoi An · 3 Days</small></div>
+    <div class="assistant__head"><span class="assistant__icon">${ic("compass", 18)}</span><div><strong>Trip Assistant</strong><small>${esc(curTrip().title)} · ${S.days.length} Days</small></div>
       <span class="x"><button data-act="assistant" aria-label="Minimize">${ic("minus", 16)}</button><button data-act="assistant" aria-label="Close">${ic("x", 16)}</button></span></div>
     <div class="assistant__body" id="chat-body">${S.ui === "loading" ? skeletonCards(2, "Assistant is loading…") : msgs}</div>
     <p class="assistant__note">Read-only suggestions. Nothing is added or removed unless you press Add to Trip.</p>
@@ -352,13 +352,13 @@ function assistantMarkup() {
 function renderExplore() {
   const { list } = discover();
   const tabs = [["recommended", "Recommended", ""], ["itinerary", "Itinerary", curDay().stops.length], ["saved", "Saved", S.saved.size]];
-  const heading = S.exTab === "recommended" ? `${list.length} highlights` : S.exTab === "itinerary" ? "3 days · Nov 21–23" : `${S.saved.size} saved spots`;
+  const heading = S.exTab === "recommended" ? `${list.length} highlights` : S.exTab === "itinerary" ? `${S.days.length} days · ${esc(tripDates())}` : `${S.saved.size} saved spots`;
   const body = S.exTab === "recommended" ? panelRecommended() : S.exTab === "itinerary" ? panelItinerary() : panelSaved();
   let foot = "";
   if (S.exTab === "itinerary") {
     foot = S.preview
       ? `<div class="panel__foot"><span>Editing as ${S.role} · ${canEdit() ? "Manual drag enabled" : "Read-only"}</span><button class="btn btn-gray btn-sm" data-act="nav" data-view="states">UI States ${ic("right", 12)}</button></div>`
-      : `<div class="panel__foot" style="border-top:0;padding-top:4px"><button class="btn btn-dark" style="flex:1" data-act="add-activity" ${canEdit() ? "" : "disabled"}>+ Add Activity</button><button class="btn btn-gray" data-act="nav" data-view="group">${ic("users", 15)} Group (4)</button></div>${canEdit() ? "" : `<div class="muted" style="font-size:11.5px;text-align:center">Viewing as ${S.role} · Editing locked</div>`}`;
+      : `<div class="panel__foot" style="border-top:0;padding-top:4px"><button class="btn btn-dark" style="flex:1" data-act="add-activity" ${canEdit() ? "" : "disabled"}>+ Add Activity</button><button class="btn btn-gray" data-act="nav" data-view="group">${ic("users", 15)} Group (${S.members.length})</button></div>${canEdit() ? "" : `<div class="muted" style="font-size:11.5px;text-align:center">Viewing as ${S.role} · Editing locked</div>`}`;
   } else if (S.exTab === "saved") {
     foot = `<div class="panel__foot"><span>Saved places sync across trips</span><button class="btn btn-gray btn-sm" data-act="toast" data-msg="Share link copied (prototype)">Share List</button></div>`;
   }
@@ -366,8 +366,8 @@ function renderExplore() {
     <div class="map" id="map">${mapMarkup(list)}</div>
     <button class="panel-toggle ${S.panelOpen ? "" : "panel-toggle--closed"}" data-act="panel" aria-label="Toggle panel">${ic("left", 16)}</button>
     <aside class="panel ${S.panelOpen ? "" : "panel--closed"}">
-      <div class="eyebrow">3-day trip · Central Vietnam</div>
-      <div class="panel__titlerow"><span class="panel__title">Da Nang – Hoi An</span><span class="panel__count">${heading}</span></div>
+      <div class="eyebrow">${S.days.length}-day trip · Active trip</div>
+      <div class="panel__titlerow"><span class="panel__title">${esc(curTrip().title)}</span><span class="panel__count">${heading}</span></div>
       <div class="seg">${tabs.map(([k, l, n]) => `<button class="${S.exTab === k ? "is-on" : ""}" data-act="tab" data-tab="${k}">${l}${n !== "" ? `<span class="badge">${n}</span>` : ""}</button>`).join("")}</div>
       <div class="panel__body" id="panel-body">${body}</div>${foot}
     </aside>
@@ -442,7 +442,7 @@ function renderDetail() {
         <div class="contact-btns">${p.web ? `<button class="btn btn-outline" data-act="external" data-kind="web" data-id="${p.id}">Visit Website ${ic("ext", 13)}</button>` : `<div class="na">Website unavailable</div>`}
           ${p.phone ? `<button class="btn btn-gray" data-act="external" data-kind="phone" data-id="${p.id}">Call ${esc(p.phone)}</button>` : `<div class="na">Phone unavailable</div>`}</div>
         <p class="tiny">${p.web || p.phone ? "Opens external website or phone app · ViVu provides discovery &amp; manual planning only (no booking/checkout)." : "No validated contact is on file — ViVu never invents contacts. Confirm details through another source."}</p></div>
-      <div class="card side-card"><h3 class="big">Add to Your Trip</h3><small class="muted" style="display:block;margin-bottom:12px;font-size:12.5px">Active trip: Da Nang – Hoi An (Nov 21–23)</small>
+      <div class="card side-card"><h3 class="big">Add to Your Trip</h3><small class="muted" style="display:block;margin-bottom:12px;font-size:12.5px">Active trip: ${esc(curTrip().title)} (${esc(tripDates())})</small>
         <div class="fld"><small>Select Day</small><select class="field" data-change="addday">${S.days.map((d) => `<option value="${d.n}" ${d.n === S.addDay ? "selected" : ""}>Day ${d.n} · ${d.date.replace(/^\w+, /, "")} (${d.sub})</option>`).join("")}</select></div>
         <div class="fld"><small>Suggested Slot</small><div class="field" style="display:flex;align-items:center">${fmtT(p.slot.s)} – ${fmtT(p.slot.e)} · ${esc(p.slot.note)}</div></div>
         <div class="fld"><small>Est. Cost</small><div class="field" style="display:flex;align-items:center">${esc(p.cost)}</div></div>
@@ -456,7 +456,7 @@ function renderDetail() {
 function renderTrips() {
   const list = S.tripsTab === "Saved Places" ? [] : S.trips.filter((t) => (S.tripsTab === "Completed" ? t.status === "Completed" : t.status === "Upcoming"));
   const up = S.trips.filter((t) => t.status === "Upcoming").length, done = S.trips.filter((t) => t.status === "Completed").length;
-  const roleOf = (t) => (t.id === "t1" ? S.role : t.role);
+  const roleOf = (t) => (t.id === S.activeTrip ? S.role : t.role);
   let body;
   if (S.ui === "loading") body = `<div class="trips">${[1, 2, 3].map(() => `<div class="card"><div class="skel" style="height:210px;border-radius:16px 16px 0 0"></div><div style="padding:18px"><div class="skel" style="height:18px;width:60%"></div><div class="skel" style="height:50px;margin-top:16px"></div></div></div>`).join("")}</div>`;
   else if (S.tripsTab === "Saved Places") {
@@ -466,8 +466,8 @@ function renderTrips() {
   else body = `<div class="trips">${list.map((t) => `<article class="tcard ${t.badge === "Active Trip" ? "is-active" : ""}"><div class="tcard__img"><img src="${t.img}" alt="${esc(t.title)}"/><span class="tcard__badge ${t.badge === "Active Trip" ? "dark" : ""}">${t.badge}</span>
     ${roleOf(t) === "Owner" && S.ui !== "error" ? `<button class="tcard__del" data-act="del-trip" data-id="${t.id}" aria-label="Delete trip" title="Owner only">${ic("trash", 14)}</button>` : ""}</div>
     <div class="tcard__body"><h3>${esc(t.title)}</h3><small>${esc(t.dates)}</small>
-    <div class="tcard__info"><span>${t.people} Travelers · ${roleOf(t)}<br/>${t.stops}</span><span class="r">Group Budget<b>${vnd(t.budget)}</b></span></div>
-    <div class="tcard__btns"><button class="btn ${t.badge === "Active Trip" ? "btn-dark" : "btn-outline"}" data-act="open-itinerary">Open Map</button><button class="btn btn-gray" data-act="nav" data-view="group">Group &amp; VND</button></div></div></article>`).join("")}</div>`;
+    <div class="tcard__info"><span>${t.people} Travelers · ${roleOf(t)}<br/>${tripStopCount(t)} stops ${t.status === "Completed" ? "visited" : "planned"}</span><span class="r">Group Budget<b>${vnd(t.budget)}</b></span></div>
+    <div class="tcard__btns"><button class="btn ${t.badge === "Active Trip" ? "btn-dark" : "btn-outline"}" data-act="open-itinerary" data-id="${t.id}">Open Map</button><button class="btn btn-gray" data-act="open-group" data-id="${t.id}">Group &amp; VND</button></div></div></article>`).join("")}</div>`;
   return `<div class="page" style="padding-top:26px"><div class="container">
     ${S.ui === "error" ? `<div class="banner banner-red" style="margin-bottom:16px"><div><strong>Couldn't sync your trips</strong>Showing cached trips. Deleting is paused until the connection recovers.</div><button class="btn btn-red btn-sm" data-act="reset-ui">Retry</button></div>` : ""}
     <div class="page-head" style="align-items:flex-start"><div><h1 class="page-title" style="font-size:36px">My Trips</h1><p class="page-sub">Manage your upcoming itineraries, shared group budgets and saved stops.</p></div><button class="btn btn-dark btn-lg" data-act="nav" data-view="create-group">+ Plan New Trip</button></div>
@@ -487,6 +487,8 @@ function renderCreateGroup() {
   ];
   const cg = S.cg;
   const plan = plans[cg.plan];
+  const importStops = cg.tab === "plans" && cg.imports[0] ? PLAN_DAYS[cg.plan].reduce((n, d) => n + d.stops.length, 0) : 0;
+  const importEst = cg.tab === "plans" && cg.imports[1] ? plan.est : 0;
   const extra = cg.invited.map((e) => ({ name: e.split("@")[0], email: e, role: cg.role, ini: e.slice(0, 2).toUpperCase() }));
   const mem = (name, email, role, ini, tone, you) => `<div class="member"><span class="avatar ${tone}">${ini}</span><div class="member__info"><b>${name}${you ? " (You)" : ""}</b><small>${email}</small></div><span class="rolechip ${role === "Owner" ? "owner" : role === "Viewer" ? "viewer" : ""}">${role}</span></div>`;
   let tabBody;
@@ -510,7 +512,7 @@ function renderCreateGroup() {
     </div><div class="card cg-card" style="margin-bottom:0"><div class="cg-card__head" style="display:block"><h3>3. Import Plan into Group</h3><small style="display:block;margin-top:4px">Bring an existing itinerary, map route &amp; estimated costs into this group.</small></div>
       <div class="tabs" style="display:grid;grid-template-columns:1fr 1fr 1fr;margin-bottom:14px;width:100%">${[["plans", `My Plans (3)`], ["assistant", "Trip Assistant"], ["blank", "Start Blank"]].map(([k, l]) => `<button class="${cg.tab === k ? "is-on" : ""}" data-act="cg-tab" data-v="${k}" style="height:36px;${cg.tab === k ? "background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);color:var(--text)" : ""}">${l}</button>`).join("")}</div>
       ${tabBody}
-      <div class="sumrow"><span>Summary: ${4 + extra.length} members · ${cg.tab === "plans" ? "9 stops imported" : "0 stops imported"}</span><b>${cg.tab === "plans" ? vnd(plan.est) + " est." : "0 ₫ est."}</b></div>
+      <div class="sumrow"><span>Summary: ${4 + extra.length} members · ${importStops} stops imported</span><b>${vnd(importEst)} est.</b></div>
       <button class="btn btn-dark btn-block btn-lg" data-act="cg-create">Create Group &amp; Import Plan ${ic("right", 16)}</button></div></div>
   </div></div>`;
 }
@@ -529,7 +531,7 @@ function renderGroup() {
   const myNet = L.net[me] || 0;
   return `<div class="page" style="padding-top:22px"><div class="container">
     <button class="back-link" data-act="nav" data-view="explore">${ic("arrowleft", 13)} Back to Explore Map</button>
-    <div class="page-head" style="margin:8px 0 20px;align-items:center"><div class="title-row"><h1 class="page-title" style="font-size:36px">Da Nang – Hoi An · Group &amp; Expenses</h1><span class="chip" style="height:24px;font-size:12px">Nov 21–23 · ${S.members.length} Travelers</span></div>
+    <div class="page-head" style="margin:8px 0 20px;align-items:center"><div class="title-row"><h1 class="page-title" style="font-size:36px">${esc(curTrip().title)} · Group &amp; Expenses</h1><span class="chip" style="height:24px;font-size:12px">${esc(tripDates())} · ${S.members.length} Travelers</span></div>
       <div style="display:flex;gap:12px"><button class="btn btn-gray btn-lg" data-act="toast" data-msg="Summary exported as PDF (prototype)">${ic("download", 16)} Export Summary</button><button class="btn btn-dark btn-lg" data-act="invite" ${owner ? "" : "disabled"}>+ Invite Member</button></div></div>
     ${S.ui === "error" ? `<div class="banner banner-red" style="margin-bottom:16px"><div><strong>Expense couldn't be saved</strong>Check the amount is a whole number of VND and try again. Existing balances are unchanged.</div><button class="btn btn-red btn-sm" data-act="reset-ui">Retry</button></div>` : ""}
     ${owner ? "" : `<div class="banner banner-peach-soft" style="margin-bottom:16px"><div><strong>${S.role} access</strong>Only the trip Owner can invite members, add expenses or record settlements. ${S.role === "Editor" ? "You can still edit the itinerary on Explore Map." : "You have read-only access."}</div></div>`}
