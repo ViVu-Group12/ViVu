@@ -26,7 +26,7 @@ let admin: Pool, db: Pool, name: string, connection: string;
 function runMigration(): Promise<{ code: number | null; output: string }> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [script], {
-      env: { ...process.env, DATABASE_URL: connection },
+      env: { ...process.env, DATABASE_URL: connection, ALLOW_AUTH_SCHEMA_UPGRADE: 'true' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
@@ -77,11 +77,11 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
   it('creates a fresh schema and is repeatable', async () => {
     await runSuccessfully();
     await runSuccessfully();
-    expect(await journalRows()).toBe(1);
+    expect(await journalRows()).toBe(3);
     expect(
       (await db.query("select count(*)::int as n from pg_tables where schemaname='public'")).rows[0]
         .n,
-    ).toBe(6);
+    ).toBe(14);
   });
   it('adopts a complete legacy schema without changing stored rows', async () => {
     await db.query(legacy);
@@ -91,7 +91,7 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
     expect((await db.query('select email from users')).rows).toEqual([
       { email: 'kept@example.com' },
     ]);
-    expect(await journalRows()).toBe(1);
+    expect(await journalRows()).toBe(3);
   });
   it('recovers a complete legacy schema with an empty journal', async () => {
     await db.query(legacy);
@@ -100,7 +100,7 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
     );
     const result = await runMigration();
     expect(result).toMatchObject({ code: 0 });
-    expect(await journalRows()).toBe(1);
+    expect(await journalRows()).toBe(3);
     expect(await runMigration()).toMatchObject({ code: 0 });
   });
   it('persists every inclusive day when accepted timestamps create and extend a Trip', async () => {
@@ -112,7 +112,7 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
     const service = new TripsService({
       pool: db,
       orm,
-      transaction: (work: any) => orm.transaction(work),
+      ormTransaction: (work: any) => orm.transaction(work),
     } as any);
     const input = Object.assign(new CreateTripDto(), {
       title: 'Hue',
@@ -143,7 +143,7 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
     expect(await journalRows()).toBe(0);
     await db.query('drop trigger reject_baseline on drizzle.__drizzle_migrations');
     await runSuccessfully();
-    expect(await journalRows()).toBe(1);
+    expect(await journalRows()).toBe(3);
   });
   it.each(['only-trips', 'missing-column', 'missing-owner-index', 'missing-foreign-key'])(
     'rejects %s without recording a baseline',
@@ -172,6 +172,6 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
     await db.query(legacy);
     const results = await Promise.all([runMigration(), runMigration()]);
     expect(results.map((result) => result.code)).toEqual([0, 0]);
-    expect(await journalRows()).toBe(1);
+    expect(await journalRows()).toBe(3);
   });
 });

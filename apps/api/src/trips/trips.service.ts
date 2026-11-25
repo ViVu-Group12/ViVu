@@ -73,7 +73,7 @@ export class TripsService {
       endDate = dto.endDate.slice(0, 10);
     this.validateRange(startDate, endDate);
     this.validateTimezone(dto.timezone);
-    return this.db.transaction(async (tx) => {
+    return this.db.ormTransaction(async (tx) => {
       const [created] = await tx
         .insert(trips)
         .values({
@@ -108,7 +108,7 @@ export class TripsService {
   }
 
   async update(userId: string, tripId: string, dto: UpdateTripDto) {
-    return this.db.transaction(async (tx) => {
+    return this.db.ormTransaction(async (tx) => {
       const currentRows = await tx
         .select({
           id: trips.id,
@@ -185,7 +185,7 @@ export class TripsService {
     if (confirmation !== tripId) {
       throw new BadRequestException('Explicit deletion confirmation must match the Trip ID');
     }
-    await this.db.transaction(async (tx) => {
+    await this.db.ormTransaction(async (tx) => {
       const found = await tx
         .select({ ownerId: trips.ownerId })
         .from(trips)

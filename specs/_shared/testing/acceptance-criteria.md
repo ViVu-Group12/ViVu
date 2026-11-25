@@ -1,14 +1,14 @@
 # Traveler Acceptance Coverage
 
 Issue: [#1 — update traveler stories and testable acceptance criteria](https://github.com/VuxLaan156/ViVu/issues/1).
-The linked spec.md files own the exact Given/When/Then scenarios; this is the execution index, not a second requirements source. All application tests are Not Run.
+The linked spec.md files own the exact Given/When/Then scenarios; this is the execution index, not a second requirements source. US001-US002 local results are recorded in the [account evidence](../../user-management/acceptance-evidence.md); other application acceptance remains Not Run.
 
 ## Scenario Inventory
 
 | Story | Capability | Scenarios | Count | Execution |
 |---|---|---|---|---|
-| [US001](../../user-management/us-001-register-account/spec.md) | Register an account | US001-AC01–US001-AC06 | 6 | Not Run |
-| [US002](../../user-management/us-002-manage-session/spec.md) | Sign in and manage my session | US002-AC01–US002-AC07 | 7 | Not Run |
+| [US001](../../user-management/us-001-register-account/spec.md) | Register an account | US001-AC01–US001-AC10 | 10 | Local Pass; live Gmail Pending |
+| [US002](../../user-management/us-002-manage-session/spec.md) | Sign in and manage my session | US002-AC01–US002-AC10 | 10 | Local Pass; live Google Pending |
 | [US003](../../trip-itinerary-management/us-003-create-trip/spec.md) | Create and view a private Trip | US003-AC01–US003-AC07 | 7 | Not Run |
 | [US004](../../trip-itinerary-management/us-004-update-delete-trip/spec.md) | Update or delete my Trip safely | US004-AC01–US004-AC07 | 7 | Not Run |
 | [US005](../../trip-itinerary-management/us-005-manage-activities/spec.md) | Manage daily activities | US005-AC01–US005-AC08 | 8 | Not Run |
