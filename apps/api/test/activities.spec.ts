@@ -70,6 +70,54 @@ beforeEach(async () => {
     ]);
 });
 describe('US005 daily activities and private itinerary', () => {
+  it('keeps named IANA fixed-offset aliases consistent with the activity day check', async () => {
+    const trips = new TripsService(new Database(fixture.pool));
+    await trips.update(owner, trip, { timezone: 'UTC', expectedVersion: 0 });
+    await service.create(
+      owner,
+      trip,
+      day,
+      input(1, { startAt: '2026-12-01T22:00:00Z', endAt: '2026-12-01T23:00:00Z' }),
+    );
+    await trips.update(owner, trip, { timezone: 'Etc/GMT+7', expectedVersion: 1 });
+    expect((await service.itinerary(owner, trip)).timezone).toBe('Etc/GMT+7');
+    await expect(
+      trips.update(owner, trip, { timezone: 'Etc/GMT-7', expectedVersion: 2 }),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+  it('rejects numeric timezone offsets before they can move activities onto the wrong local day', async () => {
+    const trips = new TripsService(new Database(fixture.pool));
+    await trips.update(owner, trip, { timezone: 'UTC', expectedVersion: 0 });
+    await service.create(
+      owner,
+      trip,
+      day,
+      input(1, { startAt: '2026-12-01T22:00:00Z', endAt: '2026-12-01T23:00:00Z' }),
+    );
+    await expect(
+      trips.update(owner, trip, { timezone: '+07:00', expectedVersion: 1 }),
+    ).rejects.toMatchObject({ status: 400 });
+    const saved = await service.itinerary(owner, trip);
+    expect(saved.timezone).toBe('UTC');
+    expect(saved.days[0].activities).toHaveLength(1);
+    expect(saved.days[0].itineraryVersion).toBe(2);
+  });
+  it.each(['+07:00', '-05:00', '+0700', '+07'])(
+    'rejects creating a trip with numeric timezone %s',
+    async (timezone) => {
+      const trips = new TripsService(new Database(fixture.pool));
+      await expect(
+        trips.create(owner, {
+          title: 'Offset trip',
+          destination: 'Da Nang',
+          startDate: '2026-12-01',
+          endDate: '2026-12-01',
+          timezone,
+        }),
+      ).rejects.toMatchObject({ status: 400 });
+      expect((await trips.list(owner, 1, 20)).total).toBe(2);
+    },
+  );
   it('lists actual membership and activity summaries only for accessible trips', async () => {
     const trips = new TripsService(new Database(fixture.pool));
     await service.create(owner, trip, day, input());

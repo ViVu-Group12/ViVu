@@ -250,7 +250,11 @@ export class TripsService {
 
   private validateTimezone(timezone: string) {
     try {
-      new Intl.DateTimeFormat('en', { timeZone: timezone });
+      const resolved = new Intl.DateTimeFormat('en', { timeZone: timezone }).resolvedOptions()
+        .timeZone;
+      // Numeric offsets have opposite sign conventions in Intl and PostgreSQL.
+      // Named IANA zones (including Etc/GMT aliases) have consistent semantics.
+      if (/^[+-]/.test(resolved)) throw new Error('Numeric timezone offset');
     } catch {
       throw new BadRequestException('timezone must be a valid IANA timezone');
     }

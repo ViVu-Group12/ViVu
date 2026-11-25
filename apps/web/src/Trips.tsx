@@ -157,8 +157,9 @@ function TripsContent({
     if (start && end && (end.getTime() - start.getTime()) / 86400000 >= 365)
       fields.endDate = 'A trip can be at most 365 days.';
     try {
-      new Intl.DateTimeFormat('en', { timeZone: draft.timezone });
-      if (!draft.timezone) throw new Error();
+      const resolved = new Intl.DateTimeFormat('en', { timeZone: draft.timezone }).resolvedOptions()
+        .timeZone;
+      if (!draft.timezone || /^[+-]/.test(resolved)) throw new Error();
     } catch {
       fields.timezone = 'Choose a valid destination timezone.';
     }
