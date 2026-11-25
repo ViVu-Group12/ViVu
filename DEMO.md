@@ -26,8 +26,9 @@ preview mail supports local email-verification demos without sending real email.
 ## Suggested demonstration
 
 1. Sign in to a verified account, or complete email-first registration.
-2. Open My Trips, choose **+ Plan New Trip**, then **Start Blank**. Enter the trip
-   name, destination and dates, and choose **Create Group**.
+2. Open My Trips and choose **+ Plan New Trip**. **Start Blank** is selected by
+   default so creating a Trip does not require the unfinished import feature.
+   Enter the trip name, destination and dates, and choose **Create Group**.
 3. Choose **Open Map**, then the **Itinerary** tab. Add, edit and remove an
    activity. Reload to show that saved trips and activities persist.
 4. Propose an overlapping activity. Cancel the warning to leave the itinerary
@@ -52,13 +53,15 @@ storage show in-progress feedback rather than pretending to save or send data.
 - Trip creation and updates reject numeric timezone offsets such as `+07:00`.
   JavaScript and PostgreSQL interpret their signs differently; named IANA zones
   remain supported. Regression checks cover day integrity and `Etc/GMT` aliases.
+- New Trip forms select Start Blank by default, so the primary Create Group
+  action saves immediately instead of opening the unfinished import feature.
 - Existing activity draft guards, version conflicts, overlap confirmation,
   account isolation and browser navigation remain covered by the regression suite.
 
 Local merged-branch verification on 25 November 2026:
 
 - `npm run verify`: passed documentation validation, lint, both workspace
-  typechecks, 133 API tests and 16 web tests.
+  typechecks, 133 API tests and 17 web tests.
 - Full Edge browser suite: 28 passed, including real create/reload/edit activity
   flows, account privacy, 21-Trip pagination and draft/history guards.
 - Production builds and `git diff --check`: passed.

@@ -22,6 +22,38 @@ async function openForm() {
 }
 beforeEach(() => history.replaceState(null, '', '/'));
 describe('Exact Travel Planner navigation', () => {
+  it('creates a new trip directly without requiring an import-tab change', async () => {
+    const trip = {
+      id: '22222222-2222-4222-8222-222222222222',
+      ownerId: 'owner',
+      title: 'Coastal escape',
+      destination: 'Da Nang',
+      startDate: '2026-12-01',
+      endDate: '2026-12-03',
+      timezone: 'Asia/Ho_Chi_Minh',
+      version: 0,
+    };
+    let saved = false;
+    const fetch = vi.fn(async (_url: unknown, options?: RequestInit) => {
+      if (options?.method === 'POST') {
+        saved = true;
+        return response(trip, 201);
+      }
+      return response({ items: saved ? [trip] : [] });
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(<Trips onExpired={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Plan New Trip' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create Group' })).toBeEnabled());
+    expect(screen.getByRole('tab', { name: 'Start Blank' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    fillTrip();
+    fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
+    expect(await screen.findByRole('heading', { name: 'Coastal escape' })).toBeInTheDocument();
+    expect(fetch.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1);
+  });
   it('rejects numeric timezone offsets before sending a trip write', async () => {
     const fetch = vi.fn(async () => response({ items: [] }));
     vi.stubGlobal('fetch', fetch);

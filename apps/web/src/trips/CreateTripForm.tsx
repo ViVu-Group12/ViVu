@@ -42,7 +42,7 @@ export function CreateTripForm({
 }: Props) {
   const showFeature = useFeatureNotice();
   const [selectedPlan, setSelectedPlan] = useState(trips[0]?.id ?? '');
-  const [tab, setTab] = useState<'plans' | 'blank'>(editing ? 'blank' : 'plans');
+  const [tab, setTab] = useState<'plans' | 'blank'>('blank');
   const start = parseTripDate(draft.startDate);
   const field = (key: keyof TripDraft, label: string, type = 'text', placeholder?: string) => {
     const id = `trip-${key}`;
