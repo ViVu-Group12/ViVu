@@ -1,4 +1,5 @@
 import React, { FormEvent, useEffect, useState } from 'react';
+import { Discovery } from './discovery/Discovery';
 
 type Trip = {
   id: string;
@@ -55,6 +56,7 @@ export function App() {
   const [editing, setEditing] = useState<Trip | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
+  const [discoveryArea, setDiscoveryArea] = useState('');
 
   const load = async () => {
     setBusy(true);
@@ -124,7 +126,7 @@ export function App() {
         <h1>Your trips</h1>
         <p>Create a plan that remains yours. Only active members can see it.</p>
       </header>
-      <section className="panel">
+      <section className="panel" id="trip-form">
         <h2>{editing ? 'Edit trip' : 'Plan a new trip'}</h2>
         <form onSubmit={submit}>
           <label>
@@ -224,6 +226,9 @@ export function App() {
                   <button className="secondary" onClick={() => edit(t)}>
                     Edit
                   </button>
+                  <a href="#discovery" onClick={() => setDiscoveryArea(t.destination)}>
+                    Explore destination
+                  </a>
                   <button className="danger" onClick={() => void remove(t)}>
                     Delete
                   </button>
@@ -233,6 +238,14 @@ export function App() {
           </div>
         )}
       </section>
+      <Discovery
+        key={discoveryArea}
+        anchor={discoveryArea}
+        onUseArea={(region) => {
+          setDraft((current) => ({ ...current, destination: region }));
+          document.getElementById('trip-form')?.scrollIntoView?.({ behavior: 'smooth' });
+        }}
+      />
     </main>
   );
 }

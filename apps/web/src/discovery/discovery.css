@@ -1,0 +1,137 @@
+.discovery-panel {
+  margin-top: 40px;
+}
+.discovery-panel form,
+.discovery-chips,
+.discovery-layout {
+  margin-top: 16px;
+}
+.discovery-panel input,
+.discovery-panel select {
+  min-width: 0;
+  width: 100%;
+}
+.discovery-panel select {
+  font: inherit;
+  padding: 12px;
+  background: white;
+  border: 1px solid #bcb5a9;
+  border-radius: 10px;
+}
+.discovery-filter-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.discovery-filters {
+  margin-top: 20px;
+  border-top: 1px solid #dcd4c6;
+  padding-top: 12px;
+}
+.discovery-filters summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.discovery-chips,
+.discovery-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.discovery-chip {
+  color: #183a2b;
+  background: #efede3;
+  text-align: left;
+}
+.discovery-chip[aria-pressed='true'] {
+  background: #183a2b;
+  color: white;
+}
+.discovery-panel button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.discovery-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #dcd4c6;
+}
+.discovery-layout > :only-child {
+  grid-column: 1 / -1;
+}
+.discovery-cards,
+.discovery-thread,
+.discovery-sources {
+  list-style: none;
+  padding: 0;
+}
+.discovery-card,
+.discovery-map,
+.discovery-question,
+.discovery-thread li {
+  padding: 14px;
+  border: 1px solid #dcd4c6;
+  border-radius: 12px;
+}
+.discovery-card + .discovery-card,
+.discovery-thread li + li {
+  margin-top: 10px;
+}
+.discovery-card h4,
+.discovery-card p,
+.discovery-map p,
+.discovery-sources p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.discovery-google {
+  background: #f7f8f7;
+}
+.google-attribution {
+  color: #5e5e5e;
+  font:
+    400 13px Roboto,
+    sans-serif;
+  white-space: nowrap;
+}
+.discovery-unknown {
+  display: block;
+  color: #79431d;
+  margin-bottom: 8px;
+}
+.discovery-question {
+  background: #eef4e9;
+  font-weight: 700;
+}
+.discovery-thread li {
+  margin-left: auto;
+  max-width: 85%;
+  background: #efede3;
+  overflow-wrap: anywhere;
+}
+.discovery-map {
+  align-self: start;
+  background: #f4f1e9;
+}
+.discovery-map iframe {
+  width: 100%;
+  min-height: 250px;
+  border: 0;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+.discovery-links a,
+.discovery-sources a {
+  color: #18523c;
+}
+@media (max-width: 680px) {
+  .discovery-layout {
+    grid-template-columns: 1fr;
+  }
+  .discovery-map {
+    grid-row: 1;
+  }
+}
