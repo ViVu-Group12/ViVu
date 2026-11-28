@@ -2,17 +2,17 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ViVu Discovery and External Contact",
-    "version": "0.2.0",
-    "description": "Draft structured contract. Catalog source, supported allergy vocabulary, evidence policy, costs and estimates remain open."
+    "version": "0.3.0",
+    "description": "Natural-language and manual discovery with source attribution and explicit evidence uncertainty. External contact remains separately specified."
   },
   "paths": {
     "/discovery/search": {
       "post": {
         "operationId": "interpretAndSearchDiscovery",
-        "summary": "US019: Interpret natural-language filters and retrieve evidence-backed results",
+        "summary": "US019: Interpret a discovery turn or apply manual filters",
         "responses": {
           "200": {
-            "description": "Visible filters and evidence; clarification returns no falsely verified match; no itinerary mutation",
+            "description": "Discovery reply with editable filters, source-backed results, information or clarification. Discovery is read-only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22,10 +22,24 @@
             }
           },
           "400": {
-            "description": "Invalid query or clarification required"
+            "description": "Invalid query or filters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
-            "description": "LLM unavailable; use manual filters"
+            "description": "A configured search dependency is unavailable; available filters and notices remain visible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResult"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -37,7 +51,12 @@
               }
             }
           }
-        }
+        },
+        "servers": [
+          {
+            "url": "/api"
+          }
+        ]
       }
     },
     "/discovery/{recordId}/contacts": {
@@ -85,7 +104,8 @@
         "additionalProperties": false,
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "kind": {
             "type": "string",
@@ -97,19 +117,106 @@
             ]
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "region": {
-            "type": "string"
-          },
-          "indicativePrice": {
             "type": "string",
-            "nullable": true
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "restaurant",
+              "market",
+              "bakery",
+              "cafe",
+              "historical_landmark",
+              "museum",
+              "cultural_center",
+              "tourist_attraction",
+              "observation_deck",
+              "park",
+              "beach",
+              "garden",
+              "national_park",
+              "hiking_area",
+              "aquarium",
+              "zoo",
+              "shopping_mall",
+              "bar",
+              "night_club",
+              "live_music_venue",
+              "hotel",
+              "guest_house",
+              "hostel"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            }
+          },
+          "point": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "lng": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            },
+            "required": [
+              "lat",
+              "lng"
+            ]
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mapsUrl": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "GOOGLE"
+            ]
+          },
+          "cuisines": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "knownAllergens": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
           },
           "ingredientKnowledge": {
             "type": "string",
             "enum": [
-              "KNOWN",
               "PARTIAL",
               "UNKNOWN"
             ]
@@ -117,65 +224,52 @@
           "crossContactKnowledge": {
             "type": "string",
             "enum": [
-              "KNOWN",
               "UNKNOWN"
             ]
           },
-          "evidence": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "sourceId": {
-                  "type": "string"
-                },
-                "url": {
-                  "type": "string",
-                  "format": "uri"
-                },
-                "observedAt": {
-                  "type": "string",
-                  "format": "date-time",
-                  "nullable": true
-                }
-              },
-              "required": [
-                "sourceId"
-              ]
-            }
+          "priceVnd": {
+            "type": "integer",
+            "minimum": 0
           },
-          "updatedAt": {
+          "match": {
             "type": "string",
-            "format": "date-time",
-            "nullable": true
+            "enum": [
+              "MATCH",
+              "UNVERIFIED"
+            ]
           },
-          "knownIngredients": {
+          "unknown": {
             "type": "array",
             "items": {
-              "type": "string"
-            },
-            "description": "Only known evidence-backed ingredients; an empty list does not establish absence."
-          },
-          "knownAllergens": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Only known evidence-backed allergens; unknown ingredient/cross-contact states must remain explicit."
+              "type": "string",
+              "minLength": 1
+            }
           }
         },
         "required": [
           "id",
           "kind",
           "name",
-          "evidence"
+          "region",
+          "evidence",
+          "match",
+          "unknown"
         ]
       },
       "Filters": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "region": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "cuisineRegion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -185,23 +279,97 @@
               "HOTEL"
             ]
           },
-          "region": {
-            "type": "string"
+          "interests": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "FOOD",
+                "CULTURE",
+                "SCENERY",
+                "RELAXATION",
+                "OUTDOORS",
+                "FAMILY",
+                "SHOPPING",
+                "NIGHTLIFE",
+                "STAY"
+              ]
+            },
+            "maxItems": 4
           },
-          "priceLimit": {
-            "type": "string"
+          "placeTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "restaurant",
+                "market",
+                "bakery",
+                "cafe",
+                "historical_landmark",
+                "museum",
+                "cultural_center",
+                "tourist_attraction",
+                "observation_deck",
+                "park",
+                "beach",
+                "garden",
+                "national_park",
+                "hiking_area",
+                "aquarium",
+                "zoo",
+                "shopping_mall",
+                "bar",
+                "night_club",
+                "live_music_venue",
+                "hotel",
+                "guest_house",
+                "hostel"
+              ]
+            },
+            "maxItems": 8
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "maxItems": 8
           },
           "preferences": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "maxItems": 8
+          },
+          "priceLimit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Maximum budget in VND."
           },
           "excludedAllergens": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "maxItems": 8
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "maxItems": 8
           }
         }
       },
@@ -214,6 +382,9 @@
           },
           "message": {
             "type": "string"
+          },
+          "requestId": {
+            "type": "string"
           }
         },
         "required": [
@@ -225,22 +396,56 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "natural",
+              "manual"
+            ],
+            "default": "natural"
+          },
           "query": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "previousQuery": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "anchor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "referencePlaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Optional ID of a selected, resolvable catalog place."
           },
           "confirmedFilters": {
             "$ref": "#/components/schemas/Filters"
           }
         },
-        "required": [
-          "query"
-        ]
+        "description": "Natural mode is the default and requires query. Manual mode applies confirmedFilters without invoking a model. Context is transient and anchor must be explicitly user-selected in the UI."
       },
       "SearchResult": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "results",
+              "information",
+              "clarification",
+              "no_matches",
+              "unverified",
+              "unavailable"
+            ]
+          },
           "interpretedFilters": {
             "$ref": "#/components/schemas/Filters"
           },
@@ -255,20 +460,31 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DiscoveryRecord"
-            }
+            },
+            "maxItems": 24
           },
           "warnings": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryBlock"
             }
           }
         },
         "required": [
+          "status",
           "interpretedFilters",
           "requiresClarification",
+          "clarificationQuestion",
           "items",
-          "warnings"
+          "warnings",
+          "blocks"
         ]
       },
       "Contacts": {
@@ -319,6 +535,195 @@
         "required": [
           "recordId",
           "evidence"
+        ]
+      },
+      "Evidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "sourceId",
+          "url",
+          "title"
+        ]
+      },
+      "Knowledge": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "excerpt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "sourceId",
+          "url",
+          "title",
+          "excerpt"
+        ]
+      },
+      "DiscoveryBlock": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "answer"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "notice"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sources"
+                ]
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Knowledge"
+                },
+                "maxItems": 5
+              }
+            },
+            "required": [
+              "type",
+              "items"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "places"
+                ]
+              },
+              "interest": {
+                "type": "string",
+                "enum": [
+                  "FOOD",
+                  "CULTURE",
+                  "SCENERY",
+                  "RELAXATION",
+                  "OUTDOORS",
+                  "FAMILY",
+                  "SHOPPING",
+                  "NIGHTLIFE",
+                  "STAY"
+                ]
+              },
+              "ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "maxItems": 24
+              }
+            },
+            "required": [
+              "type",
+              "ids"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "question"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "field": {
+                "type": "string",
+                "enum": [
+                  "region",
+                  "allergen",
+                  "place",
+                  "intent"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "text",
+              "field"
+            ]
+          }
         ]
       }
     }
