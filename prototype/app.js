@@ -273,7 +273,8 @@ document.addEventListener('click', (e) => {
     case 'clarify-toggle': {
       if (!S.clarification) break;
       const v = d.v;
-      S.clarification.chosen.has(v) ? S.clarification.chosen.delete(v) : S.clarification.chosen.add(v);
+      const chosen = S.clarification.chosen;
+      chosen.has(v) ? chosen.delete(v) : chosen.add(v);
       render();
       break;
     }
@@ -286,7 +287,12 @@ document.addEventListener('click', (e) => {
       }
       chosen.forEach((v) => {
         if (!S.chips.some((c) => c.type === 'allergy' && c.value === v)) {
-          S.chips.push({ id: `c${++chipSeq}`, type: 'allergy', label: `Exclude: ${v}`, value: v });
+          S.chips.push({
+            id: `c${++chipSeq}`,
+            type: 'allergy',
+            label: `Exclude: ${v}`,
+            value: v,
+          });
         }
       });
       S.clarification = null;

@@ -1387,11 +1387,16 @@ const ALLERGY_VOCAB = [
     value: 'Peanuts',
   },
   { re: /tree[- ]?nut|cashew|almond|walnut/, label: 'Exclude: Tree Nuts', value: 'Tree Nuts' },
-  { re: /shellfish[- ]?free|no (shellfish|shrimp)/, label: 'Exclude: Shellfish', value: 'Shellfish' },
+  {
+    re: /shellfish[- ]?free|no (shellfish|shrimp)/,
+    label: 'Exclude: Shellfish',
+    value: 'Shellfish',
+  },
   { re: /gluten[- ]?free|no gluten/, label: 'Exclude: Gluten', value: 'Gluten' },
   { re: /soy[- ]?free|no soy/, label: 'Exclude: Soy', value: 'Soy' },
 ];
-const AMBIGUOUS_NUT_RE = /\bnut[- ]?free\b|\bno nuts?\b|\bwithout nuts?\b|\bnut allergy\b|\bavoid nuts?\b/;
+const AMBIGUOUS_NUT_RE =
+  /\bnut[- ]?free\b|\bno nuts?\b|\bwithout nuts?\b|\bnut allergy\b|\bavoid nuts?\b/;
 let chipSeq = 10;
 function interpret(query) {
   const q = (query || '').toLowerCase();
@@ -1413,7 +1418,12 @@ function interpret(query) {
   );
   if (AMBIGUOUS_NUT_RE.test(q)) {
     if (!chips.some((c) => c.type === 'allergy' && c.value === 'Peanuts')) {
-      chips.push({ id: `c${++chipSeq}`, type: 'allergy', label: 'Exclude: Peanuts', value: 'Peanuts' });
+      chips.push({
+        id: `c${++chipSeq}`,
+        type: 'allergy',
+        label: 'Exclude: Peanuts',
+        value: 'Peanuts',
+      });
     }
     S.clarification = {
       raw: 'nut allergy',
