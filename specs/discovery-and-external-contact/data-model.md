@@ -3,3 +3,5 @@
 See [current data and architecture direction](../_shared/business/scope-update.md).
 
 DiscoveryRecord: id, kind, name, region, optional indicative price, source, updatedAt, optional websiteUrl and phone. Food evidence: ingredients, allergens, ingredientKnowledge and crossContactKnowledge. Knowledge states distinguish known, unknown and conflicting evidence. No Provider, Slot or Booking entity.
+
+US019 can associate a record with several experience interests and one normalized place type. Map coordinates are optional, and links retain their source attribution. Cuisine region guides knowledge and search terms separately from the geographic search area. A query turn is transient and may return evidence excerpts, result groups and one clarification. Hard exclusions remain separate from ranking preferences. A provider result does not establish absence of allergens, accessibility or an unreported attribute.

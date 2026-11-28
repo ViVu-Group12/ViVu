@@ -4,4 +4,9 @@ Implement only the [story](spec.md) and [current scope](../../_shared/business/s
 
 Validate LLM structured filters, retrieve source-backed records, enforce allergen exclusions deterministically, display unknown evidence and provide manual fallback. Do not persist allergy preferences implicitly.
 
-Data sourcing, stack and estimates remain proposals.
+1. Implement a bounded interpretation request with distinct cuisine and search regions, editable filters, deterministic clarification and an independent manual request.
+2. Resolve public questions through source results, then retrieve and group eligible places by travel interest. Keep the source of facts separate from map candidates. Use a small curated starter catalog while the shared catalog from issue #33 is pending.
+3. Return typed blocks for results, source excerpts, questions and notices. React owns place selection and map state. A user can use a confirmed area in the existing Trip form through a local UI action.
+4. Check the original allergy and failure cases, context-sensitive clarification, provider validation and the map/planner hand-off.
+
+See the [architecture and flow report](architecture-report.md), [research notes](../research.md) and [implementation guide](../../../IMPLEMENTATION.md). Provider keys, data coverage, terms, production budgets and retention remain deployment decisions.

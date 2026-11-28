@@ -8,7 +8,7 @@ ViVu helps Travelers discover destinations, regional foods, restaurants and hote
 
 ## Discovery and LLM assistance
 
-FR28: Accept natural-language searches combining region, regional specialties, accommodation or restaurant preferences, budget and allergy exclusions. Convert requests to visible structured filters and retrieve matching source-backed records. Users can correct the interpreted filters and use ordinary filters without an LLM.
+FR28: Accept natural-language discovery requests for local information and source-backed travel options. Interpret search region, cuisine origin, experience interests, explicit place types, budget, preferences and allergy exclusions separately. Suggest grouped options for broad interests, look up missing public facts, and ask when only the user can resolve material ambiguity. Users can correct visible structured filters and use ordinary filters without an LLM. Opening a place on the map or copying a chosen area into an unsaved Trip form is a user action.
 
 BR33: Dietary preferences and allergy exclusions are different constraints. Exclude known allergen matches; missing ingredient or cross-contact information must be labeled unknown, never represented as verified safe. If necessary information is missing, ask for clarification or show that no verified match is available. Never invent ingredient evidence, venues, contact details or guarantees of allergy safety. Display source and freshness information when available and prompt users to confirm preparation and cross-contact with the establishment.
 

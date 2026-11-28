@@ -21,7 +21,7 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US016](../../budget-expense-management/us-016-view-shares-balances/spec.md) | See accurate shares and balances | US016-AC01–US016-AC05 | 5 | Not Run |
 | [US017](../../review-rating/us-017-submit-review/spec.md) | Submit a review | US017-AC01–US017-AC10 | 10 | Not Run |
 | [US018](../../review-rating/us-018-view-place-ratings/spec.md) | View place reviews and ratings | US018-AC01–US018-AC05 | 5 | Not Run |
-| [US019](../../discovery-and-external-contact/us-019-natural-language-discovery/spec.md) | Search using natural language | US019-AC01–US019-AC06 | 6 | Not Run |
+| [US019](../../discovery-and-external-contact/us-019-natural-language-discovery/spec.md) | Search using natural language | US019-AC01–US019-AC09 | 9 | See story verification |
 | [US020](../../discovery-and-external-contact/us-020-contact-establishment/spec.md) | Contact a hotel or restaurant externally | US020-AC01–US020-AC04 | 4 | Not Run |
 | [US021](../../review-summarization/us-021-summarize-highlight-reviews/spec.md) | Summarize reviews and highlight important positive and negative details | US021-AC01–US021-AC14 | 14 | Not Run |
 
