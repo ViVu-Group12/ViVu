@@ -247,63 +247,103 @@ function mapMarkup(list) {
 function pcard(p) {
   const hl = S.hl === p.id;
   const inDay = !!stopOf(p.id);
+  const kind = kindOf(p);
+  const srcMeta = `Source: ${esc(p.source || 'Unknown')} · Updated ${esc(p.fresh || 'Unknown')}`;
+  const priceTxt = p.cost ? esc(p.cost.split('·')[0].trim()) : 'Price: Unknown';
   const warn = p.food
-    ? `<div class="pcard__warn">Cross-contact: Unknown · Lists ${p.allergens.length ? esc(p.allergens.join(', ')) : 'no allergens'} — confirm with venue</div>`
+    ? `<div class="pcard__warn">Ingredient evidence: ${p.ingredient ? esc(p.ingredient) : 'Unknown'} · <b>Cross-contact: Unknown</b> (${p.allergens.length ? `lists ${esc(p.allergens.join(', '))}` : 'no allergens listed — not verified safe'})</div>`
     : '';
   return `<article class="pcard ${hl ? 'is-hl' : ''}" data-act="hl" data-id="${p.id}">
     <div class="pcard__tile"><img src="${p.image}" alt="${esc(p.name)}" />
       <span class="pcard__heart ${S.saved.has(p.id) ? 'on' : ''}" data-act="save" data-id="${p.id}">${ic('heart', 13)}</span></div>
     <div class="pcard__main">
-      <div class="pcard__top"><span class="pcard__name">${esc(p.name)}</span>${rate(p.rating)}</div>
+      <div class="pcard__top"><span class="pcard__name">${esc(p.name)}</span>${p.rating ? rate(p.rating) : '<span class="pcard__unrated">Unrated</span>'}</div>
+      <div class="pcard__meta">${srcMeta} · ${priceTxt}</div>
       <p class="pcard__desc">${esc(p.desc)}</p>
       ${hl ? `<div class="pcard__hl">Highlighted on map</div>` : ''}${warn}
-      <div class="pcard__foot"><span class="chip">${esc(p.cat)}</span>
+      <div class="pcard__foot"><span class="chip">${esc(kind)}</span>
         <button class="btn ${hl && !inDay ? 'btn-dark' : 'btn-outline'}" data-act="add" data-id="${p.id}" ${canEdit() && !inDay ? '' : 'disabled'}>${inDay ? 'In Day ✓' : 'Add to Trip'}</button></div>
     </div></article>`;
 }
 
 function panelRecommended() {
-  const { list, hidden } = discover();
+  const { list, pageItems, hidden, total, page, totalPages, start } = discover();
   const err = S.ui === 'error';
+  const invalid = S.ui === 'invalid';
+  const prefChips = S.chips.filter((c) => c.type !== 'allergy');
+  const allergyChips = S.chips.filter((c) => c.type === 'allergy');
   const hasFilters = S.chips.length || S.text;
-  const chipsHtml =
-    S.chips
+  const prefHtml =
+    prefChips
       .map(
         (c) =>
-          `<span class="chip ${c.type === 'allergy' ? 'chip-peach' : ''}">${esc(c.label)}<button data-act="chip-x" data-id="${c.id}" aria-label="Remove ${esc(c.label)}">×</button></span>`,
+          `<span class="chip">${esc(c.label)}<button data-act="chip-x" data-id="${c.id}" aria-label="Remove ${esc(c.label)}">×</button></span>`,
       )
       .join('') +
     (S.text
       ? `<span class="chip">“${esc(S.text)}”<button data-act="clear-text">×</button></span>`
       : '');
+  const allergyHtml = allergyChips
+    .map(
+      (c) =>
+        `<span class="chip chip-peach">${esc(c.label)}<button data-act="chip-x" data-id="${c.id}" aria-label="Remove ${esc(c.label)}">×</button></span>`,
+    )
+    .join('');
   const interp = hasFilters
-    ? `<div class="interp"><div class="interp__head"><span>Interpreted filters · edit or clear</span><button data-act="manual">Manual filters</button></div>
-      <div class="interp__chips">${chipsHtml}</div>
-      <p class="interp__src">Source: Community &amp; Maps (2d ago) · Unknown ingredients/cross-contact — no safety guarantee.</p></div>`
-    : `<div style="text-align:right;margin:-2px 0 8px"><button class="link-arrow" style="font-size:12px;color:var(--teal)" data-act="manual">Manual filters</button></div>`;
+    ? `<div class="interp"><div class="interp__head"><span>Interpreted filters · edit or clear</span><button data-act="manual">${S.showManual ? 'Hide manual filters' : 'Manual filters'}</button></div>
+      <div class="interp__split">
+        <div class="interp__grp"><small>1. Preferences (soft · editable)</small><div class="interp__chips">${prefHtml || '<span class="muted" style="font-size:11.5px">None</span>'}</div></div>
+        <div class="interp__grp interp__grp--allergy"><small>2. Hard allergy exclusions (never relaxed)</small><div class="interp__chips">${allergyHtml || '<span class="muted" style="font-size:11.5px">None</span>'}</div></div>
+      </div>
+      <p class="interp__src">3. Ingredient &amp; cross-contact evidence: Missing data is labeled <b>Unknown</b>. ViVu never guarantees an option is allergy-safe — confirm directly with the venue.</p></div>`
+    : `<div style="text-align:right;margin:-2px 0 8px"><button class="link-arrow" style="font-size:12px;color:var(--teal)" data-act="manual">${S.showManual ? 'Hide manual filters' : 'Manual filters (Kind · Region · Price · Allergies)'}</button></div>`;
+  const clarBox = S.clarification
+    ? `<div class="clarbox"><div class="clarbox__head"><strong>Clarify ambiguous allergy (“${esc(S.clarification.raw)}”)</strong><span>Constraint not relaxed</span></div>
+      <p>Choose which allergens to exclude deterministically — ViVu never silently relaxes allergy exclusions:</p>
+      <div class="clarbox__opts">${S.clarification.options
+        .map(
+          (opt) =>
+            `<label class="clarbox__opt"><input type="checkbox" data-act="clarify-toggle" data-v="${esc(opt)}" ${S.clarification.chosen.has(opt) ? 'checked' : ''}/> ${esc(opt)}</label>`,
+        )
+        .join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-dark btn-sm" data-act="clarify-confirm">Confirm Exact Exclusions</button><button class="btn btn-gray btn-sm" data-act="manual">Use Manual Filters</button></div></div>`
+    : '';
   const manual = S.showManual
-    ? `<div class="manual-row"><select class="field" data-change="add-chip"><option value="">+ Add filter…</option>
-      <option value="tag|han river|Han River">Han River</option><option value="tag|coast|Coast">Coast</option><option value="tag|mountain|Mountains">Mountains</option><option value="tag|dining|Dining">Dining</option><option value="tag|stay|Stay">Stay</option><option value="time|evening|Evening">Evening</option><option value="time|morning|Morning">Morning</option>
-      <option value="region|da nang|Da Nang">Region: Da Nang</option><option value="region|hoi an|Hoi An">Region: Hoi An</option></select>
-      <select class="field" data-change="add-allergy"><option value="">+ Exclude allergen…</option><option value="Peanuts">Peanuts</option><option value="Shellfish">Shellfish</option><option value="Gluten">Gluten</option><option value="Soy">Soy</option></select></div>`
+    ? `<div class="manual-grid">
+      <select class="field" data-change="add-chip"><option value="">+ Kind (US009)…</option>
+        <option value="kind|Destination|Kind: Destination">Destination</option><option value="kind|Regional Food|Kind: Regional Food">Regional Food</option><option value="kind|Restaurant|Kind: Restaurant">Restaurant</option><option value="kind|Hotel|Kind: Hotel">Hotel</option></select>
+      <select class="field" data-change="add-chip"><option value="">+ Region / Tag…</option>
+        <option value="region|da nang|Region: Da Nang">Region: Da Nang</option><option value="region|hoi an|Region: Hoi An">Region: Hoi An</option><option value="region|ha long|Region: Ha Long">Region: Ha Long</option>
+        <option value="tag|han river|Han River">Han River</option><option value="tag|coast|Coast">Coast</option><option value="tag|mountain|Mountains">Mountains</option><option value="tag|dining|Dining">Dining</option></select>
+      <select class="field" data-change="add-chip"><option value="">+ Indicative price…</option>
+        <option value="price|free|Price: Free">Free (0 ₫)</option><option value="price|low|Price: < 200k ₫">&lt; 200k ₫</option><option value="price|mid|Price: 200k–500k ₫">200k–500k ₫</option><option value="price|high|Price: > 500k ₫">&gt; 500k ₫</option><option value="price|unknown|Price: Unknown">Unknown price</option></select>
+      <select class="field" data-change="add-allergy"><option value="">+ Exclude allergen…</option><option value="Peanuts">Peanuts</option><option value="Tree Nuts">Tree Nuts</option><option value="Shellfish">Shellfish</option><option value="Gluten">Gluten</option><option value="Soy">Soy</option></select></div>`
     : '';
   const errBanner = err
-    ? `<div class="banner banner-red" style="margin-bottom:10px;font-size:12px"><div><strong style="font-size:12.5px">Natural-language search unavailable</strong>Filters below still work without it.</div><button class="btn btn-red btn-sm" data-act="reset-ui">Retry</button></div>`
-    : '';
+    ? `<div class="banner banner-red" style="margin-bottom:10px;font-size:12px"><div><strong style="font-size:12.5px">Natural-language search unavailable</strong>Structured manual filters remain active below (no LLM required).</div><button class="btn btn-red btn-sm" data-act="reset-ui">Retry</button></div>`
+    : invalid
+      ? `<div class="banner banner-red" style="margin-bottom:10px;font-size:12px"><div><strong style="font-size:12.5px">Search interpretation rejected (BR34)</strong>Invalid model filters or IDs were blocked. Your itinerary was not changed; manual filters remain active.</div><button class="btn btn-red btn-sm" data-act="reset-ui">Switch to Manual</button></div>`
+      : '';
   let body;
   if (S.ui === 'loading') body = skeletonCards();
   else if (S.ui === 'empty' || list.length === 0) {
     body = emptyBox(
-      'No verified match is available',
-      `ViVu never relaxes allergy exclusions or invents venues. ${hidden.length ? `${hidden.length} record(s) were hidden by your exclusions.` : 'Try a broader filter or another region.'}`,
+      'No evidence-backed matches found',
+      `ViVu never relaxes allergy exclusions or invents venues. ${hidden.length ? `${hidden.length} record(s) were excluded due to known allergen conflicts.` : 'Try a broader manual filter or another region.'}`,
       'Clear filters',
       'reset-filters',
     );
-  } else body = list.map(pcard).join('');
-  return `<form class="searchbox" data-form="explore-search">${ic('search', 17)}<input name="q" value="${esc(S.query)}" placeholder="Search places in Da Nang, Hoi An..." ${err ? 'disabled' : ''} autocomplete="off"/></form>
-    ${errBanner}${interp}${manual}
-    ${hidden.length ? `<div class="hide-note">${hidden.length} record hidden by your allergen exclusion: ${hidden.map((h) => `${esc(h.p.name)} (lists ${esc(h.allergen)})`).join('; ')}. Unknown ingredients are never treated as safe.</div>` : ''}
-    <div class="plabel"><span>Recommended nearby</span><span>Sorted by relevance</span></div>${body}`;
+  } else {
+    const pager =
+      totalPages > 1
+        ? `<div class="pager"><span>Showing ${start + 1}–${Math.min(start + S.pageSize, total)} of ${total} eligible records</span><div><button class="btn btn-gray btn-sm" data-act="page" data-d="-1" ${page <= 1 ? 'disabled' : ''}>← Prev</button> <button class="btn btn-gray btn-sm" data-act="page" data-d="1" ${page >= totalPages ? 'disabled' : ''}>Next →</button></div></div>`
+        : `<div class="pager"><span>Showing 1–${total} of ${total} eligible source-backed records</span></div>`;
+    body = pageItems.map(pcard).join('') + pager;
+  }
+  return `<form class="searchbox" data-form="explore-search">${ic('search', 17)}<input name="q" value="${esc(S.query)}" placeholder="Try: 'Da Nang noodles, no nuts'..." ${err ? 'disabled' : ''} autocomplete="off"/></form>
+    ${errBanner}${interp}${clarBox}${manual}
+    ${hidden.length ? `<div class="hide-note">${hidden.length} record hidden by your hard allergen exclusion: ${hidden.map((h) => `${esc(h.p.name)} (lists ${esc(h.allergen)})`).join('; ')}. Unknown ingredients are never treated as safe.</div>` : ''}
+    <div class="plabel"><span>Source-backed catalog</span><span>No Provider slots · No internal booking</span></div>${body}`;
 }
 
 function panelItinerary() {
@@ -313,25 +353,30 @@ function panelItinerary() {
   const tr = dayTransit(day);
   const editable = canEdit();
   const err = S.ui === 'error';
+  const invalid = S.ui === 'invalid';
   const pv = S.preview;
   let html = '';
+  if (!editable)
+    html += `<div class="banner banner-peach" style="margin-bottom:10px;font-size:12px"><div style="line-height:1.35"><strong>Viewing as Viewer (403 Read-Only)</strong><br/>Requesting or applying order changes requires Owner or Editor permission.</div></div>`;
   if (S.stale)
-    html += `<div class="banner banner-peach" style="margin-bottom:10px;font-size:12px"><div style="line-height:1.35">Newer version saved by Linh (v${S.version + 1})<br/>Reload to sync before applying edits</div><button class="btn btn-dark btn-sm" data-act="reload">Reload Latest</button></div>`;
+    html += `<div class="banner banner-peach" style="margin-bottom:10px;font-size:12px"><div style="line-height:1.35"><strong>Stale Day Version (409 Conflict)</strong><br/>Newer version saved by Linh (v${S.version + 1}). Reload before applying — your manual plan stays intact.</div><button class="btn btn-dark btn-sm" data-act="reload">Reload Latest</button></div>`;
   if (err)
-    html += `<div class="st-box red" style="margin-bottom:10px"><h4>Ordering service timed out — manual controls remain active</h4><p>You can retry auto-ordering or continue dragging &amp; editing stops manually without losing changes.</p><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-red btn-sm" data-act="reset-ui">Retry Ordering</button><button class="btn btn-gray btn-sm" data-act="dismiss-ui">Keep Manual Order</button></div></div>`;
+    html += `<div class="st-box red" style="margin-bottom:10px"><h4>Ordering service unavailable — manual controls remain active</h4><p>You can retry ordering later or continue dragging &amp; reordering stops manually with version checks.</p><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-red btn-sm" data-act="reset-ui">Retry Ordering</button><button class="btn btn-gray btn-sm" data-act="dismiss-ui">Keep Manual Order</button></div></div>`;
+  if (invalid)
+    html += `<div class="st-box red" style="margin-bottom:10px"><h4>Ordering preview rejected — invalid model IDs (US007-AC03)</h4><p>Output contained unknown, omitted, or duplicate activity IDs and was rejected. Your saved itinerary was not changed and manual controls remain active.</p><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-gray btn-sm" data-act="dismiss-ui">Continue Manually</button></div></div>`;
 
   if (pv) {
     const res = makePreview(day, pv.sel);
     pv.res = res;
-    html += `<div class="prevbox"><div class="prevbox__head">Order Preview · ${pv.sel.size} selected<span>${res.changed ? `Saves ~${res.saves} min` : 'No change needed'}</span></div>
-      <div class="prevbox__acts"><button class="btn btn-dark" data-act="pv-apply" ${res.changed && editable && !S.stale ? '' : 'disabled'}>Apply</button>
+    html += `<div class="prevbox"><div class="prevbox__head">Read-Only Order Preview · ${pv.sel.size} selected<span>${res.changed ? `Exact ${pv.sel.size}/${pv.sel.size} IDs · Saves ~${res.saves} min` : 'No change needed'}</span></div>
+      <div class="prevbox__acts"><button class="btn btn-dark" data-act="pv-apply" ${res.changed && editable && !S.stale ? '' : 'disabled'}>Confirm &amp; Apply Order</button>
       <button class="btn btn-gray" data-act="pv-edit">Edit</button><button class="btn btn-gray" data-act="pv-dismiss">Dismiss</button></div>
-      <p class="prevbox__note">${!editable ? 'Viewer role is read-only — Apply is locked.' : S.stale ? 'Reload the latest version before applying.' : res.changed ? 'Read-only preview of exactly your selected stops. Manual drag handles remain active if ordering fails.' : 'The selected stops already follow the shortest route.'}</p></div>`;
+      <p class="prevbox__note">${!editable ? 'Viewer role is read-only — Confirm is locked.' : S.stale ? 'Reload the latest version before applying.' : res.changed ? 'Saved itinerary is unchanged until you confirm. Unselected activities, dates, and times stay untouched.' : 'The selected stops already follow the shortest route.'}</p></div>`;
     stops.forEach((s) => {
       const row = res.rows.find((r) => r.stop.id === s.id);
       const p = PLACES[s.pid];
       if (!row) {
-        html += `<div class="prow"><div class="prow__top"><button type="button" class="cbox cbox--off" data-act="pv-toggle" data-id="${s.id}" aria-label="Select ${esc(p.name)} for the preview"></button>${esc(p.name)}<span class="tag" style="background:var(--field);color:#6a7771">Not selected</span></div><div class="prow__sub">${fmtT(s.s)} – ${fmtT(s.e)} · left untouched</div></div>`;
+        html += `<div class="prow"><div class="prow__top"><button type="button" class="cbox cbox--off" data-act="pv-toggle" data-id="${s.id}" aria-label="Select ${esc(p.name)} for the preview"></button>${esc(p.name)}<span class="tag" style="background:var(--field);color:#6a7771">Unselected · Locked</span></div><div class="prow__sub">${fmtT(s.s)} – ${fmtT(s.e)} · position &amp; time untouched</div></div>`;
         return;
       }
       const ovHere = res.overlaps.filter((o) => o.b.id === s.id || o.a.id === s.id);
@@ -343,15 +388,19 @@ function panelItinerary() {
         )
         .join('');
       html += `<div class="prow ${row.moved ? 'moved' : ''}"><div class="prow__top"><button class="cbox ${pv.sel.has(s.id) ? '' : 'cbox--off'}" data-act="pv-toggle" data-id="${s.id}">${pv.sel.has(s.id) ? ic('check', 13, 'stroke-width="3"') : ''}</button>${row.to}. ${esc(p.name)}<span class="tag">${row.moved ? `Moved #${row.from} → #${row.to}` : 'Unchanged'}</span></div>
-        <div class="prow__sub">${fmtT(row.stop.s)} – ${fmtT(row.stop.e)} · ${esc(s.desc)}</div></div>`;
+        <div class="prow__sub">${fmtT(row.stop.s)} – ${fmtT(row.stop.e)} (time unchanged) · ${esc(s.desc)}</div></div>`;
     });
     return html;
   }
 
+  const validPickCount = stops.filter((s) => S.pickIds.has(s.id)).length;
   html += `<div class="daybox"><div class="days">${S.days.map((d) => `<button class="day ${d.n === S.day ? 'is-on' : ''}" data-act="day" data-n="${d.n}"><b>Day ${d.n}</b>${esc(d.sub)}</button>`).join('')}
     <button class="day-add" data-act="toast" data-msg="This trip is fixed at ${S.days.length} days (${esc(tripDates())})" aria-label="Add day">${ic('plus', 16)}</button></div>
     <div class="dprog"><i style="width:${Math.min(100, Math.round((stops.length / 9) * 100))}%"></i></div>
-    <div class="dmeta"><span>${esc(day.date)} · ${stops.length} stop${stops.length === 1 ? '' : 's'}</span><span>${tr.km} km · ~${tr.min} min transit</span></div></div>`;
+    <div class="dmeta"><span>${esc(day.date)} · v${S.version} · ${stops.length} stop${stops.length === 1 ? '' : 's'}</span><span>${tr.km} km · ~${tr.min} min transit</span></div></div>`;
+  if (S.orderErr) {
+    html += `<div class="banner banner-red" style="margin-bottom:10px;font-size:12px"><div><strong style="font-size:12.5px">Selection required (US007-AC01)</strong>${esc(S.orderErr)}</div><button class="btn btn-gray btn-sm" data-act="clear-order-err">OK</button></div>`;
+  }
   if (!stops.length) {
     html += emptyBox(
       `No activities planned for Day ${day.n} yet`,
@@ -363,6 +412,7 @@ function panelItinerary() {
   stops.forEach((s, i) => {
     const p = PLACES[s.pid];
     const sel = S.selStop === s.id;
+    const picked = S.pickIds.has(s.id);
     const ovs = over.filter((o) => o.b.id === s.id);
     html += ovs
       .map((o) => {
@@ -374,7 +424,7 @@ function panelItinerary() {
     const isOver = over.some((o) => (o.a.id === s.id || o.b.id === s.id) && !S.kept[o.key]);
     html += `<div class="stop" ${editable ? `draggable="true"` : ''} data-stop="${s.id}"><span class="stop__n">${i + 1}</span>
       <div class="stop__card ${sel ? 'is-sel' : ''} ${isOver ? 'is-over' : ''}" data-act="stop" data-id="${s.id}">
-        <div class="stop__top">${fmtT(s.s)} – ${fmtT(s.e)} <span class="chip">${esc(s.tag)}</span><span class="stop__grip">⠿</span></div>
+        <div class="stop__top"><button type="button" class="cbox cbox--sm ${picked ? '' : 'cbox--off'}" data-act="pick-toggle" data-id="${s.id}" title="Select for order preview" aria-label="Select ${esc(p.name)} for order preview">${picked ? ic('check', 11, 'stroke-width="3"') : ''}</button>${fmtT(s.s)} – ${fmtT(s.e)} <span class="chip">${esc(s.tag)}</span><span class="stop__grip">⠿</span></div>
         <div class="stop__name">${esc(p.name)} <span class="pcard__rate">${p.rating ? `${star(12)} ${p.rating.toFixed(1)}` : ''}</span></div>
         <div class="stop__desc">${esc(s.desc)}</div>
         ${
@@ -390,7 +440,7 @@ function panelItinerary() {
     }
   });
   if (stops.length)
-    html += `<div class="pbar-cta"><span>Want a shorter route? Preview an order for your stops.</span><button class="btn btn-outline btn-sm" data-act="pv-start" ${err ? 'disabled' : ''}>Preview order</button></div>`;
+    html += `<div class="pbar-cta"><span>Check exact activities to preview an order (${validPickCount} of ${stops.length} selected).</span><button class="btn btn-outline btn-sm" data-act="pv-start" ${err || !editable ? 'disabled' : ''}>Preview order (${validPickCount})</button></div>`;
   return html;
 }
 
@@ -577,9 +627,9 @@ function renderDetail() {
     </div>
     <aside>
       <div class="card side-card"><h3>Official Venue Contact</h3>
-        <div class="contact-btns">${p.web ? `<button class="btn btn-outline" data-act="external" data-kind="web" data-id="${p.id}">Visit Website ${ic('ext', 13)}</button>` : `<div class="na">Website unavailable</div>`}
-          ${p.phone ? `<button class="btn btn-gray" data-act="external" data-kind="phone" data-id="${p.id}">Call ${esc(p.phone)}</button>` : `<div class="na">Phone unavailable</div>`}</div>
-        <p class="tiny">${p.web || p.phone ? 'Opens external website or phone app · ViVu provides discovery &amp; manual planning only (no booking/checkout).' : 'No validated contact is on file — ViVu never invents contacts. Confirm details through another source.'}</p></div>
+        <div class="contact-btns">${isSafeUrl(p.web) ? `<button class="btn btn-outline" data-act="external" data-kind="web" data-id="${p.id}">Visit Website ${ic('ext', 13)}</button>` : `<div class="na">Website unavailable (missing or invalid URL)</div>`}
+          ${isSafePhone(p.phone) ? `<button class="btn btn-gray" data-act="external" data-kind="phone" data-id="${p.id}">Call ${esc(p.phone)}</button>` : `<div class="na">Phone unavailable</div>`}</div>
+        <p class="tiny">${isSafeUrl(p.web) || isSafePhone(p.phone) ? 'Opens external website or phone app directly · ViVu does not create bookings, hold availability, or confirm reservations (BR35).' : 'No validated contact is on file — ViVu never invents contacts or opens unverified URL schemes (US020-AC04).'}</p></div>
       <div class="card side-card"><h3 class="big">Add to Your Trip</h3><small class="muted" style="display:block;margin-bottom:12px;font-size:12.5px">Active trip: ${esc(curTrip().title)} (${esc(tripDates())})</small>
         <div class="fld"><small>Select Day</small><select class="field" data-change="addday">${S.days.map((d) => `<option value="${d.n}" ${d.n === S.addDay ? 'selected' : ''}>Day ${d.n} · ${d.date.replace(/^\w+, /, '')} (${d.sub})</option>`).join('')}</select></div>
         <div class="fld"><small>Suggested Slot</small><div class="field" style="display:flex;align-items:center">${fmtT(p.slot.s)} – ${fmtT(p.slot.e)} · ${esc(p.slot.note)}</div></div>
@@ -979,6 +1029,7 @@ function renderDock() {
         ['loading', 'Loading'],
         ['empty', 'Empty'],
         ['error', 'Error'],
+        ['invalid', 'Invalid AI'],
       ],
       'ui',
       S.ui,
@@ -993,6 +1044,6 @@ function renderDock() {
       S.role,
     )}</span>
     <label><input type="checkbox" data-change="stale" ${S.stale ? 'checked' : ''}/> Stale version</label>
-    <a href="https://www.figma.com/design/gtDCIwVgmYKBV4n7dkmb7D/ViVu---UI_UX-Design" target="_blank" rel="noopener noreferrer">Figma ↗</a>
+    <a href="https://www.figma.com/design/gtDCIwVgmYKBV4n7dkmb7D/ViVu---UI_UX-Design?node-id=279-148" target="_blank" rel="noopener noreferrer">Figma #31 ↗</a>
     <button class="dock__x" data-act="dock" aria-label="Collapse">${ic('x', 14)}</button></div>`;
 }

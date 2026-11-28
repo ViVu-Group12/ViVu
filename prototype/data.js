@@ -1270,8 +1270,13 @@ const S = {
 S.chips = [
   { id: 'c1', type: 'tag', label: 'Han River', value: 'han river' },
   { id: 'c2', type: 'time', label: 'Evening', value: 'evening' },
-  { id: 'c3', type: 'allergy', label: 'Nut-free?', value: 'Peanuts' },
+  { id: 'c3', type: 'allergy', label: 'Exclude: Peanuts', value: 'Peanuts' },
 ];
+S.page = 1;
+S.pageSize = 4;
+S.clarification = null;
+S.pickIds = new Set(S.days[0].stops.slice(0, 3).map((s) => s.id));
+S.orderErr = null;
 S.selStop = 's1';
 S.trips[0].data = {
   days: S.days,
@@ -1305,6 +1310,8 @@ function selectTrip(id) {
   S.day = 1;
   S.addDay = 1;
   S.preview = null;
+  S.orderErr = null;
+  S.pickIds = new Set((S.days[0]?.stops || []).slice(0, 3).map((s) => s.id));
   const first = S.days[0]?.stops[0];
   S.selStop = first ? first.id : null;
   if (first) S.hl = first.pid;
@@ -1330,14 +1337,36 @@ function canWriteItinerary(notify) {
 const curDay = () => S.days.find((d) => d.n === S.day);
 const stopOf = (pid) => curDay().stops.find((s) => s.pid === pid);
 
-/* ---------- discovery: interpreter + deterministic exclusions (FR28 / BR33 / BR34) ---------- */
+/* ---------- discovery: interpreter + deterministic exclusions (US009 / US019 / BR33–BR35) ---------- */
+const isSafeUrl = (u) => typeof u === 'string' && /^https?:\/\/[^\s]+$/i.test(u.trim());
+const isSafePhone = (p) => typeof p === 'string' && /^\+?[\d\s\-()]{7,}$/.test(p.trim());
+function kindOf(p) {
+  if (p.kind) return p.kind;
+  const c = (p.cat || '').toLowerCase();
+  if (c === 'food' || c === 'regional food') return 'Regional Food';
+  if (c === 'restaurant' || c === 'dining') return 'Restaurant';
+  if (c === 'hotel' || c === 'stay') return 'Hotel';
+  return 'Destination';
+}
+function priceTierOf(p) {
+  if (p.priceTier) return p.priceTier;
+  const raw = String(p.cost || '').toLowerCase();
+  if (!raw || raw.includes('unknown')) return 'unknown';
+  if (raw.includes('free') || raw.startsWith('0 ₫')) return 'free';
+  const m = raw.replace(/\./g, '').match(/(\d+)/);
+  if (!m) return 'unknown';
+  const amt = Number(m[1]);
+  if (amt < 200000) return 'low';
+  if (amt <= 500000) return 'mid';
+  return 'high';
+}
 const VOCAB = [
   { re: /han river|river/, type: 'tag', label: 'Han River', value: 'han river' },
   { re: /beach|coast/, type: 'tag', label: 'Coast', value: 'coast' },
   { re: /mountain|hill/, type: 'tag', label: 'Mountains', value: 'mountain' },
   { re: /old town|heritage|lantern/, type: 'tag', label: 'Old Town', value: 'old town' },
   {
-    re: /dinner|dining|restaurant|noodle|local food|eat|food/,
+    re: /dinner|dining|restaurant|noodle|local food|eat|food|spicy/,
     type: 'tag',
     label: 'Dining',
     value: 'dining',
@@ -1353,14 +1382,16 @@ const REGIONS = [
 ];
 const ALLERGY_VOCAB = [
   {
-    re: /nut[- ]?free|no (peanut|nut)|peanut[- ]?free|without (peanut|nut)/,
-    label: 'Nut-free?',
+    re: /peanut[- ]?free|no peanut|without peanut|exclude peanut/,
+    label: 'Exclude: Peanuts',
     value: 'Peanuts',
   },
-  { re: /shellfish[- ]?free|no (shellfish|shrimp)/, label: 'Shellfish-free?', value: 'Shellfish' },
-  { re: /gluten[- ]?free|no gluten/, label: 'Gluten-free?', value: 'Gluten' },
-  { re: /soy[- ]?free|no soy/, label: 'Soy-free?', value: 'Soy' },
+  { re: /tree[- ]?nut|cashew|almond|walnut/, label: 'Exclude: Tree Nuts', value: 'Tree Nuts' },
+  { re: /shellfish[- ]?free|no (shellfish|shrimp)/, label: 'Exclude: Shellfish', value: 'Shellfish' },
+  { re: /gluten[- ]?free|no gluten/, label: 'Exclude: Gluten', value: 'Gluten' },
+  { re: /soy[- ]?free|no soy/, label: 'Exclude: Soy', value: 'Soy' },
 ];
+const AMBIGUOUS_NUT_RE = /\bnut[- ]?free\b|\bno nuts?\b|\bwithout nuts?\b|\bnut allergy\b|\bavoid nuts?\b/;
 let chipSeq = 10;
 function interpret(query) {
   const q = (query || '').toLowerCase();
@@ -1380,11 +1411,26 @@ function interpret(query) {
       a.re.test(q) &&
       chips.push({ id: `c${++chipSeq}`, type: 'allergy', label: a.label, value: a.value }),
   );
+  if (AMBIGUOUS_NUT_RE.test(q)) {
+    if (!chips.some((c) => c.type === 'allergy' && c.value === 'Peanuts')) {
+      chips.push({ id: `c${++chipSeq}`, type: 'allergy', label: 'Exclude: Peanuts', value: 'Peanuts' });
+    }
+    S.clarification = {
+      raw: 'nut allergy',
+      options: ['Peanuts', 'Tree Nuts', 'Sesame Seeds'],
+      chosen: new Set(['Peanuts', 'Tree Nuts']),
+    };
+  } else {
+    S.clarification = null;
+  }
   S.chips = chips;
   S.text = chips.length === 0 && q.trim() ? q.trim() : '';
+  S.page = 1;
 }
 function discover() {
   const regionChips = S.chips.filter((c) => c.type === 'region');
+  const kindChips = S.chips.filter((c) => c.type === 'kind');
+  const priceChips = S.chips.filter((c) => c.type === 'price');
   const soft = S.chips.filter((c) => c.type === 'tag' || c.type === 'time');
   const excl = S.chips.filter((c) => c.type === 'allergy');
   const hidden = [];
@@ -1392,8 +1438,10 @@ function discover() {
   PLACE_ORDER.forEach((id, idx) => {
     const p = PLACES[id];
     if (regionChips.length && !regionChips.some((c) => c.value === p.region)) return;
+    if (kindChips.length && !kindChips.some((c) => c.value === kindOf(p))) return;
+    if (priceChips.length && !priceChips.some((c) => c.value === priceTierOf(p))) return;
     if (S.text) {
-      const hay = `${p.name} ${p.area} ${p.cat} ${p.region}`.toLowerCase();
+      const hay = `${p.name} ${p.area} ${p.cat} ${kindOf(p)} ${p.region}`.toLowerCase();
       if (!hay.includes(S.text.toLowerCase())) return;
     }
     const conflict = excl.find((c) =>
@@ -1410,7 +1458,13 @@ function discover() {
     scored.push({ p, score, idx });
   });
   scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
-  return { list: scored.map((x) => x.p), hidden };
+  const all = scored.map((x) => x.p);
+  const totalPages = Math.max(1, Math.ceil(all.length / S.pageSize));
+  const page = Math.min(Math.max(1, S.page), totalPages);
+  S.page = page;
+  const start = (page - 1) * S.pageSize;
+  const pageItems = all.slice(start, start + S.pageSize);
+  return { list: all, pageItems, hidden, total: all.length, page, totalPages, start };
 }
 
 /* ---------- itinerary maths ---------- */
@@ -1479,24 +1533,16 @@ function makePreview(day, selIds) {
   const selected = all.filter((s) => selIds.has(s.id));
   const proposed = bestOrder(selected);
   const changed = proposed.some((s, i) => s.id !== selected[i].id);
-  const retimed = proposed.map((s) => ({ ...s }));
-  if (changed) {
-    let cursor = Math.min(...selected.map((s) => s.s));
-    retimed.forEach((s) => {
-      const dur = s.e - s.s;
-      s.s = cursor;
-      s.e = cursor + dur;
-      cursor = s.e + 30;
-    });
-  }
-  const rows = retimed.map((s, i) => ({
+  // US007-AC05: preserve every stop's dates and times untouched; only positions of selected stops reorder.
+  const cloned = proposed.map((s) => ({ ...s }));
+  const rows = cloned.map((s, i) => ({
     stop: s,
     from: selected.findIndex((x) => x.id === s.id) + 1,
     to: i + 1,
     moved: changed && selected.findIndex((x) => x.id === s.id) !== i,
   }));
   let q = 0;
-  const merged = all.map((s) => (selIds.has(s.id) ? retimed[q++] : s));
+  const merged = all.map((s) => (selIds.has(s.id) ? cloned[q++] : s));
   const km = Math.round((pathLength(selected) - pathLength(proposed)) * 10) / 10;
   return {
     rows,

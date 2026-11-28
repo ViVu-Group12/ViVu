@@ -254,28 +254,63 @@ document.addEventListener('click', (e) => {
     }
     case 'chip-x':
       S.chips = S.chips.filter((c) => c.id !== d.id);
+      S.page = 1;
       render();
       break;
     case 'clear-text':
       S.text = '';
+      S.page = 1;
       render();
       break;
     case 'manual':
       S.showManual = !S.showManual;
       render();
       break;
+    case 'page':
+      S.page = Math.max(1, S.page + Number(d.d));
+      render();
+      break;
+    case 'clarify-toggle': {
+      if (!S.clarification) break;
+      const v = d.v;
+      S.clarification.chosen.has(v) ? S.clarification.chosen.delete(v) : S.clarification.chosen.add(v);
+      render();
+      break;
+    }
+    case 'clarify-confirm': {
+      if (!S.clarification) break;
+      const chosen = Array.from(S.clarification.chosen);
+      if (!chosen.length) {
+        toast('Select at least one allergen or use manual filters — constraint not relaxed');
+        break;
+      }
+      chosen.forEach((v) => {
+        if (!S.chips.some((c) => c.type === 'allergy' && c.value === v)) {
+          S.chips.push({ id: `c${++chipSeq}`, type: 'allergy', label: `Exclude: ${v}`, value: v });
+        }
+      });
+      S.clarification = null;
+      S.page = 1;
+      toast(`Confirmed exact exclusions: ${chosen.join(', ')}`);
+      render();
+      break;
+    }
     case 'reset-filters':
       S.chips = [];
       S.text = '';
       S.query = '';
+      S.clarification = null;
+      S.page = 1;
       S.ui = 'success';
       render();
       break;
     case 'day':
       S.day = Number(d.n);
       S.preview = null;
+      S.orderErr = null;
       {
         const ds = curDay();
+        S.pickIds = new Set(ds.stops.slice(0, 3).map((s) => s.id));
         if (ds.stops.length) {
           S.selStop = ds.stops[0].id;
           S.hl = ds.stops[0].pid;
@@ -317,15 +352,34 @@ document.addEventListener('click', (e) => {
       toast('Overlap kept — your decision is saved');
       render();
       break;
+    case 'pick-toggle': {
+      S.pickIds.has(d.id) ? S.pickIds.delete(d.id) : S.pickIds.add(d.id);
+      S.orderErr = null;
+      render();
+      break;
+    }
+    case 'clear-order-err':
+      S.orderErr = null;
+      render();
+      break;
     case 'pv-start': {
-      const ds = curDay();
-      if (ds.stops.length < 2) {
-        toast('Add at least two stops to preview an order');
+      if (!canEdit()) {
+        toast('Viewer role is read-only — Owner or Editor permission required');
         break;
       }
+      const ds = curDay();
+      const chosen = ds.stops.filter((s) => S.pickIds.has(s.id));
+      if (chosen.length < 2) {
+        S.orderErr =
+          'Select at least 2 existing activities from this day to preview an order. ViVu never generates new destinations or activities.';
+        toast('Select at least 2 activities to preview an order');
+        render();
+        break;
+      }
+      S.orderErr = null;
       S.view = 'explore';
       S.exTab = 'itinerary';
-      S.preview = { sel: new Set(ds.stops.map((s) => s.id)) };
+      S.preview = { sel: new Set(chosen.map((s) => s.id)) };
       render({ top: true });
       break;
     }
@@ -602,6 +656,7 @@ document.addEventListener('change', (e) => {
     const [type, value, label] = el.value.split('|');
     if (!S.chips.some((c) => c.type === type && c.value === value))
       S.chips.push({ id: `c${++chipSeq}`, type, label, value });
+    S.page = 1;
     render();
   } else if (k === 'add-allergy' && el.value) {
     const v = el.value;
@@ -609,9 +664,10 @@ document.addEventListener('change', (e) => {
       S.chips.push({
         id: `c${++chipSeq}`,
         type: 'allergy',
-        label: v === 'Peanuts' ? 'Nut-free?' : `${v}-free?`,
+        label: `Exclude: ${v}`,
         value: v,
       });
+    S.page = 1;
     render();
   } else if (k === 'addday') {
     S.addDay = Number(el.value);
