@@ -2,7 +2,9 @@
 
 The existing US003-US004 Trip CRUD slice and rebuilt US001-US002 accounts share
 apps/api and apps/web. Use Node >=22.22.3. The public dev-traveler-token and browser
-localStorage fallback have been replaced by verified account sessions. Migration003 adds email-first signup proofs before credential creation.
+localStorage fallback have been replaced by verified account sessions. The consolidated
+Drizzle `0001_accounts.sql` migration adds account state and email-first signup
+proofs before credential creation.
 
 Follow [account startup and isolated database setup](specs/user-management/implementation.md),
 [provider configuration](specs/user-management/gmail-setup.md) and
@@ -12,10 +14,21 @@ Trip reads still require active membership. Creation stores Trip/Owner/days atom
 updates retain main's Owner/version/date checks and locking. Deletion still requires
 X-Confirm-Delete matching the Trip ID. Account roles confer no Trip permissions.
 Account cookies cover /api, allowing existing /api/trips alongside /api/v1 account
-routes. Mutations require the configured Origin, JSON and X-Vivu-Request: 1.
+routes. Browser mutations require the configured Origin and X-Vivu-Request: 1.
+Correctly shaped Bearer-only requests without a Cookie header are exempt from
+those browser CSRF checks; protected routes still validate the live session.
+Mutations declaring a body require JSON content type, including Bearer requests.
+Bodyless logout and Trip deletion do not require a Content-Type header. Any
+Cookie header retains the browser CSRF checks, even when Bearer credentials are supplied.
 
 Migrations are additive, transactional and replay/checksum protected. Existing Trip
-migration 001 is unchanged; migration002 preserves data and revokes old unproved
-sessions. The normal CLI targets the separate vivu_rebuild database; no existing
-application database is implicitly upgraded. Never delete existing database volumes.
+migration `001_trip_crud.sql` and Drizzle `0000_broken_ironclad.sql` are unchanged.
+The single account migration preserves users and Trip ownership, normalizes emails,
+and revokes old unproved sessions. The schema has 12 active tables and two Drizzle
+journal entries: the baseline and `0001_accounts.sql`. There are no migration
+hash-transition overrides; older private account histories require owner-controlled reconciliation.
+The CLI applies migrations to the configured DATABASE_URL, normally the Compose
+database `vivu`. Dedicated local `vivu_test` and `vivu_browser` databases support
+API and browser tests. Database-backed API suites skip without TEST_DATABASE_URL.
+Never delete existing database volumes.
 No deployment, remote CI result or live-provider success is claimed here.
