@@ -76,3 +76,20 @@ BR39: accept omitted or empty attachment lists. When attachments are supplied, r
 BR40: keep proof private to its author and explicitly authorized evidence reviewers. Public reads and AI summary inputs do not include private receipts/photos or private storage URLs by default. Separate submission from publication; refresh aggregates and invalidate summaries when review eligibility changes.
 
 The user-confirmed requirement permits review submission without evidence; attachment presence must not determine public rating eligibility. Accepted formats/limits, text length, evidence authenticity/relevance checks, publication/moderation roles and workflow, retention/deletion and repeat-visit rules remain open implementation decisions, not an invented approval process. See [US017](../../review-rating/us-017-submit-review/spec.md) and [US018](../../review-rating/us-018-view-place-ratings/spec.md).
+
+
+## Account rebuild scope, 24 November 2026
+
+The user reconfirmed registration/password login, Gmail email verification and Google
+sign-in. Password accounts require mailbox verification before login. Public account
+creation assigns Traveler; Google identities use stable provider subject and cannot
+automatically link or verify a matching password account. Account roles remain separate
+from Trip permissions. See [approved account design](../../user-management/rebuild-design.md).
+This does not change new main's optional review evidence policy or Trip CRUD semantics.
+
+Email-first signup revision, user approved 24 November 2026: request email code before
+collecting name/password. Verification creates only a ten-minute single-use HttpOnly
+signup proof. Final registration atomically consumes it and creates the verified
+Traveler; no automatic login. No User/password exists before the final step. Existing
+credentials cannot be activated or replaced through signup. This supersedes earlier
+pending-account creation descriptions; other approved limits and Google policy remain.

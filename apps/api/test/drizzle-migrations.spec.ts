@@ -4,21 +4,13 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import { parseEnv } from 'node:util';
+import '../src/config.js';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { TripsService } from '../src/trips/trips.service.js';
 import { CreateTripDto } from '../src/trips/dto.js';
 import { validateSync } from 'class-validator';
 
-let localTestUrl: string | undefined;
-try {
-  localTestUrl = parseEnv(
-    readFileSync(new URL('../../../.env', import.meta.url), 'utf8'),
-  ).TEST_DATABASE_URL;
-} catch {
-  /* CI provides TEST_DATABASE_URL explicitly. */
-}
-const url = process.env.TEST_DATABASE_URL || localTestUrl;
+const url = process.env.TEST_DATABASE_URL;
 const integration = url ? describe : describe.skip;
 const script = fileURLToPath(new URL('../scripts/migrate.cjs', import.meta.url));
 const legacy = readFileSync(new URL('../migrations/001_trip_crud.sql', import.meta.url), 'utf8');
@@ -45,7 +37,7 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
   beforeAll(() => {
     const parent = new URL(url!);
     if (
-      !['localhost', '127.0.0.1', '::1'].includes(parent.hostname) ||
+      !['localhost', '127.0.0.1', '[::1]'].includes(parent.hostname) ||
       !parent.pathname.endsWith('_test')
     )
       throw new Error('Use a local TEST_DATABASE_URL ending in _test; its role needs CREATEDB.');
@@ -77,11 +69,11 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
   it('creates a fresh schema and is repeatable', async () => {
     await runSuccessfully();
     await runSuccessfully();
-    expect(await journalRows()).toBe(1);
+    expect(await journalRows()).toBe(2);
     expect(
       (await db.query("select count(*)::int as n from pg_tables where schemaname='public'")).rows[0]
         .n,
-    ).toBe(6);
+    ).toBe(12);
   });
   it('adopts a complete legacy schema without changing stored rows', async () => {
     await db.query(legacy);
@@ -91,7 +83,7 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
     expect((await db.query('select email from users')).rows).toEqual([
       { email: 'kept@example.com' },
     ]);
-    expect(await journalRows()).toBe(1);
+    expect(await journalRows()).toBe(2);
   });
   it('recovers a complete legacy schema with an empty journal', async () => {
     await db.query(legacy);
@@ -100,7 +92,7 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
     );
     const result = await runMigration();
     expect(result).toMatchObject({ code: 0 });
-    expect(await journalRows()).toBe(1);
+    expect(await journalRows()).toBe(2);
     expect(await runMigration()).toMatchObject({ code: 0 });
   });
   it('persists every inclusive day when accepted timestamps create and extend a Trip', async () => {
@@ -112,7 +104,7 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
     const service = new TripsService({
       pool: db,
       orm,
-      transaction: (work: any) => orm.transaction(work),
+      ormTransaction: (work: any) => orm.transaction(work),
     } as any);
     const input = Object.assign(new CreateTripDto(), {
       title: 'Hue',
@@ -143,7 +135,7 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
     expect(await journalRows()).toBe(0);
     await db.query('drop trigger reject_baseline on drizzle.__drizzle_migrations');
     await runSuccessfully();
-    expect(await journalRows()).toBe(1);
+    expect(await journalRows()).toBe(2);
   });
   it.each(['only-trips', 'missing-column', 'missing-owner-index', 'missing-foreign-key'])(
     'rejects %s without recording a baseline',
@@ -172,6 +164,6 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
     await db.query(legacy);
     const results = await Promise.all([runMigration(), runMigration()]);
     expect(results.map((result) => result.code)).toEqual([0, 0]);
-    expect(await journalRows()).toBe(1);
+    expect(await journalRows()).toBe(2);
   });
 });

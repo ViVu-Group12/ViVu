@@ -56,7 +56,7 @@ function harness(results: Array<{ rows: any[]; rowCount?: number }>) {
   const db = {
     pool: client,
     orm,
-    transaction: async (work: any) => work(orm),
+    ormTransaction: async (work: any) => work(orm),
   } as any;
 
   return { service: new TripsService(db), query, recordedQueries };

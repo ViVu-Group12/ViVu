@@ -1,7 +1,11 @@
 import { Module } from '@nestjs/common';
-import { Database } from './database.js';
 import { SessionGuard } from './auth.js';
+import { AccountsModule } from './accounts/accounts.module.js';
 import { TripsController } from './trips/trips.controller.js';
 import { TripsService } from './trips/trips.service.js';
-@Module({ controllers: [TripsController], providers: [Database, SessionGuard, TripsService] })
+@Module({
+  imports: [AccountsModule],
+  controllers: [TripsController],
+  providers: [SessionGuard, TripsService],
+})
 export class AppModule {}

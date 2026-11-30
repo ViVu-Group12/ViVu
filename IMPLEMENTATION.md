@@ -1,28 +1,34 @@
-# Trip CRUD development
+# ViVu local implementation
 
-Issue #8 implements the US003–US004 vertical slice with React, NestJS and PostgreSQL.
-Use Node.js 22.22.3 or newer.
+The existing US003-US004 Trip CRUD slice and rebuilt US001-US002 accounts share
+apps/api and apps/web. Use Node >=22.22.3. The public dev-traveler-token and browser
+localStorage fallback have been replaced by verified account sessions. The consolidated
+Drizzle `0001_accounts.sql` migration adds account state and email-first signup
+proofs before credential creation.
 
-## Run locally
+Follow [account startup and isolated database setup](specs/user-management/implementation.md),
+[provider configuration](specs/user-management/gmail-setup.md) and
+[acceptance evidence](specs/user-management/acceptance-evidence.md).
 
-1. Copy `.env.example` to `.env` and export `DATABASE_URL` in the API shell.
-2. Start PostgreSQL: `docker compose up -d postgres`.
-3. Install packages: `npm install`.
-4. Run `npm run db:migrate`, then `npm run db:seed`.
-5. In separate shells run `npm run dev:api` and `npm run dev:web`.
+Trip reads still require active membership. Creation stores Trip/Owner/days atomically;
+updates retain main's Owner/version/date checks and locking. Deletion still requires
+X-Confirm-Delete matching the Trip ID. Account roles confer no Trip permissions.
+Account cookies cover /api, allowing existing /api/trips alongside /api/v1 account
+routes. Browser mutations require the configured Origin and X-Vivu-Request: 1.
+Correctly shaped Bearer-only requests without a Cookie header are exempt from
+those browser CSRF checks; protected routes still validate the live session.
+Mutations declaring a body require JSON content type, including Bearer requests.
+Bodyless logout and Trip deletion do not require a Content-Type header. Any
+Cookie header retains the browser CSRF checks, even when Bearer credentials are supplied.
 
-For database architecture, Drizzle ORM query patterns, and schema migration instructions, see the [Database Guide](docs/database-guide.md).
-
-The repeatable development seed creates `traveler@vivu.local` and the non-production
-Bearer token `dev-traveler-token`. The web client uses it only when no session is
-already stored under `vivu.session`.
-
-## Security and behavior
-
-- Every endpoint resolves a live, unrevoked database session.
-- Private reads return 404 to callers without active membership.
-- Create stores Trip, Owner membership and inclusive TripDays atomically.
-- Update locks the Trip, requires Owner role and the current version, and refuses
-  to remove days containing Activities.
-- Delete requires Owner role plus an explicit `X-Confirm-Delete` value equal to
-  the Trip ID. Cascades are scoped through foreign keys.
+Migrations are additive, transactional and replay/checksum protected. Existing Trip
+migration `001_trip_crud.sql` and Drizzle `0000_broken_ironclad.sql` are unchanged.
+The single account migration preserves users and Trip ownership, normalizes emails,
+and revokes old unproved sessions. The schema has 12 active tables and two Drizzle
+journal entries: the baseline and `0001_accounts.sql`. There are no migration
+hash-transition overrides; older private account histories require owner-controlled reconciliation.
+The CLI applies migrations to the configured DATABASE_URL, normally the Compose
+database `vivu`. Dedicated local `vivu_test` and `vivu_browser` databases support
+API and browser tests. Database-backed API suites skip without TEST_DATABASE_URL.
+Never delete existing database volumes.
+No deployment, remote CI result or live-provider success is claimed here.

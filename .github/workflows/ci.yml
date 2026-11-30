@@ -1,76 +1,76 @@
 name: CI
-
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
-
+permissions:
+  contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
   verify:
-    name: Validate, Lint, Test & Build
+    name: Validate, Lint, Account Acceptance & Build
     runs-on: ubuntu-latest
-    env:
-      DATABASE_URL: postgresql://vivu:vivu@localhost:55432/vivu
-      TEST_DATABASE_URL: postgresql://vivu:vivu@localhost:55432/vivu_drizzle_parent_test
-
     services:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_DB: vivu
           POSTGRES_USER: vivu
-          POSTGRES_PASSWORD: vivu
-        ports:
-          - 55432:5432
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: postgres
+        ports: [55432:5432]
         options: >-
-          --health-cmd "pg_isready -U vivu -d vivu"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 5
-
+          --health-cmd "pg_isready -U vivu -d postgres"
+          --health-interval 2s --health-timeout 2s --health-retries 20
+    env:
+      CI_ADMIN_DATABASE_URL: postgresql://vivu:ci-only@127.0.0.1:55432/postgres
+      DATABASE_URL: postgresql://vivu:ci-only@127.0.0.1:55432/vivu
+      TEST_DATABASE_URL: postgresql://vivu:ci-only@127.0.0.1:55432/vivu_test
+      BROWSER_DATABASE_URL: postgresql://vivu:ci-only@127.0.0.1:55432/vivu_browser
+      AUTH_SECRET: ci-fixture-secret-more-than-32-characters
+      APP_ORIGIN: http://127.0.0.1:5173
+      MAIL_MODE: preview
+      GOOGLE_CLIENT_ID: ''
+      GOOGLE_CLIENT_SECRET: ''
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          python-version: '3.11'
-
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v7
         with:
-          node-version: 22
-          cache: 'npm'
-
+          python-version: '3.13'
       - name: Install dependencies
         run: npm ci
-
       - name: Validate documentation and contracts
-        run: python3 tools/validate_docs.py
-
+        run: python tools/validate_docs.py
       - name: Check code formatting
         run: npm run format:check
-
       - name: Lint codebase
         run: npm run lint
-
       - name: Check TypeScript types
         run: npm run typecheck
-
-      - name: Run database migrations and seeds
-        run: |
-          npm run db:migrate
-          npm run db:seed
-          node -e "const { Pool } = require('pg'); const p = new Pool({ connectionString: process.env.DATABASE_URL }); p.query('CREATE DATABASE vivu_drizzle_parent_test').finally(() => p.end()).catch(e => { console.error(e); process.exitCode = 1; });"
-
-      - name: Run unit test suites
-        run: npm test
-
       - name: Build applications
         run: npm run build
+      - name: Prepare isolated CI databases
+        run: node tools/prepare-ci.cjs
+      - name: Apply Drizzle migrations and verify replay
+        run: |
+          npm run db:migrate
+          npm run db:migrate
+          npm run db:seed
+      - name: Run API and web unit tests
+        run: npm test
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      - name: Run account and Trip browser acceptance
+        run: npm run test:e2e
+      - name: Verify documentation validator regressions
+        run: python tools/test_validate_docs.py
+      - name: Record build fingerprint and whitespace checks
+        run: |
+          python tools/identify_build.py
+          git diff --check
