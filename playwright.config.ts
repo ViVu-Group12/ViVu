@@ -4,8 +4,12 @@ import { parseEnv } from 'node:util';
 
 const local = existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {};
 const database = process.env.BROWSER_DATABASE_URL || local.BROWSER_DATABASE_URL;
-if (!database || new URL(database).pathname !== '/vivu_rebuild_browser')
-  throw new Error('Browser tests require an explicit vivu_rebuild_browser database.');
+if (
+  !database ||
+  !['localhost', '127.0.0.1', '[::1]'].includes(new URL(database).hostname) ||
+  !new URL(database).pathname.endsWith('_browser')
+)
+  throw new Error('Browser tests require an explicit local database ending in _browser.');
 export default defineConfig({
   testDir: './tests/browser',
   workers: 1,

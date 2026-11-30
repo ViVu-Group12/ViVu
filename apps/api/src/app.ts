@@ -19,11 +19,18 @@ export function configureApp(app: INestApplication) {
     response.setHeader('Referrer-Policy', 'no-referrer');
     if (request.path.toLowerCase().startsWith('/api/')) {
       response.setHeader('Cache-Control', 'no-store');
+      const bearerOnly =
+        /^Bearer [A-Za-z0-9_-]{43}$/i.test(request.headers.authorization ?? '') &&
+        request.headers.cookie === undefined;
+      const hasBody =
+        request.headers['transfer-encoding'] !== undefined ||
+        Number(request.headers['content-length'] ?? 0) > 0;
       if (
         !['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
-        (request.headers.origin !== config.origin ||
-          request.headers['x-vivu-request'] !== '1' ||
-          !/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] ?? ''))
+        ((!bearerOnly &&
+          (request.headers.origin !== config.origin ||
+            request.headers['x-vivu-request'] !== '1')) ||
+          (hasBody && !/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] ?? '')))
       ) {
         response.status(403).json({
           code: 'CSRF_REJECTED',

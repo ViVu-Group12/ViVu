@@ -24,12 +24,10 @@ export const users = pgTable(
     passwordHash: text('password_hash'),
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true, mode: 'string' }),
     authMethod: text('auth_method').default('legacy').notNull(),
-    verificationVersion: integer('verification_version').default(0).notNull(),
     role: text().default('TRAVELER').notNull(),
   },
   (table) => [
     unique('users_email_key').on(table.email),
-    check('users_verification_version_check', sql`verification_version >= 0`),
     check('users_email_normalized', sql`email=lower(btrim(email)) and char_length(email)<=254`),
     check('users_display_name_length', sql`char_length(btrim(display_name)) between 3 and 30`),
     check(
@@ -164,50 +162,6 @@ export const activities = pgTable(
   ],
 );
 
-export const emailVerifications = pgTable(
-  'email_verifications',
-  {
-    userId: uuid('user_id').primaryKey(),
-    challengeId: uuid('challenge_id').notNull().unique('email_verifications_challenge_id_key'),
-    codeHash: text('code_hash').notNull(),
-    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }).notNull(),
-    attempts: integer().default(0).notNull(),
-    deliveryStatus: text('delivery_status').notNull(),
-    reservedAt: timestamp('reserved_at', { withTimezone: true, mode: 'string' })
-      .defaultNow()
-      .notNull(),
-  },
-  (t) => [
-    foreignKey({
-      columns: [t.userId],
-      foreignColumns: [users.id],
-      name: 'email_verifications_user_id_fkey',
-    }).onDelete('cascade'),
-    check('email_verifications_attempts_check', sql`${t.attempts} between 0 and 5`),
-    check(
-      'email_verifications_delivery_status_check',
-      sql`${t.deliveryStatus} in ('pending','sent','failed')`,
-    ),
-  ],
-);
-export const verificationDispatches = pgTable(
-  'verification_dispatches',
-  {
-    challengeId: uuid('challenge_id').primaryKey(),
-    userId: uuid('user_id').notNull(),
-    reservedAt: timestamp('reserved_at', { withTimezone: true, mode: 'string' })
-      .defaultNow()
-      .notNull(),
-  },
-  (t) => [
-    foreignKey({
-      columns: [t.userId],
-      foreignColumns: [users.id],
-      name: 'verification_dispatches_user_id_fkey',
-    }).onDelete('cascade'),
-    index('verification_dispatches_user_time').on(t.userId, t.reservedAt),
-  ],
-);
 export const googleIdentities = pgTable(
   'google_identities',
   {

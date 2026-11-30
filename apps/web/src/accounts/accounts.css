@@ -780,3 +780,21 @@ main.auth-page {
     font-size: 43px;
   }
 }
+
+.profile-form {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 360px);
+}
+.profile-form input {
+  min-width: 0;
+  width: 100%;
+  color: #183a2b;
+}
+.profile-form .actions {
+  flex-wrap: wrap;
+}
+.session-card button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

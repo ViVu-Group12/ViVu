@@ -1,5 +1,5 @@
 {
-  "id": "b22d680a-0fbe-4e4a-a50e-ea5b53744cb7",
+  "id": "86465d10-bb5e-443e-9ceb-30e83f08a479",
   "prevId": "36116fe3-9289-4a71-bf49-d6e6e5c81b7b",
   "version": "7",
   "dialect": "postgresql",
@@ -118,88 +118,6 @@
         "auth_rate_limits_hits_check": {
           "name": "auth_rate_limits_hits_check",
           "value": "\"auth_rate_limits\".\"hits\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.email_verifications": {
-      "name": "email_verifications",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "challenge_id": {
-          "name": "challenge_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code_hash": {
-          "name": "code_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "delivery_status": {
-          "name": "delivery_status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reserved_at": {
-          "name": "reserved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "email_verifications_user_id_fkey": {
-          "name": "email_verifications_user_id_fkey",
-          "tableFrom": "email_verifications",
-          "tableTo": "users",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "email_verifications_challenge_id_key": {
-          "name": "email_verifications_challenge_id_key",
-          "nullsNotDistinct": false,
-          "columns": ["challenge_id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "email_verifications_attempts_check": {
-          "name": "email_verifications_attempts_check",
-          "value": "\"email_verifications\".\"attempts\" between 0 and 5"
-        },
-        "email_verifications_delivery_status_check": {
-          "name": "email_verifications_delivery_status_check",
-          "value": "\"email_verifications\".\"delivery_status\" in ('pending','sent','failed')"
         }
       },
       "isRLSEnabled": false
@@ -417,6 +335,223 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.signup_dispatches": {
+      "name": "signup_dispatches",
+      "schema": "",
+      "columns": {
+        "challenge_id": {
+          "name": "challenge_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reserved_at": {
+          "name": "reserved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "signup_dispatches_email_time": {
+          "name": "signup_dispatches_email_time",
+          "columns": [
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "reserved_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "signup_dispatches_email_fkey": {
+          "name": "signup_dispatches_email_fkey",
+          "tableFrom": "signup_dispatches",
+          "tableTo": "signup_states",
+          "columnsFrom": ["email"],
+          "columnsTo": ["email"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.signup_proofs": {
+      "name": "signup_proofs",
+      "schema": "",
+      "columns": {
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()+interval '10 minutes'"
+        },
+        "consumed_at": {
+          "name": "consumed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "signup_proofs_email": {
+          "name": "signup_proofs_email",
+          "columns": [
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "signup_proofs_email_fkey": {
+          "name": "signup_proofs_email_fkey",
+          "tableFrom": "signup_proofs",
+          "tableTo": "signup_states",
+          "columnsFrom": ["email"],
+          "columnsTo": ["email"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "signup_proofs_token_hash_check": {
+          "name": "signup_proofs_token_hash_check",
+          "value": "\"signup_proofs\".\"token_hash\" ~ '^[a-f0-9]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.signup_states": {
+      "name": "signup_states",
+      "schema": "",
+      "columns": {
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "challenge_id": {
+          "name": "challenge_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "code_hash": {
+          "name": "code_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "delivery_status": {
+          "name": "delivery_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unused'"
+        },
+        "reserved_at": {
+          "name": "reserved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "signup_states_email_check": {
+          "name": "signup_states_email_check",
+          "value": "\"signup_states\".\"email\"=lower(btrim(\"signup_states\".\"email\")) and length(\"signup_states\".\"email\")<=254"
+        },
+        "signup_states_attempts_check": {
+          "name": "signup_states_attempts_check",
+          "value": "\"signup_states\".\"attempts\" between 0 and 5"
+        },
+        "signup_states_delivery_status_check": {
+          "name": "signup_states_delivery_status_check",
+          "value": "\"signup_states\".\"delivery_status\" in ('unused','pending','sent','failed','consumed')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.trip_days": {
@@ -714,13 +849,6 @@
           "notNull": true,
           "default": "'legacy'"
         },
-        "verification_version": {
-          "name": "verification_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
         "role": {
           "name": "role",
           "type": "text",
@@ -741,10 +869,6 @@
       },
       "policies": {},
       "checkConstraints": {
-        "users_verification_version_check": {
-          "name": "users_verification_version_check",
-          "value": "verification_version >= 0"
-        },
         "users_email_normalized": {
           "name": "users_email_normalized",
           "value": "email=lower(btrim(email)) and char_length(email)<=254"
@@ -762,70 +886,6 @@
           "value": "role = ANY (ARRAY['TRAVELER'::text, 'ADMIN'::text])"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.verification_dispatches": {
-      "name": "verification_dispatches",
-      "schema": "",
-      "columns": {
-        "challenge_id": {
-          "name": "challenge_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reserved_at": {
-          "name": "reserved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "verification_dispatches_user_time": {
-          "name": "verification_dispatches_user_time",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "reserved_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "verification_dispatches_user_id_fkey": {
-          "name": "verification_dispatches_user_id_fkey",
-          "tableFrom": "verification_dispatches",
-          "tableTo": "users",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },

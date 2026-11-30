@@ -50,3 +50,15 @@ Correction verification complete: source `b8c1cbd2185712e5db140b1a9e5f9093733880
 Pass. Drizzle schema generation reports no remaining schema changes. Fresh review
 found no important safety issues. Source and generated DDL now follow CRUD's schema
 workflow; the compatibility mapping is limited to exact known unpublished hashes.
+
+
+## PR19 review correction
+
+The earlier integration checkpoints above describe superseded private-branch artifacts.
+The merge-ready schema omits email_verifications, verification_dispatches and the unused
+User verification version. One generated 0001_accounts.sql extends main's unchanged
+0000 baseline with all active account/signup tables. Duplicate legacy account SQL and
+private hash transitions are removed; only main's legacy Trip SQL can be adopted.
+Semantic edits to applied migrations remain rejected. Local migration accepts the
+configured DATABASE_URL; disposable tests require local `_test`/`_browser` databases,
+and API integration suites skip when TEST_DATABASE_URL is unset.

@@ -32,7 +32,7 @@ or push. Implement inline with failing behavioral tests before new production co
 ## Task 1: Shared setup, crypto and additive persistence (T003)
 
 Files: apps/api/src/accounts/{policy,passwords,repository}.ts;
-apps/api/migrations/002_accounts.sql; scripts/migrate.cjs; test/accounts-foundation.spec.ts.
+apps/api/drizzle/0001_accounts.sql; scripts/migrate.cjs; test/accounts-foundation.spec.ts.
 Consumes existing Database.transaction. Produces AccountPolicy, Passwords.hash/verify,
 AccountsRepository and migrate history. US001 owns shared setup once; US002 consumes it.
 

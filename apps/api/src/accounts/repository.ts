@@ -11,7 +11,6 @@ export type UserRow = {
   password_hash: string | null;
   email_verified_at: Date | null;
   auth_method: 'legacy' | 'password' | 'google';
-  verification_version: number;
 };
 export type PublicUser = {
   id: string;
@@ -27,13 +26,6 @@ export const publicUser = (user: UserRow): PublicUser => ({
 });
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 export class VersionConflict extends Error {}
-export async function compareVersion(client: PoolClient, userId: string, expected: number) {
-  const changed = await client.query(
-    'update users set verification_version=verification_version+1 where id=$1 and verification_version=$2',
-    [userId, expected],
-  );
-  if (changed.rowCount !== 1) throw new VersionConflict();
-}
 export async function optimistic<T>(
   db: Database,
   work: (client: PoolClient) => Promise<T>,

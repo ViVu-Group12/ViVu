@@ -412,3 +412,29 @@ tests Pass; documentation and whitespace checks Pass. Logs are in
 `.local/account-figma/locked-email-build.log`, `locked-email-browser.log` and
 `locked-email-api.log`. No backend behavior or private.env changes. This follow-up
 was verified locally; the user subsequently authorized committing and pushing it.
+
+
+## PR19 review fixes — 30 November 2026
+
+Review fixes on the account branch were verified locally before commit and push using a new
+disposable PostgreSQL18 cluster; the existing root .env and account databases were
+preserved. All six requested changes are implemented. The consolidated account
+migration targets main's unchanged baseline; unpublished account migration histories
+need owner-controlled reconciliation rather than automatic hash substitution.
+
+- `npm run verify`: documentation validation, lint, typechecks, 13 API suites with
+  114 tests, and four web tests passed with TEST_DATABASE_URL configured.
+- `npm test -w @vivu/api -- --silent` with an empty TEST_DATABASE_URL: 40 tests
+  passed and 74 database cases skipped, including the main migration suite.
+- `npm run build` passed for API and web. All 16 Playwright cases passed, including
+  editing the display name, reloading the saved value, and mobile editor layout.
+- `npm run db:migrate` against a fresh database named vivu passed twice.
+  `npm run db:generate` reported no remaining schema changes: 12 active tables.
+- New bodyless/Bearer HTTP tests failed with 403 against the original middleware,
+  then passed after restoring the fix. Authentication tests cover valid Bearer
+  reads/writes, conflicting credentials, and passwordless Google login error parity.
+- `npm run format:check` flags CRLF endings in 40 untouched checkout files; their
+  contents match HEAD after newline normalization. Modified code passes formatting.
+
+The user subsequently authorized committing and pushing these fixes. No remote CI,
+deployment, live email or live Google sign-in was performed during local verification.

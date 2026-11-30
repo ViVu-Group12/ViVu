@@ -7,7 +7,7 @@ if (existsSync(target)) {
 } else {
   const base = 'postgresql://vivu:vivu@127.0.0.1:55432/';
   writeFileSync(target, [
-    `DATABASE_URL=${base}vivu_rebuild`, `TEST_DATABASE_URL=${base}vivu_rebuild_test`, `BROWSER_DATABASE_URL=${base}vivu_rebuild_browser`,
+    `DATABASE_URL=${base}vivu`, `TEST_DATABASE_URL=${base}vivu_test`, `BROWSER_DATABASE_URL=${base}vivu_browser`,
     `AUTH_SECRET=${randomBytes(32).toString('hex')}`, 'APP_ORIGIN=http://127.0.0.1:5173', 'API_PORT=3000', 'MAIL_MODE=preview',
   ].join('\n') + '\n', { flag: 'wx', mode: 0o600 });
   console.log('Created ignored .env with a random secret and isolated database names.');

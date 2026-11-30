@@ -4,7 +4,8 @@ const { resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { migrate } = require('../apps/api/scripts/migration-runner.cjs');
 async function main() {
-  if (new URL(process.env.DATABASE_URL).pathname !== '/vivu_rebuild_browser') throw new Error('Unsafe browser database');
+  const target = new URL(process.env.DATABASE_URL);
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(target.hostname) || !target.pathname.endsWith('_browser')) throw new Error('Use a local disposable database ending in _browser.');
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
   try { await migrate(pool); } finally { await pool.end(); }
   await import(pathToFileURL(resolve(__dirname, '../apps/api/dist/main.js')).href);

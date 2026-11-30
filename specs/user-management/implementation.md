@@ -17,26 +17,25 @@ From the repository root:
 npm ci
 npm run accounts:init
 docker compose up -d postgres
-docker compose exec postgres createdb -U vivu vivu_rebuild
-docker compose exec postgres createdb -U vivu vivu_rebuild_test
-docker compose exec postgres createdb -U vivu vivu_rebuild_browser
+docker compose exec postgres createdb -U vivu vivu_test
+docker compose exec postgres createdb -U vivu vivu_browser
 npm run db:migrate
 npm run db:seed
 npm run build
 ```
 
-Create those databases only once; existing database names must be inspected rather
+Compose creates the application database `vivu`. Create the test/browser databases only once; existing database names must be inspected rather
 than dropped. accounts:init preserves an existing .env and never overwrites its settings. When
 creating a new .env, it adds separate database URLs and a random AUTH_SECRET.
 Edit its connection details for your local server without sharing credentials.
 Configuration precedence: explicitly exported environment, then the single root
 .env file. Clear stale shell DATABASE_URL exports before migration if they target old data.
-The normal migration command refuses databases other than vivu_rebuild; an existing
-application upgrade requires reviewed explicit ALLOW_AUTH_SCHEMA_UPGRADE=true.
+The migration command uses DATABASE_URL without requiring a particular database name.
+Its preflight validates existing schema and migration history before applying account changes.
 
 Run `npm run dev:api` and `npm run dev:web` in separate shells, then open
-[ViVu locally](http://127.0.0.1:5173). Use that exact hostname/origin. Enter email, verify its code, choose name/password, sign in, create a Trip, reload and sign out. Display-name updates remain
-API-only through PATCH /api/v1/me. No separate profile screen or password reset exists.
+[ViVu locally](http://127.0.0.1:5173). Use that exact hostname/origin. Enter email, verify its code, choose name/password, sign in, create a Trip, reload and sign out. Use Edit display name in the signed-in header to update your name through
+PATCH /api/v1/me. Saving, validation errors and cancel are supported. No password reset exists.
 
 Development MAIL_MODE=preview does not send email. After explicitly requesting signup verification for your
 chosen development recipient, obtain its latest private code in your local terminal:
@@ -83,18 +82,20 @@ python tools/identify_build.py
 git diff --check
 ```
 
-Tests require explicit dedicated URLs ending in vivu_rebuild_test and
-vivu_rebuild_browser; they never fall back to DATABASE_URL. API tests create and
+Database-backed API suites skip when TEST_DATABASE_URL is unset. When configured,
+the URL must point to a local database ending in `_test`; invalid configured URLs fail.
+Browser tests require a local database ending in `_browser`; they never fall back to DATABASE_URL. API tests create and
 remove only randomly named disposable databases; the test role needs CREATEDB. The configured test parent is never reset. Browser tests create synthetic
 accounts and private preview files; production transports are disabled. Install
 Chromium once with `npx playwright install chromium` if it is unavailable.
 
 New migrations use Drizzle’s native migrator and journal, with checksums and advisory coordination;
-001_trip_crud.sql is unchanged. 002 preserves existing users/Trips, normalizes emails,
+001_trip_crud.sql and the main Drizzle baseline are unchanged. Generated Drizzle
+0001_accounts.sql preserves existing users/Trips, normalizes emails,
 adds credential state and revokes sessions lacking verification proof. A normalized
 email collision aborts and rolls back the entire migration. Legacy users are preserved
 without falsely granting credentials/verification or reassigning Trip ownership.
-003 introduces pre-account email challenges and single-use signup proofs; final
+The same migration introduces pre-account email challenges and single-use signup proofs; final
 registration atomically creates a verified User only after email ownership proof.
 Review a production/legacy upgrade separately; no such database was upgraded here.
 
@@ -108,10 +109,10 @@ rollback. No backup/restore execution or production readiness is claimed by this
 
 ## Drizzle and CI integration
 
-The active migrations are in apps/api/drizzle. Original SQL files under
-apps/api/migrations remain immutable audit inputs for legacy checksum verification.
-An existing three-entry legacy ledger is adopted into the standard Drizzle journal
-without replaying account DDL, changing users or revoking current sessions. Native
+The active migrations are in apps/api/drizzle. The original 001_trip_crud.sql under
+apps/api/migrations remains an immutable audit input for legacy checksum verification.
+Its legacy ledger can be adopted into the standard Drizzle journal before the
+account migration runs. Unpublished account SQL copies and hash transitions are removed. Native
 Drizzle history is also validated before execution; newline-only equivalents are
 accepted and SQL edits are rejected. See the [integration plan](orm-integration-plan.md).
 Native Drizzle may leave empty metadata after a failed execution; failed application
@@ -126,5 +127,6 @@ removed. CI uses only disposable PostgreSQL databases and offline email previews
 Account tables follow the same Drizzle pgTable and drizzle-kit generate workflow as
 CRUD. The active table/column/constraint/index/FK migration DDL is generated from
 apps/api/src/db/schema.ts. Custom SQL is limited to data preflight/normalization,
-legacy-session revocation and PostgreSQL identity triggers. The earlier unpublished
-copied-SQL journal hashes have an exact, content-pinned transition that avoids replay.
+legacy-session revocation and PostgreSQL identity triggers. Only main baseline history is supported; unpublished account migration hashes
+are rejected as changed or unknown history. Existing branch-only account databases
+need separate owner-controlled reconciliation before using the consolidated migration.

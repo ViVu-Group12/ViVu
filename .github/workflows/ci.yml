@@ -26,9 +26,9 @@ jobs:
           --health-interval 2s --health-timeout 2s --health-retries 20
     env:
       CI_ADMIN_DATABASE_URL: postgresql://vivu:ci-only@127.0.0.1:55432/postgres
-      DATABASE_URL: postgresql://vivu:ci-only@127.0.0.1:55432/vivu_rebuild
-      TEST_DATABASE_URL: postgresql://vivu:ci-only@127.0.0.1:55432/vivu_rebuild_test
-      BROWSER_DATABASE_URL: postgresql://vivu:ci-only@127.0.0.1:55432/vivu_rebuild_browser
+      DATABASE_URL: postgresql://vivu:ci-only@127.0.0.1:55432/vivu
+      TEST_DATABASE_URL: postgresql://vivu:ci-only@127.0.0.1:55432/vivu_test
+      BROWSER_DATABASE_URL: postgresql://vivu:ci-only@127.0.0.1:55432/vivu_browser
       AUTH_SECRET: ci-fixture-secret-more-than-32-characters
       APP_ORIGIN: http://127.0.0.1:5173
       MAIL_MODE: preview

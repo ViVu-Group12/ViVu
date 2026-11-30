@@ -5,7 +5,7 @@ established npm workspaces, NestJS/React/Vite, PostgreSQL16 Compose and Trip CRU
 The user explicitly asked to reuse those choices without repeated tooling prompts.
 This is account-local execution authority, not a fabricated team-wide Open Point approval.
 
-Implement within apps/api and apps/web. Preserve 001_trip_crud.sql; add 002_accounts.sql and 003_email_first_signup.sql.
+Implement within apps/api and apps/web. Preserve 001_trip_crud.sql; generate the additive Drizzle 0001_accounts.sql from the active schema.
 Use the repository spec/plan/tasks workflow, with no native Spec Kit installation.
 The original account source was discarded as requested; only its Figma-supplied
 background photo was reused as a design asset. No old account runtime was restored.
