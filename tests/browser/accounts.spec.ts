@@ -81,8 +81,8 @@ test('US001/US002 register, verify, login, create Trip, reload and revoke sessio
   await page.getByRole('button', { name: '+ Plan New Trip', exact: true }).click();
   await page.getByLabel('Group name', { exact: true }).fill('A few days in Hue');
   await page.getByLabel('Destination').fill('Hue');
-  await page.getByLabel('Start date').fill('2026-12-01');
-  await page.getByLabel('End date').fill('2026-12-02');
+  await page.getByLabel('Start date').fill('2099-12-01');
+  await page.getByLabel('End date').fill('2099-12-02');
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'A few days in Hue' })).toBeVisible();
   await page.reload();
