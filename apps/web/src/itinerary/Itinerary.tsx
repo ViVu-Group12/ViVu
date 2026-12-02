@@ -33,6 +33,7 @@ export function Itinerary({
   renderHeader,
   suggestedTitle,
   onNavigationGuard,
+  onRecommended,
 }: {
   tripId: string;
   onBack: () => void;
@@ -40,6 +41,7 @@ export function Itinerary({
   renderHeader?: (onBack: () => boolean) => ReactNode;
   suggestedTitle?: string;
   onNavigationGuard?: (tripId: string, canLeave: (() => boolean) | null) => void;
+  onRecommended?: () => void;
 }) {
   const [data, setData] = useState<ItineraryData | null>(null),
     [dayId, setDayId] = useState('');
@@ -318,10 +320,22 @@ export function Itinerary({
                 : 'Loading your saved plan…'}
             </p>
           </div>
-          <div className="itinerary-tabs">
-            <span className="itinerary-tab-active">
+          <div className="itinerary-tabs" role="tablist" aria-label="Explore views">
+            {onRecommended && (
+              <button
+                role="tab"
+                aria-selected={false}
+                disabled={saving}
+                onClick={() => {
+                  if (canLeave()) onRecommended();
+                }}
+              >
+                Recommended
+              </button>
+            )}
+            <button role="tab" aria-selected className="itinerary-tab-active">
               Itinerary <b>{day?.activities.length ?? 0}</b>
-            </span>
+            </button>
             <span>{data?.role === 'VIEWER' ? 'Read-only' : 'Manual planning'}</span>
           </div>
           {loading && !data ? (

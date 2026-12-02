@@ -71,6 +71,43 @@ async function fill(page: import('@playwright/test').Page) {
   await page.getByLabel('End date', { exact: true }).fill('2026-12-03');
 }
 
+test('Recommended and Itinerary switch both ways for the same trip and protect drafts', async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/activities'))
+      writes.push(request.url());
+  });
+  await fill(page);
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+  const exploreUrl = page.url();
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
+    await expect(page.getByRole('main', { name: 'Daily itinerary' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Recommended', exact: true }).click();
+    await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
+    await expect(page).toHaveURL(exploreUrl);
+    await expect(page.getByRole('tab', { name: 'Recommended', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  }
+  await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
+  await page.getByRole('button', { name: '+ Add Activity', exact: true }).click();
+  await page.getByLabel('Activity name', { exact: true }).fill('Keep this draft');
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('tab', { name: 'Recommended', exact: true }).click();
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue('Keep this draft');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('tab', { name: 'Recommended', exact: true }).click();
+  await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
+  await expect(page).toHaveURL(exploreUrl);
+  expect(writes).toEqual([]);
+});
+
 async function goongFixture(page: import('@playwright/test').Page) {
   await page.route('https://tiles.goong.io/assets/goong_map_web.json?*', (route) =>
     route.fulfill({

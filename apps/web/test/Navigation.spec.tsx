@@ -37,6 +37,48 @@ async function create() {
   fireEvent.click(screen.getByRole('button', { name: '+ Plan New Trip' }));
 }
 describe('Figma traveler button interactions', () => {
+  it('returns from Itinerary to the same Recommended trip and guards an unsaved activity', async () => {
+    const requests = vi.fn(
+      async (input: unknown, _options?: RequestInit) =>
+        new Response(
+          JSON.stringify(
+            String(input).endsWith('/itinerary')
+              ? {
+                  ...trip,
+                  days: [{ id: 'day', date: '2099-12-01', itineraryVersion: 0, activities: [] }],
+                }
+              : { items: [trip] },
+          ),
+        ),
+    );
+    vi.stubGlobal('fetch', requests);
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Map' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
+    await screen.findByRole('heading', { name: 'A day full of possibilities' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Recommended' }));
+    expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: trip.title })).toBeInTheDocument();
+    expect(location.hash).toBe(`#explore/${trip.id}`);
+    fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
+    await screen.findByRole('heading', { name: 'A day full of possibilities' });
+    fireEvent.click(screen.getByRole('button', { name: '+ Add Activity' }));
+    fireEvent.change(screen.getByLabelText('Activity name'), {
+      target: { value: 'Keep my draft' },
+    });
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    fireEvent.click(screen.getByRole('tab', { name: 'Recommended' }));
+    expect(screen.getByLabelText('Activity name')).toHaveValue('Keep my draft');
+    expect(location.hash).toBe(`#trip/${trip.id}`);
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('tab', { name: 'Recommended' }));
+    expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
+    expect(location.hash).toBe(`#explore/${trip.id}`);
+    expect(
+      requests.mock.calls.every(([, options]) => !options?.method || options.method === 'GET'),
+    ).toBe(true);
+  });
   it('opens the selected trip in Explore from its Open Map button', async () => {
     setup();
     await screen.findByRole('heading', { name: 'Da Nang escape' });

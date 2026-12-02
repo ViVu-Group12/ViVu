@@ -281,6 +281,11 @@ function TripsContent({
         tripId={selectedTrip}
         suggestedTitle={activitySuggestion}
         onNavigationGuard={registerNavigationGuard}
+        onRecommended={() => {
+          setActivitySuggestion('');
+          setActiveTripId(selectedTrip);
+          navigate('explore', `explore/${selectedTrip}`);
+        }}
         onExpired={onExpired}
         renderHeader={(back) => (
           <>

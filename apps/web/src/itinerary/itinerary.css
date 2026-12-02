@@ -184,6 +184,12 @@
 .itinerary-tabs > span {
   padding: 7px 10px;
 }
+.itinerary-tabs > button {
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
 .itinerary-tabs .itinerary-tab-active {
   background: white;
   color: var(--it-brand);
