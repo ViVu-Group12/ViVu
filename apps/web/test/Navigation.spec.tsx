@@ -66,6 +66,14 @@ describe('Figma traveler button interactions', () => {
     expect(screen.getByLabelText('Message Trip Assistant')).toHaveValue('Plan my evening');
     fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
     await screen.findByRole('heading', { name: 'A day full of possibilities' });
+    expect(
+      screen.queryByRole('combobox', { name: 'Search Vietnam places' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Find places on map' }));
+    expect(screen.getByRole('combobox', { name: 'Search Vietnam places' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+ Add Activity' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to day plan' }));
+    expect(screen.getByRole('button', { name: '+ Add Activity' })).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toHaveTextContent(
       'AI not connected yet',
     );

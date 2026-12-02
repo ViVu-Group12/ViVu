@@ -94,6 +94,13 @@ test('Recommended and Itinerary switch both ways for the same trip and protect d
       const bounds = await sidebar.boundingBox();
       expect(bounds!.x).toBeLessThan(50);
       expect(bounds!.width).toBeLessThanOrEqual(400);
+      await expect(page.getByRole('combobox', { name: 'Search Vietnam places' })).toHaveCount(0);
+      expect(
+        await sidebar.evaluate((element) => element.scrollHeight <= element.clientHeight),
+      ).toBe(true);
+      await expect(
+        page.getByRole('button', { name: '+ Add Activity', exact: true }),
+      ).toBeInViewport();
       await page.screenshot({ path: 'test-results/itinerary-unified-desktop.png', fullPage: true });
     } else {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

@@ -773,18 +773,39 @@
   margin-bottom: 20px;
 }
 .itinerary--unified .itinerary-tabs {
-  flex-wrap: wrap;
-  gap: 4px;
+  flex-wrap: nowrap;
+  justify-content: initial;
+  gap: 3px;
+  margin-bottom: 12px;
 }
-.itinerary--unified .itinerary-tabs > span {
+.itinerary--unified .itinerary-tabs > button {
+  flex: 1;
+  padding: 9px 4px;
+}
+.itinerary--unified .itinerary-tabs [aria-selected='true'] {
+  background: #e0ece5;
+  color: #00483b;
+}
+.itinerary--unified .itinerary-find-places {
   width: 100%;
-  padding: 3px 10px;
-  font-size: 11px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid #b6cdc2;
+  color: #053b30;
+  background: white;
 }
 .itinerary--unified .itinerary-timeline {
   flex: none;
-  max-height: 220px;
+  max-height: clamp(120px, calc(100svh - 510px), 500px);
+  min-height: 0;
   overflow-y: auto;
+}
+.itinerary--unified .vietnam-map-search:has(.itinerary-panel:not(.itinerary-panel--search)) {
+  height: auto;
+}
+.itinerary--unified .vietnam-map-search .itinerary-panel:not(.itinerary-panel--search) {
+  height: auto;
+  margin-bottom: 0;
 }
 .itinerary--unified .itinerary-empty {
   padding: 20px 8px;
@@ -823,6 +844,15 @@
     top: auto;
     left: auto;
     width: 100%;
+  }
+  .itinerary--unified .vietnam-map-search:has(.itinerary-panel:not(.itinerary-panel--search)) {
+    height: auto;
+  }
+  .itinerary--unified .vietnam-map-search .itinerary-panel:not(.itinerary-panel--search) {
+    height: auto;
+  }
+  .itinerary--unified .itinerary-timeline {
+    max-height: 360px;
   }
   .itinerary--unified > .itinerary-editor,
   .itinerary--unified > .itinerary-detail {

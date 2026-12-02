@@ -32,6 +32,7 @@ export function VietnamMap({
   header,
   addLabel = 'Add to Trip',
   leftPadding = 390,
+  showSearch = true,
 }: {
   onSelectPlace?: (place: SelectedPlace) => void;
   onAddPlace?: (place: SelectedPlace) => void;
@@ -39,6 +40,7 @@ export function VietnamMap({
   header?: ReactNode;
   addLabel?: string;
   leftPadding?: number;
+  showSearch?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null),
     map = useRef<maplibregl.Map | null>(null);
@@ -53,7 +55,7 @@ export function VietnamMap({
       ? { lat: center.lat, lng: ((((center.lng + 180) % 360) + 360) % 360) - 180 }
       : hanoi;
   }, []);
-  const search = useGoongSearch(ready, initialQuery, getCenter);
+  const search = useGoongSearch(ready && showSearch, initialQuery, getCenter);
   const { selectResolved: setSelectedPlace } = search;
   const selectResolved = useCallback(
     (place: SelectedPlace) => {
@@ -201,128 +203,134 @@ export function VietnamMap({
       />
       <section className="vietnam-map-search" aria-label="Find places with Goong">
         {header ?? <h1>Explore Vietnam</h1>}
-        <label htmlFor="vietnam-place-search">Find a place</label>
-        <input
-          id="vietnam-place-search"
-          role="combobox"
-          aria-label="Search Vietnam places"
-          aria-autocomplete="list"
-          aria-expanded={search.category === 'all' && search.suggestions.length > 0}
-          aria-controls="vietnam-place-results"
-          aria-activedescendant={active >= 0 ? `vietnam-place-${active}` : undefined}
-          value={search.query}
-          maxLength={120}
-          placeholder="Search restaurants, cafes, landmarks…"
-          onChange={(event) => {
-            setActive(-1);
-            search.changeQuery(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowDown') {
-              event.preventDefault();
-              setActive((value) => Math.min(value + 1, search.suggestions.length - 1));
-            } else if (event.key === 'ArrowUp') {
-              event.preventDefault();
-              setActive((value) => (search.suggestions.length ? Math.max(0, value - 1) : -1));
-            } else if (event.key === 'Enter') {
-              event.preventDefault();
-              if (search.suggestions[active]) void choose(search.suggestions[active]);
-            } else if (event.key === 'Escape') {
-              setActive(-1);
-              search.dismiss();
-            }
-          }}
-        />
-        <div className="vietnam-map-categories" role="group" aria-label="Place categories">
-          {categories.map(([value, label]) => (
+        {showSearch && (
+          <>
+            <label htmlFor="vietnam-place-search">Find a place</label>
+            <input
+              id="vietnam-place-search"
+              role="combobox"
+              aria-label="Search Vietnam places"
+              aria-autocomplete="list"
+              aria-expanded={search.category === 'all' && search.suggestions.length > 0}
+              aria-controls="vietnam-place-results"
+              aria-activedescendant={active >= 0 ? `vietnam-place-${active}` : undefined}
+              value={search.query}
+              maxLength={120}
+              placeholder="Search restaurants, cafes, landmarks…"
+              onChange={(event) => {
+                setActive(-1);
+                search.changeQuery(event.target.value);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown') {
+                  event.preventDefault();
+                  setActive((value) => Math.min(value + 1, search.suggestions.length - 1));
+                } else if (event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  setActive((value) => (search.suggestions.length ? Math.max(0, value - 1) : -1));
+                } else if (event.key === 'Enter') {
+                  event.preventDefault();
+                  if (search.suggestions[active]) void choose(search.suggestions[active]);
+                } else if (event.key === 'Escape') {
+                  setActive(-1);
+                  search.dismiss();
+                }
+              }}
+            />
+            <div className="vietnam-map-categories" role="group" aria-label="Place categories">
+              {categories.map(([value, label]) => (
+                <button
+                  key={value}
+                  aria-pressed={search.category === value}
+                  onClick={() => {
+                    setActive(-1);
+                    search.changeCategory(value);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <button
-              key={value}
-              aria-pressed={search.category === value}
+              className="vietnam-search-area"
+              aria-label="Search this area"
+              disabled={
+                !ready ||
+                search.busy ||
+                (search.category === 'all' && search.query.trim().length < 2)
+              }
               onClick={() => {
                 setActive(-1);
-                search.changeCategory(value);
+                setMoved(false);
+                search.refresh();
               }}
             >
-              {label}
+              Search this area{moved ? ' ↻' : ''}
             </button>
-          ))}
-        </div>
-        <button
-          className="vietnam-search-area"
-          aria-label="Search this area"
-          disabled={
-            !ready || search.busy || (search.category === 'all' && search.query.trim().length < 2)
-          }
-          onClick={() => {
-            setActive(-1);
-            setMoved(false);
-            search.refresh();
-          }}
-        >
-          Search this area{moved ? ' ↻' : ''}
-        </button>
-        {search.category !== 'all' && (
-          <p className="vietnam-category-hint">
-            Keyword matches near this area · categories may vary.
-          </p>
-        )}
-        {search.category === 'all' && search.suggestions.length > 0 && (
-          <ul id="vietnam-place-results" role="listbox">
-            {search.suggestions.map((place, index) => (
-              <li
-                key={place.id}
-                role="option"
-                id={`vietnam-place-${index}`}
-                aria-selected={active === index}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => void choose(place)}
-              >
-                <strong>{place.name}</strong>
-                <small>
-                  {place.category} · {place.address}
-                </small>
-              </li>
-            ))}
-          </ul>
-        )}
-        {search.status && <p role="status">{search.status}</p>}
-        {search.pois.length > 0 && (
-          <ul className="vietnam-poi-results" aria-label="Nearby places">
-            {search.pois.map((place) => (
-              <li key={place.id}>
-                <button
-                  aria-label={`Show ${place.name} on map`}
-                  onClick={() => selectResolved(place)}
-                >
-                  <strong>{place.name}</strong>
-                  <small>{place.address}</small>
-                  <small>{place.category} · Goong</small>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {search.selected && (
-          <article className="vietnam-selected-place" aria-label="Selected place">
-            <h2>{search.selected.name}</h2>
-            <p>{search.selected.address}</p>
-            <small>{search.selected.category} · Source: Goong</small>
-            {onAddPlace && (
-              <button className="planner-primary" onClick={() => onAddPlace(search.selected!)}>
-                {addLabel}
-              </button>
+            {search.category !== 'all' && (
+              <p className="vietnam-category-hint">
+                Keyword matches near this area · categories may vary.
+              </p>
             )}
-          </article>
+            {search.category === 'all' && search.suggestions.length > 0 && (
+              <ul id="vietnam-place-results" role="listbox">
+                {search.suggestions.map((place, index) => (
+                  <li
+                    key={place.id}
+                    role="option"
+                    id={`vietnam-place-${index}`}
+                    aria-selected={active === index}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => void choose(place)}
+                  >
+                    <strong>{place.name}</strong>
+                    <small>
+                      {place.category} · {place.address}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {search.status && <p role="status">{search.status}</p>}
+            {search.pois.length > 0 && (
+              <ul className="vietnam-poi-results" aria-label="Nearby places">
+                {search.pois.map((place) => (
+                  <li key={place.id}>
+                    <button
+                      aria-label={`Show ${place.name} on map`}
+                      onClick={() => selectResolved(place)}
+                    >
+                      <strong>{place.name}</strong>
+                      <small>{place.address}</small>
+                      <small>{place.category} · Goong</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {search.selected && (
+              <article className="vietnam-selected-place" aria-label="Selected place">
+                <h2>{search.selected.name}</h2>
+                <p>{search.selected.address}</p>
+                <small>{search.selected.category} · Source: Goong</small>
+                {onAddPlace && (
+                  <button className="planner-primary" onClick={() => onAddPlace(search.selected!)}>
+                    {addLabel}
+                  </button>
+                )}
+              </article>
+            )}
+            {!search.status &&
+              !search.selected &&
+              !search.suggestions.length &&
+              !search.pois.length && (
+                <p>Search for a place or choose a category to explore this area.</p>
+              )}
+            <small className="vietnam-map-source">
+              Places by Goong · Prices, ratings and update times unavailable.
+            </small>
+          </>
         )}
-        {!search.status &&
-          !search.selected &&
-          !search.suggestions.length &&
-          !search.pois.length && (
-            <p>Search for a place or choose a category to explore this area.</p>
-          )}
-        <small className="vietnam-map-source">
-          Places by Goong · Prices, ratings and update times unavailable.
-        </small>
       </section>
       <div className="vietnam-map-controls">
         <button aria-label="Zoom in" onClick={() => map.current?.zoomIn()}>

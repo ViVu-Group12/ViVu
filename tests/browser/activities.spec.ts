@@ -114,6 +114,7 @@ test('US005 Goong POIs create only an explicit activity draft until Save', async
   );
   await start(page);
   await expect(page.getByLabel('Interactive Vietnam map')).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: 'Find places on map' }).click();
   await page.getByRole('button', { name: 'Cafes', exact: true }).click();
   await expect(page.locator('.vietnam-poi-marker')).toHaveCount(1);
   await page.getByRole('button', { name: 'Show Goong Cafe on map', exact: true }).last().click();
@@ -126,6 +127,7 @@ test('US005 Goong POIs create only an explicit activity draft until Save', async
   await page.reload();
   await expect(page.locator('.itinerary-select')).toContainText('Goong Cafe');
   await page.locator('.itinerary-select').click();
+  await page.getByRole('button', { name: 'Find places on map' }).click();
   await page.getByRole('combobox', { name: 'Search Vietnam places' }).fill('Goong Cafe');
   await page.getByRole('option').click();
   await expect(page.locator('.vietnam-place-marker')).toHaveCount(1);
