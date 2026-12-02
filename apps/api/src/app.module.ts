@@ -5,9 +5,11 @@ import { TripsController } from './trips/trips.controller.js';
 import { TripsService } from './trips/trips.service.js';
 import { ActivitiesController } from './activities/activities.controller.js';
 import { ActivitiesService } from './activities/activities.service.js';
+import { MapsController } from './maps/maps.controller.js';
+import { MapsService } from './maps/maps.service.js';
 @Module({
   imports: [AccountsModule],
-  controllers: [TripsController, ActivitiesController],
-  providers: [SessionGuard, TripsService, ActivitiesService],
+  controllers: [TripsController, ActivitiesController, MapsController],
+  providers: [SessionGuard, TripsService, ActivitiesService, MapsService],
 })
 export class AppModule {}

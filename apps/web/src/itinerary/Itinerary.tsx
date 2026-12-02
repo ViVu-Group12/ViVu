@@ -4,9 +4,9 @@ import { api, ApiFailure } from '../api';
 import { localTime, zonedInstant } from './time';
 import type { Activity, ItineraryData, TripDay } from './types';
 import collapseIcon from '../assets/itinerary/IconCollapseArrow.svg';
-import plusIcon from '../assets/itinerary/IconPlus.svg';
 import rail from '../assets/itinerary/DashedRail.svg';
 import './itinerary.css';
+import { VietnamMap } from '../map/VietnamMap';
 
 type Draft = {
   id?: string;
@@ -97,11 +97,11 @@ export function Itinerary({
     }
     setError((e as Error).message);
   };
-  const openForm = (item?: Activity) => {
+  const openForm = (item?: Activity, title = '') => {
     if (!day || !data || !canEdit) return;
     setDraft({
       id: item?.id,
-      title: item?.title ?? '',
+      title: item?.title ?? title,
       start: item ? localTime(item.startAt, data.timezone) : '09:00',
       end: item ? localTime(item.endAt, data.timezone) : '10:00',
       note: item?.note ?? '',
@@ -228,7 +228,26 @@ export function Itinerary({
       className={`itinerary ${collapsed ? 'itinerary--collapsed' : ''}`}
       aria-label="Daily itinerary"
     >
-      <div className="itinerary-map-art" aria-hidden="true" />
+      <div className="itinerary-map-region">
+        <VietnamMap
+          header={
+            <header className="vietnam-map-heading">
+              <small>Source: Goong</small>
+              <h2>Find a place for your day</h2>
+            </header>
+          }
+          addLabel="Add to day"
+          onAddPlace={
+            canEdit && day && !saving && !stale
+              ? (place) => {
+                  if (draft && !window.confirm('Discard the unsaved activity and use this place?'))
+                    return;
+                  openForm(undefined, place.name);
+                }
+              : undefined
+          }
+        />
+      </div>
       <section className="itinerary-panel" aria-label="Trip schedule">
         <button className="itinerary-back" onClick={back} disabled={saving}>
           ← My Trips
@@ -511,26 +530,9 @@ export function Itinerary({
             </button>
           )}
         </aside>
-      ) : data && !loading ? (
-        <aside className="itinerary-welcome">
-          <span className="itinerary-eyebrow">A LITTLE PLANNING, A LOT TO LOOK FORWARD TO</span>
-          <h2>
-            Your day,
-            <br />
-            your way.
-          </h2>
-          <p>
-            Keep the big adventures and the small moments together. Choose a day to start planning.
-          </p>
-          {canEdit && (
-            <button onClick={() => openForm()} disabled={!day || stale}>
-              <img src={plusIcon} alt="" /> Plan an activity
-            </button>
-          )}
-        </aside>
       ) : null}
       <span className="itinerary-backdrop-label">
-        Illustrative map · {data?.destination ?? 'Your journey'}
+        Goong map · {data?.destination ?? 'Your journey'}
       </span>
     </main>
   );

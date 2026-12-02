@@ -9,7 +9,11 @@ const headers = { Origin: origin, 'Content-Type': 'application/json', 'X-Vivu-Re
 
 test.beforeEach(async () => {
   const url = process.env.BROWSER_DATABASE_URL;
-  if (!url || new URL(url).pathname !== '/vivu_rebuild_browser')
+  if (
+    !url ||
+    !['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname) ||
+    !new URL(url).pathname.endsWith('_browser')
+  )
     throw new Error('Unsafe browser fixture database');
   const pool = new Pool({ connectionString: url });
   try {
@@ -72,11 +76,73 @@ async function add(
   await page.getByRole('button', { name: 'Save activity', exact: true }).click();
 }
 
+test('US005 Goong POIs create only an explicit activity draft until Save', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.route('https://tiles.goong.io/assets/goong_map_web.json?*', (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: {},
+        layers: [
+          { id: 'background', type: 'background', paint: { 'background-color': '#eef3ed' } },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/v1/maps/places?*', (route) =>
+    route.fulfill({
+      json: {
+        source: 'Goong',
+        items: [{ id: 'issue9-cafe', name: 'Goong Cafe', address: 'Hanoi', category: 'cafe' }],
+      },
+    }),
+  );
+  await page.route('**/api/v1/maps/places/issue9-cafe', (route) =>
+    route.fulfill({
+      json: {
+        id: 'issue9-cafe',
+        name: 'Goong Cafe',
+        address: 'Hanoi',
+        category: 'cafe',
+        lat: 21.03,
+        lng: 105.85,
+        source: 'Goong',
+      },
+    }),
+  );
+  await start(page);
+  await expect(page.getByLabel('Interactive Vietnam map')).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: 'Cafes', exact: true }).click();
+  await expect(page.locator('.vietnam-poi-marker')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Show Goong Cafe on map', exact: true }).last().click();
+  await expect(page.locator('.itinerary-select')).toHaveCount(0);
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add to day', exact: true }).click();
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue('Goong Cafe');
+  await expect(page.locator('.itinerary-select')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save activity', exact: true }).click();
+  await page.reload();
+  await expect(page.locator('.itinerary-select')).toContainText('Goong Cafe');
+  await page.locator('.itinerary-select').click();
+  await page.getByRole('combobox', { name: 'Search Vietnam places' }).fill('Goong Cafe');
+  await page.getByRole('option').click();
+  await expect(page.locator('.vietnam-place-marker')).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const canvasBounds = await page.getByLabel('Interactive Vietnam map').boundingBox();
+  const searchBounds = await page
+    .getByRole('region', { name: 'Find places with Goong' })
+    .boundingBox();
+  expect(canvasBounds?.height).toBe(320);
+  expect(searchBounds!.y).toBeGreaterThanOrEqual(canvasBounds!.y + canvasBounds!.height);
+  await page.screenshot({ path: 'test-results/issue9-goong-mobile.png', fullPage: true });
+});
+
 test('US005 creates, reloads, edits and removes the selected day activity', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await start(page);
   await add(page, 'My Khe Beach');
-  await expect(page.getByRole('status')).toContainText('Activity saved');
+  await expect(page.locator('.itinerary-notice')).toContainText('Activity saved');
   await page.reload();
   await expect(page.locator('.itinerary-select')).toContainText('My Khe Beach');
   await page.locator('.itinerary-select').click();

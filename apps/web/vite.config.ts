@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 const web = fileURLToPath(new URL('.', import.meta.url));
 export default defineConfig({
+  envDir: resolve(web, '../..'),
+  optimizeDeps: { exclude: ['maplibre-gl'] },
   plugins: [
     react(),
     {

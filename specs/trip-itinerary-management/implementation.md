@@ -63,6 +63,30 @@ constraints can apply; no automatic data deletion or repair is performed.
 
 ## Running and verifying
 
+### Goong itinerary map
+
+The itinerary uses Goong tiles, place search and nearby category keyword searches
+through MapLibre. Configure `VITE_GOONG_MAPTILES_KEY` (public browser tile key) and
+`GOONG_API_KEY` (server-only REST key) in the root ignored `.env`; restart the web
+and API processes after changes and rebuild for production. Public read-only
+`/api/v1/maps/places` and `/api/v1/maps/places/{placeId}` endpoints validate requests
+and normalize Goong v2 autocomplete/detail responses. Nearby categories use a 10km
+radius; ordinary place search permits Vietnam-wide navigation.
+
+Selecting a POI changes only the map. Add to day opens an authorized Owner/Editor
+activity draft with the selected place name; the existing explicit Save action,
+version checks and overlap confirmation still govern persistence. Existing unsaved
+drafts require confirmation before replacement. Viewers can browse the map without
+activity write controls. No coordinates, unsupported ratings or prices are invented
+or persisted. Additional working specifications and evidence stay in ignored
+`.local/issue9-goong/`.
+
+The activity migration is generated after main's consolidated account migration,
+preserving its SQL and snapshot. The upgrade test checks existing account, session
+and activity data and retains the applied migration history.
+
+### Commands
+
 Use the existing [account startup guide](../user-management/implementation.md).
 Apply `npm run db:migrate` to the intended development database before starting the
 updated application, then run `npm run dev:api` and `npm run dev:web`.

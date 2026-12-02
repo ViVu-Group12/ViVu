@@ -1,0 +1,57 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('../src/map/VietnamMap', () => ({
+  VietnamMap: ({ onAddPlace }: { onAddPlace?: (place: { name: string }) => void }) =>
+    onAddPlace ? (
+      <button onClick={() => onAddPlace({ name: 'Goong Cafe' })}>Use map place</button>
+    ) : null,
+}));
+import { Itinerary } from '../src/itinerary/Itinerary';
+let role = 'OWNER';
+const calls: string[] = [];
+beforeEach(() => {
+  role = 'OWNER';
+  calls.length = 0;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_path: unknown, options?: RequestInit) => {
+      calls.push(options?.method || 'GET');
+      return new Response(
+        JSON.stringify({
+          id: 'trip',
+          title: 'My trip',
+          destination: 'Hanoi',
+          timezone: 'Asia/Ho_Chi_Minh',
+          role,
+          days: [{ id: 'day', date: '2026-12-02', itineraryVersion: 3, activities: [] }],
+        }),
+      );
+    }),
+  );
+});
+describe('US005 explicit Goong place selection', () => {
+  it('opens a prefilled activity draft without saving and protects an existing unsaved draft', async () => {
+    render(<Itinerary tripId="trip" onBack={vi.fn()} onExpired={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Use map place' }));
+    expect(screen.getByLabelText('Activity name')).toHaveValue('Goong Cafe');
+    expect(calls).toEqual(['GET']);
+    fireEvent.change(screen.getByLabelText('Activity name'), {
+      target: { value: 'My unsaved activity' },
+    });
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => false),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Use map place' }));
+    expect(screen.getByLabelText('Activity name')).toHaveValue('My unsaved activity');
+    expect(calls).toEqual(['GET']);
+  });
+  it('keeps Goong selection read-only for a Viewer', async () => {
+    role = 'VIEWER';
+    render(<Itinerary tripId="trip" onBack={vi.fn()} onExpired={vi.fn()} />);
+    await screen.findByText(/Editing locked/);
+    expect(screen.queryByRole('button', { name: 'Use map place' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Activity name')).not.toBeInTheDocument();
+    expect(calls).toEqual(['GET']);
+  });
+});

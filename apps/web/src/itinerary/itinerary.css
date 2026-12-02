@@ -70,22 +70,46 @@
 .itinerary h2 {
   font-size: 20px;
 }
-.itinerary-map-art {
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  top: -72px;
-  bottom: 0;
-  left: 50%;
-  width: 1440px;
-  min-height: 900px;
-  transform: translateX(-50%);
-  background-image:
-    url('../assets/itinerary/MapMajorRoadsBridges.svg'),
-    url('../assets/itinerary/MapUrbanBlocksMinorRoads.svg'),
-    url('../assets/itinerary/MapParksGreenZones.svg'), url('../assets/itinerary/MapWaterRivers.svg');
-  background-repeat: no-repeat;
-  background-size: 1440px 900px;
+/* Reserve a map column so itinerary panels never intercept place search. */
+.itinerary-map-region {
+  position: relative;
+  order: 1;
+  flex: 1;
+  min-width: 0;
+  min-height: 560px;
+  height: calc(100svh - 120px);
+  overflow: hidden;
+  border-radius: 16px;
+}
+.itinerary-map-region .vietnam-map-search {
+  left: 16px;
+  top: 16px;
+  width: min(320px, calc(100% - 90px));
+}
+.itinerary-map-region .vietnam-map-error {
+  left: 16px;
+}
+.itinerary:has(.itinerary-editor),
+.itinerary:has(.itinerary-detail) {
+  flex-wrap: wrap;
+}
+.itinerary:has(.itinerary-editor) .itinerary-map-region,
+.itinerary:has(.itinerary-detail) .itinerary-map-region {
+  order: 2;
+  flex: 0 0 100%;
+  height: 600px;
+}
+.itinerary-panel {
+  position: relative;
+  z-index: 2;
+}
+.itinerary > .itinerary-editor,
+.itinerary > .itinerary-detail,
+.itinerary > .itinerary-welcome {
+  z-index: 2;
+}
+.itinerary--collapsed .vietnam-map-search {
+  left: 24px;
 }
 .itinerary-panel {
   display: flex;
@@ -668,5 +692,28 @@
   }
   .itinerary-backdrop-label {
     bottom: 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  .itinerary-map-region,
+  .itinerary:has(.itinerary-editor) .itinerary-map-region,
+  .itinerary:has(.itinerary-detail) .itinerary-map-region {
+    order: 2;
+    width: 100%;
+    flex: none;
+    height: auto;
+    overflow: visible;
+  }
+  .itinerary-map-region .vietnam-map-search {
+    left: auto;
+    top: auto;
+    width: 100%;
+  }
+  .itinerary-map-region .vietnam-map-error {
+    left: 12px;
+  }
+  .itinerary .itinerary-backdrop-label {
+    display: none;
   }
 }
