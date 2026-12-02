@@ -88,6 +88,17 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 describe('Goong Vietnam map', () => {
+  it('explains an expired session and sends same-origin credentials for live search', async () => {
+    const upstream = vi.fn(async () => new Response('{}', { status: 401 }));
+    vi.stubGlobal('fetch', upstream);
+    render(<VietnamMap initialQuery="Cafe" />);
+    act(() => sdk.events.load());
+    await screen.findByText('Sign in to search places. Your session may have expired.');
+    expect(upstream).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ credentials: 'same-origin' }),
+    );
+  });
   it('keeps category filters disabled without making category requests', () => {
     const upstream = vi.fn();
     vi.stubGlobal('fetch', upstream);

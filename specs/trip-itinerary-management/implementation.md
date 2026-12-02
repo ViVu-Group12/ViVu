@@ -75,10 +75,17 @@ or later-sprint labels. Goong and the current scheduling API remain in use.
 The itinerary uses Goong tiles, place search and nearby category keyword searches
 through MapLibre. Configure `VITE_GOONG_MAPTILES_KEY` (public browser tile key) and
 `GOONG_API_KEY` (server-only REST key) in the root ignored `.env`; restart the web
-and API processes after changes and rebuild for production. Public read-only
-`/api/v1/maps/places` and `/api/v1/maps/places/{placeId}` endpoints validate requests
-and normalize Goong v2 autocomplete/detail responses. Nearby categories use a 10km
-radius; ordinary place search permits Vietnam-wide navigation.
+and API processes after changes and rebuild for production. Live read-only
+`/api/v1/maps/places` and `/api/v1/maps/places/{placeId}` endpoints require an active
+session before validating requests or calling Goong. Missing, invalid, expired or
+revoked sessions return 401. Shared PostgreSQL rate-limit counters allow 20 search
+and 60 detail requests per account per minute, plus 60 search and 180 detail
+requests per IP per minute; exhausted budgets return 429 with Retry-After.
+Existing upstream pacing, pending-request bounds and timeouts still apply; these
+application controls do not replace deployment-level DDoS protection or provider
+spending limits. Category controls remain disabled for the separate discovery
+issue. Ordinary text search permits Vietnam-wide navigation. The isolated local
+review fixture server uses synthetic data and does not call these live endpoints.
 
 Selecting a POI changes only the map. Add to day opens an authorized Owner/Editor
 activity draft with the selected place name; the existing explicit Save action,

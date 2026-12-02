@@ -23,8 +23,13 @@ function suggestion(value: unknown): value is PlaceSuggestion {
   );
 }
 async function request(path: string, signal: AbortSignal) {
-  const response = await fetch(`/api/v1/maps/places${path}`, { signal });
+  const response = await fetch(`/api/v1/maps/places${path}`, {
+    signal,
+    credentials: 'same-origin',
+  });
   if (!response.ok) {
+    if (response.status === 401)
+      throw new Error('Sign in to search places. Your session may have expired.');
     if (response.status === 503)
       throw new Error('Place search is not configured. Set GOONG_API_KEY on the server.');
     if (response.status === 429)

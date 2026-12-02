@@ -5,6 +5,37 @@ import { RateLimiter } from '../src/accounts/rate-limit.js';
 import { databaseDescribe, isolatedDatabase } from './db-helper.js';
 
 databaseDescribe('PostgreSQL integration', () => {
+  it('shares map quotas across instances and keeps account, IP and detail budgets separate', async () => {
+    const fixture = await isolatedDatabase();
+    try {
+      await migrate(fixture.pool);
+      const a = new RateLimiter(new Database(fixture.pool), 'map-quota-fixture-secret');
+      const b = new RateLimiter(new Database(fixture.pool), 'map-quota-fixture-secret');
+      const second = Number(
+        (await fixture.pool.query('select extract(second from clock_timestamp()) as second'))
+          .rows[0].second,
+      );
+      if (second > 58)
+        await new Promise((resolve) => setTimeout(resolve, (60 - second) * 1000 + 25));
+      const results = await Promise.allSettled(
+        Array.from({ length: 21 }, (_, i) =>
+          (i % 2 ? a : b).check('mapSearch', 'account:map-user'),
+        ),
+      );
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(20);
+      expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+      await expect(a.check('mapDetail', 'account:map-user')).resolves.toBeUndefined();
+      await expect(b.check('mapSearch', 'account:another-user')).resolves.toBeUndefined();
+      await expect(a.check('mapSearchIp', 'ip:127.0.0.1')).resolves.toBeUndefined();
+      const result = await fixture.pool.query(
+        'select key_hash,hits from auth_rate_limits order by hits desc',
+      );
+      expect(result.rows[0].hits).toBe(21);
+      expect(result.rows.every((row) => !String(row.key_hash).includes('map-user'))).toBe(true);
+    } finally {
+      await fixture.close();
+    }
+  });
   it('atomically shares login quota across instances, counts failures and resets only in a new window', async () => {
     const fixture = await isolatedDatabase();
     try {

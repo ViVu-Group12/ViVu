@@ -7,9 +7,10 @@ import { ActivitiesController } from './activities/activities.controller.js';
 import { ActivitiesService } from './activities/activities.service.js';
 import { MapsController } from './maps/maps.controller.js';
 import { MapsService } from './maps/maps.service.js';
+import { MapsRequestGuard } from './maps/maps-request.guard.js';
 @Module({
   imports: [AccountsModule],
   controllers: [TripsController, ActivitiesController, MapsController],
-  providers: [SessionGuard, TripsService, ActivitiesService, MapsService],
+  providers: [SessionGuard, TripsService, ActivitiesService, MapsService, MapsRequestGuard],
 })
 export class AppModule {}

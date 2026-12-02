@@ -1,8 +1,11 @@
-import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Query, UseGuards } from '@nestjs/common';
 import { MapsService } from './maps.service.js';
+import { SessionGuard } from '../auth.js';
+import { MapsRequestGuard } from './maps-request.guard.js';
 
-// These endpoints only return public external place data; they never access private trips.
+// Live external lookups require a session and shared account/IP request budgets.
 @Controller('v1/maps/places')
+@UseGuards(SessionGuard, MapsRequestGuard)
 export class MapsController {
   constructor(@Inject(MapsService) private readonly maps: MapsService) {}
 

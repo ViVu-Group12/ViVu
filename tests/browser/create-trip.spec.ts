@@ -71,6 +71,17 @@ async function fill(page: import('@playwright/test').Page) {
   await page.getByLabel('End date', { exact: true }).fill('2026-12-03');
 }
 
+test('live map endpoints reject direct anonymous requests before query processing', async ({
+  request,
+}) => {
+  // Invalid provider input also ensures this regression test cannot spend real Goong quota.
+  for (const path of ['/api/v1/maps/places?q=x&lat=21&lng=105', '/api/v1/maps/places/bad%20id']) {
+    const response = await request.get(path);
+    expect(response.status()).toBe(401);
+    expect(await response.json()).toMatchObject({ code: 'UNAUTHENTICATED' });
+  }
+});
+
 test('Recommended and Itinerary switch both ways for the same trip and protect drafts', async ({
   page,
 }) => {
