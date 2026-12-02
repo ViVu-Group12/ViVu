@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { isolatedDatabase } from './db-helper.js';
 import { ROOT } from '../src/config.js';
 
 function fixture(work: (folder: string) => void) {
@@ -80,4 +81,37 @@ it('browser configuration gets the isolated browser database from the single .en
       { cwd: folder, env: environment, encoding: 'utf8' },
     );
     expect(output.trim()).toBe('configured');
+  }));
+
+it.each([
+  'postgresql://fixture:fixture@remote.example/vivu_rebuild_test',
+  'postgresql://fixture:fixture@localhost/vivu',
+])('rejects unsafe test database targets before opening a pool: %s', async (url) => {
+  const previous = process.env.TEST_DATABASE_URL;
+  try {
+    process.env.TEST_DATABASE_URL = url;
+    await expect(isolatedDatabase()).rejects.toThrow(
+      'Use a local TEST_DATABASE_URL ending in _test',
+    );
+  } finally {
+    if (previous === undefined) delete process.env.TEST_DATABASE_URL;
+    else process.env.TEST_DATABASE_URL = previous;
+  }
+});
+it('initializes Compose-compatible application and disposable database URLs', () =>
+  fixture((folder) => {
+    mkdirSync(resolve(folder, 'tools'));
+    copyFileSync(
+      resolve(ROOT, 'tools/init_accounts.cjs'),
+      resolve(folder, 'tools/init_accounts.cjs'),
+    );
+    execFileSync(process.execPath, [resolve(folder, 'tools/init_accounts.cjs')], { cwd: folder });
+    const values = readFileSync(resolve(folder, '.env'), 'utf8');
+    expect(values).toContain('DATABASE_URL=postgresql://vivu:vivu@127.0.0.1:55432/vivu\n');
+    expect(values).toContain(
+      'TEST_DATABASE_URL=postgresql://vivu:vivu@127.0.0.1:55432/vivu_test\n',
+    );
+    expect(values).toContain(
+      'BROWSER_DATABASE_URL=postgresql://vivu:vivu@127.0.0.1:55432/vivu_browser\n',
+    );
   }));

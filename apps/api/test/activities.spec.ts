@@ -369,13 +369,15 @@ describe('US006 explicit overlap confirmation', () => {
   });
 });
 
-it('upgrades the previous populated schema and safely replays the activity migration', async () => {
+it('upgrades populated main accounts and activities while preserving applied history', async () => {
   const old = await isolatedDatabase();
   try {
     const journal = JSON.parse(
       await readFile(resolve(ROOT, 'apps/api/drizzle/meta/_journal.json'), 'utf8'),
     );
     const entries = journal.entries.slice(0, -1) as { tag: string; when: number }[];
+    expect(entries.map((entry) => entry.tag)).toEqual(['0000_broken_ironclad', '0001_accounts']);
+    expect(journal.entries.at(-1).when).toBeGreaterThan(entries.at(-1)!.when);
     await old.pool.query(
       'create schema drizzle; create table drizzle.__drizzle_migrations(id serial primary key,hash text not null,created_at bigint)',
     );
@@ -387,9 +389,21 @@ it('upgrades the previous populated schema and safely replays the activity migra
         [createHash('sha256').update(sql).digest('hex'), entry.when],
       );
     }
-    const uid = (
-      await old.pool.query("insert into users(email) values('upgrade@example.com') returning id")
-    ).rows[0].id;
+    const account = (
+      await old.pool.query(
+        "insert into users(email,display_name,password_hash,auth_method,email_verified_at) values('upgrade@example.com','Existing Traveler','unchanged-password-hash','password',now()) returning *",
+      )
+    ).rows[0];
+    const uid = account.id;
+    const session = (
+      await old.pool.query(
+        "insert into sessions(user_id,token_hash,expires_at) values($1,'unchanged-session',now()+interval '1 day') returning *",
+        [uid],
+      )
+    ).rows[0];
+    const appliedHistory = (
+      await old.pool.query('select * from drizzle.__drizzle_migrations order by id')
+    ).rows;
     const tid = (
       await old.pool.query(
         "insert into trips(owner_id,title,destination,start_date,end_date,timezone) values($1,'Keep my trip','Hue','2026-12-01','2026-12-01','UTC') returning id",
@@ -410,6 +424,18 @@ it('upgrades the previous populated schema and safely replays the activity migra
     ).rows[0];
     await migrate(old.pool);
     await migrate(old.pool);
+    expect((await old.pool.query('select * from users where id=$1', [uid])).rows[0]).toEqual(
+      account,
+    );
+    expect(
+      (await old.pool.query('select * from sessions where id=$1', [session.id])).rows[0],
+    ).toEqual(session);
+    expect(
+      (await old.pool.query('select * from drizzle.__drizzle_migrations order by id')).rows.slice(
+        0,
+        appliedHistory.length,
+      ),
+    ).toEqual(appliedHistory);
     expect(
       (await old.pool.query('select * from activities where id=$1', [before.id])).rows[0],
     ).toEqual({ ...before, note: null, version: 0 });

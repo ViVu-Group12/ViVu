@@ -37,5 +37,14 @@
     "prettier": "^3.10.1",
     "typescript-eslint": "^8.74.0",
     "@playwright/test": "1.65.1"
+  },
+  "overrides": {
+    "drizzle-kit": {
+      "@esbuild-kit/esm-loader": {
+        "@esbuild-kit/core-utils": {
+          "esbuild": "^0.25.12"
+        }
+      }
+    }
   }
 }

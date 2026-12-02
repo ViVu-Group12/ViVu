@@ -18,9 +18,14 @@ export function App() {
     [loading, setLoading] = useState(true),
     [fatal, setFatal] = useState(''),
     [notice, setNotice] = useState(callbackNotice),
-    [signingOut, setSigningOut] = useState(false);
+    [signingOut, setSigningOut] = useState(false),
+    [editingName, setEditingName] = useState(false),
+    [displayName, setDisplayName] = useState(''),
+    [savingName, setSavingName] = useState(false),
+    [nameError, setNameError] = useState('');
   const expired = useCallback(() => {
     setUser(null);
+    setEditingName(false);
     setNotice('Your session expired. Please sign in again.');
   }, []);
   async function restore() {
@@ -39,6 +44,31 @@ export function App() {
     void restore();
     if (location.search) history.replaceState(null, '', location.pathname);
   }, []);
+  async function saveName(event: React.FormEvent) {
+    event.preventDefault();
+    if (savingName) return;
+    setSavingName(true);
+    setNameError('');
+    try {
+      setUser(
+        await api<User>('/v1/me', {
+          method: 'PATCH',
+          body: JSON.stringify({ displayName }),
+        }),
+      );
+      setEditingName(false);
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status === 401) expired();
+      else
+        setNameError(
+          error instanceof ApiFailure
+            ? error.fieldErrors.displayName || error.message
+            : 'We could not update your name. Please try again.',
+        );
+    } finally {
+      setSavingName(false);
+    }
+  }
   async function logout() {
     if (signingOut) return;
     setSigningOut(true);
@@ -46,6 +76,7 @@ export function App() {
       await post('/v1/auth/logout', {});
       setFatal('');
       setUser(null);
+      setEditingName(false);
       setNotice('You have been signed out.');
       history.replaceState(null, '', '/login');
     } catch (error) {
@@ -88,12 +119,61 @@ export function App() {
           ViVu.
         </a>
         <div>
-          <strong>{user.displayName}</strong>
+          {editingName ? (
+            <form className="profile-form" aria-label="Edit display name" onSubmit={saveName}>
+              <label htmlFor="display-name">Display name</label>
+              <input
+                id="display-name"
+                value={displayName}
+                required
+                aria-invalid={Boolean(nameError)}
+                aria-describedby={nameError ? 'name-error' : undefined}
+                disabled={savingName}
+                onChange={(event) => setDisplayName(event.target.value)}
+              />
+              <div className="actions">
+                <button disabled={savingName || signingOut}>
+                  {savingName ? 'Saving…' : 'Save name'}
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={savingName}
+                  onClick={() => {
+                    setEditingName(false);
+                    setNameError('');
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+              {nameError && (
+                <p id="name-error" className="error" role="alert">
+                  {nameError}
+                </p>
+              )}
+            </form>
+          ) : (
+            <>
+              <strong>{user.displayName}</strong>
+              <button
+                className="text"
+                disabled={signingOut}
+                onClick={() => {
+                  setDisplayName(user.displayName);
+                  setNameError('');
+                  setEditingName(true);
+                }}
+              >
+                Edit display name
+              </button>
+            </>
+          )}
           <span>
             {user.email} · {user.role === 'ADMIN' ? 'Admin' : 'Traveler'}
           </span>
         </div>
-        <button onClick={() => void logout()} disabled={signingOut}>
+        <button onClick={() => void logout()} disabled={signingOut || savingName}>
           {signingOut ? 'Signing out…' : 'Sign out'}
         </button>
       </section>

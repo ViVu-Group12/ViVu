@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import { parseEnv } from 'node:util';
+import '../src/config.js';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { TripsService } from '../src/trips/trips.service.js';
 import { CreateTripDto } from '../src/trips/dto.js';
@@ -14,15 +14,7 @@ const expectedMigrationCount = JSON.parse(
   readFileSync(new URL('../drizzle/meta/_journal.json', import.meta.url), 'utf8'),
 ).entries.length;
 
-let localTestUrl: string | undefined;
-try {
-  localTestUrl = parseEnv(
-    readFileSync(new URL('../../../.env', import.meta.url), 'utf8'),
-  ).TEST_DATABASE_URL;
-} catch {
-  /* CI provides TEST_DATABASE_URL explicitly. */
-}
-const url = process.env.TEST_DATABASE_URL || localTestUrl;
+const url = process.env.TEST_DATABASE_URL;
 const integration = url ? describe : describe.skip;
 const script = fileURLToPath(new URL('../scripts/migrate.cjs', import.meta.url));
 const legacy = readFileSync(new URL('../migrations/001_trip_crud.sql', import.meta.url), 'utf8');
@@ -30,7 +22,7 @@ let admin: Pool, db: Pool, name: string, connection: string;
 function runMigration(): Promise<{ code: number | null; output: string }> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [script], {
-      env: { ...process.env, DATABASE_URL: connection, ALLOW_AUTH_SCHEMA_UPGRADE: 'true' },
+      env: { ...process.env, DATABASE_URL: connection },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
@@ -49,7 +41,7 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
   beforeAll(() => {
     const parent = new URL(url!);
     if (
-      !['localhost', '127.0.0.1', '::1'].includes(parent.hostname) ||
+      !['localhost', '127.0.0.1', '[::1]'].includes(parent.hostname) ||
       !parent.pathname.endsWith('_test')
     )
       throw new Error('Use a local TEST_DATABASE_URL ending in _test; its role needs CREATEDB.');
@@ -85,7 +77,7 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
     expect(
       (await db.query("select count(*)::int as n from pg_tables where schemaname='public'")).rows[0]
         .n,
-    ).toBe(14);
+    ).toBe(12);
   });
   it('adopts a complete legacy schema without changing stored rows', async () => {
     await db.query(legacy);

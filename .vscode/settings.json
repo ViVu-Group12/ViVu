@@ -1,6 +1,4 @@
 {
   "js/ts.tsdk.path": "node_modules/typescript/lib",
-  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
-  "python.terminal.useEnvFile": true,
-  "python-envs.defaultEnvManager": "ms-python.python:system"
+  "js/ts.tsdk.promptToUseWorkspaceVersion": true
 }

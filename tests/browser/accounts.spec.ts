@@ -11,7 +11,11 @@ const root = process.cwd(),
 const local = existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {};
 const database = process.env.BROWSER_DATABASE_URL || local.BROWSER_DATABASE_URL;
 test.beforeEach(async () => {
-  if (!database || new URL(database).pathname !== '/vivu_rebuild_browser')
+  if (
+    !database ||
+    !['localhost', '127.0.0.1', '[::1]'].includes(new URL(database).hostname) ||
+    !new URL(database).pathname.endsWith('_browser')
+  )
     throw new Error('Unsafe browser database');
   const pool = new Pool({ connectionString: database });
   try {
@@ -53,6 +57,18 @@ test('US001/US002 register, verify, login, create Trip, reload and revoke sessio
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Your trips' })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit display name' }).click();
+  await page.getByLabel('Display name', { exact: true }).fill('Updated Traveler');
+  await page.getByRole('button', { name: 'Save name', exact: true }).click();
+  await expect(page.locator('.session-card strong')).toHaveText('Updated Traveler');
+  await page.reload();
+  await expect(page.locator('.session-card strong')).toHaveText('Updated Traveler');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Edit display name' }).click();
+  await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Updated Traveler');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/account-profile-mobile.png', fullPage: true });
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.setViewportSize({ width: 700, height: 900 });
   await expect(page.getByRole('heading', { name: 'Your trips' })).toHaveCSS('font-size', '49px');
   expect((await page.locator('.session-card').boundingBox())!.width).toBe(652);

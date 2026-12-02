@@ -1,3 +1,4 @@
+import { describe } from '@jest/globals';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import type { PoolClient } from 'pg';
@@ -5,10 +6,17 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { Database } from '../src/database.js';
 import '../src/config.js';
 
+export const databaseDescribe = process.env.TEST_DATABASE_URL ? describe : describe.skip;
+
 export async function isolatedDatabase() {
   const url = process.env.TEST_DATABASE_URL;
-  if (!url || new URL(url).pathname !== '/vivu_rebuild_test')
-    throw new Error('Tests require an explicit vivu_rebuild_test database.');
+  if (!url) throw new Error('Set TEST_DATABASE_URL to run database-backed tests.');
+  const source = new URL(url);
+  if (
+    !['localhost', '127.0.0.1', '[::1]'].includes(source.hostname) ||
+    !source.pathname.endsWith('_test')
+  )
+    throw new Error('Use a local TEST_DATABASE_URL ending in _test; its role needs CREATEDB.');
   const database = `account_test_${randomUUID().replaceAll('-', '')}`;
   const admin = new Pool({ connectionString: url, max: 2, connectionTimeoutMillis: 5000 });
   await admin.query(`create database "${database}"`);
