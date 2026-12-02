@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { api, ApiFailure } from '../api';
 import { localTime, zonedInstant } from './time';
 import type { Activity, ItineraryData, TripDay } from './types';
@@ -7,6 +7,7 @@ import collapseIcon from '../assets/itinerary/IconCollapseArrow.svg';
 import rail from '../assets/itinerary/DashedRail.svg';
 import './itinerary.css';
 import { VietnamMap } from '../map/VietnamMap';
+import plusIcon from '../assets/itinerary/IconPlus.svg';
 
 type Draft = {
   id?: string;
@@ -29,10 +30,16 @@ export function Itinerary({
   tripId,
   onBack,
   onExpired,
+  renderHeader,
+  suggestedTitle,
+  onNavigationGuard,
 }: {
   tripId: string;
   onBack: () => void;
   onExpired: () => void;
+  renderHeader?: (onBack: () => boolean) => ReactNode;
+  suggestedTitle?: string;
+  onNavigationGuard?: (tripId: string, canLeave: (() => boolean) | null) => void;
 }) {
   const [data, setData] = useState<ItineraryData | null>(null),
     [dayId, setDayId] = useState('');
@@ -50,6 +57,14 @@ export function Itinerary({
     generation = useRef(0);
   const day = data?.days.find((d) => d.id === dayId);
   const canEdit = !!data && data.role !== 'VIEWER';
+  const canLeave = useCallback(() => {
+    if (saving) return false;
+    return !draft || window.confirm('Discard the unsaved activity and return to your trips?');
+  }, [saving, draft]);
+  useEffect(() => {
+    onNavigationGuard?.(tripId, canLeave);
+    return () => onNavigationGuard?.(tripId, null);
+  }, [onNavigationGuard, tripId, canLeave]);
   const activity = day?.activities.find((a) => a.id === selected);
 
   const request = useCallback(
@@ -86,6 +101,22 @@ export function Itinerary({
     return invalidate;
   }, [load, invalidate]);
   const draftKey = draft?.id ?? (draft ? 'new' : null);
+  const suggested = useRef(false);
+  useEffect(() => {
+    if (suggested.current || !suggestedTitle || !data || !day) return;
+    suggested.current = true;
+    if (!canEdit) {
+      setNotice('This trip is read-only. Choose an editable trip to add activities.');
+      return;
+    }
+    setDraft({
+      title: suggestedTitle,
+      start: '09:00',
+      end: '10:00',
+      note: '',
+      expectedVersion: day.itineraryVersion,
+    });
+  }, [suggestedTitle, data, day, canEdit]);
   useEffect(() => {
     if (draftKey !== null) titleInput.current?.focus();
   }, [draftKey]);
@@ -206,9 +237,9 @@ export function Itinerary({
     setNotice('');
   }
   function back() {
-    if (saving) return;
-    if (draft && !window.confirm('Discard the unsaved activity and return to your trips?')) return;
+    if (!canLeave()) return false;
     onBack();
+    return true;
   }
   function change(key: keyof Draft, value: string) {
     setDraft((current) => (current ? { ...current, [key]: value } : null));
@@ -224,316 +255,341 @@ export function Itinerary({
     ) ?? [];
 
   return (
-    <main
-      className={`itinerary ${collapsed ? 'itinerary--collapsed' : ''}`}
-      aria-label="Daily itinerary"
-    >
-      <div className="itinerary-map-region">
-        <VietnamMap
-          header={
-            <header className="vietnam-map-heading">
-              <small>Source: Goong</small>
-              <h2>Find a place for your day</h2>
-            </header>
-          }
-          addLabel="Add to day"
-          onAddPlace={
-            canEdit && day && !saving && !stale
-              ? (place) => {
-                  if (draft && !window.confirm('Discard the unsaved activity and use this place?'))
-                    return;
-                  openForm(undefined, place.name);
-                }
-              : undefined
-          }
-        />
-      </div>
-      <section className="itinerary-panel" aria-label="Trip schedule">
-        <button className="itinerary-back" onClick={back} disabled={saving}>
-          ← My Trips
-        </button>
-        <div className="itinerary-heading">
-          <span className="itinerary-eyebrow">
-            YOUR TRIP · {data?.destination ?? 'DAILY ITINERARY'}
-          </span>
-          <h1>{data?.title ?? 'Your itinerary'}</h1>
-          <p>
-            {data
-              ? `${data.days.length} ${data.days.length === 1 ? 'day' : 'days'} · ${data.timezone}`
-              : 'Loading your saved plan…'}
-          </p>
-        </div>
-        <div className="itinerary-tabs">
-          <span className="itinerary-tab-active">
-            Itinerary <b>{day?.activities.length ?? 0}</b>
-          </span>
-          <span>{data?.role === 'VIEWER' ? 'Read-only' : 'Manual planning'}</span>
-        </div>
-        {loading && !data ? (
-          <div className="itinerary-empty" role="status">
-            <span className="itinerary-empty-icon">◷</span>
-            <h2>Loading your itinerary</h2>
-            <p>Your days and saved activities will appear here.</p>
-          </div>
-        ) : null}
-        {data && (
-          <>
-            <nav className="itinerary-days" aria-label="Trip days">
-              {data.days.map((d, i) => (
-                <button
-                  key={d.id}
-                  aria-current={d.id === dayId ? 'date' : undefined}
-                  onClick={() => changeDay(d)}
-                  disabled={saving}
-                >
-                  <strong>Day {i + 1}</strong>
-                  <small>
-                    {new Date(d.date + 'T12:00:00Z').toLocaleDateString('en', {
-                      month: 'short',
-                      day: 'numeric',
-                      timeZone: 'UTC',
-                    })}
-                  </small>
-                </button>
-              ))}
-            </nav>
-            <div className="itinerary-day-meta">
-              <span>
-                {day ? dateLabel(day.date) : 'No days available'} · {day?.activities.length ?? 0}{' '}
-                stops
-              </span>
-              <span>v{day?.itineraryVersion ?? 0}</span>
-            </div>
-          </>
-        )}
-        {stale && (
-          <div className="itinerary-banner itinerary-banner--stale" role="alert">
-            <strong>A newer itinerary is available</strong>
-            <p>Your draft is still here. Reload to review the latest day before saving.</p>
-            <button onClick={() => void reload()} disabled={loading}>
-              Reload Latest
-            </button>
-          </div>
-        )}
-        {error && !stale && (
-          <div className="itinerary-banner itinerary-banner--error" role="alert">
-            <p>{error}</p>
-            {!data && (
-              <button onClick={() => void reload()} disabled={loading}>
-                Try again
-              </button>
-            )}
-          </div>
-        )}
-        {notice && (
-          <p className="itinerary-notice" role="status">
-            {notice}
-          </p>
-        )}
-        <div className="itinerary-timeline" aria-busy={loading}>
-          {day && !day.activities.length && (
-            <div className="itinerary-empty">
-              <span className="itinerary-empty-icon">＋</span>
-              <h2>A day full of possibilities</h2>
-              <p>
-                {canEdit
-                  ? 'Add your first activity and give this day a little shape.'
-                  : 'No activities have been planned for this day yet.'}
-              </p>
-            </div>
-          )}
-          {day?.activities.map((item, index) => (
-            <div key={item.id} className="itinerary-stop">
-              <div className="itinerary-rail">
-                <span>{index + 1}</span>
-                {index < day.activities.length - 1 && <img src={rail} alt="" />}
-              </div>
-              <article
-                className={`itinerary-activity ${selected === item.id ? 'is-selected' : ''}`}
-              >
-                <button
-                  className="itinerary-select"
-                  onClick={() => {
-                    if (draft && draft.id !== item.id) return;
-                    setSelected(item.id);
-                  }}
-                  aria-pressed={selected === item.id}
-                >
-                  <span className="itinerary-time">
-                    {data && shortTime(item.startAt, data.timezone)} –{' '}
-                    {data && shortTime(item.endAt, data.timezone)}{' '}
-                    <span className="itinerary-chip">Activity</span>
-                  </span>
-                  <strong>{item.title}</strong>
-                  <span className="itinerary-note">
-                    {item.note || 'Your own little stop along the way.'}
-                  </span>
-                </button>
-                {selected === item.id && canEdit && !draft && (
-                  <div className="itinerary-card-actions">
-                    <button onClick={() => openForm(item)} disabled={saving || stale}>
-                      Edit activity
-                    </button>
-                    <button onClick={() => void remove(item)} disabled={saving || stale}>
-                      Remove
-                    </button>
-                  </div>
-                )}
-              </article>
-            </div>
-          ))}
-          {overlaps.length > 0 && (
-            <div className="itinerary-banner itinerary-banner--overlap">
-              <strong>Overlapping activities</strong>
-              {overlaps.map(({ a, b }) => (
-                <p key={a.id + b.id}>
-                  {a.title} overlaps {b.title}.{' '}
-                  {canEdit ? 'Edit the time to adjust your plan.' : 'These times overlap.'}
-                </p>
-              ))}
-            </div>
-          )}
-        </div>
-        <footer className="itinerary-panel-footer">
-          <span>
-            Viewing as {data?.role.toLowerCase() ?? 'member'}
-            {data?.role === 'VIEWER' ? ' · Editing locked' : ''}
-          </span>
-          <button
-            className="itinerary-primary"
-            onClick={() => openForm()}
-            disabled={!canEdit || !day || loading || saving || stale || !!draft}
-          >
-            + Add Activity
-          </button>
-        </footer>
-      </section>
-      <button
-        className="itinerary-collapse"
-        onClick={() => setCollapsed(!collapsed)}
-        aria-label={collapsed ? 'Show itinerary panel' : 'Collapse itinerary panel'}
-        aria-expanded={!collapsed}
+    <>
+      {renderHeader?.(back)}
+      <main
+        className={`itinerary ${collapsed ? 'itinerary--collapsed' : ''}`}
+        aria-label="Daily itinerary"
       >
-        <img src={collapseIcon} alt="" />
-      </button>
-      {draft && day && data ? (
-        <aside className="itinerary-editor" aria-labelledby="activity-form-heading">
-          <span className="itinerary-eyebrow">
-            DAY {data.days.indexOf(day) + 1} · {dateLabel(day.date)}
-          </span>
-          <h2 id="activity-form-heading">
-            {draft.id ? 'Edit your activity' : 'Make time for something good'}
-          </h2>
-          <p className="itinerary-editor-intro">
-            A place to go, a meal to share, or a moment to slow down.
-          </p>
-          <form onSubmit={(event) => void save(event)}>
-            <fieldset disabled={saving || stale}>
-              <label>
-                Activity name
-                <input
-                  ref={titleInput}
-                  value={draft.title}
-                  onChange={(e) => change('title', e.target.value)}
-                  required
-                  placeholder="e.g. A walk along the river"
-                />
-              </label>
-              <div className="itinerary-form-times">
-                <label>
-                  Start time
-                  <input
-                    type="time"
-                    step="1"
-                    value={draft.start}
-                    onChange={(e) => change('start', e.target.value)}
-                    required
-                  />
-                </label>
-                <label>
-                  End time
-                  <input
-                    type="time"
-                    step="1"
-                    value={draft.end}
-                    onChange={(e) => change('end', e.target.value)}
-                    required
-                  />
-                </label>
-              </div>
-              <p className="itinerary-timezone">Times are in {data.timezone}.</p>
-              <label>
-                Notes <span>(optional)</span>
-                <textarea
-                  value={draft.note}
-                  onChange={(e) => change('note', e.target.value)}
-                  rows={3}
-                  placeholder="Anything you’d like to remember…"
-                />
-              </label>
-            </fieldset>
-            {overlap && (
-              <div className="itinerary-banner itinerary-banner--overlap" role="alert">
-                <strong>These plans overlap</strong>
-                <p>{overlap}</p>
-                <p>Nothing has been saved yet.</p>
-                <button
-                  type="button"
-                  onClick={() => void save(undefined, true)}
-                  disabled={saving || stale}
-                >
-                  Keep overlap &amp; save
+        <div className="itinerary-map-region">
+          <VietnamMap
+            header={
+              <header className="vietnam-map-heading">
+                <small>Source: Goong</small>
+                <h2>Find a place for your day</h2>
+              </header>
+            }
+            addLabel="Add to day"
+            onAddPlace={
+              canEdit && day && !saving && !stale
+                ? (place) => {
+                    if (
+                      draft &&
+                      !window.confirm('Discard the unsaved activity and use this place?')
+                    )
+                      return;
+                    openForm(undefined, place.name);
+                  }
+                : undefined
+            }
+          />
+          {data && !loading && !draft && !activity && (
+            <aside className="itinerary-welcome">
+              <span className="itinerary-eyebrow">A LITTLE PLANNING, A LOT TO LOOK FORWARD TO</span>
+              <h2>
+                Your day,
+                <br />
+                your way.
+              </h2>
+              <p>
+                Keep the big adventures and the small moments together. Choose a day to start
+                planning.
+              </p>
+              {canEdit && (
+                <button onClick={() => openForm()} disabled={!day || stale}>
+                  <img src={plusIcon} alt="" /> Plan an activity
                 </button>
+              )}
+            </aside>
+          )}
+        </div>
+        <section className="itinerary-panel" aria-label="Trip schedule">
+          <button className="itinerary-back" onClick={back} disabled={saving}>
+            ← My Trips
+          </button>
+          <div className="itinerary-heading">
+            <span className="itinerary-eyebrow">
+              YOUR TRIP · {data?.destination ?? 'DAILY ITINERARY'}
+            </span>
+            <h1>{data?.title ?? 'Your itinerary'}</h1>
+            <p>
+              {data
+                ? `${data.days.length} ${data.days.length === 1 ? 'day' : 'days'} · ${data.timezone}`
+                : 'Loading your saved plan…'}
+            </p>
+          </div>
+          <div className="itinerary-tabs">
+            <span className="itinerary-tab-active">
+              Itinerary <b>{day?.activities.length ?? 0}</b>
+            </span>
+            <span>{data?.role === 'VIEWER' ? 'Read-only' : 'Manual planning'}</span>
+          </div>
+          {loading && !data ? (
+            <div className="itinerary-empty" role="status">
+              <span className="itinerary-empty-icon">◷</span>
+              <h2>Loading your itinerary</h2>
+              <p>Your days and saved activities will appear here.</p>
+            </div>
+          ) : null}
+          {data && (
+            <>
+              <nav className="itinerary-days" aria-label="Trip days">
+                {data.days.map((d, i) => (
+                  <button
+                    key={d.id}
+                    aria-current={d.id === dayId ? 'date' : undefined}
+                    onClick={() => changeDay(d)}
+                    disabled={saving}
+                  >
+                    <strong>Day {i + 1}</strong>
+                    <small>
+                      {new Date(d.date + 'T12:00:00Z').toLocaleDateString('en', {
+                        month: 'short',
+                        day: 'numeric',
+                        timeZone: 'UTC',
+                      })}
+                    </small>
+                  </button>
+                ))}
+              </nav>
+              <div className="itinerary-day-meta">
+                <span>
+                  {day ? dateLabel(day.date) : 'No days available'} · {day?.activities.length ?? 0}{' '}
+                  stops
+                </span>
+                <span>v{day?.itineraryVersion ?? 0}</span>
               </div>
-            )}
-            <div className="itinerary-form-actions">
-              <button
-                className="itinerary-primary"
-                type="submit"
-                disabled={saving || stale || loading}
-              >
-                {saving ? 'Saving…' : draft.id ? 'Save changes' : 'Save activity'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setDraft(null);
-                  setOverlap('');
-                  setError('');
-                }}
-                disabled={saving}
-              >
-                Cancel
+            </>
+          )}
+          {stale && (
+            <div className="itinerary-banner itinerary-banner--stale" role="alert">
+              <strong>A newer itinerary is available</strong>
+              <p>Your draft is still here. Reload to review the latest day before saving.</p>
+              <button onClick={() => void reload()} disabled={loading}>
+                Reload Latest
               </button>
             </div>
-          </form>
-        </aside>
-      ) : activity && data ? (
-        <aside className="itinerary-detail" aria-label="Selected activity">
-          <span className="itinerary-chip">
-            Day {data.days.findIndex((d) => d.id === dayId) + 1} · Stop{' '}
-            {(day?.activities.indexOf(activity) ?? 0) + 1}
-          </span>
-          <p className="itinerary-time">
-            {shortTime(activity.startAt, data.timezone)} –{' '}
-            {shortTime(activity.endAt, data.timezone)}
-          </p>
-          <h2>{activity.title}</h2>
-          <p>{activity.note || 'Leave a little room for the unexpected.'}</p>
-          {canEdit && (
+          )}
+          {error && !stale && (
+            <div className="itinerary-banner itinerary-banner--error" role="alert">
+              <p>{error}</p>
+              {!data && (
+                <button onClick={() => void reload()} disabled={loading}>
+                  Try again
+                </button>
+              )}
+            </div>
+          )}
+          {notice && (
+            <p className="itinerary-notice" role="status">
+              {notice}
+            </p>
+          )}
+          <div className="itinerary-timeline" aria-busy={loading}>
+            {day && !day.activities.length && (
+              <div className="itinerary-empty">
+                <span className="itinerary-empty-icon">＋</span>
+                <h2>A day full of possibilities</h2>
+                <p>
+                  {canEdit
+                    ? 'Add your first activity and give this day a little shape.'
+                    : 'No activities have been planned for this day yet.'}
+                </p>
+              </div>
+            )}
+            {day?.activities.map((item, index) => (
+              <div key={item.id} className="itinerary-stop">
+                <div className="itinerary-rail">
+                  <span>{index + 1}</span>
+                  {index < day.activities.length - 1 && <img src={rail} alt="" />}
+                </div>
+                <article
+                  className={`itinerary-activity ${selected === item.id ? 'is-selected' : ''}`}
+                >
+                  <button
+                    className="itinerary-select"
+                    onClick={() => {
+                      if (draft && draft.id !== item.id) return;
+                      setSelected(item.id);
+                    }}
+                    aria-pressed={selected === item.id}
+                  >
+                    <span className="itinerary-time">
+                      {data && shortTime(item.startAt, data.timezone)} –{' '}
+                      {data && shortTime(item.endAt, data.timezone)}{' '}
+                      <span className="itinerary-chip">Activity</span>
+                    </span>
+                    <strong>{item.title}</strong>
+                    <span className="itinerary-note">
+                      {item.note || 'Your own little stop along the way.'}
+                    </span>
+                  </button>
+                  {selected === item.id && canEdit && !draft && (
+                    <div className="itinerary-card-actions">
+                      <button onClick={() => openForm(item)} disabled={saving || stale}>
+                        Edit activity
+                      </button>
+                      <button onClick={() => void remove(item)} disabled={saving || stale}>
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </article>
+              </div>
+            ))}
+            {overlaps.length > 0 && (
+              <div className="itinerary-banner itinerary-banner--overlap">
+                <strong>Overlapping activities</strong>
+                {overlaps.map(({ a, b }) => (
+                  <p key={a.id + b.id}>
+                    {a.title} overlaps {b.title}.{' '}
+                    {canEdit ? 'Edit the time to adjust your plan.' : 'These times overlap.'}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+          <footer className="itinerary-panel-footer">
+            <span>
+              Viewing as {data?.role.toLowerCase() ?? 'member'}
+              {data?.role === 'VIEWER' ? ' · Editing locked' : ''}
+            </span>
             <button
               className="itinerary-primary"
-              onClick={() => openForm(activity)}
-              disabled={saving || stale}
+              onClick={() => openForm()}
+              disabled={!canEdit || !day || loading || saving || stale || !!draft}
             >
-              Edit activity
+              + Add Activity
             </button>
-          )}
-        </aside>
-      ) : null}
-      <span className="itinerary-backdrop-label">
-        Goong map · {data?.destination ?? 'Your journey'}
-      </span>
-    </main>
+          </footer>
+        </section>
+        <button
+          className="itinerary-collapse"
+          onClick={() => setCollapsed(!collapsed)}
+          aria-label={collapsed ? 'Show itinerary panel' : 'Collapse itinerary panel'}
+          aria-expanded={!collapsed}
+        >
+          <img src={collapseIcon} alt="" />
+        </button>
+        {draft && day && data ? (
+          <aside className="itinerary-editor" aria-labelledby="activity-form-heading">
+            <span className="itinerary-eyebrow">
+              DAY {data.days.indexOf(day) + 1} · {dateLabel(day.date)}
+            </span>
+            <h2 id="activity-form-heading">
+              {draft.id ? 'Edit your activity' : 'Make time for something good'}
+            </h2>
+            <p className="itinerary-editor-intro">
+              A place to go, a meal to share, or a moment to slow down.
+            </p>
+            <form onSubmit={(event) => void save(event)}>
+              <fieldset disabled={saving || stale}>
+                <label>
+                  Activity name
+                  <input
+                    ref={titleInput}
+                    value={draft.title}
+                    onChange={(e) => change('title', e.target.value)}
+                    required
+                    placeholder="e.g. A walk along the river"
+                  />
+                </label>
+                <div className="itinerary-form-times">
+                  <label>
+                    Start time
+                    <input
+                      type="time"
+                      step="1"
+                      value={draft.start}
+                      onChange={(e) => change('start', e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    End time
+                    <input
+                      type="time"
+                      step="1"
+                      value={draft.end}
+                      onChange={(e) => change('end', e.target.value)}
+                      required
+                    />
+                  </label>
+                </div>
+                <p className="itinerary-timezone">Times are in {data.timezone}.</p>
+                <label>
+                  Notes <span>(optional)</span>
+                  <textarea
+                    value={draft.note}
+                    onChange={(e) => change('note', e.target.value)}
+                    rows={3}
+                    placeholder="Anything you’d like to remember…"
+                  />
+                </label>
+              </fieldset>
+              {overlap && (
+                <div className="itinerary-banner itinerary-banner--overlap" role="alert">
+                  <strong>These plans overlap</strong>
+                  <p>{overlap}</p>
+                  <p>Nothing has been saved yet.</p>
+                  <button
+                    type="button"
+                    onClick={() => void save(undefined, true)}
+                    disabled={saving || stale}
+                  >
+                    Keep overlap &amp; save
+                  </button>
+                </div>
+              )}
+              <div className="itinerary-form-actions">
+                <button
+                  className="itinerary-primary"
+                  type="submit"
+                  disabled={saving || stale || loading}
+                >
+                  {saving ? 'Saving…' : draft.id ? 'Save changes' : 'Save activity'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraft(null);
+                    setOverlap('');
+                    setError('');
+                  }}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </aside>
+        ) : activity && data ? (
+          <aside className="itinerary-detail" aria-label="Selected activity">
+            <span className="itinerary-chip">
+              Day {data.days.findIndex((d) => d.id === dayId) + 1} · Stop{' '}
+              {(day?.activities.indexOf(activity) ?? 0) + 1}
+            </span>
+            <p className="itinerary-time">
+              {shortTime(activity.startAt, data.timezone)} –{' '}
+              {shortTime(activity.endAt, data.timezone)}
+            </p>
+            <h2>{activity.title}</h2>
+            <p>{activity.note || 'Leave a little room for the unexpected.'}</p>
+            {canEdit && (
+              <button
+                className="itinerary-primary"
+                onClick={() => openForm(activity)}
+                disabled={saving || stale}
+              >
+                Edit activity
+              </button>
+            )}
+          </aside>
+        ) : null}
+        <span className="itinerary-backdrop-label">
+          Goong map · {data?.destination ?? 'Your journey'}
+        </span>
+      </main>
+    </>
   );
 }

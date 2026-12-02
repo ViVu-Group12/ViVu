@@ -1,0 +1,358 @@
+import { test, expect } from '@playwright/test';
+import { randomUUID, createHash } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { Pool } from 'pg';
+
+const headers = {
+  Origin: 'http://127.0.0.1:5174',
+  'Content-Type': 'application/json',
+  'X-Vivu-Request': '1',
+};
+test.beforeEach(async ({ page }) => {
+  const url = process.env.BROWSER_DATABASE_URL;
+  if (
+    !url ||
+    !['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname) ||
+    !new URL(url).pathname.endsWith('_browser')
+  )
+    throw new Error('Unsafe browser fixture database');
+  const pool = new Pool({ connectionString: url });
+  try {
+    await pool.query('delete from auth_rate_limits');
+  } finally {
+    await pool.end();
+  }
+  const email = `trip-ui-${randomUUID()}@example.com`;
+  expect(
+    (
+      await page.request.post('/api/v1/auth/registration/start', { headers, data: { email } })
+    ).status(),
+  ).toBe(200);
+  const folder = resolve('.local/account-rebuild/mail');
+  const prefix = createHash('sha256').update(email).digest('hex');
+  const files = (await readdir(folder)).filter((name) => name.startsWith(prefix)).sort();
+  const code = JSON.parse(await readFile(resolve(folder, files.at(-1)!), 'utf8')).code;
+  expect(
+    (
+      await page.request.post('/api/v1/auth/verify-email', { headers, data: { email, code } })
+    ).status(),
+  ).toBe(200);
+  const password = 'Travel Safely!2026';
+  expect(
+    (
+      await page.request.post('/api/v1/auth/register', {
+        headers,
+        data: { email, displayName: 'Trip Traveler', password },
+      })
+    ).status(),
+  ).toBe(201);
+  expect(
+    (
+      await page.request.post('/api/v1/auth/login', { headers, data: { email, password } })
+    ).status(),
+  ).toBe(200);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'My Trips', exact: true })).toBeVisible();
+});
+
+async function fill(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: '+ Plan New Trip' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Create Travel Group', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Start Blank' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.getByLabel('Group name', { exact: true }).fill('A few days in Hoi An');
+  await page.getByLabel('Destination', { exact: true }).fill('Hoi An, Vietnam');
+  await page.getByLabel('Start date', { exact: true }).fill('2026-12-01');
+  await page.getByLabel('End date', { exact: true }).fill('2026-12-03');
+}
+
+async function goongFixture(page: import('@playwright/test').Page) {
+  await page.route('https://tiles.goong.io/assets/goong_map_web.json?*', (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: {},
+        layers: [
+          { id: 'background', type: 'background', paint: { 'background-color': '#eef3ed' } },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/v1/maps/places?*', (route) =>
+    route.fulfill({
+      json: {
+        source: 'Goong',
+        items: [{ id: 'cafe-demo', name: 'Cafe demo', address: 'Hanoi', category: 'cafe' }],
+      },
+    }),
+  );
+  await page.route('**/api/v1/maps/places/cafe-demo', (route) =>
+    route.fulfill({
+      json: {
+        id: 'cafe-demo',
+        name: 'Cafe demo',
+        address: 'Hanoi',
+        category: 'cafe',
+        lat: 21.03,
+        lng: 105.85,
+        source: 'Goong',
+      },
+    }),
+  );
+}
+
+test('Goong search uses the real MapLibre worker, marker and safe popup', async ({ page }) => {
+  await goongFixture(page);
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await expect(page.getByLabel('Interactive Vietnam map')).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('combobox', { name: 'Search Vietnam places' }).fill('Cafe demo');
+  await page.getByRole('option').click();
+  await expect(page.locator('.vietnam-place-marker')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Open in Goong Maps ↗' })).toHaveAttribute(
+    'href',
+    'https://maps.goong.io/?pid=cafe-demo',
+  );
+});
+
+test('Goong category search plots selectable POIs and supports a mobile results panel', async ({
+  page,
+}) => {
+  await goongFixture(page);
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await expect(page.getByLabel('Interactive Vietnam map')).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: 'Cafes', exact: true }).click();
+  await expect(page.locator('.vietnam-poi-marker')).toHaveCount(1);
+  await page.locator('.vietnam-poi-marker').click();
+  await expect(page.getByRole('article', { name: 'Selected place' })).toContainText('Cafe demo');
+  await page.getByRole('button', { name: 'Search this area', exact: true }).click();
+  await expect(page.locator('.vietnam-poi-marker')).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
+  await expect(
+    page
+      .locator('.vietnam-selected-place')
+      .getByRole('button', { name: 'Add to Trip', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cafes', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/goong-map-mobile.png', fullPage: true });
+});
+
+test('My Trips includes saved trips beyond the first API page', async ({ page }) => {
+  for (let index = 1; index <= 21; index++)
+    expect(
+      (
+        await page.request.post('/api/trips', {
+          headers,
+          data: {
+            title: `Demo trip ${index}`,
+            destination: 'Da Nang',
+            startDate: '2099-12-01',
+            endDate: '2099-12-03',
+            timezone: 'Asia/Ho_Chi_Minh',
+          },
+        })
+      ).status(),
+    ).toBe(201);
+  await page.reload();
+  await expect(page.locator('.planner-trip-card')).toHaveCount(21);
+  await expect(page.getByRole('tab', { name: 'Upcoming (21)' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Demo trip 21', exact: true })).toBeVisible();
+});
+
+test('Figma navigation opens destinations, details, profile and future-feature messages', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('button', { name: 'Destinations', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
+  await expect(page.locator('.destination-card')).toHaveCount(6);
+  await page.screenshot({ path: 'test-results/buttons-destinations.png', fullPage: true });
+  await page.getByRole('button', { name: 'Highlands', exact: true }).click();
+  await expect(page.locator('.destination-card')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Ba Na Hills', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
+  await page.getByRole('button', { name: 'Details', exact: true }).first().click();
+  await page.getByRole('button', { name: '+ Write a Review', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Sprint 3');
+  await expect(page.getByRole('dialog')).toContainText('This feature is being worked on');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: '+ Write a Review', exact: true })).toBeFocused();
+  await page.screenshot({ path: 'test-results/buttons-place-detail.png', fullPage: true });
+  await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Account & Travel Preferences' })).toBeVisible();
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Trip Traveler');
+  await page.getByRole('button', { name: 'Save Preferences', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Travel preferences');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.screenshot({ path: 'test-results/buttons-profile.png', fullPage: true });
+  await page.getByRole('button', { name: 'View My Trips (0)' }).click();
+  await page.getByRole('button', { name: 'Manage Group', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Group & expenses');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.getByRole('button', { name: 'ViVu', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Discover the world, your way.' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/buttons-home.png', fullPage: true });
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Search Vietnam places' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/buttons-explore.png', fullPage: true });
+  await expect(page.getByRole('group', { name: 'Place categories' })).toBeVisible();
+});
+
+test('save draft survives reload and new navigation guards a suggested activity', async ({
+  page,
+}) => {
+  await goongFixture(page);
+  await fill(page);
+  await page.getByRole('button', { name: 'Save Draft', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('this browser session');
+  await page.reload();
+  await page.getByRole('button', { name: '+ Plan New Trip' }).click();
+  await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('A few days in Hoi An');
+  await page.getByRole('tab', { name: 'Start Blank' }).click();
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  await expect(page.locator('.planner-trip-card')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Search Vietnam places' }).fill('Cafe demo');
+  await page.getByRole('option').click();
+  await page
+    .locator('.vietnam-selected-place')
+    .getByRole('button', { name: 'Add to Trip', exact: true })
+    .click();
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue('Cafe demo');
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.goBack();
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue('Cafe demo');
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Destinations', exact: true }).click();
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue('Cafe demo');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Destinations', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/buttons-profile-mobile.png', fullPage: true });
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/buttons-explore-mobile.png', fullPage: true });
+});
+
+test('My Trips uses the photo card layout and opens a separate Create Travel Group screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [title, destination] of [
+    ['Da Nang – Hoi An', 'Da Nang'],
+    ['Ha Long Bay Cruise', 'Ha Long'],
+    ['Hoi An Lantern Escape', 'Hoi An'],
+  ]) {
+    expect(
+      (
+        await page.request.post('/api/trips', {
+          headers,
+          data: {
+            title,
+            destination,
+            startDate: '2026-12-01',
+            endDate: '2026-12-03',
+            timezone: 'Asia/Ho_Chi_Minh',
+          },
+        })
+      ).status(),
+    ).toBe(201);
+  }
+  await page.reload();
+  await expect(page.locator('.planner-trip-card')).toHaveCount(3);
+  await expect(page.getByRole('tab', { name: 'Upcoming (3)' })).toBeVisible();
+  const cards = await page.locator('.planner-trip-card').all();
+  const boxes = await Promise.all(cards.map((card) => card.boundingBox()));
+  expect(boxes.every((box) => box && box.width > 400 && box.y === boxes[0]!.y)).toBe(true);
+  await expect(page.locator('.planner-trip-metadata').first()).toContainText('— Travelers · Owner');
+  await expect(page.locator('.planner-trip-metadata').first()).toContainText('— stops planned');
+  await page.screenshot({ path: 'test-results/my-trips-desktop.png', fullPage: true });
+  await page.getByRole('tab', { name: 'Completed (0)' }).click();
+  await expect(page.getByRole('heading', { name: 'No completed trips yet' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Upcoming (3)' }).click();
+  await page.getByRole('button', { name: '+ Plan New Trip' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Create Travel Group', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('.planner-trip-card')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Create Group', exact: true })).toBeEnabled();
+  await page.getByRole('tab', { name: 'My Plans (3)' }).click();
+  await page.getByRole('button', { name: 'Create Group & Import Plan' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Importing plans');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.screenshot({ path: 'test-results/create-travel-group-desktop.png', fullPage: true });
+  await page.getByRole('button', { name: '← Back to My Trips' }).click();
+  await expect(page.locator('.planner-trip-card')).toHaveCount(3);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/my-trips-mobile.png', fullPage: true });
+});
+test('Figma Trip form creates and edits a persisted private trip', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await fill(page);
+  await expect(page.getByRole('heading', { name: '2. Invite Members' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Import plan' })).toBeVisible();
+  await expect(page.locator('.create-group-workspace')).toHaveCSS(
+    'grid-template-columns',
+    '744px 528px',
+  );
+  await page.screenshot({ path: 'test-results/create-trip-desktop.png', fullPage: true });
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Trip created');
+  await expect(page.locator('.planner-trip-card h2')).toHaveText('A few days in Hoi An');
+  await page.reload();
+  await page.getByLabel('Actions for A few days in Hoi An').click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('A few days in Hoi An');
+  await page.getByLabel('Group name', { exact: true }).fill('Hoi An lantern escape');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.locator('.planner-trip-card h2')).toHaveText('Hoi An lantern escape');
+  await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+  await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Hoi An lantern escape', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+});
+test('Figma Trip form remains usable on phones and preserves a failed draft', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fill(page);
+  await page.route('**/api/trips', async (route) => {
+    if (route.request().method() === 'POST')
+      await route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'UNAVAILABLE', message: 'Please try again shortly.' }),
+      });
+    else await route.continue();
+  });
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Please try again shortly.');
+  await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('A few days in Hoi An');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await page.screenshot({ path: 'test-results/create-trip-mobile.png', fullPage: true });
+  await page.unroute('**/api/trips');
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  await expect(page.locator('.planner-trip-card h2')).toHaveText('A few days in Hoi An');
+});

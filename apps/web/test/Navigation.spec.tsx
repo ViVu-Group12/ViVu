@@ -1,0 +1,131 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Trips } from '../src/Trips';
+
+const user = {
+  id: '11111111-1111-4111-8111-111111111111',
+  displayName: 'Lan Vu',
+  email: 'traveler@example.com',
+  role: 'TRAVELER' as const,
+};
+const trip = {
+  id: '22222222-2222-4222-8222-222222222222',
+  ownerId: user.id,
+  title: 'Da Nang escape',
+  destination: 'Da Nang',
+  startDate: '2099-12-01',
+  endDate: '2099-12-03',
+  timezone: 'Asia/Ho_Chi_Minh',
+  version: 0,
+  role: 'OWNER',
+  memberCount: 1,
+  activityCount: 0,
+};
+beforeEach(() => {
+  history.replaceState(null, '', '/');
+  sessionStorage.clear();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify({ items: [trip] }), { status: 200 })),
+  );
+});
+function setup() {
+  return render(<Trips user={user} onExpired={vi.fn()} />);
+}
+async function create() {
+  await screen.findByRole('heading', { name: 'Da Nang escape' });
+  fireEvent.click(screen.getByRole('button', { name: '+ Plan New Trip' }));
+}
+describe('Figma traveler button interactions', () => {
+  it('opens the selected trip in Explore from its Open Map button', async () => {
+    setup();
+    await screen.findByRole('heading', { name: 'Da Nang escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Open Map' }));
+    expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Da Nang escape' })).toBeInTheDocument();
+  });
+  it('makes later-sprint group actions clickable, explains them and restores focus', async () => {
+    setup();
+    await screen.findByRole('heading', { name: 'Da Nang escape' });
+    const button = screen.getByRole('button', { name: 'Group & VND' });
+    button.focus();
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(screen.getByRole('dialog')).toHaveTextContent('This feature is being worked on');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Sprint 3');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+  it('opens destinations and a matching place detail without pretending the examples are live', async () => {
+    setup();
+    await screen.findByRole('heading', { name: 'Da Nang escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Destinations' }));
+    expect(
+      screen.getByRole('heading', { name: 'Curated Vietnam Destinations' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Figma design preview/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search destinations' }), {
+      target: { value: 'Ha Long' },
+    });
+    expect(screen.getAllByRole('button', { name: 'Details' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(screen.getByRole('heading', { name: 'Ha Long Bay' })).toBeInTheDocument();
+  });
+  it('shows the real profile from the header and returns to My Trips', async () => {
+    setup();
+    await screen.findByRole('heading', { name: 'Da Nang escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Profile & settings' }));
+    expect(
+      screen.getByRole('heading', { name: 'Account & Travel Preferences' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Email address')).toHaveValue(user.email);
+    fireEvent.click(screen.getByRole('button', { name: 'View My Trips (1)' }));
+    expect(screen.getByRole('heading', { name: 'My Trips' })).toBeInTheDocument();
+  });
+  it('preserves group fields while invitations and import show later-sprint feedback', async () => {
+    setup();
+    await create();
+    fireEvent.change(screen.getByLabelText('Group name', { exact: true }), {
+      target: { value: 'My next trip' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '+ Invite' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Inviting members');
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    expect(screen.getByLabelText('Group name', { exact: true })).toHaveValue('My next trip');
+    fireEvent.click(screen.getByRole('tab', { name: 'My Plans (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create Group & Import Plan' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Importing plans');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it('saves and restores a browser draft without writing a Trip', async () => {
+    setup();
+    await create();
+    fireEvent.change(screen.getByLabelText('Group name', { exact: true }), {
+      target: { value: 'Draft escape' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Draft' }));
+    expect(screen.getByRole('heading', { name: 'My Trips' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('this browser session');
+    fireEvent.click(screen.getByRole('button', { name: '+ Plan New Trip' }));
+    expect(screen.getByLabelText('Group name', { exact: true })).toHaveValue('Draft escape');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it('does not restore another signed-in account’s draft', async () => {
+    const view = setup();
+    await create();
+    fireEvent.change(screen.getByLabelText('Group name', { exact: true }), {
+      target: { value: 'Private draft' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Draft' }));
+    view.unmount();
+    render(
+      <Trips user={{ ...user, id: '33333333-3333-4333-8333-333333333333' }} onExpired={vi.fn()} />,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '+ Plan New Trip' })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '+ Plan New Trip' }));
+    expect(screen.getByLabelText('Group name', { exact: true })).toHaveValue('');
+  });
+});

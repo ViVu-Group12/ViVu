@@ -31,12 +31,14 @@ export function VietnamMap({
   initialQuery = '',
   header,
   addLabel = 'Add to Trip',
+  leftPadding = 390,
 }: {
   onSelectPlace?: (place: SelectedPlace) => void;
   onAddPlace?: (place: SelectedPlace) => void;
   initialQuery?: string;
   header?: ReactNode;
   addLabel?: string;
+  leftPadding?: number;
 }) {
   const container = useRef<HTMLDivElement>(null),
     map = useRef<maplibregl.Map | null>(null);
@@ -61,7 +63,7 @@ export function VietnamMap({
         instance.flyTo({
           center: [place.lng, place.lat],
           zoom: 16,
-          padding: { left: window.innerWidth > 760 ? 390 : 0 },
+          padding: instance.getPadding(),
         });
         marker.current?.remove();
         const element = document.createElement('div');
@@ -99,6 +101,17 @@ export function VietnamMap({
       return;
     }
     map.current = instance;
+    const updatePadding = () =>
+      instance.setPadding({
+        left:
+          window.innerWidth > 760
+            ? Math.min(leftPadding, Math.max(0, (container.current?.clientWidth ?? 0) - 80))
+            : 0,
+        right: 0,
+        top: 0,
+        bottom: 0,
+      });
+    updatePadding();
     instance.on('load', () => {
       setReady(true);
       setMapError('');
@@ -137,7 +150,10 @@ export function VietnamMap({
     instance.on('error', () =>
       setMapError('Goong map data could not load. Check the map tiles key and connection.'),
     );
-    const resize = new ResizeObserver(() => instance.resize());
+    const resize = new ResizeObserver(() => {
+      instance.resize();
+      updatePadding();
+    });
     resize.observe(container.current);
     return () => {
       resize.disconnect();
@@ -146,7 +162,7 @@ export function VietnamMap({
       instance.remove();
       map.current = null;
     };
-  }, []);
+  }, [leftPadding]);
 
   useEffect(() => {
     if (!ready || !map.current) return;

@@ -89,6 +89,23 @@
 .itinerary-map-region .vietnam-map-error {
   left: 16px;
 }
+.itinerary-map-region .itinerary-welcome {
+  position: absolute;
+  z-index: 1;
+  right: 24px;
+  bottom: 32px;
+  width: 300px;
+  margin: 0;
+  padding: 24px;
+}
+.itinerary-map-region .itinerary-welcome h2 {
+  font-size: 38px;
+}
+@media (max-width: 1250px) {
+  .itinerary-map-region .itinerary-welcome {
+    display: none;
+  }
+}
 .itinerary:has(.itinerary-editor),
 .itinerary:has(.itinerary-detail) {
   flex-wrap: wrap;

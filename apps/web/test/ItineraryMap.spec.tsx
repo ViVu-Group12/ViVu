@@ -54,4 +54,15 @@ describe('US005 explicit Goong place selection', () => {
     expect(screen.queryByLabelText('Activity name')).not.toBeInTheDocument();
     expect(calls).toEqual(['GET']);
   });
+  it('explains a read-only trip when a place suggestion arrives from Explore', async () => {
+    role = 'VIEWER';
+    render(
+      <Itinerary tripId="trip" suggestedTitle="Goong Cafe" onBack={vi.fn()} onExpired={vi.fn()} />,
+    );
+    expect(
+      await screen.findByText('This trip is read-only. Choose an editable trip to add activities.'),
+    ).toHaveAttribute('role', 'status');
+    expect(screen.queryByLabelText('Activity name')).not.toBeInTheDocument();
+    expect(calls).toEqual(['GET']);
+  });
 });

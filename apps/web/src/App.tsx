@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountCard } from './accounts/AccountCard';
 import { Trips } from './Trips';
 import { api, ApiFailure, post } from './api';
 import type { User } from './api';
+import './profile-name.css';
 const callbackMessages: Record<string, string> = {
   cancelled: 'Google sign-in was cancelled. You can try again.',
   identity_conflict: 'This email already has an account. Sign in using its existing method.',
@@ -23,6 +24,20 @@ export function App() {
     [displayName, setDisplayName] = useState(''),
     [savingName, setSavingName] = useState(false),
     [nameError, setNameError] = useState('');
+  const nameDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!editingName) return;
+    const previousFocus = document.activeElement;
+    nameDialog.current?.showModal();
+    return () => {
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, [editingName]);
+  function cancelName() {
+    if (savingName) return;
+    setEditingName(false);
+    setNameError('');
+  }
   const expired = useCallback(() => {
     setUser(null);
     setEditingName(false);
@@ -70,7 +85,7 @@ export function App() {
     }
   }
   async function logout() {
-    if (signingOut) return;
+    if (signingOut || savingName) return;
     setSigningOut(true);
     try {
       await post('/v1/auth/logout', {});
@@ -114,75 +129,64 @@ export function App() {
     );
   return (
     <div className="trip-shell">
-      <section className="session-card" aria-label="Signed-in account">
-        <a className="session-brand" href="/">
-          ViVu.
-        </a>
-        <div>
-          {editingName ? (
-            <form className="profile-form" aria-label="Edit display name" onSubmit={saveName}>
-              <label htmlFor="display-name">Display name</label>
-              <input
-                id="display-name"
-                value={displayName}
-                required
-                aria-invalid={Boolean(nameError)}
-                aria-describedby={nameError ? 'name-error' : undefined}
-                disabled={savingName}
-                onChange={(event) => setDisplayName(event.target.value)}
-              />
-              <div className="actions">
-                <button disabled={savingName || signingOut}>
-                  {savingName ? 'Saving…' : 'Save name'}
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={savingName}
-                  onClick={() => {
-                    setEditingName(false);
-                    setNameError('');
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-              {nameError && (
-                <p id="name-error" className="error" role="alert">
-                  {nameError}
-                </p>
-              )}
-            </form>
-          ) : (
-            <>
-              <strong>{user.displayName}</strong>
-              <button
-                className="text"
-                disabled={signingOut}
-                onClick={() => {
-                  setDisplayName(user.displayName);
-                  setNameError('');
-                  setEditingName(true);
-                }}
-              >
-                Edit display name
+      <Trips
+        user={user}
+        onExpired={expired}
+        onLogout={() => void logout()}
+        signingOut={signingOut}
+        accountError={fatal}
+        onEditName={() => {
+          if (signingOut) return;
+          setDisplayName(user.displayName);
+          setNameError('');
+          setEditingName(true);
+        }}
+      />
+      {editingName && (
+        <dialog
+          ref={nameDialog}
+          className="profile-name-dialog"
+          aria-labelledby="profile-name-title"
+          aria-modal="true"
+          onCancel={(event) => {
+            event.preventDefault();
+            cancelName();
+          }}
+        >
+          <h2 id="profile-name-title">Edit display name</h2>
+          <form className="profile-form" aria-label="Edit display name" onSubmit={saveName}>
+            <label htmlFor="display-name">Display name</label>
+            <input
+              id="display-name"
+              value={displayName}
+              required
+              autoFocus
+              aria-invalid={Boolean(nameError)}
+              aria-describedby={nameError ? 'name-error' : undefined}
+              disabled={savingName}
+              onChange={(event) => setDisplayName(event.target.value)}
+            />
+            <div className="actions">
+              <button disabled={savingName || signingOut}>
+                {savingName ? 'Saving…' : 'Save name'}
               </button>
-            </>
-          )}
-          <span>
-            {user.email} · {user.role === 'ADMIN' ? 'Admin' : 'Traveler'}
-          </span>
-        </div>
-        <button onClick={() => void logout()} disabled={signingOut || savingName}>
-          {signingOut ? 'Signing out…' : 'Sign out'}
-        </button>
-      </section>
-      {fatal && (
-        <p className="error session-error" role="alert">
-          {fatal}
-        </p>
+              <button
+                type="button"
+                className="secondary"
+                disabled={savingName}
+                onClick={cancelName}
+              >
+                Cancel
+              </button>
+            </div>
+            {nameError && (
+              <p id="name-error" className="error" role="alert">
+                {nameError}
+              </p>
+            )}
+          </form>
+        </dialog>
       )}
-      <Trips onExpired={expired} />
     </div>
   );
 }

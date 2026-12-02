@@ -65,6 +65,13 @@ constraints can apply; no automatic data deletion or repair is performed.
 
 ### Goong itinerary map
 
+The traveler interface is restored from historical ViVu commit `1a252c3`: home,
+My Trips, create/edit group, destinations/detail, Explore, profile and the
+itinerary header/welcome presentation. Account name editing retains main's real
+profile update behavior through an accessible profile dialog. Historical example
+cards and unimplemented preferences/assistant features keep their explicit design
+or later-sprint labels. Goong and the current scheduling API remain in use.
+
 The itinerary uses Goong tiles, place search and nearby category keyword searches
 through MapLibre. Configure `VITE_GOONG_MAPTILES_KEY` (public browser tile key) and
 `GOONG_API_KEY` (server-only REST key) in the root ignored `.env`; restart the web

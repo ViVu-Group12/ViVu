@@ -15,6 +15,13 @@ const sdk = vi.hoisted(() => ({
 vi.mock('maplibre-gl', () => ({
   setWorkerUrl: vi.fn(),
   Map: class {
+    padding = { left: 0, right: 0, top: 0, bottom: 0 };
+    setPadding(value: { left: number; right: number; top: number; bottom: number }) {
+      this.padding = value;
+    }
+    getPadding() {
+      return this.padding;
+    }
     constructor(options: unknown) {
       sdk.options(options);
     }
