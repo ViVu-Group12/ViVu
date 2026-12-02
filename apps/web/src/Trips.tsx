@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ComponentProps } from 'react';
 import { api, ApiFailure } from './api';
 import { Itinerary } from './itinerary/Itinerary';
+import { VietnamMapProvider } from './map/PersistentVietnamMap';
+import type { TripMapSummary } from './trips/TripMapHeader';
 import { CreateTripForm } from './trips/CreateTripForm';
 import { parseTripDate } from './trips/dates';
 import { tripDuration } from './trips/presentation';
@@ -19,6 +21,7 @@ import { designPlaces } from './trips/destinations';
 import type { DesignPlace } from './trips/destinations';
 import { readTripDraft, saveTripDraft, clearTripDraft } from './trips/draft';
 import './trips/navigation.css';
+import './trips/explore-figma.css';
 
 type Trip = PlannerTrip;
 type Draft = {
@@ -50,6 +53,14 @@ function TripsContent({
   accountError?: string;
   onEditName?: () => void;
 }) {
+  const [mapSummaries, setMapSummaries] = useState<Record<string, TripMapSummary>>({});
+  const rememberSummary = useCallback((tripId: string, summary: TripMapSummary) => {
+    setMapSummaries((current) =>
+      JSON.stringify(current[tripId]) === JSON.stringify(summary)
+        ? current
+        : { ...current, [tripId]: summary },
+    );
+  }, []);
   const [page, setPage] = useState<TravelerPage>(() => pageFromHash(location.hash));
   const [query, setQuery] = useState('');
   const [place, setPlace] = useState<DesignPlace>(
@@ -112,6 +123,7 @@ function TripsContent({
     [notice, setNotice] = useState('');
   const mutationPending = useRef(false);
   const activeTrip = trips.find((trip) => trip.id === activeTripId) ?? trips[0];
+  const activeSummary = activeTrip ? mapSummaries[activeTrip.id] : undefined;
   const load = useCallback(async () => {
     setBusy(true);
     setError('');
@@ -174,6 +186,11 @@ function TripsContent({
         await request(`/trips/${editing.id}`, {
           method: 'PATCH',
           body: JSON.stringify({ ...draft, expectedVersion: editing.version }),
+        });
+        setMapSummaries((current) => {
+          const next = { ...current };
+          delete next[editing.id];
+          return next;
         });
       } else {
         await request('/trips', { method: 'POST', body: JSON.stringify(draft) });
@@ -274,11 +291,25 @@ function TripsContent({
     history.pushState(null, '', `#trip/${activeTrip.id}`);
     setSelectedTrip(activeTrip.id);
   };
+  const selectedMetadata = trips.find((trip) => trip.id === selectedTrip);
   if (selectedTrip)
     return (
       <Itinerary
         key={selectedTrip}
         tripId={selectedTrip}
+        initialSummary={
+          mapSummaries[selectedTrip] ??
+          (selectedMetadata
+            ? {
+                title: selectedMetadata.title,
+                destination: selectedMetadata.destination,
+                dayCount: tripDuration(selectedMetadata),
+                timezone: selectedMetadata.timezone,
+                activityCount: selectedMetadata.activityCount,
+              }
+            : undefined)
+        }
+        onSummaryChange={rememberSummary}
         suggestedTitle={activitySuggestion}
         onNavigationGuard={registerNavigationGuard}
         onRecommended={() => {
@@ -372,9 +403,16 @@ function TripsContent({
           onExplore={explore}
           onItinerary={showItinerary}
           onAdd={addPlace}
-          tripTitle={activeTrip?.title}
-          tripDestination={activeTrip?.destination}
-          tripDays={activeTrip ? tripDuration(activeTrip) : undefined}
+          queryContext={activeTrip?.id ?? 'explore'}
+          tripTitle={activeSummary?.title ?? activeTrip?.title}
+          tripTimezone={activeSummary?.timezone ?? activeTrip?.timezone}
+          activityCount={
+            activeTrip
+              ? (mapSummaries[activeTrip.id]?.activityCount ?? activeTrip.activityCount)
+              : undefined
+          }
+          tripDestination={activeSummary?.destination ?? activeTrip?.destination}
+          tripDays={activeSummary?.dayCount ?? (activeTrip ? tripDuration(activeTrip) : undefined)}
           initialQuery={query}
           onAddPlace={(next) => addPlace({ title: next.name, subtitle: next.name })}
         />
@@ -465,7 +503,9 @@ function TripsContent({
 export function Trips(props: ComponentProps<typeof TripsContent>) {
   return (
     <FeatureProvider>
-      <TripsContent {...props} />
+      <VietnamMapProvider>
+        <TripsContent {...props} />
+      </VietnamMapProvider>
     </FeatureProvider>
   );
 }

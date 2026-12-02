@@ -88,6 +88,36 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 describe('Goong Vietnam map', () => {
+  it('keeps category filters disabled without making category requests', () => {
+    const upstream = vi.fn();
+    vi.stubGlobal('fetch', upstream);
+    render(<VietnamMap />);
+    act(() => sdk.events.load());
+    for (const name of ['All places', 'Restaurants', 'Cafes', 'Hotels', 'Attractions']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Cafes' }));
+    expect(upstream).not.toHaveBeenCalled();
+  });
+  it('refreshes results for another trip even when its query is identical', async () => {
+    const upstream = vi.fn(async (url: unknown) =>
+      respond(String(url).includes('/places/') ? place : { items: [suggestion], source: 'Goong' }),
+    );
+    vi.stubGlobal('fetch', upstream);
+    const view = render(<VietnamMap initialQuery="Cafe" queryContext="trip-one" resultCards />);
+    act(() => sdk.events.load());
+    await waitFor(() => expect(upstream).toHaveBeenCalledTimes(2));
+    view.rerender(<VietnamMap initialQuery="Cafe" queryContext="trip-two" resultCards />);
+    await waitFor(() => expect(upstream).toHaveBeenCalledTimes(4));
+    expect(sdk.options).toHaveBeenCalledTimes(1);
+  });
+  it('initializes a destination that arrives after a direct itinerary load', async () => {
+    const view = render(<VietnamMap queryContext="trip-one" initialQuery="" showSearch={false} />);
+    act(() => sdk.events.load());
+    view.rerender(<VietnamMap queryContext="trip-one" initialQuery="Hanoi" showSearch={false} />);
+    view.rerender(<VietnamMap queryContext="trip-one" initialQuery="Hanoi" resultCards />);
+    expect(screen.getByRole('searchbox', { name: 'Search Vietnam places' })).toHaveValue('Hanoi');
+  });
   it('loads Goong tiles in Hanoi, adds labels and cleans up the renderer', () => {
     const view = render(<VietnamMap />);
     expect(sdk.options).toHaveBeenLastCalledWith(
@@ -141,7 +171,7 @@ describe('Goong Vietnam map', () => {
     );
     vi.stubGlobal('fetch', upstream);
     const selected = vi.fn();
-    const view = render(<VietnamMap onSelectPlace={selected} />);
+    const view = render(<VietnamMap onSelectPlace={selected} categoryFiltersEnabled />);
     act(() => sdk.events.load());
     fireEvent.click(screen.getByRole('button', { name: 'Cafes' }));
     await waitFor(() => expect(sdk.coordinates).toHaveBeenCalledWith([105.85, 21.03]));

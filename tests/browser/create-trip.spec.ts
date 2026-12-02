@@ -83,18 +83,19 @@ test('Recommended and Itinerary switch both ways for the same trip and protect d
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await page.getByRole('button', { name: 'Open Map', exact: true }).click();
   const exploreUrl = page.url();
-  for (const width of [1280, 390]) {
+  for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
     await expect(page.getByRole('main', { name: 'Daily itinerary' })).toBeVisible();
     const sidebar = page.getByRole('region', { name: 'Find places with Goong' });
     await expect(sidebar.getByRole('region', { name: 'Trip schedule' })).toBeVisible();
-    await expect(page.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
-    if (width === 1280) {
+    await expect(page.getByRole('button', { name: 'Day 1', exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open Trip Assistant' })).toBeVisible();
+    if (width === 1440) {
       const bounds = await sidebar.boundingBox();
       expect(bounds!.x).toBeLessThan(50);
-      expect(bounds!.width).toBeLessThanOrEqual(400);
-      await expect(page.getByRole('combobox', { name: 'Search Vietnam places' })).toHaveCount(0);
+      expect(bounds!.width).toBe(400);
+      await expect(page.getByRole('searchbox', { name: 'Search Vietnam places' })).toHaveCount(0);
       expect(
         await sidebar.evaluate((element) => element.scrollHeight <= element.clientHeight),
       ).toBe(true);
@@ -164,12 +165,75 @@ async function goongFixture(page: import('@playwright/test').Page) {
   );
 }
 
+test('Figma A2 and A3 show live cards and a persisted three-stop timeline', async ({ page }) => {
+  let tileStyles = 0;
+  page.on('request', (request) => {
+    if (request.url().includes('tiles.goong.io/assets/goong_map_web.json')) tileStyles++;
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await goongFixture(page);
+  await fill(page);
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+  await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
+  await expect(page.locator('.vietnam-poi-results li')).toHaveCount(1);
+  await expect(page.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/figma-a2-live-desktop.png', fullPage: true });
+  const originalCanvas = await page.locator('.maplibregl-canvas').elementHandle();
+  const originalHeading = (await page.locator('.trip-map-heading').textContent())!;
+  await page.getByRole('button', { name: 'Collapse places panel' }).click();
+  await expect(page.getByRole('region', { name: 'Find places with Goong' })).toBeHidden();
+  await page.getByRole('button', { name: 'Expand places panel' }).click();
+  await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Day 1', exact: false })).toBeVisible();
+  expect(await originalCanvas!.evaluate((node) => node.isConnected)).toBe(true);
+  expect(tileStyles).toBe(1);
+  await expect(page.locator('.trip-map-heading')).toHaveText(originalHeading);
+  await page.getByRole('tab', { name: 'Recommended', exact: true }).click();
+  await expect(page.getByRole('searchbox', { name: 'Search Vietnam places' })).toBeVisible();
+  expect(await originalCanvas!.evaluate((node) => node.isConnected)).toBe(true);
+  expect(tileStyles).toBe(1);
+  await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Day 1', exact: false })).toBeVisible();
+  for (const [title, start, end] of [
+    ['My Khe Beach', '08:30', '11:00'],
+    ['Non Nuoc Coast', '13:30', '15:30'],
+    ['Hoi An Ancient Town', '17:30', '21:00'],
+  ]) {
+    await page.getByRole('button', { name: '+ Add Activity', exact: true }).click();
+    await page.getByLabel('Activity name', { exact: true }).fill(title);
+    await page.getByLabel('Start time', { exact: true }).fill(start);
+    await page.getByLabel('End time', { exact: true }).fill(end);
+    await page.getByRole('button', { name: 'Save activity', exact: true }).click();
+    await expect(page.getByLabel('Activity name', { exact: true })).toHaveCount(0);
+  }
+  await page.reload();
+  await expect(page.locator('.itinerary-select')).toHaveCount(3);
+  await page.locator('.itinerary-select').first().click();
+  await expect(page.getByRole('button', { name: 'Open Trip Assistant' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/figma-a3-saved-desktop.png', fullPage: true });
+  await page.getByRole('tab', { name: 'Recommended', exact: true }).click();
+  await expect(page.getByRole('searchbox', { name: 'Search Vietnam places' })).toHaveValue(
+    'Hoi An, Vietnam',
+  );
+  await expect(page.locator('.vietnam-poi-results li')).toHaveCount(1);
+  await expect(page.getByRole('tab', { name: 'Itinerary', exact: true }).locator('b')).toHaveText(
+    '3',
+  );
+  await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Trip Assistant' }).click();
+  await expect(page.getByRole('complementary', { name: 'Trip Assistant' })).toContainText(
+    'AI not connected yet',
+  );
+  await page.getByRole('button', { name: 'Close Trip Assistant' }).click();
+});
+
 test('Goong search uses the real MapLibre worker, marker and safe popup', async ({ page }) => {
   await goongFixture(page);
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
   await expect(page.getByLabel('Interactive Vietnam map')).toHaveAttribute('aria-busy', 'false');
-  await page.getByRole('combobox', { name: 'Search Vietnam places' }).fill('Cafe demo');
-  await page.getByRole('option').click();
+  await page.getByRole('searchbox', { name: 'Search Vietnam places' }).fill('Cafe demo');
+  await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
   await expect(page.locator('.vietnam-place-marker')).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Open in Goong Maps ↗' })).toHaveAttribute(
     'href',
@@ -183,33 +247,34 @@ test('Goong search uses the real MapLibre worker, marker and safe popup', async 
   expect(bounds).not.toBeNull();
   expect(bounds!.x).toBeLessThan(50);
   expect(bounds!.width).toBeLessThanOrEqual(400);
-  const detail = await page.getByRole('article', { name: 'Selected place' }).boundingBox();
+  const detail = await page.locator('.vietnam-poi-results li.is-selected').boundingBox();
   expect(detail).not.toBeNull();
   expect(detail!.x).toBeGreaterThanOrEqual(bounds!.x);
   expect(detail!.x + detail!.width).toBeLessThanOrEqual(bounds!.x + bounds!.width);
   await page.screenshot({ path: 'test-results/goong-map-desktop.png', fullPage: true });
 });
 
-test('Goong category search plots selectable POIs and supports a mobile results panel', async ({
+test('Goong text search supports mobile results while category filters stay disabled', async ({
   page,
 }) => {
   await goongFixture(page);
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
   await expect(page.getByLabel('Interactive Vietnam map')).toHaveAttribute('aria-busy', 'false');
-  await page.getByRole('button', { name: 'Cafes', exact: true }).click();
+  for (const name of ['All places', 'Restaurants', 'Cafes', 'Hotels', 'Attractions']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeDisabled();
+  }
+  await page.getByRole('searchbox', { name: 'Search Vietnam places' }).fill('Cafe demo');
   await expect(page.locator('.vietnam-poi-marker')).toHaveCount(1);
   await page.locator('.vietnam-poi-marker').click();
-  await expect(page.getByRole('article', { name: 'Selected place' })).toContainText('Cafe demo');
+  await expect(page.locator('.vietnam-poi-results li.is-selected')).toContainText('Cafe demo');
   await page.getByRole('button', { name: 'Search this area', exact: true }).click();
   await expect(page.locator('.vietnam-poi-marker')).toHaveCount(1);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
   await expect(
-    page
-      .locator('.vietnam-selected-place')
-      .getByRole('button', { name: 'Add to Trip', exact: true }),
+    page.locator('.vietnam-poi-results').getByRole('button', { name: 'Add to Trip', exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Cafes', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'All places', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -281,7 +346,7 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   await page.screenshot({ path: 'test-results/buttons-home.png', fullPage: true });
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Search Vietnam places' })).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: 'Search Vietnam places' })).toBeVisible();
   await page.screenshot({ path: 'test-results/buttons-explore.png', fullPage: true });
   await expect(page.getByRole('group', { name: 'Place categories' })).toBeVisible();
 });
@@ -300,10 +365,10 @@ test('save draft survives reload and new navigation guards a suggested activity'
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await expect(page.locator('.planner-trip-card')).toHaveCount(1);
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Search Vietnam places' }).fill('Cafe demo');
-  await page.getByRole('option').click();
+  await page.getByRole('searchbox', { name: 'Search Vietnam places' }).fill('Cafe demo');
+  await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
   await page
-    .locator('.vietnam-selected-place')
+    .locator('.vietnam-poi-results')
     .getByRole('button', { name: 'Add to Trip', exact: true })
     .click();
   await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue('Cafe demo');

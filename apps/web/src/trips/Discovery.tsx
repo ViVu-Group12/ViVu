@@ -1,5 +1,6 @@
-import { VietnamMap } from '../map/VietnamMap';
+import { VietnamMapSlot as VietnamMap } from '../map/PersistentVietnamMap';
 import { TripAssistant } from './TripAssistant';
+import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
 import { useState } from 'react';
@@ -15,7 +16,10 @@ type Props = {
   tripTitle?: string;
   tripDestination?: string;
   tripDays?: number;
+  tripTimezone?: string;
+  activityCount?: number;
   initialQuery?: string;
+  queryContext?: string;
   onSelectPlace?: (place: SelectedPlace) => void;
   onAddPlace?: (place: SelectedPlace) => void;
 };
@@ -118,36 +122,38 @@ export function Explore({
   onItinerary,
   tripTitle = 'Explore Vietnam',
   tripDestination = 'Vietnam',
-  tripDays = 3,
+  tripDays,
+  tripTimezone,
+  activityCount,
   initialQuery = '',
+  queryContext,
   onSelectPlace,
   onAddPlace,
 }: Props) {
   return (
     <main className="discovery-map" aria-label="Explore map">
       <VietnamMap
-        initialQuery={initialQuery}
-        leftPadding={428}
+        initialQuery={initialQuery || tripDestination}
+        resultCards
+        queryContext={queryContext}
+        leftPadding={448}
         onSelectPlace={onSelectPlace}
         onAddPlace={onAddPlace}
         header={
-          <header className="discovery-live-heading">
-            <small>
-              {tripDays}-DAY TRIP · {tripDestination.toUpperCase()}
-            </small>
-            <h1>{tripTitle}</h1>
-            <div className="planner-import-tabs" role="tablist" aria-label="Explore views">
-              <button role="tab" aria-selected>
-                Recommended
-              </button>
-              <button role="tab" aria-selected={false} onClick={onItinerary}>
-                Itinerary
-              </button>
-            </div>
-          </header>
+          <TripMapHeader
+            summary={{
+              title: tripTitle,
+              destination: tripDestination,
+              dayCount: tripDays,
+              timezone: tripTimezone,
+              activityCount,
+            }}
+            activeView="recommended"
+            onItinerary={onItinerary}
+          />
         }
       />
-      <TripAssistant />
+      <TripAssistant context={tripDays ? `${tripTitle} · ${tripDays} Days` : tripTitle} />
     </main>
   );
 }

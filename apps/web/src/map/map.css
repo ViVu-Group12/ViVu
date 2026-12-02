@@ -221,3 +221,17 @@
     overflow: hidden;
   }
 }
+
+.vietnam-map-slot,
+.vietnam-map-mount {
+  position: absolute;
+  inset: 0;
+}
+@media (max-width: 760px) {
+  .vietnam-map-slot,
+  .vietnam-map-mount {
+    position: relative;
+    inset: auto;
+    width: 100%;
+  }
+}

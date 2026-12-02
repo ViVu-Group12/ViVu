@@ -4,9 +4,13 @@ import { api, ApiFailure } from '../api';
 import { localTime, zonedInstant } from './time';
 import type { Activity, ItineraryData, TripDay } from './types';
 import rail from '../assets/itinerary/DashedRail.svg';
+import groupIcon from '../assets/explore/group.svg';
 import './itinerary.css';
-import { VietnamMap } from '../map/VietnamMap';
+import { VietnamMapSlot as VietnamMap } from '../map/PersistentVietnamMap';
 import { TripAssistant } from '../trips/TripAssistant';
+import { TripMapHeader } from '../trips/TripMapHeader';
+import type { TripMapSummary } from '../trips/TripMapHeader';
+import { useFeatureNotice } from '../trips/futureFeature';
 
 type Draft = {
   id?: string;
@@ -33,6 +37,8 @@ export function Itinerary({
   suggestedTitle,
   onNavigationGuard,
   onRecommended,
+  initialSummary,
+  onSummaryChange,
 }: {
   tripId: string;
   onBack: () => void;
@@ -41,7 +47,10 @@ export function Itinerary({
   suggestedTitle?: string;
   onNavigationGuard?: (tripId: string, canLeave: (() => boolean) | null) => void;
   onRecommended?: () => void;
+  initialSummary?: TripMapSummary;
+  onSummaryChange?: (tripId: string, summary: TripMapSummary) => void;
 }) {
+  const showFeature = useFeatureNotice();
   const [data, setData] = useState<ItineraryData | null>(null),
     [dayId, setDayId] = useState('');
   const [selected, setSelected] = useState<string | null>(null),
@@ -255,42 +264,39 @@ export function Itinerary({
         .map((b) => ({ a, b })),
     ) ?? [];
 
+  useEffect(() => {
+    if (data && day)
+      onSummaryChange?.(tripId, {
+        title: data.title,
+        destination: data.destination,
+        dayCount: data.days.length,
+        timezone: data.timezone,
+        activityCount: day.activities.length,
+      });
+  }, [data, day, tripId, onSummaryChange]);
   const schedulePanel = (
     <section
       className={`itinerary-panel ${findingPlace ? 'itinerary-panel--search' : ''}`}
       aria-label="Trip schedule"
     >
-      <button className="itinerary-back" onClick={back} disabled={saving}>
-        ← My Trips
-      </button>
-      <div className="itinerary-heading">
-        <span className="itinerary-eyebrow">
-          YOUR TRIP · {data?.destination ?? 'DAILY ITINERARY'}
-        </span>
-        <h1>{data?.title ?? 'Your itinerary'}</h1>
-        <p>
-          {data
-            ? `${data.days.length} ${data.days.length === 1 ? 'day' : 'days'} · ${data.timezone}`
-            : 'Loading your saved plan…'}
-        </p>
-      </div>
-      <div className="itinerary-tabs planner-import-tabs" role="tablist" aria-label="Explore views">
-        {onRecommended && (
-          <button
-            role="tab"
-            aria-selected={false}
-            disabled={saving}
-            onClick={() => {
-              if (canLeave()) onRecommended();
-            }}
-          >
-            Recommended
-          </button>
-        )}
-        <button role="tab" aria-selected className="itinerary-tab-active">
-          Itinerary <b>{day?.activities.length ?? 0}</b>
-        </button>
-      </div>
+      <TripMapHeader
+        summary={
+          data
+            ? {
+                title: data.title,
+                destination: data.destination,
+                dayCount: data.days.length,
+                timezone: data.timezone,
+                activityCount: day?.activities.length ?? 0,
+              }
+            : (initialSummary ?? { title: 'Your itinerary', destination: 'Daily itinerary' })
+        }
+        activeView="itinerary"
+        disabled={saving}
+        onRecommended={() => {
+          if (canLeave()) onRecommended?.();
+        }}
+      />
       <button
         className="itinerary-find-places"
         onClick={() => setFindingPlace(!findingPlace)}
@@ -399,16 +405,6 @@ export function Itinerary({
                       {item.note || 'Your own little stop along the way.'}
                     </span>
                   </button>
-                  {selected === item.id && canEdit && !draft && (
-                    <div className="itinerary-card-actions">
-                      <button onClick={() => openForm(item)} disabled={saving || stale}>
-                        Edit activity
-                      </button>
-                      <button onClick={() => void remove(item)} disabled={saving || stale}>
-                        Remove
-                      </button>
-                    </div>
-                  )}
                 </article>
               </div>
             ))}
@@ -436,6 +432,9 @@ export function Itinerary({
             >
               + Add Activity
             </button>
+            <button className="itinerary-group" onClick={() => showFeature('group')}>
+              <img src={groupIcon} alt="" /> Group
+            </button>
           </footer>
         </>
       )}
@@ -449,8 +448,10 @@ export function Itinerary({
         <div className="itinerary-map-region">
           <VietnamMap
             header={schedulePanel}
+            queryContext={tripId}
+            initialQuery={data?.destination ?? ''}
             showSearch={findingPlace}
-            leftPadding={428}
+            leftPadding={448}
             addLabel="Add to day"
             onAddPlace={
               canEdit && day && !saving && !stale
@@ -572,20 +573,24 @@ export function Itinerary({
             <h2>{activity.title}</h2>
             <p>{activity.note || 'Leave a little room for the unexpected.'}</p>
             {canEdit && (
-              <button
-                className="itinerary-primary"
-                onClick={() => openForm(activity)}
-                disabled={saving || stale}
-              >
-                Edit activity
-              </button>
+              <div className="itinerary-card-actions">
+                <button onClick={() => openForm(activity)} disabled={saving || stale}>
+                  Edit activity
+                </button>
+                <button onClick={() => void remove(activity)} disabled={saving || stale}>
+                  Remove
+                </button>
+              </div>
             )}
           </aside>
         ) : null}
         <span className="itinerary-backdrop-label">
           Goong map · {data?.destination ?? 'Your journey'}
         </span>
-        <TripAssistant />
+        <TripAssistant
+          initiallyOpen={false}
+          context={day ? `Ask about Day ${data!.days.indexOf(day) + 1}` : 'Your trip'}
+        />
       </main>
     </>
   );

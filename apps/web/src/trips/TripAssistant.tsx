@@ -1,25 +1,49 @@
 import { useState } from 'react';
 import './trip-assistant.css';
+import compass from '../assets/explore/assistant-compass.svg';
+import launcherCompass from '../assets/explore/launcher-compass.svg';
+import send from '../assets/explore/send.svg';
+import minimize from '../assets/explore/minimize.svg';
+import close from '../assets/explore/close.svg';
 
-export function TripAssistant() {
-  const [open, setOpen] = useState(true);
+export function TripAssistant({
+  initiallyOpen = true,
+  context = 'Your travel companion',
+}: {
+  initiallyOpen?: boolean;
+  context?: string;
+}) {
+  const [open, setOpen] = useState(initiallyOpen);
   const [message, setMessage] = useState('');
   const [attempted, setAttempted] = useState(false);
   return open ? (
     <aside className="trip-assistant" aria-label="Trip Assistant">
       <header>
+        <span className="assistant-icon">
+          <img src={compass} alt="" />
+        </span>
         <div>
           <strong>Trip Assistant</strong>
-          <small>AI not connected yet</small>
+          <small>{context}</small>
         </div>
         <button aria-label="Minimize Trip Assistant" onClick={() => setOpen(false)}>
-          −
+          <img src={minimize} alt="" />
+        </button>
+        <button aria-label="Close Trip Assistant" onClick={() => setOpen(false)}>
+          <img src={close} alt="" />
         </button>
       </header>
-      <p>
-        Plan your trip here when AI assistance is available. You can search Goong places and add
-        activities manually now.
-      </p>
+      <div className="assistant-conversation">
+        <p className="assistant-message">
+          Welcome! Find places on the map and add the stops you choose to your trip.
+        </p>
+        <p className="assistant-offline">AI not connected yet. You can plan activities manually.</p>
+        {attempted && (
+          <p role="status" className="assistant-message">
+            AI is not connected yet. Your message has not been sent.
+          </p>
+        )}
+      </div>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -31,22 +55,32 @@ export function TripAssistant() {
           id="trip-assistant-message"
           value={message}
           maxLength={2000}
-          rows={2}
+          rows={1}
           placeholder="Ask about places, timing, routes…"
           onChange={(event) => {
             setMessage(event.target.value);
             setAttempted(false);
           }}
         />
-        <button type="submit" disabled={!message.trim()}>
-          Send message
+        <button type="submit" aria-label="Send message" disabled={!message.trim()}>
+          <img src={send} alt="" />
         </button>
       </form>
-      {attempted && <p role="status">AI is not connected yet. Your message has not been sent.</p>}
     </aside>
   ) : (
-    <button className="trip-assistant-launcher" onClick={() => setOpen(true)}>
-      Open Trip Assistant
+    <button
+      className="trip-assistant-launcher"
+      aria-label="Open Trip Assistant"
+      onClick={() => setOpen(true)}
+    >
+      <span className="assistant-launcher-icon">
+        <img src={launcherCompass} alt="" />
+      </span>
+      <span>
+        <strong>Trip Assistant</strong>
+        <small>{context}</small>
+      </span>
+      <i aria-hidden="true" />
     </button>
   );
 }

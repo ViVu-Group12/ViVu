@@ -7,6 +7,8 @@ import { categories } from './goong';
 import type { PlaceSuggestion, SelectedPlace } from './goong';
 import { useGoongSearch } from './useGoongSearch';
 import './map.css';
+import placeGlyph from '../assets/traveler/ebd22.svg';
+import collapseArrow from '../assets/itinerary/IconCollapseArrow.svg';
 export type { SelectedPlace } from './goong';
 const hanoi = { lat: 21.0285, lng: 105.8542 };
 
@@ -33,6 +35,10 @@ export function VietnamMap({
   addLabel = 'Add to Trip',
   leftPadding = 390,
   showSearch = true,
+  resultCards = false,
+  mapActive = true,
+  queryContext,
+  categoryFiltersEnabled = false,
 }: {
   onSelectPlace?: (place: SelectedPlace) => void;
   onAddPlace?: (place: SelectedPlace) => void;
@@ -41,12 +47,17 @@ export function VietnamMap({
   addLabel?: string;
   leftPadding?: number;
   showSearch?: boolean;
+  resultCards?: boolean;
+  mapActive?: boolean;
+  queryContext?: string;
+  categoryFiltersEnabled?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null),
     map = useRef<maplibregl.Map | null>(null);
   const marker = useRef<maplibregl.Marker | null>(null);
   const [ready, setReady] = useState(false),
     [mapError, setMapError] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [active, setActive] = useState(-1),
     [moved, setMoved] = useState(false);
   const getCenter = useCallback(() => {
@@ -55,8 +66,17 @@ export function VietnamMap({
       ? { lat: center.lat, lng: ((((center.lng + 180) % 360) + 360) % 360) - 180 }
       : hanoi;
   }, []);
-  const search = useGoongSearch(ready && showSearch, initialQuery, getCenter);
+  const search = useGoongSearch(
+    ready && showSearch && mapActive,
+    initialQuery,
+    getCenter,
+    resultCards,
+    queryContext,
+  );
   const { selectResolved: setSelectedPlace } = search;
+  useEffect(() => {
+    if (!categoryFiltersEnabled && search.category !== 'all') search.changeCategory('all');
+  }, [categoryFiltersEnabled, search.category, search.changeCategory]);
   const selectResolved = useCallback(
     (place: SelectedPlace) => {
       setSelectedPlace(place);
@@ -201,18 +221,23 @@ export function VietnamMap({
         aria-label="Interactive Vietnam map"
         aria-busy={!ready && !mapError}
       />
-      <section className="vietnam-map-search" aria-label="Find places with Goong">
+      <section
+        className={`vietnam-map-search ${resultCards ? 'vietnam-map-search--cards' : ''} ${sidebarOpen ? '' : 'vietnam-map-search--collapsed'}`}
+        aria-label="Find places with Goong"
+      >
         {header ?? <h1>Explore Vietnam</h1>}
         {showSearch && (
           <>
             <label htmlFor="vietnam-place-search">Find a place</label>
             <input
               id="vietnam-place-search"
-              role="combobox"
+              role={resultCards ? 'searchbox' : 'combobox'}
               aria-label="Search Vietnam places"
-              aria-autocomplete="list"
-              aria-expanded={search.category === 'all' && search.suggestions.length > 0}
-              aria-controls="vietnam-place-results"
+              aria-autocomplete={resultCards ? undefined : 'list'}
+              aria-expanded={
+                resultCards ? undefined : search.category === 'all' && search.suggestions.length > 0
+              }
+              aria-controls={resultCards ? undefined : 'vietnam-place-results'}
               aria-activedescendant={active >= 0 ? `vietnam-place-${active}` : undefined}
               value={search.query}
               maxLength={120}
@@ -237,11 +262,17 @@ export function VietnamMap({
                 }
               }}
             />
-            <div className="vietnam-map-categories" role="group" aria-label="Place categories">
+            <div
+              className="vietnam-map-categories"
+              role="group"
+              aria-label="Place categories"
+              aria-describedby={categoryFiltersEnabled ? undefined : 'category-filter-notice'}
+            >
               {categories.map(([value, label]) => (
                 <button
                   key={value}
                   aria-pressed={search.category === value}
+                  disabled={!categoryFiltersEnabled}
                   onClick={() => {
                     setActive(-1);
                     search.changeCategory(value);
@@ -251,6 +282,11 @@ export function VietnamMap({
                 </button>
               ))}
             </div>
+            {!categoryFiltersEnabled && (
+              <small id="category-filter-notice" className="category-filter-notice">
+                Category filters are not available yet.
+              </small>
+            )}
             <button
               className="vietnam-search-area"
               aria-label="Search this area"
@@ -295,20 +331,34 @@ export function VietnamMap({
             {search.pois.length > 0 && (
               <ul className="vietnam-poi-results" aria-label="Nearby places">
                 {search.pois.map((place) => (
-                  <li key={place.id}>
+                  <li
+                    key={place.id}
+                    className={search.selected?.id === place.id ? 'is-selected' : ''}
+                  >
+                    {resultCards && (
+                      <span className="goong-place-photo">
+                        <img src={placeGlyph} alt="" />
+                        <small>Photo unavailable</small>
+                      </span>
+                    )}
                     <button
                       aria-label={`Show ${place.name} on map`}
                       onClick={() => selectResolved(place)}
                     >
                       <strong>{place.name}</strong>
                       <small>{place.address}</small>
-                      <small>{place.category} · Goong</small>
+                      <small className="goong-category">{place.category} · Goong</small>
                     </button>
+                    {resultCards && onAddPlace && (
+                      <button className="goong-add-place" onClick={() => onAddPlace(place)}>
+                        {addLabel}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
-            {search.selected && (
+            {search.selected && !resultCards && (
               <article className="vietnam-selected-place" aria-label="Selected place">
                 <h2>{search.selected.name}</h2>
                 <p>{search.selected.address}</p>
@@ -332,6 +382,14 @@ export function VietnamMap({
           </>
         )}
       </section>
+      <button
+        className={`map-sidebar-toggle ${sidebarOpen ? '' : 'is-collapsed'}`}
+        aria-label={sidebarOpen ? 'Collapse places panel' : 'Expand places panel'}
+        aria-expanded={sidebarOpen}
+        onClick={() => setSidebarOpen(!sidebarOpen)}
+      >
+        <img src={collapseArrow} alt="" />
+      </button>
       <div className="vietnam-map-controls">
         <button aria-label="Zoom in" onClick={() => map.current?.zoomIn()}>
           +

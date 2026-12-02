@@ -45,7 +45,12 @@ describe('Figma traveler button interactions', () => {
             String(input).endsWith('/itinerary')
               ? {
                   ...trip,
-                  days: [{ id: 'day', date: '2099-12-01', itineraryVersion: 0, activities: [] }],
+                  days: [1, 2, 3].map((index) => ({
+                    id: `day-${index}`,
+                    date: `2099-12-0${index}`,
+                    itineraryVersion: 0,
+                    activities: [],
+                  })),
                 }
               : { items: [trip] },
           ),
@@ -64,8 +69,10 @@ describe('Figma traveler button interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Minimize Trip Assistant' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
     expect(screen.getByLabelText('Message Trip Assistant')).toHaveValue('Plan my evening');
+    const tripHeading = document.querySelector('.trip-map-heading')!.textContent;
     fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
     await screen.findByRole('heading', { name: 'A day full of possibilities' });
+    expect(document.querySelector('.trip-map-heading')!.textContent).toBe(tripHeading);
     expect(
       screen.queryByRole('combobox', { name: 'Search Vietnam places' }),
     ).not.toBeInTheDocument();
@@ -74,9 +81,7 @@ describe('Figma traveler button interactions', () => {
     expect(screen.queryByRole('button', { name: '+ Add Activity' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back to day plan' }));
     expect(screen.getByRole('button', { name: '+ Add Activity' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toHaveTextContent(
-      'AI not connected yet',
-    );
+    expect(screen.getByRole('button', { name: 'Open Trip Assistant' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Recommended' }));
     expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: trip.title })).toBeInTheDocument();
@@ -108,7 +113,7 @@ describe('Figma traveler button interactions', () => {
     expect(screen.getByRole('heading', { name: 'Da Nang escape' })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Filter example cards…')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manual filters' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('combobox', { name: 'Search Vietnam places' })).toHaveLength(1);
+    expect(screen.getAllByRole('searchbox', { name: 'Search Vietnam places' })).toHaveLength(1);
   });
   it('makes later-sprint group actions clickable, explains them and restores focus', async () => {
     setup();

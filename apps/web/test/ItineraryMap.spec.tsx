@@ -47,9 +47,7 @@ describe('US005 explicit Goong place selection', () => {
     expect(screen.getByRole('region', { name: 'Map sidebar' })).toContainElement(
       screen.getByRole('region', { name: 'Trip schedule' }),
     );
-    expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toHaveTextContent(
-      'AI not connected yet',
-    );
+    expect(screen.getByRole('button', { name: 'Open Trip Assistant' })).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Use map place' }));
     expect(screen.getByLabelText('Activity name')).toHaveValue('Goong Cafe');
     expect(calls).toEqual(['GET']);

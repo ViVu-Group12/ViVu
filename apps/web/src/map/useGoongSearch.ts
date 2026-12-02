@@ -6,6 +6,8 @@ export function useGoongSearch(
   ready: boolean,
   initialQuery: string,
   getCenter: () => { lat: number; lng: number },
+  resultCards = false,
+  queryContext = 'default',
 ) {
   const [query, setQuery] = useState(initialQuery),
     [category, setCategory] = useState<PlaceCategory>('all');
@@ -15,6 +17,8 @@ export function useGoongSearch(
     [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false),
     [revision, setRevision] = useState(0);
+  const previousContext = useRef(queryContext);
+  const previousInitialQuery = useRef(initialQuery);
   const selectedQuery = useRef(''),
     detailRequest = useRef<AbortController | null>(null);
   const searchRequest = useRef<AbortController | null>(null);
@@ -44,12 +48,24 @@ export function useGoongSearch(
     setRevision((value) => value + 1);
   };
   useEffect(() => {
+    const changedContext = previousContext.current !== queryContext;
+    const receivedDestination = !previousInitialQuery.current && !!initialQuery && !query.trim();
+    previousContext.current = queryContext;
+    previousInitialQuery.current = initialQuery;
+    if (!changedContext && !receivedDestination) return;
+    cancelSelection();
+    searchRequest.current?.abort();
+    setQuery(initialQuery);
+    setCategory('all');
+  }, [queryContext, initialQuery, query, cancelSelection]);
+  useEffect(() => {
     const controller = new AbortController();
     searchRequest.current = controller;
     setSuggestions([]);
     setPois([]);
     setStatus('');
     setBusy(false);
+    if (!ready) detailRequest.current?.abort();
     if (
       !ready ||
       (category === 'all' && (query.trim().length < 2 || query === selectedQuery.current))
@@ -61,7 +77,7 @@ export function useGoongSearch(
       try {
         const items = await searchPlaces(query, category, getCenter(), controller.signal);
         if (controller.signal.aborted) return;
-        if (category === 'all') {
+        if (category === 'all' && !resultCards) {
           setSuggestions(items);
           setStatus(items.length ? '' : 'No matching places. Try another name or area.');
         } else {
@@ -83,7 +99,9 @@ export function useGoongSearch(
               ? 'Some place details could not load. Search this area to retry.'
               : resolved.length
                 ? ''
-                : 'No matching places. Try another category or area.',
+                : category === 'all'
+                  ? 'No matching places. Try another name or area.'
+                  : 'No matching places. Try another category or area.',
           );
         }
       } catch (error) {
@@ -97,7 +115,7 @@ export function useGoongSearch(
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [ready, query, category, revision, getCenter]);
+  }, [ready, query, category, revision, getCenter, resultCards, queryContext]);
   useEffect(
     () => () => {
       detailRequest.current?.abort();
