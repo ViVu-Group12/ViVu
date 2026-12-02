@@ -1,10 +1,21 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
 vi.mock('../src/map/VietnamMap', () => ({
-  VietnamMap: ({ onAddPlace }: { onAddPlace?: (place: { name: string }) => void }) =>
-    onAddPlace ? (
-      <button onClick={() => onAddPlace({ name: 'Goong Cafe' })}>Use map place</button>
-    ) : null,
+  VietnamMap: ({
+    header,
+    onAddPlace,
+  }: {
+    header?: ReactNode;
+    onAddPlace?: (place: { name: string }) => void;
+  }) => (
+    <section aria-label="Map sidebar">
+      {header}
+      {onAddPlace && (
+        <button onClick={() => onAddPlace({ name: 'Goong Cafe' })}>Use map place</button>
+      )}
+    </section>
+  ),
 }));
 import { Itinerary } from '../src/itinerary/Itinerary';
 let role = 'OWNER';
@@ -32,6 +43,13 @@ beforeEach(() => {
 describe('US005 explicit Goong place selection', () => {
   it('opens a prefilled activity draft without saving and protects an existing unsaved draft', async () => {
     render(<Itinerary tripId="trip" onBack={vi.fn()} onExpired={vi.fn()} />);
+    expect(await screen.findByRole('heading', { name: 'My trip' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Map sidebar' })).toContainElement(
+      screen.getByRole('region', { name: 'Trip schedule' }),
+    );
+    expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toHaveTextContent(
+      'AI not connected yet',
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Use map place' }));
     expect(screen.getByLabelText('Activity name')).toHaveValue('Goong Cafe');
     expect(calls).toEqual(['GET']);

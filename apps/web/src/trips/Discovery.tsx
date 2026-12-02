@@ -1,4 +1,5 @@
 import { VietnamMap } from '../map/VietnamMap';
+import { TripAssistant } from './TripAssistant';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
 import { useState } from 'react';
@@ -146,6 +147,7 @@ export function Explore({
           </header>
         }
       />
+      <TripAssistant />
     </main>
   );
 }

@@ -87,6 +87,20 @@ test('Recommended and Itinerary switch both ways for the same trip and protect d
     await page.setViewportSize({ width, height: 900 });
     await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
     await expect(page.getByRole('main', { name: 'Daily itinerary' })).toBeVisible();
+    const sidebar = page.getByRole('region', { name: 'Find places with Goong' });
+    await expect(sidebar.getByRole('region', { name: 'Trip schedule' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
+    if (width === 1280) {
+      const bounds = await sidebar.boundingBox();
+      expect(bounds!.x).toBeLessThan(50);
+      expect(bounds!.width).toBeLessThanOrEqual(400);
+      await page.screenshot({ path: 'test-results/itinerary-unified-desktop.png', fullPage: true });
+    } else {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      await page.screenshot({ path: 'test-results/itinerary-unified-mobile.png', fullPage: true });
+    }
     await page.getByRole('tab', { name: 'Recommended', exact: true }).click();
     await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
     await expect(page).toHaveURL(exploreUrl);

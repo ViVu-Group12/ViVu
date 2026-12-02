@@ -54,8 +54,21 @@ describe('Figma traveler button interactions', () => {
     vi.stubGlobal('fetch', requests);
     setup();
     fireEvent.click(await screen.findByRole('button', { name: 'Open Map' }));
+    fireEvent.change(screen.getByLabelText('Message Trip Assistant'), {
+      target: { value: 'Plan my evening' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toHaveTextContent(
+      'Your message has not been sent',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize Trip Assistant' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
+    expect(screen.getByLabelText('Message Trip Assistant')).toHaveValue('Plan my evening');
     fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
     await screen.findByRole('heading', { name: 'A day full of possibilities' });
+    expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toHaveTextContent(
+      'AI not connected yet',
+    );
     fireEvent.click(screen.getByRole('tab', { name: 'Recommended' }));
     expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: trip.title })).toBeInTheDocument();

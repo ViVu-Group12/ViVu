@@ -157,7 +157,11 @@ test('US005 creates, reloads, edits and removes the selected day activity', asyn
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.locator('.itinerary-select')).toContainText('Sunrise at My Khe');
   await page.screenshot({ path: 'test-results/itinerary-desktop.png', fullPage: true });
-  await expect(page.locator('.itinerary-panel')).toHaveCSS('width', '400px');
+  const sidebar = page.getByRole('region', { name: 'Find places with Goong' });
+  await expect(sidebar.getByRole('region', { name: 'Trip schedule' })).toBeVisible();
+  const sidebarBounds = await sidebar.boundingBox();
+  expect(sidebarBounds!.width).toBeLessThanOrEqual(400);
+  expect(sidebarBounds!.x).toBeLessThan(50);
   await page.getByRole('button', { name: 'Day 2', exact: false }).click();
   await expect(page.getByRole('heading', { name: 'A day full of possibilities' })).toBeVisible();
   await page.getByRole('button', { name: 'Day 1', exact: false }).click();

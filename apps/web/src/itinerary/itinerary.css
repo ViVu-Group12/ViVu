@@ -740,3 +740,96 @@
     display: none;
   }
 }
+
+/* Use the same single map sidebar as Recommended. */
+.trip-shell main.itinerary--unified {
+  display: block;
+  height: calc(100svh - 72px);
+  padding: 0;
+}
+.itinerary--unified .itinerary-map-region,
+.itinerary--unified:has(.itinerary-editor) .itinerary-map-region,
+.itinerary--unified:has(.itinerary-detail) .itinerary-map-region {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+  border-radius: 0;
+}
+.itinerary--unified .itinerary-map-region .vietnam-map-search {
+  top: 24px;
+  left: 24px;
+  width: min(380px, calc(100% - 100px));
+}
+.itinerary--unified .vietnam-map-search .itinerary-panel {
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin-bottom: 20px;
+}
+.itinerary--unified .itinerary-tabs {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.itinerary--unified .itinerary-tabs > span {
+  width: 100%;
+  padding: 3px 10px;
+  font-size: 11px;
+}
+.itinerary--unified .itinerary-timeline {
+  flex: none;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.itinerary--unified .itinerary-empty {
+  padding: 20px 8px;
+}
+.itinerary--unified .itinerary-empty-icon {
+  display: none;
+}
+.itinerary--unified > .itinerary-editor,
+.itinerary--unified > .itinerary-detail {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  z-index: 6;
+  width: min(420px, calc(100% - 452px));
+  min-width: 0;
+  margin: 0;
+  max-height: calc(100% - 48px);
+  overflow-y: auto;
+}
+@media (max-width: 760px) {
+  .trip-shell main.itinerary--unified {
+    display: flex;
+    height: auto;
+    padding: 16px 12px;
+    gap: 18px;
+  }
+  .itinerary--unified .itinerary-map-region,
+  .itinerary--unified:has(.itinerary-editor) .itinerary-map-region,
+  .itinerary--unified:has(.itinerary-detail) .itinerary-map-region {
+    position: relative;
+    inset: auto;
+    order: 0;
+    width: 100%;
+  }
+  .itinerary--unified .itinerary-map-region .vietnam-map-search {
+    top: auto;
+    left: auto;
+    width: 100%;
+  }
+  .itinerary--unified > .itinerary-editor,
+  .itinerary--unified > .itinerary-detail {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 100%;
+    max-height: none;
+  }
+}

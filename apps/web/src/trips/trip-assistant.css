@@ -1,0 +1,72 @@
+.trip-shell .trip-assistant {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  z-index: 4;
+  width: 300px;
+  padding: 18px;
+  border: 1px solid #dce3e0;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 6px 24px #053b3020;
+  color: #172027;
+  font-size: 13px;
+}
+.trip-assistant header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+}
+.trip-assistant header small {
+  display: block;
+  color: #60716e;
+  margin-top: 4px;
+  font-size: 11px;
+}
+.trip-assistant p {
+  margin: 14px 0;
+  line-height: 1.6;
+}
+.trip-assistant form {
+  display: grid;
+  gap: 8px;
+}
+.trip-assistant label {
+  font-size: 12px;
+}
+.trip-shell .trip-assistant textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 10px;
+  border: 1px solid #b6cdc2;
+  border-radius: 10px;
+  resize: vertical;
+  font: inherit;
+}
+.trip-shell .trip-assistant button {
+  padding: 8px 12px;
+  font: inherit;
+}
+.trip-shell .trip-assistant button[type='submit'],
+.trip-shell .trip-assistant-launcher {
+  background: #053b30;
+  color: white;
+  border-radius: 10px;
+}
+.trip-shell .trip-assistant-launcher {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  z-index: 4;
+  padding: 12px 16px;
+}
+@media (max-width: 760px) {
+  .trip-shell .trip-assistant,
+  .trip-shell .trip-assistant-launcher {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    flex-shrink: 0;
+  }
+}
