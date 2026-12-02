@@ -154,6 +154,19 @@ test('Goong search uses the real MapLibre worker, marker and safe popup', async 
     'href',
     'https://maps.goong.io/?pid=cafe-demo',
   );
+  const panel = page.getByRole('region', { name: 'Find places with Goong' });
+  await expect(panel).toHaveCount(1);
+  await expect(panel.getByRole('tab', { name: 'Recommended', exact: true })).toBeVisible();
+  await expect(page.getByPlaceholder('Filter example cards…')).toHaveCount(0);
+  const bounds = await panel.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.x).toBeLessThan(50);
+  expect(bounds!.width).toBeLessThanOrEqual(400);
+  const detail = await page.getByRole('article', { name: 'Selected place' }).boundingBox();
+  expect(detail).not.toBeNull();
+  expect(detail!.x).toBeGreaterThanOrEqual(bounds!.x);
+  expect(detail!.x + detail!.width).toBeLessThanOrEqual(bounds!.x + bounds!.width);
+  await page.screenshot({ path: 'test-results/goong-map-desktop.png', fullPage: true });
 });
 
 test('Goong category search plots selectable POIs and supports a mobile results panel', async ({
@@ -180,6 +193,11 @@ test('Goong category search plots selectable POIs and supports a mobile results 
     'true',
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const panelBounds = await page
+    .getByRole('region', { name: 'Find places with Goong' })
+    .boundingBox();
+  const mapBounds = await page.getByLabel('Interactive Vietnam map').boundingBox();
+  expect(panelBounds!.y).toBeGreaterThanOrEqual(mapBounds!.y + mapBounds!.height);
   await page.screenshot({ path: 'test-results/goong-map-mobile.png', fullPage: true });
 });
 

@@ -5,9 +5,6 @@ import { useState } from 'react';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
-import landmark from '../assets/traveler/ebd22.svg';
-import mountain from '../assets/traveler/c8872.svg';
-import nature from '../assets/traveler/cf6d5.svg';
 import searchIcon from '../assets/traveler/a585e.svg';
 type Props = {
   onDetails: (place: DesignPlace) => void;
@@ -118,141 +115,37 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
 }
 export function Explore({
   onItinerary,
-  onAdd,
-  tripTitle = 'Da Nang – Hoi An',
-  tripDestination = 'Central Vietnam',
+  tripTitle = 'Explore Vietnam',
+  tripDestination = 'Vietnam',
   tripDays = 3,
   initialQuery = '',
   onSelectPlace,
   onAddPlace,
 }: Props) {
-  const showFeature = useFeatureNotice();
-  const [query, setQuery] = useState(initialQuery),
-    [selected, setSelected] = useState(designPlaces[0]),
-    [collapsed, setCollapsed] = useState(false),
-    [assistant, setAssistant] = useState(true);
-  const list = designPlaces.filter((p) =>
-    `${p.title} ${p.category}`.toLowerCase().includes(query.toLowerCase()),
-  );
   return (
     <main className="discovery-map" aria-label="Explore map">
       <VietnamMap
         initialQuery={initialQuery}
-        leftPadding={820}
+        leftPadding={428}
         onSelectPlace={onSelectPlace}
         onAddPlace={onAddPlace}
+        header={
+          <header className="discovery-live-heading">
+            <small>
+              {tripDays}-DAY TRIP · {tripDestination.toUpperCase()}
+            </small>
+            <h1>{tripTitle}</h1>
+            <div className="planner-import-tabs" role="tablist" aria-label="Explore views">
+              <button role="tab" aria-selected>
+                Recommended
+              </button>
+              <button role="tab" aria-selected={false} onClick={onItinerary}>
+                Itinerary
+              </button>
+            </div>
+          </header>
+        }
       />
-      <section className={`discovery-sidebar ${collapsed ? 'is-collapsed' : ''}`}>
-        <small>
-          {tripDays}-DAY TRIP · {tripDestination.toUpperCase()}
-        </small>
-        <h1>{tripTitle}</h1>
-        <div className="planner-import-tabs" role="tablist" aria-label="Explore views">
-          <button role="tab" aria-selected>
-            Recommended
-          </button>
-          <button role="tab" aria-selected={false} onClick={onItinerary}>
-            Itinerary
-          </button>
-          <button role="tab" aria-selected={false} onClick={() => showFeature('saved')}>
-            Saved
-          </button>
-        </div>
-        <input
-          type="search"
-          aria-label="Search places"
-          placeholder="Filter example cards…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <div className="discovery-manual">
-          <span>Figma example cards</span>
-          <button onClick={() => showFeature('assistant')}>Manual filters</button>
-        </div>
-        {list.slice(0, 3).map((place, i) => (
-          <article
-            key={place.id}
-            className={`discovery-place ${selected.id === place.id ? 'selected' : ''}`}
-          >
-            <div className="discovery-place-glyph">
-              <button aria-label={`Save ${place.title}`} onClick={() => showFeature('saved')}>
-                ♡
-              </button>
-              <img src={[landmark, mountain, nature][i % 3]} alt="" />
-              <span>Photo</span>
-            </div>
-            <div>
-              <button
-                className="discovery-place-name"
-                onClick={() => {
-                  setSelected(place);
-                }}
-              >
-                {place.subtitle}
-              </button>
-              <span className="destination-rating">
-                <img src={ratingStar} alt="" /> {place.rating}
-              </span>
-              <p>{place.description}</p>
-              <div>
-                <small>{place.category}</small>
-                <button className="planner-outline" onClick={() => onAdd(place)}>
-                  Add to Trip
-                </button>
-              </div>
-            </div>
-          </article>
-        ))}
-        {!list.length && <p>No example places match. Try a place name.</p>}
-        <DesignPreview />
-      </section>
-      <button
-        className="discovery-collapse"
-        aria-label={collapsed ? 'Expand places' : 'Collapse places'}
-        onClick={() => setCollapsed(!collapsed)}
-      >
-        {collapsed ? '›' : '‹'}
-      </button>
-      {assistant ? (
-        <aside className="discovery-assistant">
-          <div>
-            <strong>Trip Assistant</strong>
-            <button aria-label="Minimize Trip Assistant" onClick={() => setAssistant(false)}>
-              −
-            </button>
-            <button aria-label="Close Trip Assistant" onClick={() => setAssistant(false)}>
-              ×
-            </button>
-          </div>
-          <p>Welcome back! Want a scenic evening spot to round out your trip?</p>
-          <div className="assistant-recommendation">
-            <strong>Hoi An Ancient Town</strong>
-            <p>Lantern-lit riverside lanes.</p>
-            <button className="planner-primary" onClick={() => onAdd(designPlaces[1])}>
-              Add to Trip
-            </button>
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              showFeature('assistant');
-            }}
-          >
-            <input
-              aria-label="Message Trip Assistant"
-              placeholder="Ask about places, timing, routes…"
-            />
-            <button className="planner-primary" aria-label="Send message">
-              →
-            </button>
-          </form>
-          <small>Design example · AI assistance is being worked on.</small>
-        </aside>
-      ) : (
-        <button className="assistant-launcher planner-primary" onClick={() => setAssistant(true)}>
-          Trip Assistant · Ask about your trip
-        </button>
-      )}
     </main>
   );
 }

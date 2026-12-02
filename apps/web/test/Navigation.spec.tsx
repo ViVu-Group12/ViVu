@@ -85,6 +85,9 @@ describe('Figma traveler button interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open Map' }));
     expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Da Nang escape' })).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Filter example cards…')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Manual filters' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('combobox', { name: 'Search Vietnam places' })).toHaveLength(1);
   });
   it('makes later-sprint group actions clickable, explains them and restores focus', async () => {
     setup();
