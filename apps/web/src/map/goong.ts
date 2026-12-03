@@ -31,7 +31,7 @@ async function request(path: string, signal: AbortSignal) {
     if (response.status === 401)
       throw new Error('Sign in to search places. Your session may have expired.');
     if (response.status === 503)
-      throw new Error('Place search is not configured. Set GOONG_API_KEY on the server.');
+      throw new Error('Place search is temporarily unavailable. Please try again later.');
     if (response.status === 429)
       throw new Error('Place search limit reached. Please try again shortly.');
     throw new Error('Place search is unavailable. Please try again.');

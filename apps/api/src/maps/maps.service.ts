@@ -1,4 +1,4 @@
-import { HttpException, Injectable } from '@nestjs/common';
+import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const keywords: Record<string, string> = {
@@ -32,6 +32,8 @@ function category(value: unknown) {
 
 @Injectable()
 export class MapsService {
+  private readonly logger = new Logger(MapsService.name);
+  private warnedMissingKey = false;
   private nextRequestAt = 0;
   private pending = 0;
 
@@ -133,12 +135,18 @@ export class MapsService {
 
   private async request(endpoint: 'autocomplete' | 'detail', params: Record<string, string>) {
     const key = process.env.GOONG_API_KEY?.trim();
-    if (!key)
+    if (!key) {
+      if (!this.warnedMissingKey) {
+        this.logger.warn('GOONG_API_KEY is not configured.');
+        this.warnedMissingKey = true;
+      }
       failure(
         503,
         'GOONG_NOT_CONFIGURED',
-        'Set GOONG_API_KEY in the server environment and restart the API.',
+        'Place search is temporarily unavailable. Please try again later.',
       );
+    }
+    this.warnedMissingKey = false;
     // Bound the queue and pace paid upstream calls across all clients in this API process.
     if (this.pending >= 16)
       failure(429, 'GOONG_BUSY', 'Place search is busy. Please try again shortly.');

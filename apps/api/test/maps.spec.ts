@@ -35,7 +35,7 @@ afterEach(() => {
   else process.env.GOONG_API_KEY = originalKey;
   jest.restoreAllMocks();
 });
-describe('Goong map boundary supporting US009', () => {
+describe('Goong map boundary supporting explicit itinerary drafts', () => {
   it('lets text search find places across Vietnam beyond the nearby category radius', async () => {
     const upstream = jest
       .spyOn(globalThis, 'fetch')

@@ -150,7 +150,10 @@ describe('Goong Vietnam map', () => {
   it('shows a configuration state without requesting tiles when the key is missing', () => {
     vi.stubEnv('VITE_GOONG_MAPTILES_KEY', '');
     render(<VietnamMap />);
-    expect(screen.getByText(/VITE_GOONG_MAPTILES_KEY/)).toBeInTheDocument();
+    expect(
+      screen.getByText('The map is temporarily unavailable. Please try again later.'),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/VITE_GOONG_MAPTILES_KEY|GOONG_API_KEY|\.env/);
     expect(sdk.options).not.toHaveBeenCalled();
   });
   it('debounces suggestions, resolves detail and emits selection with a safe popup', async () => {

@@ -18,7 +18,9 @@ const quotaCalls: { group: string; client: string }[] = [];
 let blockedBucket: string | undefined;
 let app: INestApplication, origin: string;
 const originalKey = process.env.GOONG_API_KEY;
+const originalSecret = process.env.AUTH_SECRET;
 beforeAll(async () => {
+  process.env.AUTH_SECRET = 'map-http-test-secret-longer-than-32-characters';
   const module = await Test.createTestingModule({
     controllers: [MapsController],
     providers: [
@@ -58,6 +60,8 @@ afterEach(() => {
 });
 afterAll(async () => {
   await app?.close();
+  if (originalSecret === undefined) delete process.env.AUTH_SECRET;
+  else process.env.AUTH_SECRET = originalSecret;
 });
 beforeEach(() => {
   quotaCalls.length = 0;
@@ -142,5 +146,7 @@ it('returns configuration errors without leaking the key or provider URL', async
     headers: sessionHeaders,
   });
   expect(response.status).toBe(503);
-  expect(await response.json()).toMatchObject({ code: 'GOONG_NOT_CONFIGURED' });
+  const body = await response.json();
+  expect(body).toMatchObject({ code: 'GOONG_NOT_CONFIGURED' });
+  expect(JSON.stringify(body)).not.toMatch(/GOONG_API_KEY|\.env|rsapi\.goong\.io/);
 });

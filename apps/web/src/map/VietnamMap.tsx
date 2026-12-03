@@ -105,7 +105,7 @@ export function VietnamMap({
   useEffect(() => {
     const key = import.meta.env.VITE_GOONG_MAPTILES_KEY?.trim();
     if (!key) {
-      setMapError('Set VITE_GOONG_MAPTILES_KEY in the root .env file and restart the web app.');
+      setMapError('The map is temporarily unavailable. Please try again later.');
       return;
     }
     if (!container.current) return;
@@ -169,9 +169,7 @@ export function VietnamMap({
       });
     });
     instance.on('moveend', () => setMoved(true));
-    instance.on('error', () =>
-      setMapError('Goong map data could not load. Check the map tiles key and connection.'),
-    );
+    instance.on('error', () => setMapError('The map could not load. Please try again later.'));
     const resize = new ResizeObserver(() => {
       instance.resize();
       updatePadding();
