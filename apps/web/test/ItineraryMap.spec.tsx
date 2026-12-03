@@ -41,6 +41,52 @@ beforeEach(() => {
   );
 });
 describe('US005 explicit Goong place selection', () => {
+  it('shows stale recovery in place search and unlocks an unaffected day after discarding a draft', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async (_path: unknown, options?: RequestInit) =>
+          new Response(
+            JSON.stringify(
+              options?.method === 'POST'
+                ? { code: 'STALE_ITINERARY', message: 'Reload the newer itinerary.' }
+                : {
+                    id: 'trip',
+                    title: 'My trip',
+                    destination: 'Hanoi',
+                    timezone: 'Asia/Ho_Chi_Minh',
+                    role: 'OWNER',
+                    days: [1, 2].map((n) => ({
+                      id: `day-${n}`,
+                      date: `2099-12-0${n}`,
+                      itineraryVersion: 0,
+                      activities: [],
+                    })),
+                  },
+            ),
+            { status: options?.method === 'POST' ? 409 : 200 },
+          ),
+      ),
+    );
+    render(<Itinerary tripId="trip" onBack={vi.fn()} onExpired={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: '+ Add Activity' }));
+    fireEvent.change(screen.getByLabelText('Activity name'), {
+      target: { value: 'Keep my stale draft' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Find places on map' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save activity' }));
+    expect(await screen.findByRole('button', { name: 'Reload Latest' })).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent('A newer itinerary is available');
+    expect(screen.getByLabelText('Activity name')).toHaveValue('Keep my stale draft');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to day plan' }));
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Day 2/ }));
+    expect(screen.queryByRole('button', { name: 'Reload Latest' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '+ Add Activity' })).toBeEnabled();
+  });
   it('opens a prefilled activity draft without saving and protects an existing unsaved draft', async () => {
     render(<Itinerary tripId="trip" onBack={vi.fn()} onExpired={vi.fn()} />);
     expect(await screen.findByRole('heading', { name: 'My trip' })).toBeInTheDocument();

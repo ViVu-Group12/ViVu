@@ -8,8 +8,8 @@ function fillTrip() {
   for (const [label, value] of Object.entries({
     'Group name': 'Coastal escape',
     Destination: 'Da Nang',
-    'Start date': '2026-12-01',
-    'End date': '2026-12-03',
+    'Start date': '2099-12-01',
+    'End date': '2099-12-03',
   }))
     fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value } });
 }
@@ -28,8 +28,8 @@ describe('Exact Travel Planner navigation', () => {
       ownerId: 'owner',
       title: 'Coastal escape',
       destination: 'Da Nang',
-      startDate: '2026-12-01',
-      endDate: '2026-12-03',
+      startDate: '2099-12-01',
+      endDate: '2099-12-03',
       timezone: 'Asia/Ho_Chi_Minh',
       version: 0,
     };
@@ -115,7 +115,7 @@ describe('Exact Travel Planner navigation', () => {
   it('rejects unsupported native date input years without crashing the preview', () => {
     expect(parseTripDate('10000-12-01')).toBeNull();
     expect(parseTripDate('2026-02-30')).toBeNull();
-    expect(parseTripDate('2026-12-01')).not.toBeNull();
+    expect(parseTripDate('2099-12-01')).not.toBeNull();
   });
   it('rejects inverted dates before sending a create request', async () => {
     const fetch = vi.fn<(url: unknown, options?: RequestInit) => Promise<Response>>(async () =>
@@ -126,7 +126,7 @@ describe('Exact Travel Planner navigation', () => {
     await openForm();
     fillTrip();
     fireEvent.change(screen.getByLabelText('End date', { exact: true }), {
-      target: { value: '2026-11-30' },
+      target: { value: '2099-11-30' },
     });
     fireEvent.submit(screen.getByRole('form', { name: 'Trip details' }));
     expect(

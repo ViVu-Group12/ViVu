@@ -57,8 +57,8 @@ async function start(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: '+ Plan New Trip', exact: true }).click();
   await page.getByLabel('Group name', { exact: true }).fill('Da Nang – Hoi An');
   await page.getByLabel('Destination', { exact: true }).fill('Da Nang');
-  await page.getByLabel('Start date', { exact: true }).fill('2026-12-01');
-  await page.getByLabel('End date', { exact: true }).fill('2026-12-03');
+  await page.getByLabel('Start date', { exact: true }).fill('2099-12-01');
+  await page.getByLabel('End date', { exact: true }).fill('2099-12-03');
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await page.getByRole('button', { name: 'Open Map', exact: true }).click();
   await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
@@ -194,6 +194,115 @@ test('US006 cancel saves nothing and explicit overlap confirmation persists both
   expect(data.days[0].activities).toHaveLength(2);
 });
 
+test('US006-AC06 stale overlap confirmation preserves the draft and requires fresh review', async ({
+  page,
+}) => {
+  const tripId = await start(page);
+  await add(page, 'Morning walk');
+  await expect(page.locator('.itinerary-notice')).toContainText('Activity saved');
+  const original = await (await page.request.get(`/api/trips/${tripId}/itinerary`)).json();
+  const day = original.days[0];
+  const activityPath = `/api/trips/${tripId}/days/${day.id}/activities`;
+  const writes: { confirmOverlap: boolean; expectedVersion: number }[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === activityPath)
+      writes.push(request.postDataJSON());
+  });
+
+  await page.getByRole('button', { name: '+ Add Activity', exact: true }).click();
+  await page.getByLabel('Activity name', { exact: true }).fill('Breakfast draft');
+  await page.getByLabel('Start time', { exact: true }).fill('09:30');
+  await page.getByLabel('End time', { exact: true }).fill('10:30');
+  await page.getByLabel('Notes', { exact: false }).fill('Keep this unsaved breakfast plan.');
+  await page.getByRole('button', { name: 'Save activity', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Keep overlap & save', exact: true }),
+  ).toBeVisible();
+  expect((await (await page.request.get(`/api/trips/${tripId}/itinerary`)).json()).days[0]).toEqual(
+    day,
+  );
+  const concurrent = await page.request.post(activityPath, {
+    headers,
+    data: {
+      title: 'Another tab',
+      startAt: '2099-12-01T13:00:00+07:00',
+      endAt: '2099-12-01T14:00:00+07:00',
+      expectedVersion: day.itineraryVersion,
+    },
+  });
+  expect(concurrent.status()).toBe(201);
+  const latest = await (await page.request.get(`/api/trips/${tripId}/itinerary`)).json();
+  expect(latest.days[0].itineraryVersion).toBe(day.itineraryVersion + 1);
+  const staleResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' && new URL(response.url()).pathname === activityPath,
+  );
+  await page.getByRole('button', { name: 'Keep overlap & save', exact: true }).click();
+  const rejected = await staleResponse;
+  expect(rejected.status()).toBe(409);
+  expect((await rejected.json()).code).toBe('STALE_ITINERARY');
+  expect(writes.at(-1)).toMatchObject({
+    confirmOverlap: true,
+    expectedVersion: day.itineraryVersion,
+  });
+  await expect(page.getByRole('button', { name: 'Reload Latest', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save activity', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Keep overlap & save', exact: true })).toHaveCount(
+    0,
+  );
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue('Breakfast draft');
+  await expect(page.getByLabel('Start time', { exact: true })).toHaveValue('09:30');
+  await expect(page.getByLabel('End time', { exact: true })).toHaveValue('10:30');
+  await expect(page.getByLabel('Notes', { exact: false })).toHaveValue(
+    'Keep this unsaved breakfast plan.',
+  );
+  expect((await (await page.request.get(`/api/trips/${tripId}/itinerary`)).json()).days[0]).toEqual(
+    latest.days[0],
+  );
+
+  const writeCount = writes.length;
+  await page.getByRole('button', { name: 'Reload Latest', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save activity', exact: true })).toBeEnabled();
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue('Breakfast draft');
+  await expect(page.getByRole('button', { name: 'Keep overlap & save', exact: true })).toHaveCount(
+    0,
+  );
+  expect(writes).toHaveLength(writeCount);
+  expect((await (await page.request.get(`/api/trips/${tripId}/itinerary`)).json()).days[0]).toEqual(
+    latest.days[0],
+  );
+  await page.getByRole('button', { name: 'Save activity', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Keep overlap & save', exact: true }),
+  ).toBeVisible();
+  expect(writes.at(-1)).toMatchObject({
+    confirmOverlap: false,
+    expectedVersion: latest.days[0].itineraryVersion,
+  });
+  expect((await (await page.request.get(`/api/trips/${tripId}/itinerary`)).json()).days[0]).toEqual(
+    latest.days[0],
+  );
+  await page.getByRole('button', { name: 'Keep overlap & save', exact: true }).click();
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveCount(0);
+  expect(writes.at(-1)).toMatchObject({
+    confirmOverlap: true,
+    expectedVersion: latest.days[0].itineraryVersion,
+  });
+  const saved = await (await page.request.get(`/api/trips/${tripId}/itinerary`)).json();
+  expect(saved.days[0].itineraryVersion).toBe(latest.days[0].itineraryVersion + 1);
+  expect(saved.days[0].activities).toHaveLength(3);
+  expect(saved.days[0].activities).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        title: 'Breakfast draft',
+        startAt: '2099-12-01T02:30:00.000Z',
+        endAt: '2099-12-01T03:30:00.000Z',
+        note: 'Keep this unsaved breakfast plan.',
+      }),
+    ]),
+  );
+});
+
 test('US005 stale drafts survive reload and require a fresh save', async ({ page }) => {
   const tripId = await start(page);
   await add(page, 'Morning walk');
@@ -210,8 +319,8 @@ test('US005 stale drafts survive reload and require a fresh save', async ({ page
         headers,
         data: {
           title: 'Another tab',
-          startAt: '2026-12-01T13:00:00+07:00',
-          endAt: '2026-12-01T14:00:00+07:00',
+          startAt: '2099-12-01T13:00:00+07:00',
+          endAt: '2099-12-01T14:00:00+07:00',
           expectedVersion: day.itineraryVersion,
         },
       })
@@ -252,8 +361,8 @@ test('switching Trips through a hash link never transfers an unsaved activity dr
     data: {
       title: 'Second plan',
       destination: 'Hue',
-      startDate: '2026-12-01',
-      endDate: '2026-12-02',
+      startDate: '2099-12-01',
+      endDate: '2099-12-02',
       timezone: 'Asia/Ho_Chi_Minh',
     },
   });
@@ -281,19 +390,19 @@ test('US005 Viewer can read a real shared itinerary and cannot write through UI 
   try {
     await pool.query('insert into users(id,email) values($1,$2)', [owner, `${owner}@example.com`]);
     await pool.query(
-      "insert into trips(id,owner_id,title,destination,start_date,end_date,timezone) values($1,$2,'Shared coastal escape','Da Nang','2026-12-01','2026-12-01','Asia/Ho_Chi_Minh')",
+      "insert into trips(id,owner_id,title,destination,start_date,end_date,timezone) values($1,$2,'Shared coastal escape','Da Nang','2099-12-01','2099-12-01','Asia/Ho_Chi_Minh')",
       [trip, owner],
     );
     await pool.query(
       "insert into trip_members(trip_id,user_id,role) values($1,$2,'OWNER'),($1,$3,'VIEWER')",
       [trip, owner, me.id],
     );
-    await pool.query("insert into trip_days(id,trip_id,date) values($1,$2,'2026-12-01')", [
+    await pool.query("insert into trip_days(id,trip_id,date) values($1,$2,'2099-12-01')", [
       day,
       trip,
     ]);
     await pool.query(
-      "insert into activities(id,trip_day_id,title,start_at,end_at) values($1,$2,'Shared river walk','2026-12-01T09:00+07:00','2026-12-01T10:00+07:00')",
+      "insert into activities(id,trip_day_id,title,start_at,end_at) values($1,$2,'Shared river walk','2099-12-01T09:00+07:00','2099-12-01T10:00+07:00')",
       [activity, day],
     );
   } finally {
@@ -310,8 +419,8 @@ test('US005 Viewer can read a real shared itinerary and cannot write through UI 
         headers,
         data: {
           title: 'Forbidden edit',
-          startAt: '2026-12-01T09:00+07:00',
-          endAt: '2026-12-01T10:00+07:00',
+          startAt: '2099-12-01T09:00+07:00',
+          endAt: '2099-12-01T10:00+07:00',
           expectedVersion: 0,
         },
       })

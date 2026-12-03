@@ -240,6 +240,7 @@ export function Itinerary({
     if (saving) return;
     if (draft && !window.confirm('Discard the unsaved activity and switch days?')) return;
     setDayId(next.id);
+    setStale(false);
     setDraft(null);
     setSelected(null);
     setOverlap('');
@@ -304,6 +305,30 @@ export function Itinerary({
       >
         {findingPlace ? 'Back to day plan' : 'Find places on map'}
       </button>
+      {stale && (
+        <div className="itinerary-banner itinerary-banner--stale" role="alert">
+          <strong>A newer itinerary is available</strong>
+          <p>Your draft is still here. Reload to review the latest day before saving.</p>
+          <button onClick={() => void reload()} disabled={loading}>
+            Reload Latest
+          </button>
+        </div>
+      )}
+      {error && !stale && (
+        <div className="itinerary-banner itinerary-banner--error" role="alert">
+          <p>{error}</p>
+          {!data && (
+            <button onClick={() => void reload()} disabled={loading}>
+              Try again
+            </button>
+          )}
+        </div>
+      )}
+      {notice && (
+        <p className="itinerary-notice" role="status">
+          {notice}
+        </p>
+      )}
       {!findingPlace && (
         <>
           {loading && !data ? (
@@ -341,30 +366,6 @@ export function Itinerary({
                 </span>
               </div>
             </>
-          )}
-          {stale && (
-            <div className="itinerary-banner itinerary-banner--stale" role="alert">
-              <strong>A newer itinerary is available</strong>
-              <p>Your draft is still here. Reload to review the latest day before saving.</p>
-              <button onClick={() => void reload()} disabled={loading}>
-                Reload Latest
-              </button>
-            </div>
-          )}
-          {error && !stale && (
-            <div className="itinerary-banner itinerary-banner--error" role="alert">
-              <p>{error}</p>
-              {!data && (
-                <button onClick={() => void reload()} disabled={loading}>
-                  Try again
-                </button>
-              )}
-            </div>
-          )}
-          {notice && (
-            <p className="itinerary-notice" role="status">
-              {notice}
-            </p>
           )}
           <div className="itinerary-timeline" aria-busy={loading}>
             {day && !day.activities.length && (

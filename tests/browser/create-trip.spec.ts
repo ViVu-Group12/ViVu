@@ -67,8 +67,8 @@ async function fill(page: import('@playwright/test').Page) {
   );
   await page.getByLabel('Group name', { exact: true }).fill('A few days in Hoi An');
   await page.getByLabel('Destination', { exact: true }).fill('Hoi An, Vietnam');
-  await page.getByLabel('Start date', { exact: true }).fill('2026-12-01');
-  await page.getByLabel('End date', { exact: true }).fill('2026-12-03');
+  await page.getByLabel('Start date', { exact: true }).fill('2099-12-01');
+  await page.getByLabel('End date', { exact: true }).fill('2099-12-03');
 }
 
 test('live map endpoints reject direct anonymous requests before query processing', async ({
@@ -418,8 +418,8 @@ test('My Trips uses the photo card layout and opens a separate Create Travel Gro
           data: {
             title,
             destination,
-            startDate: '2026-12-01',
-            endDate: '2026-12-03',
+            startDate: '2099-12-01',
+            endDate: '2099-12-03',
             timezone: 'Asia/Ho_Chi_Minh',
           },
         })
