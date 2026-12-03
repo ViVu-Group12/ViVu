@@ -8,7 +8,7 @@ Trip CRUD modules; it does not replace them.
 
 ## User workflow
 
-Sign in, create or locate a Trip, and choose **Open itinerary**. Select a day and
+Sign in, create or locate a Trip, and choose **Open Map**, then the **Itinerary** tab. Select a day and
 use **Add Activity** to enter a name, local start/end times and optional notes.
 Select a saved activity to edit or remove it. Changes persist through reload;
 the URL hash identifies the selected Trip. Viewer memberships can read the
@@ -20,12 +20,13 @@ the draft remains available for review, and overlap confirmation must be renewed
 Times use the Trip timezone, independently of the browser timezone. Nonexistent
 and ambiguous daylight-saving inputs require choosing an unambiguous time.
 
-The UI follows Figma Concept A's [A3 itinerary](https://www.figma.com/design/gtDCIwVgmYKBV4n7dkmb7D/ViVu---UI_UX-Design?node-id=43-212)
+The UI follows Figma Concept A's A2/A3 shared map header, [A3 itinerary](https://www.figma.com/design/gtDCIwVgmYKBV4n7dkmb7D/ViVu---UI_UX-Design?node-id=43-212)
 and [A14 conflict states](https://www.figma.com/design/gtDCIwVgmYKBV4n7dkmb7D/ViVu---UI_UX-Design?node-id=162-559).
 The downloaded background/vector assets live under `apps/web/src/assets/itinerary/`.
-The map backdrop is illustrative. Manually entered activities have no geographic
-coordinates, so this increment does not fabricate pins, directions, ratings or
-travel times. Discovery, group expenses and AI ordering are separate increments.
+The live map uses Goong tiles and place search. Manually entered activities have no
+geographic coordinates, so this increment does not fabricate activity pins,
+directions, ratings or travel times. US009 catalog/manual filters, group expenses
+and AI ordering are separate increments; issue #33 remains reserved for discovery.
 
 ## API and persistence
 
@@ -72,7 +73,7 @@ profile update behavior through an accessible profile dialog. Historical example
 cards and unimplemented preferences/assistant features keep their explicit design
 or later-sprint labels. Goong and the current scheduling API remain in use.
 
-The itinerary uses Goong tiles, place search and nearby category keyword searches
+The itinerary uses Goong tiles and text place search
 through MapLibre. Configure `VITE_GOONG_MAPTILES_KEY` (public browser tile key) and
 `GOONG_API_KEY` (server-only REST key) in the root ignored `.env`; restart the web
 and API processes after changes and rebuild for production. Live read-only
@@ -95,6 +96,9 @@ activity write controls. No coordinates, unsupported ratings or prices are inven
 or persisted. Additional working specifications and evidence stay in ignored
 `.local/issue9-goong/`.
 
+Search and selection preserve the existing MapLibre map instance. Recommended and
+itinerary views use the same Figma A2/A3 header presentation.
+
 The activity migration is generated after main's consolidated account migration,
 preserving its SQL and snapshot. The upgrade test checks existing account, session
 and activity data and retains the applied migration history.
@@ -105,6 +109,17 @@ Use the existing [account startup guide](../user-management/implementation.md).
 Apply `npm run db:migrate` to the intended development database before starting the
 updated application, then run `npm run dev:api` and `npm run dev:web`.
 Use dedicated test/browser databases; never reset shared application data.
+Docker Compose binds PostgreSQL to `127.0.0.1:55432` by default. Set `POSTGRES_PORT`
+to choose another host port and match that port in `DATABASE_URL`; do not delete
+existing volumes to resolve a port conflict.
+
+For a standalone map UI review, run `npm run review:maps` and open
+`http://127.0.0.1:5180`. The harness uses synthetic place fixtures and a local map
+style without `.env`, provider keys, PostgreSQL or external Goong requests. Try
+`cafe`, `park`, `hotel`, `no-match` or `error`. Selection and Add to day open demo
+state only; the harness cannot verify live provider data or scheduling persistence.
+Run `npm run test:maps` for map type/unit checks and `npm run test:maps:browser`
+for browser checks; the browser command starts its own fixture server.
 
 Run `npm run verify`, `npm run build`, `npm run format:check` and
 `npm run test:e2e`. The scheduling API cases are in

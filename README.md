@@ -23,11 +23,23 @@ permissions; shared expenses; and evidence-linked AI review summaries.
 - [Repository working rules](AGENTS.md)
 - [Constitution](.specify/memory/constitution.md)
 
-This repository contains the active specifications, the issue #8 Trip CRUD slice
-and the rebuilt issue #7 accounts under `apps/`. See the account
+This repository contains the active specifications, the issue #8 Trip CRUD slice,
+the rebuilt issue #7 accounts and issue #9 daily scheduling under `apps/`. See the account
 [startup guide](specs/user-management/implementation.md) and
 [fresh acceptance evidence](specs/user-management/acceptance-evidence.md) for actual local results. The Google Doc is maintained separately. Earlier sprint estimates
 are historical and must be re-estimated after the scope change.
+
+Issue #9 also restores the Figma traveler interface and integrates Goong map search.
+See [scheduling implementation](specs/trip-itinerary-management/implementation.md)
+and [local evidence](specs/trip-itinerary-management/acceptance-evidence.md) for
+configuration and verification status. US009 catalog/manual filters remain separate;
+category controls are disabled and issue #33 remains reserved for discovery.
+
+For a map UI review without `.env`, API keys or PostgreSQL, run
+`npm run review:maps` and open `http://127.0.0.1:5180`. It uses synthetic fixtures
+without live Goong calls. Run `npm run test:maps` and `npm run test:maps:browser`
+for automated fixture checks. Full application setup uses Compose PostgreSQL on
+`127.0.0.1:55432` by default, configurable through `POSTGRES_PORT`.
 
 ## Structure and Checks
 
@@ -37,7 +49,7 @@ specs/<feature>/us-xxx-*/    Exactly one story with spec.md, plan.md and tasks.m
 .specify/memory/            Constitution
 tools/validate_docs.py      Structure, links, status and contract checks
 apps/api/                   NestJS API and incremental PostgreSQL migration
-apps/web/                   React Trip CRUD interface
+apps/web/                   React traveler interface, activities and Goong map
 ```
 
 Run `python tools/validate_docs.py`. Documentation checks are not application tests.

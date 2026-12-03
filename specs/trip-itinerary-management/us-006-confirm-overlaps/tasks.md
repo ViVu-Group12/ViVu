@@ -1,8 +1,9 @@
 # Tasks for US006 Understand and confirm overlapping activities
 
-Local implementation and acceptance passed for issue #9. See
+Local implementation and final review acceptance passed for issue #9.
+Completed verification tasks below refer to the final local evidence. See
 [acceptance evidence](../acceptance-evidence.md) and [implementation notes](../implementation.md).
-Remote CI and PostgreSQL 16 remain Not Run for this increment.
+PostgreSQL 16.16 local acceptance passed. Remote CI is not yet verified.
 
 ## Prerequisites
 

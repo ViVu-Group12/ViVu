@@ -1,40 +1,57 @@
 # Issue 9 daily activity acceptance evidence
 
-Date: 25 November 2026 (Asia/Saigon). Branch: `feat/9-daily-activity-scheduling`.
-Base commit: `2f08c9a3376d842c3794f7a2ec3841e5b0a755fd`; results were recorded before the implementation commit.
-Source build SHA-256: `96bb360d43ad169f055e5aec870436f3adebedb7e90ebbe3297079f988d8a7f4`.
-Identified using `python tools/identify_build.py`.
+Date: 3 December 2026 (Asia/Saigon). Branch: `feat/9-daily-activity-scheduling`.
+This records the final local review-correction working tree based on local commit
+`317b9a2`; it supersedes the earlier baseline-only results.
+Source build SHA-256: `e407cdbe741b0d30067514d137fa2e2612892f21e9a4bbd4a7132ae33a2bae17`.
+Identified with `python tools/identify_build.py` after source/configuration edits.
+The identifier fingerprints local source/configuration bytes; it is not a Git commit ID.
 See [implementation notes](implementation.md) for API and Figma sources.
 
 ## Environment and actual outcomes
 
-Windows, Node 24, PostgreSQL 18 in an isolated cluster on `127.0.0.1:55434`.
-Development, API-test and browser databases are separate from existing account
-databases. API tests create/remove disposable databases. Mail uses preview/fixtures;
-no real Gmail or Google provider flow was exercised.
+Windows, Node 24.22.1, Docker PostgreSQL 16.16 (`postgres:16-alpine`) exposed on
+`127.0.0.1:61285`. Development `vivu`, API-test `vivu_test` and browser
+`vivu_browser` databases are separate. API tests create/remove disposable databases.
+Mail and provider tests use preview/controlled fixtures; no live Gmail, Google
+sign-in or live Goong provider verification is claimed by these runs.
 
 | Check | Actual outcome |
 |---|---|
-| `npm run verify` | Exit0: documentation, lint, both typechecks, 14 API suites / 126 tests, 2 web suites / 3 tests |
-| `npm run build` | Exit0 for API and web |
-| `npm run format:check` | Exit0 after formatting generated metadata |
-| `npm run db:migrate` / `npm run db:seed` | Exit0 on dedicated development database; no credentials seeded |
-| `npm run db:generate -w @vivu/api` | Exit0; no remaining schema changes |
-| Browser acceptance | 22 passed: 16 existing account cases plus 6 scheduling cases |
-| Independent review | Two findings reproduced, fixed and rechecked; no remaining important findings reported |
-| `git diff --check` | Exit0 |
+| `npm run verify` | Exit0: docs validation, lint (0 errors; 2 existing warnings), both workspace typechecks, 169 API tests and 37 web tests passed. |
+| No-env `npm run verify` simulation | Exit0 with root `.env` hidden and AUTH_SECRET/TEST_DATABASE_URL/DATABASE_URL unset: 72 API tests passed, 97 database-dependent tests skipped; 37 web tests passed. User environment files were not changed. |
+| `npm run build` | Exit0 for API and web. |
+| `npm run format:check` | Exit0. Windows CRLF files were normalized to LF; this introduced no additional Git diff paths. |
+| Database browser acceptance (`npm run test:e2e`) | 35 passed using Edge and the isolated browser database. |
+| Offline fixture browser acceptance (`npm run test:maps:browser`) | 3 passed against the local fixture server, including no external requests and private-path blocking. |
+| `npm run test:maps` | Exit0: review-harness typecheck and 11 focused map tests passed. |
+| `git diff --check` | Exit0. |
 
 The Windows `python3` launcher was unavailable, so an ignored local shim forwarded
-to installed Python. Browser acceptance used Edge through an ignored configuration
-extending the repository Playwright config. PostgreSQL 16 and remote CI for this
-increment remain Not Run. No push, merge or real application-database upgrade occurred.
+to installed Python. Browser runs used Edge through ignored local configurations.
+Remote CI for the final correction commit is not yet verified; these local results
+do not claim deployment or a production-database upgrade. The populated migration
+upgrade fixture verifies preservation and replay separately from production data.
 
-Private local logs: `.local/scheduling-final-verify.log` and
-`.local/scheduling-browser.log`. Inspected screenshots:
-`test-results/itinerary-desktop.png` (1440 x 900) and
-`test-results/itinerary-mobile.png` (390px wide). Panel/card styling, original Figma
-map/vector assets and the mobile form were inspected. The backdrop is illustrative;
-no activity coordinates or routing guarantees are invented.
+Review logs stay in ignored `.local/`: `pr50-review-verify.log`,
+`pr50-clean-verify.log`, `pr50-review-build.log`, `pr50-review-browser.log`,
+`pr50-review-format-final.log`, `pr50-fixture-browser.log` and `pr50-map-tests.log`.
+Screenshots stay in ignored `test-results/`. The live map uses Goong tiles and REST
+place data; offline review uses synthetic fixtures. No coordinates, ratings,
+routing or travel times are fabricated for manually entered activities.
+
+## Review regression coverage
+
+- Anonymous/invalid sessions cannot reach live Goong calls; exhausted account/IP
+  budgets return 429 before provider calls, with shared PostgreSQL counters.
+- Map errors shown to users contain no environment-file/key configuration instructions.
+- Future UI trip dates keep Upcoming-list scenarios independent of December 2026.
+- Database activity suites skip cleanly without TEST_DATABASE_URL; map HTTP tests
+  set and restore their own test AUTH_SECRET.
+- Stale/error recovery remains visible in place-search mode. Discarding a stale
+  draft to switch days unlocks the unaffected day.
+- The two live map lookup operations and their security/errors are now specified
+  in the feature OpenAPI contract; this does not implement US009 catalog discovery.
 
 ## US005 scenario mapping
 
@@ -42,8 +59,8 @@ no activity coordinates or routing guarantees are invented.
 |---|---|
 | US005-AC01 | Pass. Valid authorized activity creation persists on the local TripDay; browser save/reload. Pass. |
 | US005-AC02 | Pass. Foreign TripDay receives 404 without mutation. Pass. |
-| US005-AC03 | Pass. Viewer writes receive 403; inactive membership receives 404, including after an overlap warning. Browser Viewer UI and direct API-write rejection. Pass. |
-| US005-AC04 | Pass. Equal/inverted times, missing offsets and times outside the local day fail without writes. Pass. |
+| US005-AC03 | Pass. Viewer writes receive 403; inactive membership receives 404, including after an overlap warning. Inactive-member update/delete also preserve the saved day and activities. Browser Viewer UI and direct API-write rejection. Pass. |
+| US005-AC04 | Pass. Equal/inverted create and update times, missing offsets and times outside the local day fail without writes. Pass. |
 | US005-AC05 | Pass. Title/time/note edits persist, advance versions and preserve unrelated activities; browser edit/reload. Pass. |
 | US005-AC06 | Pass. Only the selected activity is deleted; its day and other activities remain; browser reload confirms deletion. Pass. |
 | US005-AC07 | Pass. Foreign-Trip update/delete returns 404 and preserves both Trips. Pass. |
@@ -56,9 +73,9 @@ no activity coordinates or routing guarantees are invented.
 | US006-AC01 | Pass. Overlap returns `OVERLAP_CONFIRMATION_REQUIRED`; activity count/day version stay unchanged. Pass. |
 | US006-AC02 | Pass. Explicit confirmation saves after current rights/version/time checks. Pass. |
 | US006-AC03 | Pass. Adjacent 09:00-10:00 and 10:00-11:00 activities save without confirmation. Pass. |
-| US006-AC04 | Pass. A containing interval produces a warning and no write. Pass. |
+| US006-AC04 | Pass. A containing interval returns OVERLAP_CONFIRMATION_REQUIRED with unchanged activity count, saved rows and day version. Pass. |
 | US006-AC05 | Pass. Browser cancellation leaves the original activity and no proposed activity. Pass. |
-| US006-AC06 | Pass. A committed day change invalidates the earlier confirmation with `STALE_ITINERARY`. Pass. |
+| US006-AC06 | Pass. A committed day change invalidates the earlier confirmation with `STALE_ITINERARY`; the browser preserves draft fields and writes nothing until reload, fresh Save and renewed overlap confirmation. Pass. |
 | US006-AC07 | Pass. Unchanged-time edits exclude the edited activity from self-comparison. Pass. |
 
 ## Additional regression evidence
@@ -74,6 +91,16 @@ no activity coordinates or routing guarantees are invented.
 - HTTP validation rejects unknown fields, malformed times, negative versions and
   invalid confirmation types. Viewer UI restrictions are also enforced by the API.
 
-Intermediate checks exposed shared auth rate limits between browser fixtures and
-horizontal overflow from the map. Fixtures now isolate rate limits, and the layout
-clips the backdrop at the viewport. Final runs above supersede those failures.
+## Review scope and reproduction
+
+Issue #9 includes the authorized Goong map integration, restored Figma traveler
+interface, offline map review harness and configurable Docker PostgreSQL port.
+This does not complete US009's catalog/manual-filter acceptance; category controls
+remain disabled and the discovery work reserved for issue #33 remains separate.
+
+`npm run review:maps` opens `http://127.0.0.1:5180` using synthetic search/detail
+fixtures and a local map style, without `.env`, provider keys, PostgreSQL or live
+Goong requests. Run `npm run test:maps` and `npm run test:maps:browser` for its
+automated checks. The browser command starts its own fixture server. This harness
+checks UI behavior and cannot establish live provider or persisted scheduling
+success. Full application browser checks still require isolated databases.

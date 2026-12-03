@@ -3,7 +3,7 @@
   "info": {
     "title": "ViVu Trip and Itinerary Management",
     "version": "0.1.0",
-    "description": "Trip CRUD, private itinerary reads and Activity CRUD run under /api. Ordering suggestion/application paths remain draft Sprint 2 interfaces."
+    "description": "Trip CRUD, private itinerary reads, Activity CRUD and authenticated Goong lookups for explicit itinerary drafts run under /api. Ordering interfaces remain draft. Catalog discovery/manual filters belong to the separate discovery contracts."
   },
   "servers": [
     {
@@ -20,7 +20,7 @@
     "/trips": {
       "get": {
         "summary": "List authorized Trips",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR01\u2013BR08; OP01\u2013OP02. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "001_accounts_trips_get_trips",
         "responses": {
           "200": {
@@ -134,7 +134,7 @@
       },
       "post": {
         "summary": "Create Trip",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR01\u2013BR08; OP01\u2013OP02. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "001_accounts_trips_post_trips",
         "responses": {
           "201": {
@@ -213,7 +213,7 @@
     "/trips/{tripId}": {
       "get": {
         "summary": "Read private Trip",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR01\u2013BR08; OP01\u2013OP02. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "001_accounts_trips_get_trips_tripId",
         "responses": {
           "200": {
@@ -291,7 +291,7 @@
       },
       "patch": {
         "summary": "Update Trip with version",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR01\u2013BR08; OP01\u2013OP02. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "001_accounts_trips_patch_trips_tripId",
         "responses": {
           "200": {
@@ -379,7 +379,7 @@
       },
       "delete": {
         "summary": "Delete owned Trip",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR01\u2013BR08; OP01\u2013OP02. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "001_accounts_trips_delete_trips_tripId",
         "responses": {
           "204": {
@@ -1012,6 +1012,259 @@
           }
         }
       }
+    },
+    "/v1/maps/places": {
+      "get": {
+        "summary": "Search live Goong places for an explicit itinerary draft",
+        "operationId": "us005_search_goong_places",
+        "description": "Requires a valid session. Shared fixed-minute budgets: 20 searches/account and 60 searches/IP. Account and trusted socket IP are server-derived. At most five predictions are returned; selection and lookup never mutate a trip. Category UI is disabled in this branch and does not implement US009 catalog/manual filters. Unknown query parameters are rejected.",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "sessionBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "description": "Trimmed search text. Requires 2\u2013120 characters when category is all; optional with a category keyword."
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "restaurants",
+                "cafes",
+                "hotels",
+                "attractions"
+              ],
+              "default": "all"
+            },
+            "description": "Optional provider keyword selector; the current UI uses all and leaves category controls disabled."
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated normalized Goong suggestions, possibly empty. No price/rating or freshness is invented.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "items",
+                    "source"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "maxItems": 5,
+                      "items": {
+                        "$ref": "#/components/schemas/GoongPlaceSuggestion"
+                      }
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "Goong"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_MAP_QUERY or INVALID_PLACE_ID; unknown/repeated parameters and invalid coordinates are rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED; missing, malformed, expired or revoked session. No provider request is made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED for account/IP budgets, GOONG_BUSY for a full bounded queue, or GOONG_RATE_LIMIT from the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until retry for account/IP budget rejections.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "GOONG_UNAVAILABLE; timeout, transport failure or invalid provider response. No provider URLs or secrets are returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "GOONG_NOT_CONFIGURED or dependency unavailable; public messages contain no environment configuration instructions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/maps/places/{placeId}": {
+      "get": {
+        "summary": "Resolve a Goong place before explicit selection or adding a draft",
+        "operationId": "us005_get_goong_place",
+        "description": "Requires a valid session. Shared fixed-minute budgets: 60 details/account and 180 details/IP. The result is read-only external place data and does not create an activity. Provider calls share bounded per-process pacing and timeouts.",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "sessionBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "placeId",
+            "in": "path",
+            "required": true,
+            "description": "URL-encode the entire provider ID, including any slash, plus or equals characters.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[!-~]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated provider identity, address and coordinates.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoongPlaceDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_MAP_QUERY or INVALID_PLACE_ID; unknown/repeated parameters and invalid coordinates are rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED; missing, malformed, expired or revoked session. No provider request is made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED for account/IP budgets, GOONG_BUSY for a full bounded queue, or GOONG_RATE_LIMIT from the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until retry for account/IP budget rejections.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "GOONG_UNAVAILABLE; timeout, transport failure or invalid provider response. No provider URLs or secrets are returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "GOONG_NOT_CONFIGURED or dependency unavailable; public messages contain no environment configuration instructions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1020,7 +1273,13 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "vivu.sid",
-        "description": "Proposed cookie name. Server session; HttpOnly/Secure/SameSite, CSRF protection on mutations."
+        "description": "Implemented server session cookie; HttpOnly and SameSite=Lax, Secure with HTTPS origins. Mutations additionally require CSRF protection."
+      },
+      "sessionBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Opaque session token",
+        "description": "Existing valid 43-character opaque server session token. This is not a JWT."
       }
     },
     "schemas": {
@@ -1490,6 +1749,87 @@
             "items": {
               "$ref": "#/components/schemas/TripDay"
             }
+          }
+        }
+      },
+      "GoongPlaceSuggestion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "address",
+          "category"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "pattern": "^[!-~]+$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "GoongPlaceDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "address",
+          "category",
+          "lat",
+          "lng",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "pattern": "^[!-~]+$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "lat": {
+            "type": "number",
+            "format": "double",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "format": "double",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "Goong"
+            ]
           }
         }
       }

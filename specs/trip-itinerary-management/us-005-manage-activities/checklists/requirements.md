@@ -5,3 +5,7 @@
 - [x] [Tasks](../tasks.md) reference only US005, with actual execution evidence when complete.
 - [x] Data, API, authorization and transaction behavior match the shared feature rules.
 - [x] Open decisions and delivery estimates are not reported as approved.
+
+Local final review acceptance passed; actual outcomes are recorded in
+[acceptance evidence](../../acceptance-evidence.md). This checklist records the
+requirements review and does not claim remote CI or live-provider verification.
