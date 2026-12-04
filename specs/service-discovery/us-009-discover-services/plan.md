@@ -13,3 +13,7 @@ Search source-backed destinations, foods, restaurants and hotels with manual fil
 Expose provenance and unknown evidence. Share hard-exclusion behavior with US019;
 do not depend on Provider publication, Service inventory or Slot availability.
 Run all US009-AC scenarios and track tasks in [tasks.md](tasks.md).
+
+## Sprint 3 Provider/Admin integration
+
+Implement US009-AC04 through US009-AC06 under BR43-BR45 and the [Admin contract](../../admin-moderation/contracts/openapi.json). Use the current publication/visibility predicate, invalidate affected derivatives in the same transaction and recheck versions before serving cached or in-flight output. Record cross-role denial, changed eligibility and rollback evidence; application results are Not Run.

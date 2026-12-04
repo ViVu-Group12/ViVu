@@ -27,6 +27,10 @@ As a Traveler comparing restaurants or hotels, I want an AI summary that highlig
 - **US021-AC13:** Given a negative review containing only generic minor praise such as nice decor, when highlights are selected without a relevant user preference or substantial decision impact, then the praise is not automatically promoted merely to balance positive and negative counts.
 - **US021-AC14:** Given a single review reporting both a major problem and exceptional staff assistance, when both details are highlighted, then the connection and qualifications are preserved without implying the assistance cancels the problem or that either experience is typical of all visits.
 
+- **US021-AC15:** Given an Admin hides a review cited by a cached or in-flight summary, when summary output is requested after the decision commits, then reject the old evidence version and do not serve the hidden text or citation as current.
+- **US021-AC16:** Given eligible public reviews remain after moderation, when a summary is regenerated, then use only currently eligible distinct review IDs and disclose current coverage while keeping private attachments excluded.
+- **US021-AC17:** Given the last eligible review is hidden or regeneration fails, when I request a summary, then show no-review or unavailable status and preserve access only to currently eligible originals.
+
 ## Requirements and Boundaries
 
 FR30 and BR36-BR38 are defined in the [scope amendment](../../_shared/business/scope-update.md). Summary content includes an overview, common pros/cons and a visually distinct notable-reports section. Never infer review authenticity, verified service use, allergen safety or a venue-wide conclusion from a single allegation. A source reference supports traceability, not truth verification. Do not invent absent issues or strengths. Highlight selection is symmetric: important positive details in negative reviews and important negative details in positive reviews are equally eligible. Importance means practical relevance to a decision, not mandatory sentiment balance. Exact ranking weights remain open; no personalization is inferred without supplied preferences.
