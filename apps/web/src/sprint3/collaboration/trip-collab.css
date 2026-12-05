@@ -1,0 +1,388 @@
+.collab-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.collab-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.collab-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.collab-title-row h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.collab-subtitle {
+  margin: 4px 0 0;
+  color: #54635f;
+  font-size: 0.92rem;
+}
+
+.collab-role-badge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: #e0ebe3;
+  color: #053b30;
+}
+
+.collab-role-badge--viewer {
+  background: #eef0f2;
+  color: #4a5560;
+}
+
+.collab-readonly-banner {
+  background: #fef7e8;
+  border: 1px solid #eed29a;
+  color: #7c4d00;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+}
+
+.collab-status {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: #e4f4eb;
+  color: #0e5a38;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.collab-error {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: #fde8e4;
+  color: #8b2319;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.collab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.collab-card {
+  background: #ffffff;
+  border: 1px solid #e2e6e3;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.collab-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #053b30;
+}
+
+.collab-card h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #151c22;
+}
+
+.collab-subsection {
+  border-top: 1px solid #ecefe9;
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.collab-member-list,
+.collab-invite-list,
+.collab-expense-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.collab-member-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #ecefe9;
+  border-radius: 10px;
+  background: #faf9f5;
+  flex-wrap: wrap;
+}
+
+.collab-member-item.is-inactive {
+  opacity: 0.6;
+}
+
+.collab-member-item div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.collab-member-item small {
+  color: #54635f;
+  font-size: 0.8rem;
+}
+
+.collab-member-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.collab-invite-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f5f7f5;
+  font-size: 0.85rem;
+}
+
+.collab-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.collab-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #2f3e39;
+}
+
+.collab-form input,
+.collab-form select,
+.collab-member-actions select {
+  padding: 9px 11px;
+  border: 1px solid #c9d2cc;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.88rem;
+  background: #ffffff;
+}
+
+.collab-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.collab-form-inline {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.collab-form-inline input {
+  flex: 1;
+  min-width: 180px;
+}
+
+.collab-form-actions,
+.collab-expense-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.collab-btn-secondary {
+  border: 1px solid #c9d2cc;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #183a2b;
+  padding: 6px 11px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.collab-btn-danger {
+  border: 0;
+  border-radius: 8px;
+  background: #8f342d;
+  color: #ffffff;
+  padding: 6px 11px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.collab-budget-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.collab-metric {
+  background: #f5f9f6;
+  border: 1px solid #d9e7de;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.collab-metric small {
+  color: #54635f;
+  font-size: 0.78rem;
+}
+
+.collab-metric strong {
+  color: #053b30;
+  font-size: 0.96rem;
+}
+
+.collab-table-wrap {
+  overflow-x: auto;
+}
+
+.collab-balance-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.collab-balance-table th,
+.collab-balance-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #ecefe9;
+}
+
+.collab-balance-table th {
+  color: #54635f;
+  font-weight: 700;
+  background: #faf9f5;
+}
+
+.collab-balance--positive {
+  color: #0f6b43;
+  font-weight: 700;
+}
+
+.collab-balance--negative {
+  color: #a12c24;
+  font-weight: 700;
+}
+
+.collab-balance--settled {
+  color: #54635f;
+  font-weight: 600;
+}
+
+.collab-participants {
+  border: 1px solid #e2e6e3;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 0;
+}
+
+.collab-participants legend {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #2f3e39;
+  padding: 0 4px;
+}
+
+.collab-checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.collab-checkbox-label {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 6px !important;
+  font-weight: 500 !important;
+}
+
+.collab-share-preview {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f4f9f6;
+  color: #053b30;
+  font-size: 0.8rem;
+}
+
+.collab-expense-item {
+  border: 1px solid #e2e6e3;
+  border-radius: 10px;
+  padding: 12px;
+  background: #fffdf9;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.collab-expense-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.collab-expense-top div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.collab-expense-top small,
+.collab-expense-shares,
+.collab-empty {
+  margin: 0;
+  color: #54635f;
+  font-size: 0.8rem;
+}
+
+.collab-expense-amount {
+  color: #053b30;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .collab-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .collab-form-row,
+  .collab-budget-metrics {
+    grid-template-columns: 1fr;
+  }
+}

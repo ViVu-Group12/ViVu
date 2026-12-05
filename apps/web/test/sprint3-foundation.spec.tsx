@@ -1,91 +1,55 @@
-import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { App } from '../src/App';
 import {
   adminApi,
   budgetApi,
   collaborationApi,
+  formatRoleLabel,
   formatVnd,
   providerApi,
   resolveWorkspaceAccess,
   reviewsApi,
 } from '../src/sprint3/api';
-import type { User } from '../src/api';
-
-function stubSignedIn(user: User) {
-  const fetcher = vi.fn(async (input: unknown) => {
-    const url = String(input);
-    if (url.endsWith('/v1/me')) return new Response(JSON.stringify(user));
-    if (url.includes('/trips')) return new Response(JSON.stringify({ items: [] }));
-    return new Response(JSON.stringify({}));
-  });
-  vi.stubGlobal('fetch', fetcher);
-  return fetcher;
-}
-
-describe('Sprint 3 workspace navigation', () => {
-  it('hides Admin navigation for Traveler accounts and allows switching to Provider onboarding', async () => {
-    stubSignedIn({
-      id: 'user-1',
-      email: 'traveler@example.com',
-      displayName: 'Minh Anh',
-      role: 'TRAVELER',
-    });
-    render(<App />);
-    const nav = await screen.findByRole('navigation', { name: 'Workspace navigation' });
-    expect(nav).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Trips' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'Reviews' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Provider' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Provider' }));
-    expect(screen.getByRole('heading', { name: 'Provider Workspace' })).toBeInTheDocument();
-  });
-
-  it('shows Admin navigation for Admin accounts and renders Admin dashboard shell', async () => {
-    stubSignedIn({
-      id: 'admin-1',
-      email: 'admin@example.com',
-      displayName: 'Admin User',
-      role: 'ADMIN',
-    });
-    render(<App />);
-    const adminButton = await screen.findByRole('button', { name: 'Admin' });
-    expect(screen.getByText('admin@example.com · Admin')).toBeInTheDocument();
-    fireEvent.click(adminButton);
-    expect(
-      screen.getByRole('heading', { name: 'Admin Approval & Moderation Dashboard' }),
-    ).toBeInTheDocument();
-  });
-
-  it('displays Provider role label for approved Provider accounts without Admin access', async () => {
-    stubSignedIn({
-      id: 'prov-1',
-      email: 'provider@example.com',
-      displayName: 'Bep Nha',
-      role: 'PROVIDER',
-    });
-    render(<App />);
-    expect(await screen.findByText('provider@example.com · Provider')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument();
-  });
-});
 
 describe('Sprint 3 API client and helpers', () => {
-  it('derives workspace access from server capabilities when provided', () => {
-    const access = resolveWorkspaceAccess({
-      id: 'u-1',
-      email: 'u@example.com',
-      displayName: 'User',
-      role: 'TRAVELER',
-      capabilities: {
-        canManageTrips: true,
-        canAccessProviderWorkspace: false,
-        canAccessAdminDashboard: false,
-      },
-    });
-    expect(access).toEqual({ trips: true, reviews: true, provider: false, admin: false });
+  it('derives workspace access from role and server capabilities', () => {
+    expect(
+      resolveWorkspaceAccess({
+        id: 'u-1',
+        email: 'traveler@example.com',
+        displayName: 'Traveler',
+        role: 'TRAVELER',
+      }),
+    ).toEqual({ trips: true, reviews: true, provider: true, admin: false });
+
+    expect(
+      resolveWorkspaceAccess({
+        id: 'a-1',
+        email: 'admin@example.com',
+        displayName: 'Admin',
+        role: 'ADMIN',
+      }),
+    ).toEqual({ trips: true, reviews: true, provider: true, admin: true });
+
+    expect(
+      resolveWorkspaceAccess({
+        id: 'u-2',
+        email: 'u@example.com',
+        displayName: 'User',
+        role: 'TRAVELER',
+        capabilities: {
+          canManageTrips: true,
+          canAccessProviderWorkspace: false,
+          canAccessAdminDashboard: false,
+        },
+      }),
+    ).toEqual({ trips: true, reviews: true, provider: false, admin: false });
+  });
+
+  it('formats role labels and VND amounts consistently', () => {
+    expect(formatRoleLabel('TRAVELER')).toBe('Traveler');
+    expect(formatRoleLabel('PROVIDER')).toBe('Provider');
+    expect(formatRoleLabel('ADMIN')).toBe('Admin');
+    expect(formatVnd('900000')).toMatch(/900[.,]000 VND/);
   });
 
   it('calls contract paths with X-Vivu-Request header on mutations', async () => {
@@ -129,9 +93,5 @@ describe('Sprint 3 API client and helpers', () => {
       '/api/admin/providers/prof-1/decisions',
       expect.objectContaining({ method: 'POST' }),
     );
-  });
-
-  it('formats integer VND amounts consistently', () => {
-    expect(formatVnd('900000')).toMatch(/900[.,]000 VND/);
   });
 });

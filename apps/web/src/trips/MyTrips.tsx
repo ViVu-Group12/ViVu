@@ -4,6 +4,7 @@ import type { PlannerTrip } from './types';
 import { tripCover, tripDates, tripStatus } from './presentation';
 import arrow from '../assets/planner/arrow-right.svg';
 import { useFeatureNotice } from './futureFeature';
+import { formatRoleLabel } from '../sprint3/api';
 
 export function MyTrips({
   trips,
@@ -17,6 +18,7 @@ export function MyTrips({
   onEdit,
   onDelete,
   onRefresh,
+  onManageGroup,
 }: {
   trips: PlannerTrip[];
   user?: User;
@@ -29,6 +31,7 @@ export function MyTrips({
   onEdit: (trip: PlannerTrip) => void;
   onDelete: (trip: PlannerTrip) => void;
   onRefresh: () => void;
+  onManageGroup?: (trip: PlannerTrip) => void;
 }) {
   const showFeature = useFeatureNotice();
   const [tab, setTab] = useState<'upcoming' | 'completed' | 'saved'>('upcoming');
@@ -64,7 +67,7 @@ export function MyTrips({
         </div>
         <div className="planner-stats">
           <span>
-            {user?.displayName ?? 'Traveler'} · {user?.role === 'ADMIN' ? 'Admin' : 'Traveler'}
+            {user?.displayName ?? 'Traveler'} · {formatRoleLabel(user?.role ?? 'TRAVELER')}
           </span>
           <small>{trips.length} Trips · Budget not set</small>
         </div>
@@ -155,7 +158,10 @@ export function MyTrips({
                     >
                       Open Map
                     </button>
-                    <button className="planner-secondary" onClick={() => showFeature('group')}>
+                    <button
+                      className="planner-secondary"
+                      onClick={() => (onManageGroup ? onManageGroup(trip) : showFeature('group'))}
+                    >
                       Group &amp; VND
                     </button>
                   </div>
@@ -187,7 +193,12 @@ export function MyTrips({
             automatically in VND.
           </p>
         </div>
-        <button className="planner-primary" onClick={() => showFeature('group')}>
+        <button
+          className="planner-primary"
+          onClick={() =>
+            onManageGroup && trips[0] ? onManageGroup(trips[0]) : showFeature('group')
+          }
+        >
           Manage Group
           <img src={arrow} alt="" />
         </button>

@@ -20,6 +20,10 @@ import { Profile } from './trips/Profile';
 import { designPlaces } from './trips/destinations';
 import type { DesignPlace } from './trips/destinations';
 import { readTripDraft, saveTripDraft, clearTripDraft } from './trips/draft';
+import { TripCollaborationBudget } from './sprint3/collaboration/TripCollaborationBudget';
+import { ProviderWorkspace } from './sprint3/provider/ProviderWorkspace';
+import { AdminDashboard } from './sprint3/admin/AdminDashboard';
+import { resolveWorkspaceAccess } from './sprint3/api';
 import './trips/navigation.css';
 import './trips/explore-figma.css';
 
@@ -71,6 +75,7 @@ function TripsContent({
     () => /^#(?:trip|explore)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? '',
   );
   const [creating, setCreating] = useState(false);
+  const [groupTrip, setGroupTrip] = useState<Trip | null>(null);
   const [selectedTrip, setSelectedTrip] = useState<string | null>(
     () => /^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null,
   );
@@ -353,6 +358,7 @@ function TripsContent({
     if (saving) return;
     navigate('trips');
     setCreating(false);
+    setGroupTrip(null);
     setEditing(null);
     setDraft(empty);
     setError('');
@@ -418,6 +424,14 @@ function TripsContent({
         />
       ) : page === 'place' ? (
         <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />
+      ) : page === 'provider' ? (
+        <ProviderWorkspace ownerUserId={user?.id} onExpired={onExpired} />
+      ) : page === 'admin' ? (
+        <AdminDashboard
+          actorUserId={user?.id}
+          isAdmin={user ? resolveWorkspaceAccess(user).admin : false}
+          onExpired={onExpired}
+        />
       ) : page === 'profile' ? (
         <Profile
           user={user}
@@ -481,6 +495,19 @@ function TripsContent({
             onCancel={back}
           />
         </main>
+      ) : groupTrip ? (
+        <TripCollaborationBudget
+          trip={groupTrip}
+          currentUserRole={
+            groupTrip.role === 'OWNER' || groupTrip.ownerId === user?.id
+              ? 'OWNER'
+              : groupTrip.role === 'EDITOR'
+                ? 'EDITOR'
+                : 'VIEWER'
+          }
+          onBack={() => setGroupTrip(null)}
+          onExpired={onExpired}
+        />
       ) : (
         <MyTrips
           user={user}
@@ -494,6 +521,7 @@ function TripsContent({
           onEdit={edit}
           onDelete={(trip) => void remove(trip)}
           onRefresh={() => void load()}
+          onManageGroup={(trip) => setGroupTrip(trip)}
         />
       )}
     </>

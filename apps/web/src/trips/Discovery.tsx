@@ -3,11 +3,19 @@ import { TripAssistant } from './TripAssistant';
 import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
 import searchIcon from '../assets/traveler/a585e.svg';
+import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
+import { DiscoveryReviewsSection } from '../sprint3/reviews/DiscoveryReviewsSection';
+import {
+  EMPTY_EXPLORE_FILTERS,
+  EXPLORE_FIXTURE_RECORDS,
+  filterDiscoveryRecords,
+} from '../explore/discoveryData';
+import type { ExploreFilterState } from '../explore/discoveryData';
 type Props = {
   onDetails: (place: DesignPlace) => void;
   onExplore: () => void;
@@ -130,15 +138,44 @@ export function Explore({
   onSelectPlace,
   onAddPlace,
 }: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
+  const [filters, setFilters] = useState<ExploreFilterState>({
+    ...EMPTY_EXPLORE_FILTERS,
+    keyword: initialQuery,
+  });
+
+  const filteredRecords = useMemo(
+    () => filterDiscoveryRecords(EXPLORE_FIXTURE_RECORDS, filters),
+    [filters],
+  );
+  const discoveryPins = useMemo(
+    () =>
+      filteredRecords.map((item) => ({
+        id: item.id,
+        name: item.name,
+        lat: item.lat,
+        lng: item.lng,
+      })),
+    [filteredRecords],
+  );
+
   return (
     <main className="discovery-map" aria-label="Explore map">
       <VietnamMap
         initialQuery={initialQuery || tripDestination}
         resultCards
+        showSearch={false}
+        hideSidebar
         queryContext={queryContext}
-        leftPadding={448}
+        leftPadding={expanded ? 840 : 448}
         onSelectPlace={onSelectPlace}
         onAddPlace={onAddPlace}
+        discoveryPins={discoveryPins}
+        selectedPinId={selectedRecordId}
+        onSelectPin={(id) => setSelectedRecordId(id)}
+      />
+      <ExploreDiscoveryPanel
         header={
           <TripMapHeader
             summary={{
@@ -152,6 +189,13 @@ export function Explore({
             onItinerary={onItinerary}
           />
         }
+        records={EXPLORE_FIXTURE_RECORDS}
+        filters={filters}
+        onFiltersChange={setFilters}
+        expanded={expanded}
+        onExpandedChange={setExpanded}
+        selectedRecordId={selectedRecordId}
+        onSelectRecord={setSelectedRecordId}
       />
       <TripAssistant context={tripDays ? `${tripTitle} · ${tripDays} Days` : tripTitle} />
     </main>
@@ -214,16 +258,11 @@ export function PlaceDetail({
             </div>
           </section>
           <section className="planner-surface">
-            <div className="planner-card-heading">
-              <h2>Traveler Reviews</h2>
-              <button className="planner-primary" onClick={() => showFeature('reviews')}>
-                + Write a Review
-              </button>
-            </div>
-            <p>Reviews and review summaries are being worked on for Sprint 3.</p>
-            <button className="planner-outline" onClick={() => showFeature('reviews')}>
-              View Reviews
-            </button>
+            <DiscoveryReviewsSection
+              key={place.id}
+              recordId={place.id}
+              recordName={place.subtitle}
+            />
           </section>
           <DesignPreview />
         </div>

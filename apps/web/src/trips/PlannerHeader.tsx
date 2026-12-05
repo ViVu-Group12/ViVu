@@ -8,6 +8,7 @@ import chevron from '../assets/planner/chevron.svg';
 import { tripDuration } from './presentation';
 import { useFeatureNotice } from './futureFeature';
 import type { TravelerPage } from './navigation';
+import { resolveWorkspaceAccess } from '../sprint3/api';
 
 export function PlannerHeader({
   user,
@@ -55,6 +56,9 @@ export function PlannerHeader({
     .map((s) => s[0])
     .join('')
     .toUpperCase();
+  const access = user
+    ? resolveWorkspaceAccess(user)
+    : { trips: true, reviews: true, provider: true, admin: false };
   return (
     <header className="planner-header">
       <div className="planner-header-left">
@@ -86,6 +90,22 @@ export function PlannerHeader({
         <button aria-current={activePage === 'trips' ? 'page' : undefined} onClick={onPlanner}>
           Travel Planner
         </button>
+        {access.provider && (
+          <button
+            aria-current={activePage === 'provider' ? 'page' : undefined}
+            onClick={() => navigate('provider')}
+          >
+            Provider
+          </button>
+        )}
+        {access.admin && (
+          <button
+            aria-current={activePage === 'admin' ? 'page' : undefined}
+            onClick={() => navigate('admin')}
+          >
+            Admin
+          </button>
+        )}
       </nav>
       <div className="planner-user-controls">
         <button

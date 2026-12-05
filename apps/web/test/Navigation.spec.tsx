@@ -115,18 +115,17 @@ describe('Figma traveler button interactions', () => {
     expect(screen.queryByRole('button', { name: 'Manual filters' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('searchbox', { name: 'Search Vietnam places' })).toHaveLength(1);
   });
-  it('makes later-sprint group actions clickable, explains them and restores focus', async () => {
+  it('opens the Sprint 3 Group & VND workspace and returns to My Trips', async () => {
     setup();
     await screen.findByRole('heading', { name: 'Da Nang escape' });
     const button = screen.getByRole('button', { name: 'Group & VND' });
-    button.focus();
     expect(button).toBeEnabled();
     fireEvent.click(button);
-    expect(screen.getByRole('dialog')).toHaveTextContent('This feature is being worked on');
-    expect(screen.getByRole('dialog')).toHaveTextContent('Sprint 3');
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(button).toHaveFocus();
+    expect(
+      screen.getByRole('heading', { name: /Da Nang escape — Thành viên & Chi tiêu VND/ }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '← Quay lại My Trips' }));
+    expect(screen.getByRole('heading', { name: 'My Trips' })).toBeInTheDocument();
   });
   it('opens destinations and a matching place detail without pretending the examples are live', async () => {
     setup();
