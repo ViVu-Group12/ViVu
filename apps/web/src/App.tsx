@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountCard } from './accounts/AccountCard';
 import { Trips } from './Trips';
 import { api, ApiFailure, post } from './api';
 import type { User } from './api';
-import { formatRoleLabel, resolveWorkspaceAccess } from './sprint3/api';
-import type { WorkspaceId } from './sprint3/api';
+import './profile-name.css';
 const callbackMessages: Record<string, string> = {
   cancelled: 'Google sign-in was cancelled. You can try again.',
   identity_conflict: 'This email already has an account. Sign in using its existing method.',
@@ -24,12 +23,24 @@ export function App() {
     [editingName, setEditingName] = useState(false),
     [displayName, setDisplayName] = useState(''),
     [savingName, setSavingName] = useState(false),
-    [nameError, setNameError] = useState(''),
-    [workspace, setWorkspace] = useState<WorkspaceId>('trips');
+    [nameError, setNameError] = useState('');
+  const nameDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!editingName) return;
+    const previousFocus = document.activeElement;
+    nameDialog.current?.showModal();
+    return () => {
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, [editingName]);
+  function cancelName() {
+    if (savingName) return;
+    setEditingName(false);
+    setNameError('');
+  }
   const expired = useCallback(() => {
     setUser(null);
     setEditingName(false);
-    setWorkspace('trips');
     setNotice('Your session expired. Please sign in again.');
   }, []);
   async function restore() {
@@ -74,14 +85,13 @@ export function App() {
     }
   }
   async function logout() {
-    if (signingOut) return;
+    if (signingOut || savingName) return;
     setSigningOut(true);
     try {
       await post('/v1/auth/logout', {});
       setFatal('');
       setUser(null);
       setEditingName(false);
-      setWorkspace('trips');
       setNotice('You have been signed out.');
       history.replaceState(null, '', '/login');
     } catch (error) {
@@ -117,133 +127,65 @@ export function App() {
         noticeIsError={Boolean(callbackNotice && notice === callbackNotice)}
       />
     );
-  const access = resolveWorkspaceAccess(user);
-  const navItems: { id: WorkspaceId; label: string }[] = [
-    ...(access.trips ? [{ id: 'trips' as const, label: 'Trips' }] : []),
-    ...(access.reviews ? [{ id: 'reviews' as const, label: 'Reviews' }] : []),
-    ...(access.provider ? [{ id: 'provider' as const, label: 'Provider' }] : []),
-    ...(access.admin ? [{ id: 'admin' as const, label: 'Admin' }] : []),
-  ];
-  const activeWorkspace: WorkspaceId = access[workspace] ? workspace : (navItems[0]?.id ?? 'trips');
   return (
     <div className="trip-shell">
-      <section className="session-card" aria-label="Signed-in account">
-        <a className="session-brand" href="/">
-          ViVu.
-        </a>
-        <div>
-          {editingName ? (
-            <form className="profile-form" aria-label="Edit display name" onSubmit={saveName}>
-              <label htmlFor="display-name">Display name</label>
-              <input
-                id="display-name"
-                value={displayName}
-                required
-                aria-invalid={Boolean(nameError)}
-                aria-describedby={nameError ? 'name-error' : undefined}
-                disabled={savingName}
-                onChange={(event) => setDisplayName(event.target.value)}
-              />
-              <div className="actions">
-                <button disabled={savingName || signingOut}>
-                  {savingName ? 'Saving…' : 'Save name'}
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={savingName}
-                  onClick={() => {
-                    setEditingName(false);
-                    setNameError('');
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-              {nameError && (
-                <p id="name-error" className="error" role="alert">
-                  {nameError}
-                </p>
-              )}
-            </form>
-          ) : (
-            <>
-              <strong>{user.displayName}</strong>
-              <button
-                className="text"
-                disabled={signingOut}
-                onClick={() => {
-                  setDisplayName(user.displayName);
-                  setNameError('');
-                  setEditingName(true);
-                }}
-              >
-                Edit display name
+      <Trips
+        user={user}
+        onExpired={expired}
+        onLogout={() => void logout()}
+        signingOut={signingOut}
+        accountError={fatal}
+        onEditName={() => {
+          if (signingOut) return;
+          setDisplayName(user.displayName);
+          setNameError('');
+          setEditingName(true);
+        }}
+      />
+      {editingName && (
+        <dialog
+          ref={nameDialog}
+          className="profile-name-dialog"
+          aria-labelledby="profile-name-title"
+          aria-modal="true"
+          onCancel={(event) => {
+            event.preventDefault();
+            cancelName();
+          }}
+        >
+          <h2 id="profile-name-title">Edit display name</h2>
+          <form className="profile-form" aria-label="Edit display name" onSubmit={saveName}>
+            <label htmlFor="display-name">Display name</label>
+            <input
+              id="display-name"
+              value={displayName}
+              required
+              autoFocus
+              aria-invalid={Boolean(nameError)}
+              aria-describedby={nameError ? 'name-error' : undefined}
+              disabled={savingName}
+              onChange={(event) => setDisplayName(event.target.value)}
+            />
+            <div className="actions">
+              <button disabled={savingName || signingOut}>
+                {savingName ? 'Saving…' : 'Save name'}
               </button>
-            </>
-          )}
-          <span>
-            {user.email} · {formatRoleLabel(user.role)}
-          </span>
-        </div>
-        <button onClick={() => void logout()} disabled={signingOut || savingName}>
-          {signingOut ? 'Signing out…' : 'Sign out'}
-        </button>
-      </section>
-      <nav className="workspace-nav" aria-label="Workspace navigation">
-        {navItems.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={activeWorkspace === item.id ? 'workspace-tab active' : 'workspace-tab'}
-            aria-current={activeWorkspace === item.id ? 'page' : undefined}
-            onClick={() => setWorkspace(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-      {fatal && (
-        <p className="error session-error" role="alert">
-          {fatal}
-        </p>
-      )}
-      {activeWorkspace === 'trips' && <Trips onExpired={expired} />}
-      {activeWorkspace === 'reviews' && (
-        <main className="workspace-shell">
-          <section className="panel" aria-label="Reviews and summaries">
-            <p className="eyebrow">Traveler discovery</p>
-            <h2>Reviews &amp; Summaries</h2>
-            <p>
-              Optional review submission, public ratings, and evidence-linked review summaries will
-              be wired here in Slice 2.
-            </p>
-          </section>
-        </main>
-      )}
-      {activeWorkspace === 'provider' && (
-        <main className="workspace-shell">
-          <section className="panel" aria-label="Provider workspace">
-            <p className="eyebrow">Provider onboarding</p>
-            <h2>Provider Workspace</h2>
-            <p>
-              Owned provider profile drafts, restaurant menus, hotel nightly rates, and approval
-              status tracking will be wired here in Slice 3.
-            </p>
-          </section>
-        </main>
-      )}
-      {activeWorkspace === 'admin' && (
-        <main className="workspace-shell">
-          <section className="panel" aria-label="Admin moderation dashboard">
-            <p className="eyebrow">Administration</p>
-            <h2>Admin Approval &amp; Moderation Dashboard</h2>
-            <p>
-              Pending provider profile approvals, service listing queues, review moderation, and
-              decision history will be wired here in Slice 3.
-            </p>
-          </section>
-        </main>
+              <button
+                type="button"
+                className="secondary"
+                disabled={savingName}
+                onClick={cancelName}
+              >
+                Cancel
+              </button>
+            </div>
+            {nameError && (
+              <p id="name-error" className="error" role="alert">
+                {nameError}
+              </p>
+            )}
+          </form>
+        </dialog>
       )}
     </div>
   );

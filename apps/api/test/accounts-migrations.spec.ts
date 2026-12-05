@@ -3,9 +3,14 @@ import { readFile, mkdtemp, writeFile, rm, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { ROOT } from '../src/config.js';
 import { migrate } from '../src/migrations.js';
 import { databaseDescribe, isolatedDatabase } from './db-helper.js';
+
+const expectedMigrationCount = JSON.parse(
+  readFileSync(resolve(ROOT, 'apps/api/drizzle/meta/_journal.json'), 'utf8'),
+).entries.length;
 
 databaseDescribe('PostgreSQL integration', () => {
   async function journal(folder: string, tags: string[]) {
@@ -94,7 +99,7 @@ databaseDescribe('PostgreSQL integration', () => {
         expect(
           (await db.pool.query('select count(*)::int as count from drizzle.__drizzle_migrations'))
             .rows[0].count,
-        ).toBe(2);
+        ).toBe(expectedMigrationCount);
       } finally {
         await db.close();
       }
@@ -124,7 +129,7 @@ databaseDescribe('PostgreSQL integration', () => {
         expect(
           (await db.pool.query('select count(*)::int as count from drizzle.__drizzle_migrations'))
             .rows[0].count,
-        ).toBe(2);
+        ).toBe(expectedMigrationCount);
       } finally {
         await db.close();
       }
@@ -167,7 +172,7 @@ databaseDescribe('PostgreSQL integration', () => {
         expect(
           (await db.pool.query('select count(*)::int as count from drizzle.__drizzle_migrations'))
             .rows[0].count,
-        ).toBe(2);
+        ).toBe(expectedMigrationCount);
         await expect(
           db.pool.query("insert into users(email,display_name) values('invalid@example.com','xx')"),
         ).rejects.toMatchObject({ code: '23514' });

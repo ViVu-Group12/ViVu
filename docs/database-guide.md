@@ -26,7 +26,13 @@ This guide describes how to run and manage the ViVu PostgreSQL database locally,
    API_PORT=3000
    VITE_API_URL=http://localhost:3000/api
    ```
-   > **Note:** The host port mapped by Docker Compose is `55432` to avoid collisions with any local PostgreSQL instance running on standard port `5432`.
+   > **Note:** Docker Compose binds PostgreSQL to localhost port `55432` by default.
+   > If Windows reserves that port or another application uses it, set
+   > `POSTGRES_PORT` in the root `.env` to an available port and use the same port
+   > in all three database URLs. For example, `POSTGRES_PORT=61285` requires
+   > `DATABASE_URL=postgresql://vivu:vivu@127.0.0.1:61285/vivu`, with matching
+   > ports for `vivu_test` and `vivu_browser`. The database name and persistent
+   > volume stay unchanged. Keep `.env` and credentials out of Git.
 
 2. **Start the PostgreSQL Container**
    Run the database container in detached mode:
