@@ -1,4 +1,16 @@
-export type User = { id: string; email: string; displayName: string; role: 'TRAVELER' | 'ADMIN' };
+export type UserRole = 'TRAVELER' | 'PROVIDER' | 'ADMIN';
+export type UserCapabilities = {
+  canManageTrips?: boolean;
+  canAccessProviderWorkspace?: boolean;
+  canAccessAdminDashboard?: boolean;
+};
+export type User = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  capabilities?: UserCapabilities;
+};
 export class ApiFailure extends Error {
   constructor(
     readonly status: number,
@@ -12,12 +24,13 @@ export class ApiFailure extends Error {
 }
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   let response: Response;
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   try {
     response = await fetch(`/api${path}`, {
       ...options,
       credentials: 'same-origin',
       headers: {
-        'Content-Type': 'application/json',
+        ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
         ...(options.method && options.method !== 'GET' ? { 'X-Vivu-Request': '1' } : {}),
         ...options.headers,
       },
@@ -43,3 +56,6 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
 }
 export const post = <T>(path: string, body: unknown) =>
   api<T>(path, { method: 'POST', body: JSON.stringify(body) });
+export const patch = <T>(path: string, body: unknown) =>
+  api<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
+export const del = <T = void>(path: string) => api<T>(path, { method: 'DELETE' });

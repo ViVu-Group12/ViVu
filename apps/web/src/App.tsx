@@ -3,6 +3,8 @@ import { AccountCard } from './accounts/AccountCard';
 import { Trips } from './Trips';
 import { api, ApiFailure, post } from './api';
 import type { User } from './api';
+import { formatRoleLabel, resolveWorkspaceAccess } from './sprint3/api';
+import type { WorkspaceId } from './sprint3/api';
 const callbackMessages: Record<string, string> = {
   cancelled: 'Google sign-in was cancelled. You can try again.',
   identity_conflict: 'This email already has an account. Sign in using its existing method.',
@@ -22,10 +24,12 @@ export function App() {
     [editingName, setEditingName] = useState(false),
     [displayName, setDisplayName] = useState(''),
     [savingName, setSavingName] = useState(false),
-    [nameError, setNameError] = useState('');
+    [nameError, setNameError] = useState(''),
+    [workspace, setWorkspace] = useState<WorkspaceId>('trips');
   const expired = useCallback(() => {
     setUser(null);
     setEditingName(false);
+    setWorkspace('trips');
     setNotice('Your session expired. Please sign in again.');
   }, []);
   async function restore() {
@@ -77,6 +81,7 @@ export function App() {
       setFatal('');
       setUser(null);
       setEditingName(false);
+      setWorkspace('trips');
       setNotice('You have been signed out.');
       history.replaceState(null, '', '/login');
     } catch (error) {
@@ -112,6 +117,14 @@ export function App() {
         noticeIsError={Boolean(callbackNotice && notice === callbackNotice)}
       />
     );
+  const access = resolveWorkspaceAccess(user);
+  const navItems: { id: WorkspaceId; label: string }[] = [
+    ...(access.trips ? [{ id: 'trips' as const, label: 'Trips' }] : []),
+    ...(access.reviews ? [{ id: 'reviews' as const, label: 'Reviews' }] : []),
+    ...(access.provider ? [{ id: 'provider' as const, label: 'Provider' }] : []),
+    ...(access.admin ? [{ id: 'admin' as const, label: 'Admin' }] : []),
+  ];
+  const activeWorkspace: WorkspaceId = access[workspace] ? workspace : (navItems[0]?.id ?? 'trips');
   return (
     <div className="trip-shell">
       <section className="session-card" aria-label="Signed-in account">
@@ -170,19 +183,68 @@ export function App() {
             </>
           )}
           <span>
-            {user.email} · {user.role === 'ADMIN' ? 'Admin' : 'Traveler'}
+            {user.email} · {formatRoleLabel(user.role)}
           </span>
         </div>
         <button onClick={() => void logout()} disabled={signingOut || savingName}>
           {signingOut ? 'Signing out…' : 'Sign out'}
         </button>
       </section>
+      <nav className="workspace-nav" aria-label="Workspace navigation">
+        {navItems.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={activeWorkspace === item.id ? 'workspace-tab active' : 'workspace-tab'}
+            aria-current={activeWorkspace === item.id ? 'page' : undefined}
+            onClick={() => setWorkspace(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
       {fatal && (
         <p className="error session-error" role="alert">
           {fatal}
         </p>
       )}
-      <Trips onExpired={expired} />
+      {activeWorkspace === 'trips' && <Trips onExpired={expired} />}
+      {activeWorkspace === 'reviews' && (
+        <main className="workspace-shell">
+          <section className="panel" aria-label="Reviews and summaries">
+            <p className="eyebrow">Traveler discovery</p>
+            <h2>Reviews &amp; Summaries</h2>
+            <p>
+              Optional review submission, public ratings, and evidence-linked review summaries will
+              be wired here in Slice 2.
+            </p>
+          </section>
+        </main>
+      )}
+      {activeWorkspace === 'provider' && (
+        <main className="workspace-shell">
+          <section className="panel" aria-label="Provider workspace">
+            <p className="eyebrow">Provider onboarding</p>
+            <h2>Provider Workspace</h2>
+            <p>
+              Owned provider profile drafts, restaurant menus, hotel nightly rates, and approval
+              status tracking will be wired here in Slice 3.
+            </p>
+          </section>
+        </main>
+      )}
+      {activeWorkspace === 'admin' && (
+        <main className="workspace-shell">
+          <section className="panel" aria-label="Admin moderation dashboard">
+            <p className="eyebrow">Administration</p>
+            <h2>Admin Approval &amp; Moderation Dashboard</h2>
+            <p>
+              Pending provider profile approvals, service listing queues, review moderation, and
+              decision history will be wired here in Slice 3.
+            </p>
+          </section>
+        </main>
+      )}
     </div>
   );
 }
