@@ -521,7 +521,51 @@
   color: #ffffff;
 }
 
+.explore-expand-launcher {
+  position: absolute;
+  top: 24px;
+  left: 424px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #053b30;
+  border-radius: 0 12px 12px 0;
+  background: #ffffff;
+  color: #053b30;
+  padding: 9px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(5, 59, 48, 0.14);
+}
+
+.explore-expand-launcher:hover {
+  background: #053b30;
+  color: #ffffff;
+}
+
+.explore-expand-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #053b30;
+  color: #ffffff;
+  font-size: 0.72rem;
+}
+
 @media (max-width: 820px) {
+  .explore-expand-launcher {
+    top: 12px;
+    left: auto;
+    right: 12px;
+    border-radius: 999px;
+  }
+
   .explore-panel-wrap,
   .explore-panel-wrap--expanded {
     left: 8px;

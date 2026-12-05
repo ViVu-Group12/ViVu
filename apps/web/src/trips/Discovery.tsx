@@ -160,22 +160,23 @@ export function Explore({
     [filteredRecords],
   );
 
+  const activeFilterCount =
+    filters.kinds.length + filters.excludedAllergens.length + (filters.keyword.trim() ? 1 : 0);
+
   return (
     <main className="discovery-map" aria-label="Explore map">
       <VietnamMap
         initialQuery={initialQuery || tripDestination}
         resultCards
-        showSearch={false}
-        hideSidebar
+        showSearch={!expanded}
+        hideSidebar={expanded}
         queryContext={queryContext}
         leftPadding={expanded ? 840 : 448}
         onSelectPlace={onSelectPlace}
         onAddPlace={onAddPlace}
-        discoveryPins={discoveryPins}
-        selectedPinId={selectedRecordId}
-        onSelectPin={(id) => setSelectedRecordId(id)}
-      />
-      <ExploreDiscoveryPanel
+        discoveryPins={expanded ? discoveryPins : undefined}
+        selectedPinId={expanded ? selectedRecordId : null}
+        onSelectPin={expanded ? (id) => setSelectedRecordId(id) : undefined}
         header={
           <TripMapHeader
             summary={{
@@ -189,14 +190,44 @@ export function Explore({
             onItinerary={onItinerary}
           />
         }
-        records={EXPLORE_FIXTURE_RECORDS}
-        filters={filters}
-        onFiltersChange={setFilters}
-        expanded={expanded}
-        onExpandedChange={setExpanded}
-        selectedRecordId={selectedRecordId}
-        onSelectRecord={setSelectedRecordId}
       />
+      {expanded ? (
+        <ExploreDiscoveryPanel
+          header={
+            <TripMapHeader
+              summary={{
+                title: tripTitle,
+                destination: tripDestination,
+                dayCount: tripDays,
+                timezone: tripTimezone,
+                activityCount,
+              }}
+              activeView="recommended"
+              onItinerary={onItinerary}
+            />
+          }
+          records={EXPLORE_FIXTURE_RECORDS}
+          filters={filters}
+          onFiltersChange={setFilters}
+          expanded={expanded}
+          onExpandedChange={setExpanded}
+          selectedRecordId={selectedRecordId}
+          onSelectRecord={setSelectedRecordId}
+        />
+      ) : (
+        <button
+          type="button"
+          className="explore-expand-launcher"
+          aria-label="Mở rộng panel Explore"
+          aria-expanded={false}
+          onClick={() => setExpanded(true)}
+        >
+          <span>Mở rộng bộ lọc</span>
+          {activeFilterCount > 0 && (
+            <span className="explore-expand-count">{activeFilterCount}</span>
+          )}
+        </button>
+      )}
       <TripAssistant context={tripDays ? `${tripTitle} · ${tripDays} Days` : tripTitle} />
     </main>
   );

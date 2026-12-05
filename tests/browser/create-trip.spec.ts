@@ -335,11 +335,10 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
   await page.getByRole('button', { name: 'Details', exact: true }).first().click();
-  await page.getByRole('button', { name: '+ Write a Review', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Sprint 3');
-  await expect(page.getByRole('dialog')).toContainText('This feature is being worked on');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: '+ Write a Review', exact: true })).toBeFocused();
+  await page.getByRole('button', { name: '+ Viết đánh giá (tùy chọn)', exact: true }).click();
+  await expect(page.getByRole('form', { name: 'Gửi đánh giá tùy chọn' })).toBeVisible();
+  await page.getByRole('button', { name: 'Bỏ qua', exact: true }).click();
+  await expect(page.getByRole('form', { name: 'Gửi đánh giá tùy chọn' })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/buttons-place-detail.png', fullPage: true });
   await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Account & Travel Preferences' })).toBeVisible();
