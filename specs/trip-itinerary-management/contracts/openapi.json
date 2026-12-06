@@ -1224,6 +1224,16 @@
               }
             }
           },
+          "404": {
+            "description": "PLACE_NOT_FOUND; the provider returned ZERO_RESULTS and this place is no longer available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "RATE_LIMITED for account/IP budgets, GOONG_BUSY for a full bounded queue, or GOONG_RATE_LIMIT from the provider.",
             "content": {
