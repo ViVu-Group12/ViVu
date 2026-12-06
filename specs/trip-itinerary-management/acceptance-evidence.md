@@ -1,11 +1,12 @@
 # Issue 9 daily activity acceptance evidence
 
 Date: 3 December 2026 (Asia/Saigon). Branch: `feat/9-daily-activity-scheduling`.
-This records the final local review-correction working tree based on local commit
-`317b9a2`; it supersedes the earlier baseline-only results.
-Source build SHA-256: `e407cdbe741b0d30067514d137fa2e2612892f21e9a4bbd4a7132ae33a2bae17`.
-Identified with `python tools/identify_build.py` after source/configuration edits.
-The identifier fingerprints local source/configuration bytes; it is not a Git commit ID.
+Application source: commit `c80dd9c`. CI evidence verified on 6 December 2026;
+the documentation-only corrections do not change the fingerprinted application files.
+Source build SHA-256: `72f5346d5d6c96112c204f4dd1ff1b1331448f267fdedcd75f309fc266a10f3e`.
+Reproduced from the committed LF Git-tree bytes and confirmed by the CI fingerprint
+step running `python tools/identify_build.py`. Windows checkout line endings can
+produce a different working-tree fingerprint. This identifier is not a Git commit ID.
 See [implementation notes](implementation.md) for API and Figma sources.
 
 ## Environment and actual outcomes
@@ -29,8 +30,11 @@ sign-in or live Goong provider verification is claimed by these runs.
 
 The Windows `python3` launcher was unavailable, so an ignored local shim forwarded
 to installed Python. Browser runs used Edge through ignored local configurations.
-Remote CI for the final correction commit is not yet verified; these local results
-do not claim deployment or a production-database upgrade. The populated migration
+Remote [CI run 47002912121](https://github.com/VuxLaan156/ViVu/actions/runs/47002912121)
+passed for `c80dd9c`: 169 API, 37 web and 35 browser tests on PostgreSQL 16.16.
+The job log also confirms the source fingerprint above. CI for subsequent
+documentation corrections remains pending. These results do not claim deployment
+or a production-database upgrade. The populated migration
 upgrade fixture verifies preservation and replay separately from production data.
 
 Review logs stay in ignored `.local/`: `pr50-review-verify.log`,
