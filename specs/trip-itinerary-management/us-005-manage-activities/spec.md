@@ -2,12 +2,12 @@
 
 Feature: [Trip and Itinerary Management](../README.md)
 Story ID: US005
-Status: Local implementation and final review acceptance passed. See [evidence](../acceptance-evidence.md). PostgreSQL 16.16 local acceptance passed; remote CI not yet verified.
-Delivery: Sprint 1, Weeks 10â€“11
+Status: Local implementation and final review acceptance passed. See [evidence](../acceptance-evidence.md). PostgreSQL 16.16 local acceptance passed; CI passed for `c80dd9c`.
+Delivery: Sprint 1, Weeks 10–11
 
 ## User Story and Acceptance Scenarios
 
-### US005 â€” Manage daily activities (Priority: P1)
+### US005 — Manage daily activities (Priority: P1)
 
 As a Trip Owner or Editor, I want to add, edit and remove activities for each day, so that I can maintain a clear daily itinerary.
 
@@ -46,5 +46,5 @@ also contains other stories from this feature.
 ## Success Criteria
 
 Every US005-AC scenario is verified on an identified build with actual outcomes.
-NFR01â€“NFR06 and relevant global test cases apply. Documentation checks are not
-application acceptance evidence. Local results are recorded in [acceptance evidence](../acceptance-evidence.md); no deployment or remote CI result is claimed.
+NFR01–NFR06 and relevant global test cases apply. Documentation checks are not
+application acceptance evidence. Local and `c80dd9c` CI results are recorded in [acceptance evidence](../acceptance-evidence.md); no deployment is claimed.
