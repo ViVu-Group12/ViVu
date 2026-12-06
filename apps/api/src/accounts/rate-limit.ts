@@ -2,7 +2,17 @@ import { createHmac } from 'node:crypto';
 import type { Database } from '../database.js';
 import { AccountError } from './errors.js';
 
-const limits = { register: 5, login: 10, verify: 10, resend: 5, google: 10 } as const;
+const limits = {
+  register: 5,
+  login: 10,
+  verify: 10,
+  resend: 5,
+  google: 10,
+  mapSearch: 20,
+  mapDetail: 60,
+  mapSearchIp: 60,
+  mapDetailIp: 180,
+} as const;
 export class RateLimiter {
   constructor(
     private readonly db: Database,
