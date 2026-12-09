@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { catalog, specialtyNotes } from './catalog.js';
 import { DiscoveryProviders, mapsLink, matchesRegion } from './providers.js';
 import {
@@ -240,7 +240,7 @@ function groups(
 
 @Injectable()
 export class DiscoveryService {
-  constructor(private readonly providers: DiscoveryProviders) {}
+  constructor(@Inject(DiscoveryProviders) private readonly providers: DiscoveryProviders) {}
 
   private async livePlaces(filters: Filters, terms: string[], warnings: string[]) {
     if (!filters.region || filters.kind === 'FOOD' || !process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY)

@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { placeTypes } from '../../../api/src/discovery/types';
+import { api } from '../api';
 import type {
   Block,
   Filters,
   Interest,
+  PlaceType,
   SearchItem,
   SearchRequest,
   SearchResult,
@@ -36,7 +37,48 @@ const examples = [
 ];
 const areaPlaceholder = 'City or region';
 const embedKey = import.meta.env.VITE_GOOGLE_MAPS_EMBED_KEY?.trim();
-const api = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api';
+const typeLabels: Record<PlaceType, string> = {
+  restaurant: 'Restaurant',
+  market: 'Market',
+  bakery: 'Bakery',
+  cafe: 'Cafe',
+  historical_landmark: 'Historical landmark',
+  museum: 'Museum',
+  cultural_center: 'Cultural center',
+  tourist_attraction: 'Tourist attraction',
+  observation_deck: 'Observation deck',
+  park: 'Park',
+  beach: 'Beach',
+  garden: 'Garden',
+  national_park: 'National park',
+  hiking_area: 'Hiking area',
+  aquarium: 'Aquarium',
+  zoo: 'Zoo',
+  shopping_mall: 'Shopping mall',
+  bar: 'Bar',
+  night_club: 'Night club',
+  live_music_venue: 'Live music venue',
+  hotel: 'Hotel',
+  guest_house: 'Guest house',
+  hostel: 'Hostel',
+};
+const placeTypes = Object.keys(typeLabels) as PlaceType[];
+
+function isDiscoveryFallback(status: number, body: unknown): body is SearchResult {
+  return (
+    status === 503 &&
+    !!body &&
+    typeof body === 'object' &&
+    'status' in body &&
+    body.status === 'unavailable' &&
+    'blocks' in body &&
+    Array.isArray(body.blocks) &&
+    'items' in body &&
+    Array.isArray(body.items) &&
+    'interpretedFilters' in body &&
+    !!body.interpretedFilters
+  );
+}
 
 function words(value: string) {
   return value
@@ -200,7 +242,7 @@ function FilterForm({
               )}
               {placeTypes.map((type) => (
                 <option key={type} value={type}>
-                  {type.replaceAll('_', ' ')}
+                  {typeLabels[type]}
                 </option>
               ))}
             </select>
@@ -368,11 +410,13 @@ function cleanFilters(value: Filters): Filters {
 export function Discovery({
   anchor,
   onUseArea,
+  initialQuestion = '',
 }: {
   anchor: string;
   onUseArea: (region: string) => void;
+  initialQuestion?: string;
 }) {
-  const [question, setQuestion] = useState('');
+  const [question, setQuestion] = useState(() => initialQuestion.slice(0, 500));
   const [latest, setLatest] = useState<SearchResult>();
   const [filters, setFilters] = useState<Filters>({});
   const [thread, setThread] = useState<string[]>([]);
@@ -389,18 +433,11 @@ export function Discovery({
     setBusy(true);
     setError('');
     try {
-      const response = await fetch(api + '/discovery/search', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
-      });
-      const payload = await response.json();
-      if (!(response.ok || (response.status === 503 && payload.status === 'unavailable'))) {
-        throw new Error(
-          typeof payload.message === 'string' ? payload.message : 'Discovery request failed.',
-        );
-      }
-      const next = payload as SearchResult;
+      const next = await api<SearchResult>(
+        '/discovery/search',
+        { method: 'POST', body: JSON.stringify(request) },
+        isDiscoveryFallback,
+      );
       setLatest(next);
       setFilters(next.interpretedFilters);
       setAllergenReview(
@@ -560,7 +597,7 @@ export function Discovery({
             ))}
           </div>
           {(selected || latest.items.some((place) => place.mapsUrl)) && (
-            <aside aria-label="Map selection" className="discovery-map">
+            <aside aria-label="Map selection" className="discovery-selection-map">
               <h3>Map selection</h3>
               {selected ? (
                 <>

@@ -18,6 +18,9 @@ dist/
 .env
 .env.*
 !.env.example
+.local/
+test-results/
+playwright-report/
 .npm-cache/
 *.tsbuildinfo
 

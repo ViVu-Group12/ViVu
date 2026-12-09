@@ -10,6 +10,7 @@
       "post": {
         "operationId": "interpretAndSearchDiscovery",
         "summary": "US019: Interpret a discovery turn or apply manual filters",
+        "description": "Public read-only search. Browser requests use the configured same origin and X-Vivu-Request header. The server limits requests by IP before accessing providers.",
         "responses": {
           "200": {
             "description": "Discovery reply with editable filters, source-backed results, information or clarification. Discovery is read-only.",
@@ -31,12 +32,24 @@
               }
             }
           },
+          "403": {
+            "description": "Request origin, browser request header or content type failed the application request policy."
+          },
+          "413": {
+            "description": "Request exceeds the application JSON body limit."
+          },
+          "429": {
+            "description": "Discovery request budget exhausted. Retry after the delay in the Retry-After header."
+          },
           "503": {
             "description": "A configured search dependency is unavailable; available filters and notices remain visible.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SearchResult"
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/SearchResult" },
+                    { "$ref": "#/components/schemas/Error" }
+                  ]
                 }
               }
             }

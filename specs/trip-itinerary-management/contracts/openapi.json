@@ -3,12 +3,12 @@
   "info": {
     "title": "ViVu Trip and Itinerary Management",
     "version": "0.1.0",
-    "description": "Proposed API contract, not a running service. Related policies require team approval."
+    "description": "Trip CRUD, private itinerary reads, Activity CRUD and authenticated Goong lookups for explicit itinerary drafts run under /api. Ordering interfaces remain draft. Catalog discovery/manual filters belong to the separate discovery contracts."
   },
   "servers": [
     {
-      "url": "/api/v1",
-      "description": "Relative API root; no deployment URL is claimed."
+      "url": "/api",
+      "description": "Implemented Trip and Activity API root."
     }
   ],
   "security": [
@@ -20,7 +20,7 @@
     "/trips": {
       "get": {
         "summary": "List authorized Trips",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR01\u2013BR08; OP01\u2013OP02. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "001_accounts_trips_get_trips",
         "responses": {
           "200": {
@@ -134,7 +134,7 @@
       },
       "post": {
         "summary": "Create Trip",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR01\u2013BR08; OP01\u2013OP02. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "001_accounts_trips_post_trips",
         "responses": {
           "201": {
@@ -213,7 +213,7 @@
     "/trips/{tripId}": {
       "get": {
         "summary": "Read private Trip",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR01\u2013BR08; OP01\u2013OP02. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "001_accounts_trips_get_trips_tripId",
         "responses": {
           "200": {
@@ -291,7 +291,7 @@
       },
       "patch": {
         "summary": "Update Trip with version",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR01\u2013BR08; OP01\u2013OP02. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "001_accounts_trips_patch_trips_tripId",
         "responses": {
           "200": {
@@ -379,7 +379,7 @@
       },
       "delete": {
         "summary": "Delete owned Trip",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Draft contract. BR01\u2013BR08; OP01\u2013OP02. See feature user stories for ownership, timing and failure behavior.",
         "operationId": "001_accounts_trips_delete_trips_tripId",
         "responses": {
           "204": {
@@ -462,7 +462,7 @@
     "/trips/{tripId}/days/{dayId}/activities": {
       "post": {
         "summary": "Create Activity",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Owner/Editor only; validate active membership and Trip/TripDay/Activity parent relationships. Lock Trip, membership and day; check expectedVersion against the day version. All successful writes increment the day version. Edits also increment Activity.version. No LLM dependency.",
         "operationId": "001_accounts_trips_post_trips_tripId_days_dayId_activities",
         "responses": {
           "201": {
@@ -516,7 +516,7 @@
             }
           },
           "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
+            "description": "STALE_ITINERARY requires reload and fresh review. OVERLAP_CONFIRMATION_REQUIRED (create/edit) requires an explicit confirmOverlap resubmission; no data or version is changed by a warning.",
             "content": {
               "application/json": {
                 "schema": {
@@ -561,7 +561,7 @@
     "/trips/{tripId}/activities/{activityId}": {
       "patch": {
         "summary": "Update Activity",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Owner/Editor only; validate active membership and Trip/TripDay/Activity parent relationships. Lock Trip, membership and day; check expectedVersion against the day version. All successful writes increment the day version. Edits also increment Activity.version. No LLM dependency.",
         "operationId": "001_accounts_trips_patch_trips_tripId_activities_activityId",
         "responses": {
           "200": {
@@ -615,7 +615,7 @@
             }
           },
           "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
+            "description": "STALE_ITINERARY requires reload and fresh review. OVERLAP_CONFIRMATION_REQUIRED (create/edit) requires an explicit confirmOverlap resubmission; no data or version is changed by a warning.",
             "content": {
               "application/json": {
                 "schema": {
@@ -658,7 +658,7 @@
       },
       "delete": {
         "summary": "Delete Activity",
-        "description": "Draft contract. BR01–BR08; OP01–OP02. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Owner/Editor only; validate active membership and Trip/TripDay/Activity parent relationships. Lock Trip, membership and day; check expectedVersion against the day version. All successful writes increment the day version. Edits also increment Activity.version. No LLM dependency.",
         "operationId": "001_accounts_trips_delete_trips_tripId_activities_activityId",
         "responses": {
           "204": {
@@ -705,7 +705,7 @@
             }
           },
           "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
+            "description": "STALE_ITINERARY requires reload and fresh review. OVERLAP_CONFIRMATION_REQUIRED (create/edit) requires an explicit confirmOverlap resubmission; no data or version is changed by a warning.",
             "content": {
               "application/json": {
                 "schema": {
@@ -734,7 +734,17 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityDelete"
+              }
+            }
+          }
+        }
       }
     },
     "/trips/{tripId}/days/{dayId}/ordering-suggestions": {
@@ -942,6 +952,329 @@
           }
         }
       }
+    },
+    "/trips/{tripId}/itinerary": {
+      "get": {
+        "summary": "Read the private daily itinerary and current membership role",
+        "operationId": "get_trip_itinerary",
+        "description": "Active members only. Nonmembers and inactive members receive 404. Days are in date order; activities are in saved position order.",
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current Trip, role and daily activities",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Itinerary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Trip missing or hidden from nonmembers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/maps/places": {
+      "get": {
+        "summary": "Search live Goong places for an explicit itinerary draft",
+        "operationId": "us005_search_goong_places",
+        "description": "Requires a valid session. Shared fixed-minute budgets: 20 searches/account and 60 searches/IP. Account and trusted socket IP are server-derived. At most five predictions are returned; selection and lookup never mutate a trip. Category UI is disabled in this branch and does not implement US009 catalog/manual filters. Unknown query parameters are rejected.",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "sessionBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "description": "Trimmed search text. Requires 2\u2013120 characters when category is all; optional with a category keyword."
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "restaurants",
+                "cafes",
+                "hotels",
+                "attractions"
+              ],
+              "default": "all"
+            },
+            "description": "Optional provider keyword selector; the current UI uses all and leaves category controls disabled."
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated normalized Goong suggestions, possibly empty. No price/rating or freshness is invented.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "items",
+                    "source"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "maxItems": 5,
+                      "items": {
+                        "$ref": "#/components/schemas/GoongPlaceSuggestion"
+                      }
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "Goong"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_MAP_QUERY or INVALID_PLACE_ID; unknown/repeated parameters and invalid coordinates are rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED; missing, malformed, expired or revoked session. No provider request is made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED for account/IP budgets, GOONG_BUSY for a full bounded queue, or GOONG_RATE_LIMIT from the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until retry for account/IP budget rejections.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "GOONG_UNAVAILABLE; timeout, transport failure or invalid provider response. No provider URLs or secrets are returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "GOONG_NOT_CONFIGURED or dependency unavailable; public messages contain no environment configuration instructions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/maps/places/{placeId}": {
+      "get": {
+        "summary": "Resolve a Goong place before explicit selection or adding a draft",
+        "operationId": "us005_get_goong_place",
+        "description": "Requires a valid session. Shared fixed-minute budgets: 60 details/account and 180 details/IP. The result is read-only external place data and does not create an activity. Provider calls share bounded per-process pacing and timeouts.",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "sessionBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "placeId",
+            "in": "path",
+            "required": true,
+            "description": "URL-encode the entire provider ID, including any slash, plus or equals characters.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[!-~]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated provider identity, address and coordinates.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoongPlaceDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_MAP_QUERY or INVALID_PLACE_ID; unknown/repeated parameters and invalid coordinates are rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED; missing, malformed, expired or revoked session. No provider request is made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PLACE_NOT_FOUND; the provider returned ZERO_RESULTS and this place is no longer available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED for account/IP budgets, GOONG_BUSY for a full bounded queue, or GOONG_RATE_LIMIT from the provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until retry for account/IP budget rejections.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "GOONG_UNAVAILABLE; timeout, transport failure or invalid provider response. No provider URLs or secrets are returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "GOONG_NOT_CONFIGURED or dependency unavailable; public messages contain no environment configuration instructions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -950,7 +1283,13 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "vivu.sid",
-        "description": "Proposed cookie name. Server session; HttpOnly/Secure/SameSite, CSRF protection on mutations."
+        "description": "Implemented server session cookie; HttpOnly and SameSite=Lax, Secure with HTTPS origins. Mutations additionally require CSRF protection."
+      },
+      "sessionBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Opaque session token",
+        "description": "Existing valid 43-character opaque server session token. This is not a JWT."
       }
     },
     "schemas": {
@@ -983,6 +1322,10 @@
           "version": {
             "type": "integer",
             "minimum": 0
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -991,7 +1334,8 @@
           "title",
           "startAt",
           "endAt",
-          "version"
+          "version",
+          "position"
         ]
       },
       "ActivityOrderResult": {
@@ -1060,22 +1404,26 @@
           },
           "startAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "ISO timestamp with an explicit Z or numeric offset. Must fall on the selected TripDay in the Trip timezone."
           },
           "endAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "ISO timestamp with an explicit Z or numeric offset, later than startAt and on the same local TripDay."
           },
           "note": {
             "type": "string"
           },
           "expectedVersion": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Current TripDay.itineraryVersion. Every successful activity create, edit or delete increments this day version."
           },
           "confirmOverlap": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "Explicit confirmation of the submitted time proposal. Overlap warnings save nothing; confirmation rechecks current membership, day version and times."
           }
         },
         "required": [
@@ -1293,6 +1641,207 @@
         "required": [
           "expectedVersion"
         ]
+      },
+      "ActivityDelete": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Current TripDay.itineraryVersion, checked before deletion."
+          }
+        }
+      },
+      "TripDay": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "tripId",
+          "date",
+          "itineraryVersion",
+          "activities"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "itineraryVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Activity"
+            }
+          }
+        }
+      },
+      "Itinerary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "ownerId",
+          "title",
+          "destination",
+          "startDate",
+          "endDate",
+          "timezone",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "role",
+          "days"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "EDITOR",
+              "VIEWER"
+            ]
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TripDay"
+            }
+          }
+        }
+      },
+      "GoongPlaceSuggestion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "address",
+          "category"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "pattern": "^[!-~]+$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "GoongPlaceDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "address",
+          "category",
+          "lat",
+          "lng",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "pattern": "^[!-~]+$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "lat": {
+            "type": "number",
+            "format": "double",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "format": "double",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "Goong"
+            ]
+          }
+        }
       }
     }
   },

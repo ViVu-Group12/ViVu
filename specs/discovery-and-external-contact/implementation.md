@@ -1,6 +1,12 @@
-# US019 Natural-language discovery architecture and flow report
+# Natural-language discovery implementation
 
-Implementation branch `feat/34-natural-language-discovery`. See the [story](spec.md), [technical plan](plan.md), [API contract](../contracts/openapi.json) and [provider research](../research.md).
+See the [US019 story](us-019-natural-language-discovery/spec.md), [technical plan](us-019-natural-language-discovery/plan.md), [API contract](contracts/openapi.json) and [provider research](research.md).
+
+## Local configuration
+
+Follow the [application setup](../../IMPLEMENTATION.md). Put credentials in the ignored root `.env`. `OPENAI_API_KEY` enables natural-language interpretation, `OPENAI_MODEL` sets the model, and `VIVU_DISCOVERY_OPENAI_WEB_SEARCH=1` opts in to public web lookup. `VIVU_DISCOVERY_GOOGLE_PLACES_KEY` optionally expands catalog results. `VITE_GOOGLE_MAPS_EMBED_KEY` is optional and must be a separate browser-restricted key. The existing Goong map retains its own configuration.
+
+Open **Explore**, then **Trip Assistant**. Manual catalog search remains usable with provider keys unset. Search uses the existing same-origin API proxy and JSON request middleware. The public read-only API uses the shared database-backed IP limiter before calling providers. There is no discovery migration.
 
 ## Architecture
 
@@ -40,20 +46,14 @@ The arrows between web and Places describe alternative paths within a turn. Each
 | “Actually, only cafes, and remove the budget.” | Interpret the correction using recent messages and current filters. Clear the explicitly withdrawn price limit and apply the selected type. | Revised filters and candidates, with confirmed hard restrictions retained. |
 | “Get directions to this place.” | A named or selected place can be opened in Maps. The embedded map shows a single selected place when configured. | A user-clicked Maps link where origin and transport may be chosen. |
 
-React submits the current question, up to three recent user messages truncated to the contract limit, and visible filters on follow-up turns. A selected Trip destination can provide the area. Selected curated place IDs are resolved on the server before any focus is sent to OpenAI. Google Places result records stay out of model context and are kept in transient UI state.
+React submits the current question, up to three recent user messages truncated to the contract limit, and nonempty visible filters from the first turn onward. An explicitly selected Trip destination can provide the area. Selected curated place IDs are resolved on the server before any focus is sent to OpenAI. Google Places result records stay out of model context and are kept in transient UI state.
 
 ## Search, map and planner boundaries
 
 - `POST /api/discovery/search` accepts natural or manual input. Its response contains `interpretedFilters`, result items, warnings, and typed `answer`, `sources`, `places`, `question` and `notice` blocks. Clarification is a normal HTTP 200 reply. Invalid input returns 400. A required dependency failure returns 503 with usable filters and a notice.
 - Experience interests influence grouping and ranking. Explicit place types, area, budget and known allergen conflicts are enforced in the server search. A retrieved venue is an unverified candidate when required evidence is missing. The starter catalog includes known and unknown food evidence to exercise these states.
-- Google Maps and Goong were considered separately for map display, place search and route data. This slice contains a configurable Google Places adapter, optional Maps Embed and keyless Maps URLs. Goong is a documented candidate, pending comparison of POI coverage and fields for the target cities. There is no in-app route computation in US019.
+- The Explore screen keeps its existing Goong map and itinerary navigation. Discovery result cards have a separate selected-place preview with optional Google Maps Embed and keyless Maps URLs. There is no in-app route computation in US019.
 - Search and model tools have no access to Trip writes. The traveler can copy the selected search area into the existing form and explicitly save with the existing Trip flow. Activity ordering and route proposals against selected activities remain owned by US007 and issue #35. The current branch does not expose an itinerary-write tool.
 - Chat is transient in the browser. The application does not persist searches or allergy preferences. OpenAI requests use `store: false`; production privacy, provider terms, limits, and data ownership still need deployment review.
 
-## Verification scope
-
-The regression suites exercise business rules, OpenAI request shape, both tool orders, clarification, manual fallback and the map-to-draft hand-off with controlled provider responses.
-
-Local HTTP smoke on 2026-11-28 used Node.js 22.22.3, the branch working tree and an ignored environment file. A manual museum filter returned HTTP 200 and one catalog record. A live OpenAI interpretation of the same discovery goal returned HTTP 200 and one catalog record. A live public-knowledge question returned HTTP 200 with two linked sources. These calls used the starter catalog and did not exercise live Google Places or embedded map credentials. Real POI coverage, live accessibility/menu evidence completeness and latency remain separate checks. Issue #45 extraction benchmarking is outside this increment.
-
-On the same working tree, `npm run build` and `npm run verify` completed on Windows with Node.js 22.22.3. Verification covered 112 documented acceptance scenarios for structure and traceability, lint, both TypeScript workspaces, 21 API tests and 2 web tests. The 10 PostgreSQL integration tests were skipped. Local verification used a Windows `python3` command shim and the matching native Rollup package; the package manifests and lockfile were unchanged.
+See [acceptance evidence](acceptance-evidence.md) for dated verification and remaining checks.

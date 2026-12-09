@@ -1,10 +1,21 @@
-import { BadRequestException, Body, Controller, HttpCode, Post, Res } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  HttpCode,
+  Inject,
+  Post,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { DiscoveryService } from './discovery.service.js';
+import { DiscoveryRequestGuard } from './discovery-request.guard.js';
 import { parseRequest } from './validation.js';
 
 @Controller('discovery')
+@UseGuards(DiscoveryRequestGuard)
 export class DiscoveryController {
-  constructor(private readonly discovery: DiscoveryService) {}
+  constructor(@Inject(DiscoveryService) private readonly discovery: DiscoveryService) {}
 
   @Post('search')
   @HttpCode(200)

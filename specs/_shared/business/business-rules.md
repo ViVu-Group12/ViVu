@@ -40,3 +40,33 @@ revised to optional Admin reporting only; scope/metrics require refinement.
 The [archived baseline](https://github.com/VuxLaan156/ViVu/blob/c7406e8/docs/archive/shared-review-baseline/docs/business/business-rules.md)
 preserves old wording. Do not implement retired rules merely because they remain
 in a historical story or diagram.
+
+
+## Account implementation clarification, 24 November 2026
+
+User-confirmed US001-US002 scope includes Gmail mailbox verification before password
+login and Google sign-in. Public roles remain Traveler; stable Google subject is
+authoritative and email matches never automatically link password accounts.
+See the [approved account design](../../user-management/rebuild-design.md) for user
+choices on concurrency, field rules and session lifecycle. This changes no Trip
+membership or newer optional-review-evidence requirement.
+
+Email-first signup revision, user approved 24 November 2026: request email code before
+collecting name/password. Verification creates only a ten-minute single-use HttpOnly
+signup proof. Final registration atomically consumes it and creates the verified
+Traveler; no automatic login. No User/password exists before the final step. Existing
+credentials cannot be activated or replaced through signup. This supersedes earlier
+pending-account creation descriptions; other approved limits and Google policy remain.
+
+User-directed signup correction,24 November2026: an email already belonging to any
+User is rejected before verification-code entry. Return409 EMAIL_EXISTS with sign-in
+guidance and no new challenge, proof, session or delivery. Apply to case/space-normalized
+email, resends and stale verification screens; never replace existing credentials.
+
+### Verification domain validation (user-approved, 24 November 2026)
+
+Before real Gmail verification delivery, reject a nonexistent domain, explicit null
+MX or no usable mail route with an email warning; do not reserve or send a code.
+Temporary DNS failures ask for retry and send nothing. DNS success does not establish
+individual mailbox existence; the code remains the proof of inbox access. Offline
+preview does not query DNS. See the account [design](../../user-management/rebuild-design.md).

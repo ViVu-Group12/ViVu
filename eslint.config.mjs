@@ -9,6 +9,9 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      '.local/**',
+      'test-results/**',
+      'playwright-report/**',
       '**/node_modules/**',
       '**/coverage/**',
       '**/.specify/**',
@@ -21,7 +24,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['**/*.cjs'],
+    files: ['**/*.cjs', 'playwright.config.ts', 'tools/**/*.{js,mjs,ts}'],
     languageOptions: {
       globals: {
         ...globals.node,
@@ -32,11 +35,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/api/**/*.ts'],
+    files: ['apps/api/**/*.ts', 'tests/browser/**/*.ts'],
     languageOptions: {
       globals: {
         ...globals.node,
         ...globals.jest,
+        ...globals.browser,
       },
     },
     rules: {

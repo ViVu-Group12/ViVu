@@ -102,25 +102,39 @@ describe('US019 discovery surface', () => {
 
   it('hands a result from manual filters to the map and unsaved Trip form (AC06, AC09)', async () => {
     const fetchMock = vi.fn(async (url: string) =>
-      url.endsWith('/trips')
-        ? { ok: true, json: async () => ({ items: [] }) }
-        : {
+      url.endsWith('/v1/me')
+        ? {
             ok: true,
             json: async () => ({
-              status: 'results',
-              interpretedFilters: filter,
-              requiresClarification: false,
-              items: [museum],
-              warnings: [],
-              blocks: [{ type: 'places', interest: 'CULTURE', ids: ['museum'] }],
+              id: 'traveler',
+              displayName: 'Traveler',
+              email: 'traveler@example.org',
+              role: 'TRAVELER',
             }),
-          },
+          }
+        : url.endsWith('/trips')
+          ? { ok: true, json: async () => ({ items: [] }) }
+          : {
+              ok: true,
+              json: async () => ({
+                status: 'results',
+                interpretedFilters: filter,
+                requiresClarification: false,
+                items: [museum],
+                warnings: [],
+                blocks: [{ type: 'places', interest: 'CULTURE', ids: ['museum'] }],
+              }),
+            },
     );
     vi.stubGlobal('fetch', fetchMock);
+    history.replaceState(null, '', '#explore');
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText('Search area'), { target: { value: 'Đà Nẵng' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Search with these filters' }));
+    const assistant = await screen.findByRole('complementary', { name: 'Trip Assistant' });
+    fireEvent.change(within(assistant).getByLabelText('Search area'), {
+      target: { value: 'Đà Nẵng' },
+    });
+    fireEvent.click(within(assistant).getByRole('button', { name: 'Search with these filters' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Select on map' }));
     const map = screen.getByRole('complementary', { name: 'Map selection' });
     expect(within(map).getByRole('link', { name: 'Open on Google Maps' })).toHaveAttribute(
@@ -129,6 +143,14 @@ describe('US019 discovery surface', () => {
     );
     fireEvent.click(within(map).getByRole('button', { name: 'Use area in Trip form' }));
     expect(screen.getByLabelText('Destination')).toHaveValue('Đà Nẵng');
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/discovery/search',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'X-Vivu-Request': '1' }),
+      }),
+    );
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/trips')).toHaveLength(1);
+    history.replaceState(null, '', location.pathname);
   });
 });

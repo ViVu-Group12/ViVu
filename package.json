@@ -17,7 +17,15 @@
     "dev:web": "npm run dev -w @vivu/web",
     "db:migrate": "npm run db:migrate -w @vivu/api",
     "db:generate": "npm run db:generate -w @vivu/api",
-    "db:seed": "npm run db:seed -w @vivu/api"
+    "db:seed": "npm run db:seed -w @vivu/api",
+    "test:e2e": "playwright test",
+    "review:maps": "vite --config apps/web/test/maps-review/vite.config.ts",
+    "test:maps": "tsc --noEmit -p tools/maps-review/tsconfig.json && npm test -w @vivu/web -- VietnamMap.spec.tsx",
+    "test:maps:browser": "playwright test --config tools/maps-review/playwright.config.ts",
+    "test:accounts": "npm test -w @vivu/api -- accounts",
+    "start": "npm start -w @vivu/api",
+    "accounts:init": "node tools/init_accounts.cjs",
+    "mail:preview": "node tools/preview_mail.cjs"
   },
   "engines": {
     "node": ">=22.22.3"
@@ -30,6 +38,16 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.74.0",
+    "@playwright/test": "1.65.1"
+  },
+  "overrides": {
+    "drizzle-kit": {
+      "@esbuild-kit/esm-loader": {
+        "@esbuild-kit/core-utils": {
+          "esbuild": "^0.25.12"
+        }
+      }
+    }
   }
 }

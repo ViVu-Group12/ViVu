@@ -1,22 +1,129 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
-
-describe('App Component', () => {
+describe('account application entry', () => {
   beforeEach(() => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        json: async () => ({ items: [] }),
-      })),
+      vi.fn(async (input) =>
+        String(input).endsWith('/v1/me')
+          ? new Response(JSON.stringify({ code: 'AUTH_REQUIRED', message: 'Sign in required.' }), {
+              status: 401,
+            })
+          : new Response(JSON.stringify({ googleEnabled: false, emailPreview: true }), {
+              status: 200,
+            }),
+      ),
     );
   });
-
-  it('renders title and empty trips message cleanly', async () => {
+  it('shows login rather than private Trips without a session', async () => {
     render(<App />);
-    expect(screen.getByText('Your trips')).toBeInTheDocument();
-    expect(await screen.findByText(/No trips yet/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.queryByText('Your trips')).not.toBeInTheDocument();
   });
+});
+
+const user = { id: 'user-1', email: 'user@example.com', displayName: 'Traveler', role: 'TRAVELER' };
+async function openNameEditor() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Profile & settings' }));
+  expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveAttribute('readonly');
+  fireEvent.click(screen.getByRole('button', { name: 'Edit display name' }));
+  return screen.getByRole('dialog', { name: 'Edit display name' });
+}
+function signedInFetch(update: (options: RequestInit) => Promise<Response>) {
+  history.replaceState(null, '', '/');
+  const fetcher = vi.fn(async (input: unknown, options: RequestInit = {}) => {
+    if (String(input).endsWith('/v1/me'))
+      return options.method === 'PATCH' ? update(options) : new Response(JSON.stringify(user));
+    return new Response(
+      JSON.stringify(
+        String(input).includes('/trips')
+          ? { items: [] }
+          : { googleEnabled: false, emailPreview: true },
+      ),
+    );
+  });
+  vi.stubGlobal('fetch', fetcher);
+  return fetcher;
+}
+it('edits the display name, shows saving state and persists the returned profile', async () => {
+  let finish!: (value: Response) => void;
+  const fetcher = signedInFetch(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  render(<App />);
+  await openNameEditor();
+  fireEvent.change(screen.getByRole('textbox', { name: 'Display name' }), {
+    target: { value: 'New Name' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Save name' }));
+  expect(await screen.findByRole('button', { name: 'Saving…' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  finish(new Response(JSON.stringify({ ...user, displayName: 'New Name' })));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('New Name');
+  expect(screen.getByRole('heading', { name: 'New Name' })).toBeInTheDocument();
+  expect(fetcher).toHaveBeenCalledWith(
+    '/api/v1/me',
+    expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ displayName: 'New Name' }) }),
+  );
+});
+it('keeps a rejected name editable and cancels without changing the profile', async () => {
+  const fetcher = signedInFetch(
+    async () =>
+      new Response(
+        JSON.stringify({
+          code: 'VALIDATION_ERROR',
+          message: 'Invalid profile.',
+          fieldErrors: { displayName: 'Use 3–30 characters.' },
+        }),
+        { status: 400 },
+      ),
+  );
+  render(<App />);
+  await openNameEditor();
+  fireEvent.change(screen.getByRole('textbox', { name: 'Display name' }), {
+    target: { value: 'xx' },
+  });
+  fireEvent.submit(screen.getByRole('form', { name: 'Edit display name' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Use 3–30 characters.');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Traveler');
+  fireEvent.click(screen.getByRole('button', { name: 'Edit display name' }));
+  expect(screen.getByRole('textbox', { name: 'Display name' })).toHaveValue('Traveler');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() =>
+    expect(fetcher.mock.calls.filter(([, options]) => options?.method === 'PATCH')).toHaveLength(1),
+  );
+});
+it('returns to sign-in when the session expires while saving a name', async () => {
+  signedInFetch(
+    async () =>
+      new Response(JSON.stringify({ code: 'AUTH_REQUIRED', message: 'Sign in required.' }), {
+        status: 401,
+      }),
+  );
+  render(<App />);
+  await openNameEditor();
+  fireEvent.submit(screen.getByRole('form', { name: 'Edit display name' }));
+  expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+  expect(screen.getByText('Your session expired. Please sign in again.')).toBeInTheDocument();
+});
+
+it('dismisses the name editor with Escape without saving changes', async () => {
+  const fetcher = signedInFetch(async () => new Response(JSON.stringify(user)));
+  render(<App />);
+  const dialog = await openNameEditor();
+  fireEvent.change(screen.getByRole('textbox', { name: 'Display name' }), {
+    target: { value: 'Unsaved name' },
+  });
+  fireEvent(dialog, new Event('cancel', { cancelable: true }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Traveler');
+  expect(fetcher.mock.calls.filter(([, options]) => options?.method === 'PATCH')).toHaveLength(0);
 });

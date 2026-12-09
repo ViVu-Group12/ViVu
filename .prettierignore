@@ -12,3 +12,8 @@ tools/
 docs/superpowers/
 .superpowers/
 *.tsbuildinfo
+
+.local/
+test-results/
+playwright-report/
+apps/web/src/assets/auth/*.svg

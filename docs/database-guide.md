@@ -8,11 +8,11 @@ This guide describes how to run and manage the ViVu PostgreSQL database locally,
 
 ### Prerequisites
 - Docker & Docker Compose
-- Node.js (>= 20.12 or Node.js 22 LTS recommended)
+- Node.js >=22.22.3 (the unified CI uses24)
 
 ### Step-by-Step Setup
 
-1. **Configure Environment Variables**  
+1. **Configure Environment Variables**
    Copy `.env.example` to `.env` in the repository root if you haven't already:
    ```bash
    cp .env.example .env
@@ -20,12 +20,21 @@ This guide describes how to run and manage the ViVu PostgreSQL database locally,
    Ensure `DATABASE_URL` is set:
    ```env
    DATABASE_URL=postgresql://vivu:vivu@localhost:55432/vivu
+   TEST_DATABASE_URL=postgresql://vivu:vivu@localhost:55432/vivu_test
+   BROWSER_DATABASE_URL=postgresql://vivu:vivu@localhost:55432/vivu_browser
+   APP_ORIGIN=http://127.0.0.1:5173
    API_PORT=3000
    VITE_API_URL=http://localhost:3000/api
    ```
-   > **Note:** The host port mapped by Docker Compose is `55432` to avoid collisions with any local PostgreSQL instance running on standard port `5432`.
+   > **Note:** Docker Compose binds PostgreSQL to localhost port `55432` by default.
+   > If Windows reserves that port or another application uses it, set
+   > `POSTGRES_PORT` in the root `.env` to an available port and use the same port
+   > in all three database URLs. For example, `POSTGRES_PORT=61285` requires
+   > `DATABASE_URL=postgresql://vivu:vivu@127.0.0.1:61285/vivu`, with matching
+   > ports for `vivu_test` and `vivu_browser`. The database name and persistent
+   > volume stay unchanged. Keep `.env` and credentials out of Git.
 
-2. **Start the PostgreSQL Container**  
+2. **Start the PostgreSQL Container**
    Run the database container in detached mode:
    ```bash
    docker compose up -d postgres
@@ -35,19 +44,24 @@ This guide describes how to run and manage the ViVu PostgreSQL database locally,
    docker compose ps
    ```
 
-3. **Apply Database Migrations**  
-   Execute the migration script to apply all pending Drizzle schema migrations:
+3. **Apply Database Migrations**
+   Compose creates the application database `vivu`. Create the disposable test and browser databases once if needed; never drop existing data:
+   ```bash
+   docker compose exec postgres createdb -U vivu vivu_test
+   docker compose exec postgres createdb -U vivu vivu_browser
+   ```
+   See the [account startup guide](../specs/user-management/implementation.md). Execute the migration script against the configured `DATABASE_URL` to apply pending Drizzle migrations:
    ```bash
    npm run db:migrate
    ```
    This script runs Drizzle ORM's migration engine (`apps/api/drizzle/`) and tracks applied versions in `drizzle.__drizzle_migrations`.
 
-4. **Seed Development Data**  
-   Populate initial mock users and test authentication sessions:
+4. **Seed Development Data**
+   Confirm the repeatable seed boundary:
    ```bash
    npm run db:seed
    ```
-   This seeds `traveler@vivu.local` with the Bearer session token `dev-traveler-token`.
+   No public credentials or demo tokens are seeded. Register and verify an account through the UI.
 
 ---
 
@@ -73,12 +87,13 @@ apps/api/
 ├── drizzle.config.ts        # Drizzle Kit CLI configuration
 ├── drizzle/                 # Versioned SQL migration files and journal
 │   ├── 0000_*.sql
+│   ├── 0001_accounts.sql
 │   └── meta/_journal.json
 ├── scripts/
 │   ├── migrate.cjs          # Programmatic migration runner
 │   └── seed.cjs             # Development database seeder
 └── src/
-    ├── database.ts          # Database service exposing db.orm and db.transaction
+    ├── database.ts          # Database service exposing db.orm, db.ormTransaction and db.transaction
     ├── db/
     │   ├── index.ts         # Central re-export of schema and relations
     │   ├── schema.ts        # Table definitions and constraints
@@ -91,7 +106,8 @@ apps/api/
 
 The `Database` NestJS injectable provides access to Drizzle:
 - `this.db.orm`: Drizzle query client for read and write queries.
-- `this.db.transaction(async (tx) => ...)`: Wraps operations inside an ACID transaction with automatic `BEGIN`, `COMMIT`, and `ROLLBACK`.
+- `this.db.ormTransaction(async (tx) => ...)`: Drizzle transaction for typed Trip operations.
+- `this.db.transaction(async (client) => ...)`: Preserved node-postgres transaction interface for the existing account services; account conflict and identity checks stay unchanged.
 - `this.db.pool`: Low-level `pg.Pool` connection for custom driver needs.
 
 ```typescript
@@ -195,24 +211,43 @@ When entity schemas need modification:
    ```
 
 
-## Safe adoption and regression checks
+## Account migration history and unified CI
 
-The migration runner serializes its own invocations using a PostgreSQL session
-advisory lock. It examines journal rows, so an existing empty journal can recover.
-Before marking a legacy database as migrated, it checks the initial Drizzle snapshot's
-required columns, types, nullability, defaults, keys, foreign keys, validated checks
-and indexes. Extra tables or columns are allowed. An incompatible schema fails with
-an explicit Legacy schema error; it is not automatically repaired or reset.
-Journal creation and baseline insertion run in one transaction and roll back on
-failure. A complete legacy database retains its existing rows. After adoption,
-Drizzle applies pending migrations using the same locked connection.
+`apps/api/drizzle/0000_broken_ironclad.sql` stays unchanged. The single consolidated
+`apps/api/drizzle/0001_accounts.sql` contains account and email-first signup schema
+DDL generated by Drizzle Kit from the pgTable definitions in src/db/schema.ts.
+The resulting schema has 12 active tables and two Drizzle journal entries: the
+baseline and the account migration. Data normalization, session revocation and PostgreSQL
+identity-trigger SQL remain custom migration steps. Drizzle's native
+migrator executes new migrations and writes `drizzle.__drizzle_migrations`.
 
-Run `npm test` for the unit tests. PostgreSQL regressions additionally run when
-`TEST_DATABASE_URL` is exported or present in the ignored root.env. The URL must
-point to a local database whose name ends in `_test`, and the role needs `CREATEDB`.
-Each case creates and removes its own randomly named `vivu_drizzle_test_*` database;
-it never resets the database named in the URL. Without this setting the integration
-suite is reported as skipped, not as an executed PostgreSQL verification.
+The compatibility runner validates canonical LF/CRLF checksums before adopting
+the original `001_trip_crud.sql` entry from the old `schema_migrations` audit
+history. It records the already-applied baseline without replaying Trip DDL, then
+applies the account migration. The old ledger is retained as audit history. An
+existing main Drizzle core upgrades normally; an unjournaled core is validated before adoption.
+Incomplete/unknown history, changed SQL, an incompatible core or ambiguous account
+schema fails for owner review. This is not an automatic repair or reset tool.
 
-On Windows with Python installed as `python`, the equivalent of `npm run verify`
-is `python tools/validate_docs.py`, `npm run typecheck`, then `npm test`.
+Tests use randomly named disposable databases under the dedicated test parent; the
+role needs CREATEDB. The configured parent and application databases are never reset.
+Database-backed suites skip when `TEST_DATABASE_URL` is absent or empty. Configured
+test URLs must be local and end in `_test`; browser URLs must be local and end in `_browser`.
+`.github/workflows/ci.yml` now includes formatting, lint, typechecks, builds, isolated
+DB preparation, migration replay, safe seed, API/web tests, Chromium acceptance,
+documentation regressions and source fingerprinting. It replaces accounts.yml.
+
+
+### Table creation follows the CRUD schema workflow
+
+Define tables, columns, checks, foreign keys and indexes with pgTable in
+apps/api/src/db/schema.ts, then run `npm run db:generate` from the root. Drizzle Kit
+emits the CREATE TABLE / ALTER TABLE SQL and migration snapshots, just as for CRUD.
+The active account migration DDL was regenerated through that command. Only the
+original `apps/api/migrations/001_trip_crud.sql` remains as an immutable legacy
+audit input; duplicate legacy account SQL files were removed.
+
+There are no migration hash-transition overrides. Semantic edits to applied SQL
+and unknown migration history are rejected. Databases that applied older private
+account migrations require owner-controlled reconciliation before using the
+consolidated migration; the runner does not silently rewrite their history.

@@ -1,6 +1,6 @@
 # US019 Search using natural language
 
-Status: Implemented on the issue branch. See the [verification results](architecture-report.md#verification-scope) for local regression checks, live OpenAI smoke and remaining provider checks.
+See the [acceptance evidence](../acceptance-evidence.md) for verification on identified builds.
 
 ## User Story and Acceptance Scenarios
 
