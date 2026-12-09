@@ -33,6 +33,7 @@ async function openNameEditor() {
 function signedInFetch(update: (options: RequestInit) => Promise<Response>) {
   history.replaceState(null, '', '/');
   const fetcher = vi.fn(async (input: unknown, options: RequestInit = {}) => {
+    if (String(input).endsWith('/providers/profile')) return new Response(null, { status: 404 });
     if (String(input).endsWith('/v1/me'))
       return options.method === 'PATCH' ? update(options) : new Response(JSON.stringify(user));
     return new Response(
