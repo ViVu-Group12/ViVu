@@ -1,11 +1,5 @@
 export type TravelerPage =
-  | 'trips'
-  | 'home'
-  | 'explore'
-  | 'destinations'
-  | 'place'
-  | 'profile'
-  | 'admin';
+  'trips' | 'home' | 'explore' | 'destinations' | 'place' | 'profile' | 'admin';
 
 export function pageFromHash(hash: string): TravelerPage {
   const value = hash.replace(/^#/, '').split('/')[0];

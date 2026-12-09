@@ -362,7 +362,9 @@ export function DiscoveryReviewsSection({
               disabled={submitting || uploadingEvidence}
               onChange={(event) => void handleFileChange(event)}
             />
-            <small className="rev-muted">{t(language, reviewTranslations.evidencePrivacyNote)}</small>
+            <small className="rev-muted">
+              {t(language, reviewTranslations.evidencePrivacyNote)}
+            </small>
             {uploadingEvidence && (
               <p role="status">{t(language, reviewTranslations.uploadingEvidence)}</p>
             )}
@@ -417,10 +419,7 @@ export function DiscoveryReviewsSection({
       )}
 
       {/* Evidence-linked review summary */}
-      <div
-        className="rev-summary-card"
-        aria-label={t(language, reviewTranslations.summaryTitle)}
-      >
+      <div className="rev-summary-card" aria-label={t(language, reviewTranslations.summaryTitle)}>
         <div className="rev-summary-header">
           <h4>{t(language, reviewTranslations.summaryTitle)}</h4>
           {summary.status === 'AVAILABLE' && (

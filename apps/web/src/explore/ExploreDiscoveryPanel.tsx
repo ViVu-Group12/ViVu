@@ -455,7 +455,9 @@ export function ExploreDiscoveryPanel({
                     {language === 'vi' ? (
                       <>
                         Hiển thị <strong>{filtered.length}</strong> địa điểm
-                        {!expanded && activeCount > 0 ? ` · ${activeCount} bộ lọc đang áp dụng` : ''}
+                        {!expanded && activeCount > 0
+                          ? ` · ${activeCount} bộ lọc đang áp dụng`
+                          : ''}
                       </>
                     ) : (
                       <>

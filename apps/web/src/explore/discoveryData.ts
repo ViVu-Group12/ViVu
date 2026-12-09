@@ -203,10 +203,7 @@ export function filterDiscoveryRecords(
   });
 }
 
-export function formatRecordPrice(
-  record: DiscoveryRecordItem,
-  language: Language = 'vi',
-): string {
+export function formatRecordPrice(record: DiscoveryRecordItem, language: Language = 'vi'): string {
   if (record.kind === 'HOTEL' && typeof record.indicativeNightlyPriceVnd === 'number') {
     return tx(
       language,

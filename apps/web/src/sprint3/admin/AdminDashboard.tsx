@@ -7,12 +7,7 @@ import {
   fixtureServiceListings,
 } from '../fixtures';
 import { useI18n } from '../../i18n/useI18n';
-import {
-  adminTranslations,
-  t,
-  translateServiceKind,
-  tx,
-} from '../../i18n/sprint3Translations';
+import { adminTranslations, t, translateServiceKind, tx } from '../../i18n/sprint3Translations';
 import type { DecisionAudit, ModerationReview, ProviderProfile, ServiceListing } from '../types';
 import '../provider/provider-admin.css';
 
@@ -399,7 +394,11 @@ export function AdminDashboard({
       clearReason(listing.id);
       setStatusMessage(
         action === 'APPROVE'
-          ? tx(language, `Approved service "${listing.name}".`, `Đã duyệt dịch vụ "${listing.name}".`)
+          ? tx(
+              language,
+              `Approved service "${listing.name}".`,
+              `Đã duyệt dịch vụ "${listing.name}".`,
+            )
           : tx(
               language,
               `Rejected service "${listing.name}".`,
@@ -660,7 +659,11 @@ export function AdminDashboard({
         </p>
       )}
 
-      <div className="s3-tabs" role="tablist" aria-label={tx(language, 'Management queues', 'Hàng đợi quản trị')}>
+      <div
+        className="s3-tabs"
+        role="tablist"
+        aria-label={tx(language, 'Management queues', 'Hàng đợi quản trị')}
+      >
         <button
           type="button"
           role="tab"
@@ -668,7 +671,11 @@ export function AdminDashboard({
           aria-selected={tab === 'providers'}
           onClick={() => setTab('providers')}
         >
-          {tx(language, `Business profiles (${providers.length})`, `Hồ sơ Provider (${providers.length})`)}
+          {tx(
+            language,
+            `Business profiles (${providers.length})`,
+            `Hồ sơ Provider (${providers.length})`,
+          )}
         </button>
         <button
           type="button"
@@ -695,191 +702,203 @@ export function AdminDashboard({
           aria-selected={tab === 'history'}
           onClick={() => setTab('history')}
         >
-          {tx(language, `Decision history (${audits.length})`, `Lịch sử quyết định (${audits.length})`)}
+          {tx(
+            language,
+            `Decision history (${audits.length})`,
+            `Lịch sử quyết định (${audits.length})`,
+          )}
         </button>
       </div>
 
       {tab === 'providers' && (
         <section
           className="s3-card"
-          aria-label={tx(language, 'Business profile approval queue', 'Hàng đợi duyệt hồ sơ Provider')}
+          aria-label={tx(
+            language,
+            'Business profile approval queue',
+            'Hàng đợi duyệt hồ sơ Provider',
+          )}
         >
           <h2>{t(language, adminTranslations.providerQueueTitle)}</h2>
           {providers.length === 0 ? (
             <p className="s3-item-meta">{t(language, adminTranslations.emptyProviders)}</p>
           ) : (
             <ul className="s3-list">
-            {providers.map((profile) => {
-              const detailsOpen = expandedProviderId === profile.id;
-              return (
-                <li key={profile.id} className="s3-item">
-                  <div className="s3-card-top">
-                    <strong>{profile.businessName}</strong>
-                    <div className="s3-actions">
-                      <button
-                        type="button"
-                        className="s3-btn-secondary"
-                        aria-expanded={detailsOpen}
-                        onClick={() =>
-                          setExpandedProviderId((current) =>
-                            current === profile.id ? null : profile.id,
-                          )
-                        }
-                      >
-                        {detailsOpen
-                          ? tx(language, 'Hide details', 'Ẩn chi tiết')
-                          : tx(language, 'Details', 'Chi tiết')}
-                      </button>
-                      <span className={`s3-badge s3-badge--${profile.status.toLowerCase()}`}>
-                        {profile.status} · v{profile.version}
-                      </span>
-                    </div>
-                  </div>
-                  <p className="s3-item-meta">
-                    {tx(language, 'Address:', 'Địa chỉ:')} {profile.address} · Email:{' '}
-                    {profile.contactEmail}
-                    {profile.phone ? ` · ${tx(language, 'Phone:', 'ĐT:')} ${profile.phone}` : ''}
-                  </p>
-                  {profile.websiteUrl && (
-                    <p className="s3-item-meta">Website: {profile.websiteUrl}</p>
-                  )}
-
-                  {detailsOpen && (
-                    <div
-                      className="s3-details-box"
-                      role="region"
-                      aria-label={tx(
-                        language,
-                        `Details for ${profile.businessName}`,
-                        `Chi tiết ${profile.businessName}`,
-                      )}
-                      style={{
-                        marginTop: '10px',
-                        padding: '12px',
-                        borderRadius: '10px',
-                        background: '#f7faf8',
-                        border: '1px solid #d4e3d9',
-                      }}
-                    >
-                      <dl style={{ margin: 0, display: 'grid', gap: '6px' }}>
-                        <div>
-                          <dt style={{ fontWeight: 600 }}>
-                            {tx(language, 'Business name', 'Tên cơ sở')}
-                          </dt>
-                          <dd style={{ margin: 0 }}>{profile.businessName}</dd>
-                        </div>
-                        <div>
-                          <dt style={{ fontWeight: 600 }}>{tx(language, 'Address', 'Địa chỉ')}</dt>
-                          <dd style={{ margin: 0 }}>{profile.address}</dd>
-                        </div>
-                        <div>
-                          <dt style={{ fontWeight: 600 }}>Email</dt>
-                          <dd style={{ margin: 0 }}>{profile.contactEmail}</dd>
-                        </div>
-                        <div>
-                          <dt style={{ fontWeight: 600 }}>
-                            {tx(language, 'Phone', 'Số điện thoại')}
-                          </dt>
-                          <dd style={{ margin: 0 }}>
-                            {profile.phone || tx(language, 'Not provided', 'Chưa cung cấp')}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt style={{ fontWeight: 600 }}>Website</dt>
-                          <dd style={{ margin: 0 }}>
-                            {profile.websiteUrl || tx(language, 'Not provided', 'Chưa cung cấp')}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt style={{ fontWeight: 600 }}>
-                            {tx(
-                              language,
-                              `Submitted photos (${profile.photoUrls?.length ?? 0})`,
-                              `Ảnh đã gửi (${profile.photoUrls?.length ?? 0})`,
-                            )}
-                          </dt>
-                          <dd style={{ margin: '4px 0 0' }}>
-                            {profile.photoUrls && profile.photoUrls.length > 0 ? (
-                              <div
-                                style={{
-                                  display: 'grid',
-                                  gap: '8px',
-                                  gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-                                }}
-                              >
-                                {profile.photoUrls.map((url, idx) => (
-                                  <div key={`${profile.id}-photo-${idx}`}>
-                                    <img
-                                      src={url}
-                                      alt={`${profile.businessName} ${idx + 1}`}
-                                      style={{
-                                        width: '100%',
-                                        height: '90px',
-                                        objectFit: 'cover',
-                                        borderRadius: '8px',
-                                        display: 'block',
-                                      }}
-                                    />
-                                    <small style={{ wordBreak: 'break-all' }}>{url}</small>
-                                  </div>
-                                ))}
-                              </div>
-                            ) : (
-                              <span>{tx(language, 'No photos submitted.', 'Chưa có ảnh gửi kèm.')}</span>
-                            )}
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-                  )}
-
-                  {profile.status === 'PENDING' && (
-                    <>
-                      <div className="s3-reason-row">
-                        <label htmlFor={`reason-${profile.id}`}>
-                          {tx(
-                            language,
-                            'Decision reason (required when rejecting)',
-                            'Lý do quyết định (bắt buộc nếu Từ chối)',
-                          )}
-                        </label>
-                        <input
-                          id={`reason-${profile.id}`}
-                          value={reasons[profile.id] ?? ''}
-                          placeholder={tx(
-                            language,
-                            'Enter approval or rejection reason...',
-                            'Nhập lý do duyệt hoặc từ chối...',
-                          )}
-                          disabled={busyId === profile.id}
-                          onChange={(event) =>
-                            setReasons((prev) => ({ ...prev, [profile.id]: event.target.value }))
-                          }
-                        />
-                      </div>
+              {providers.map((profile) => {
+                const detailsOpen = expandedProviderId === profile.id;
+                return (
+                  <li key={profile.id} className="s3-item">
+                    <div className="s3-card-top">
+                      <strong>{profile.businessName}</strong>
                       <div className="s3-actions">
                         <button
                           type="button"
-                          className="s3-btn-primary"
-                          disabled={busyId === profile.id}
-                          onClick={() => void decideProvider(profile, 'APPROVE')}
+                          className="s3-btn-secondary"
+                          aria-expanded={detailsOpen}
+                          onClick={() =>
+                            setExpandedProviderId((current) =>
+                              current === profile.id ? null : profile.id,
+                            )
+                          }
                         >
-                          {tx(language, 'Approve profile', 'Duyệt hồ sơ')}
+                          {detailsOpen
+                            ? tx(language, 'Hide details', 'Ẩn chi tiết')
+                            : tx(language, 'Details', 'Chi tiết')}
                         </button>
-                        <button
-                          type="button"
-                          className="s3-btn-danger"
-                          disabled={busyId === profile.id}
-                          onClick={() => void decideProvider(profile, 'REJECT')}
-                        >
-                          {tx(language, 'Reject profile', 'Từ chối hồ sơ')}
-                        </button>
+                        <span className={`s3-badge s3-badge--${profile.status.toLowerCase()}`}>
+                          {profile.status} · v{profile.version}
+                        </span>
                       </div>
-                    </>
-                  )}
-                </li>
-              );
-            })}
+                    </div>
+                    <p className="s3-item-meta">
+                      {tx(language, 'Address:', 'Địa chỉ:')} {profile.address} · Email:{' '}
+                      {profile.contactEmail}
+                      {profile.phone ? ` · ${tx(language, 'Phone:', 'ĐT:')} ${profile.phone}` : ''}
+                    </p>
+                    {profile.websiteUrl && (
+                      <p className="s3-item-meta">Website: {profile.websiteUrl}</p>
+                    )}
+
+                    {detailsOpen && (
+                      <div
+                        className="s3-details-box"
+                        role="region"
+                        aria-label={tx(
+                          language,
+                          `Details for ${profile.businessName}`,
+                          `Chi tiết ${profile.businessName}`,
+                        )}
+                        style={{
+                          marginTop: '10px',
+                          padding: '12px',
+                          borderRadius: '10px',
+                          background: '#f7faf8',
+                          border: '1px solid #d4e3d9',
+                        }}
+                      >
+                        <dl style={{ margin: 0, display: 'grid', gap: '6px' }}>
+                          <div>
+                            <dt style={{ fontWeight: 600 }}>
+                              {tx(language, 'Business name', 'Tên cơ sở')}
+                            </dt>
+                            <dd style={{ margin: 0 }}>{profile.businessName}</dd>
+                          </div>
+                          <div>
+                            <dt style={{ fontWeight: 600 }}>
+                              {tx(language, 'Address', 'Địa chỉ')}
+                            </dt>
+                            <dd style={{ margin: 0 }}>{profile.address}</dd>
+                          </div>
+                          <div>
+                            <dt style={{ fontWeight: 600 }}>Email</dt>
+                            <dd style={{ margin: 0 }}>{profile.contactEmail}</dd>
+                          </div>
+                          <div>
+                            <dt style={{ fontWeight: 600 }}>
+                              {tx(language, 'Phone', 'Số điện thoại')}
+                            </dt>
+                            <dd style={{ margin: 0 }}>
+                              {profile.phone || tx(language, 'Not provided', 'Chưa cung cấp')}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt style={{ fontWeight: 600 }}>Website</dt>
+                            <dd style={{ margin: 0 }}>
+                              {profile.websiteUrl || tx(language, 'Not provided', 'Chưa cung cấp')}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt style={{ fontWeight: 600 }}>
+                              {tx(
+                                language,
+                                `Submitted photos (${profile.photoUrls?.length ?? 0})`,
+                                `Ảnh đã gửi (${profile.photoUrls?.length ?? 0})`,
+                              )}
+                            </dt>
+                            <dd style={{ margin: '4px 0 0' }}>
+                              {profile.photoUrls && profile.photoUrls.length > 0 ? (
+                                <div
+                                  style={{
+                                    display: 'grid',
+                                    gap: '8px',
+                                    gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
+                                  }}
+                                >
+                                  {profile.photoUrls.map((url, idx) => (
+                                    <div key={`${profile.id}-photo-${idx}`}>
+                                      <img
+                                        src={url}
+                                        alt={`${profile.businessName} ${idx + 1}`}
+                                        style={{
+                                          width: '100%',
+                                          height: '90px',
+                                          objectFit: 'cover',
+                                          borderRadius: '8px',
+                                          display: 'block',
+                                        }}
+                                      />
+                                      <small style={{ wordBreak: 'break-all' }}>{url}</small>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span>
+                                  {tx(language, 'No photos submitted.', 'Chưa có ảnh gửi kèm.')}
+                                </span>
+                              )}
+                            </dd>
+                          </div>
+                        </dl>
+                      </div>
+                    )}
+
+                    {profile.status === 'PENDING' && (
+                      <>
+                        <div className="s3-reason-row">
+                          <label htmlFor={`reason-${profile.id}`}>
+                            {tx(
+                              language,
+                              'Decision reason (required when rejecting)',
+                              'Lý do quyết định (bắt buộc nếu Từ chối)',
+                            )}
+                          </label>
+                          <input
+                            id={`reason-${profile.id}`}
+                            value={reasons[profile.id] ?? ''}
+                            placeholder={tx(
+                              language,
+                              'Enter approval or rejection reason...',
+                              'Nhập lý do duyệt hoặc từ chối...',
+                            )}
+                            disabled={busyId === profile.id}
+                            onChange={(event) =>
+                              setReasons((prev) => ({ ...prev, [profile.id]: event.target.value }))
+                            }
+                          />
+                        </div>
+                        <div className="s3-actions">
+                          <button
+                            type="button"
+                            className="s3-btn-primary"
+                            disabled={busyId === profile.id}
+                            onClick={() => void decideProvider(profile, 'APPROVE')}
+                          >
+                            {tx(language, 'Approve profile', 'Duyệt hồ sơ')}
+                          </button>
+                          <button
+                            type="button"
+                            className="s3-btn-danger"
+                            disabled={busyId === profile.id}
+                            onClick={() => void decideProvider(profile, 'REJECT')}
+                          >
+                            {tx(language, 'Reject profile', 'Từ chối hồ sơ')}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

@@ -81,7 +81,9 @@ describe('PR #65 review fixes', () => {
     fireEvent.click(approveButtons[0]);
     expect(screen.getAllByRole('button', { name: 'Approved' })[0]).toBeDisabled();
     expect(
-      screen.getByText(/Recorded your approval\. Approvals alone do not modify the shared itinerary/),
+      screen.getByText(
+        /Recorded your approval\. Approvals alone do not modify the shared itinerary/,
+      ),
     ).toBeInTheDocument();
 
     rerender(

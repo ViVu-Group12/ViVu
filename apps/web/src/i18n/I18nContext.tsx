@@ -52,7 +52,7 @@ export function I18nProvider({
       language,
       setLanguage,
       toggleLanguage,
-      pick: <T = string>(en: T, vi: T) => (language === 'vi' ? vi : en),
+      pick: <T = string,>(en: T, vi: T) => (language === 'vi' ? vi : en),
     }),
     [language, setLanguage, toggleLanguage],
   );

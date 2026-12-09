@@ -1,18 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ApiFailure } from '../../api';
 import { budgetApi, collaborationApi, formatVnd } from '../api';
-import {
-  fixtureItineraryProposals,
-  fixtureTripExpenses,
-  fixtureTripMembers,
-} from '../fixtures';
-import type {
-  Expense,
-  Invitation,
-  InvitationRole,
-  ItineraryProposal,
-  TripMember,
-} from '../types';
+import { fixtureItineraryProposals, fixtureTripExpenses, fixtureTripMembers } from '../fixtures';
+import type { Expense, Invitation, InvitationRole, ItineraryProposal, TripMember } from '../types';
 import {
   canManageTripFinancesAndMembers,
   computeEqualShares,

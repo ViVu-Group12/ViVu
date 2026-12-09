@@ -483,10 +483,7 @@ export function translateMemberRole(role: TripMemberRole | string, language: Lan
   return tx(language, 'Non-member', 'Không phải thành viên');
 }
 
-export function translateProviderStatus(
-  status: ProviderProfileStatus,
-  language: Language,
-): string {
+export function translateProviderStatus(status: ProviderProfileStatus, language: Language): string {
   switch (status) {
     case 'DRAFT':
       return tx(language, 'Draft', 'Bản nháp');

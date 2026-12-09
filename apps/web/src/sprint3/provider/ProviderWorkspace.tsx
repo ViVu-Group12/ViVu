@@ -115,7 +115,12 @@ export function ProviderWorkspace({
     void providerApi
       .getProfile()
       .then((loaded) => {
-        if (!active || !loaded || typeof loaded.id !== 'string' || typeof loaded.status !== 'string')
+        if (
+          !active ||
+          !loaded ||
+          typeof loaded.id !== 'string' ||
+          typeof loaded.status !== 'string'
+        )
           return;
         setProfile(loaded);
         setBusinessName(loaded.businessName);
@@ -172,7 +177,9 @@ export function ProviderWorkspace({
       return;
     }
     if (!isValidOptionalHttps(websiteUrl)) {
-      setErrorMessage(tx(language, 'Website must start with https://', 'Website phải bắt đầu bằng https://'));
+      setErrorMessage(
+        tx(language, 'Website must start with https://', 'Website phải bắt đầu bằng https://'),
+      );
       return;
     }
     const parsedPhotos = parseHttpsPhotoList(profilePhotosRaw, language);
@@ -237,11 +244,7 @@ export function ProviderWorkspace({
               'Business profile draft saved. Because it was edited, please submit for review again to apply public changes.',
               'Đã lưu bản nháp hồ sơ. Vì hồ sơ đã được chỉnh sửa, bạn cần gửi duyệt lại để áp dụng thay đổi công khai.',
             )
-          : tx(
-              language,
-              'Business profile draft saved.',
-              'Đã lưu bản nháp hồ sơ Provider.',
-            ),
+          : tx(language, 'Business profile draft saved.', 'Đã lưu bản nháp hồ sơ Provider.'),
       );
     } catch (error) {
       handleApiError(
@@ -560,7 +563,11 @@ export function ProviderWorkspace({
           };
       setServices((prev) => prev.map((item) => (item.id === listing.id ? updated : item)));
       setStatusMessage(
-        tx(language, `Archived service "${updated.name}".`, `Đã lưu trữ dịch vụ "${updated.name}".`),
+        tx(
+          language,
+          `Archived service "${updated.name}".`,
+          `Đã lưu trữ dịch vụ "${updated.name}".`,
+        ),
       );
     } catch (error) {
       handleApiError(
@@ -739,8 +746,8 @@ export function ProviderWorkspace({
         </div>
         {profile && (
           <span className={`s3-badge s3-badge--${profile.status.toLowerCase()}`}>
-            {tx(language, 'Profile:', 'Hồ sơ:')} {translateProviderStatus(profile.status, language)} · v
-            {profile.version}
+            {tx(language, 'Profile:', 'Hồ sơ:')} {translateProviderStatus(profile.status, language)}{' '}
+            · v{profile.version}
           </span>
         )}
       </div>
@@ -1032,14 +1039,12 @@ export function ProviderWorkspace({
                 {item.kind === 'HOTEL' && typeof item.indicativeNightlyPriceVnd === 'number' && (
                   <p className="s3-item-meta">
                     {tx(language, 'Indicative rate:', 'Giá tham khảo:')}{' '}
-                    {formatVnd(item.indicativeNightlyPriceVnd)}{' '}
-                    {tx(language, '/ night', '/ đêm')}
+                    {formatVnd(item.indicativeNightlyPriceVnd)} {tx(language, '/ night', '/ đêm')}
                   </p>
                 )}
                 {item.status === 'REJECTED' && item.lastDecisionReason && (
                   <p className="s3-error">
-                    {tx(language, 'Rejection reason:', 'Lý do từ chối:')}{' '}
-                    {item.lastDecisionReason}
+                    {tx(language, 'Rejection reason:', 'Lý do từ chối:')} {item.lastDecisionReason}
                   </p>
                 )}
                 {item.status !== 'ARCHIVED' && (
