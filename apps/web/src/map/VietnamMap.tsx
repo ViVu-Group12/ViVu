@@ -117,6 +117,20 @@ export function VietnamMap({
     [setSelectedPlace, onSelectPlace],
   );
 
+  const leftPaddingRef = useRef(leftPadding);
+
+  const applyMapPadding = useCallback((instance: maplibregl.Map, paddingLeft: number) => {
+    instance.setPadding({
+      left:
+        window.innerWidth > 760
+          ? Math.min(paddingLeft, Math.max(0, (container.current?.clientWidth ?? 0) - 80))
+          : 0,
+      right: 0,
+      top: 0,
+      bottom: 0,
+    });
+  }, []);
+
   useEffect(() => {
     const key = import.meta.env.VITE_GOONG_MAPTILES_KEY?.trim();
     if (!key) {
@@ -138,17 +152,7 @@ export function VietnamMap({
       return;
     }
     map.current = instance;
-    const updatePadding = () =>
-      instance.setPadding({
-        left:
-          window.innerWidth > 760
-            ? Math.min(leftPadding, Math.max(0, (container.current?.clientWidth ?? 0) - 80))
-            : 0,
-        right: 0,
-        top: 0,
-        bottom: 0,
-      });
-    updatePadding();
+    applyMapPadding(instance, leftPaddingRef.current);
     instance.on('load', () => {
       setReady(true);
       setMapError('');
@@ -187,7 +191,7 @@ export function VietnamMap({
     instance.on('error', () => setMapError('The map could not load. Please try again later.'));
     const resize = new ResizeObserver(() => {
       instance.resize();
-      updatePadding();
+      applyMapPadding(instance, leftPaddingRef.current);
     });
     resize.observe(container.current);
     return () => {
@@ -197,7 +201,12 @@ export function VietnamMap({
       instance.remove();
       map.current = null;
     };
-  }, [leftPadding]);
+  }, [applyMapPadding]);
+
+  useEffect(() => {
+    leftPaddingRef.current = leftPadding;
+    if (map.current) applyMapPadding(map.current, leftPadding);
+  }, [leftPadding, applyMapPadding]);
 
   useEffect(() => {
     if (!ready || !map.current || !discoveryPins) return;

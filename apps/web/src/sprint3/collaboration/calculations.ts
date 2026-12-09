@@ -1,26 +1,43 @@
 import type { Expense, ExpenseShare, TripBalance, TripMember } from '../types';
+import type { Language } from '../../i18n/useI18n';
+import { tx } from '../../i18n/sprint3Translations';
 
 export function canManageTripFinancesAndMembers(role?: string | null): boolean {
   return role === 'OWNER';
 }
 
-export function formatMemberRole(role: string): string {
-  if (role === 'OWNER') return 'Chủ chuyến đi (Owner)';
-  if (role === 'EDITOR') return 'Biên tập viên (Editor)';
-  if (role === 'VIEWER') return 'Người xem (Viewer)';
-  return 'Không phải thành viên';
+export function formatMemberRole(role: string, language: Language = 'vi'): string {
+  if (role === 'OWNER') return tx(language, 'Trip Owner', 'Chủ chuyến đi (Owner)');
+  if (role === 'EDITOR') return tx(language, 'Editor', 'Biên tập viên (Editor)');
+  if (role === 'VIEWER') return tx(language, 'Viewer', 'Người xem (Viewer)');
+  return tx(language, 'Non-member', 'Không phải thành viên');
 }
 
 export function parseVndDigits(
   raw: string,
-  options: { allowZero?: boolean } = {},
+  options: { allowZero?: boolean; language?: Language } = {},
 ): { digits: string } | { error: string } {
+  const language = options.language ?? 'vi';
   const cleaned = raw.trim().replace(/[.,_\s]/g, '');
-  if (!cleaned) return { error: 'Vui lòng nhập số tiền VND.' };
-  if (!/^\d+$/.test(cleaned)) return { error: 'Số tiền VND phải là số nguyên không âm.' };
+  if (!cleaned) {
+    return {
+      error: tx(language, 'Please enter a VND amount.', 'Vui lòng nhập số tiền VND.'),
+    };
+  }
+  if (!/^\d+$/.test(cleaned)) {
+    return {
+      error: tx(
+        language,
+        'VND amount must be a non-negative whole number.',
+        'Số tiền VND phải là số nguyên không âm.',
+      ),
+    };
+  }
   const normalized = cleaned.replace(/^0+(?=\d)/, '');
   if (!options.allowZero && BigInt(normalized) <= 0n) {
-    return { error: 'Số tiền phải lớn hơn 0 VND.' };
+    return {
+      error: tx(language, 'Amount must be greater than 0 VND.', 'Số tiền phải lớn hơn 0 VND.'),
+    };
   }
   return { digits: normalized };
 }
@@ -75,12 +92,19 @@ export function sumExpenseAmounts(expenses: Expense[]): string {
   return expenses.reduce((sum, item) => sum + BigInt(item.amount), 0n).toString();
 }
 
-export function describeBalanceMeaning(balanceDigits: string): {
+export function describeBalanceMeaning(
+  balanceDigits: string,
+  language: Language = 'vi',
+): {
   label: string;
   tone: 'positive' | 'negative' | 'settled';
 } {
   const value = BigInt(balanceDigits);
-  if (value > 0n) return { label: 'Được nhận lại', tone: 'positive' };
-  if (value < 0n) return { label: 'Cần đóng thêm', tone: 'negative' };
-  return { label: 'Đã cân bằng', tone: 'settled' };
+  if (value > 0n) {
+    return { label: tx(language, 'Owed back', 'Được nhận lại'), tone: 'positive' };
+  }
+  if (value < 0n) {
+    return { label: tx(language, 'Owes', 'Cần đóng thêm'), tone: 'negative' };
+  }
+  return { label: tx(language, 'Settled', 'Đã cân bằng'), tone: 'settled' };
 }

@@ -3,6 +3,7 @@ import { AccountCard } from './accounts/AccountCard';
 import { Trips } from './Trips';
 import { api, ApiFailure, post } from './api';
 import type { User } from './api';
+import { I18nProvider } from './i18n/I18nContext';
 import './profile-name.css';
 const callbackMessages: Record<string, string> = {
   cancelled: 'Google sign-in was cancelled. You can try again.',
@@ -15,6 +16,14 @@ const callbackNotice = Object.hasOwn(callbackMessages, callbackKey)
   ? callbackMessages[callbackKey]
   : '';
 export function App() {
+  return (
+    <I18nProvider>
+      <AppContent />
+    </I18nProvider>
+  );
+}
+
+function AppContent() {
   const [user, setUser] = useState<User | null>(null),
     [loading, setLoading] = useState(true),
     [fatal, setFatal] = useState(''),

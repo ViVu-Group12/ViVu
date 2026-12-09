@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const sdk = vi.hoisted(() => ({
   options: vi.fn(),
+  setPadding: vi.fn(),
   flyTo: vi.fn(),
   addSource: vi.fn(),
   addLayer: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock('maplibre-gl', () => ({
     padding = { left: 0, right: 0, top: 0, bottom: 0 };
     setPadding(value: { left: number; right: number; top: number; bottom: number }) {
       this.padding = value;
+      sdk.setPadding(value);
     }
     getPadding() {
       return this.padding;
@@ -271,5 +273,17 @@ describe('Goong Vietnam map', () => {
     upstream.mockImplementation(async () => respond({ items: [], source: 'Goong' }));
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'nowhere' } });
     await screen.findByText(/No matching places/);
+  });
+  it('updates padding on the existing map instance without recreating it when leftPadding changes', () => {
+    const { rerender } = render(<VietnamMap showSearch={false} hideSidebar leftPadding={448} />);
+    expect(sdk.options).toHaveBeenCalledTimes(1);
+    expect(sdk.remove).not.toHaveBeenCalled();
+
+    const paddingCallsBefore = sdk.setPadding.mock.calls.length;
+    rerender(<VietnamMap showSearch={false} hideSidebar leftPadding={840} />);
+
+    expect(sdk.options).toHaveBeenCalledTimes(1);
+    expect(sdk.remove).not.toHaveBeenCalled();
+    expect(sdk.setPadding.mock.calls.length).toBeGreaterThan(paddingCallsBefore);
   });
 });

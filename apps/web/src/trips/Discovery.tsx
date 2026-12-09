@@ -10,6 +10,8 @@ import { useFeatureNotice } from './futureFeature';
 import searchIcon from '../assets/traveler/a585e.svg';
 import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
 import { DiscoveryReviewsSection } from '../sprint3/reviews/DiscoveryReviewsSection';
+import { useI18n } from '../i18n/useI18n';
+import { exploreTranslations, t } from '../i18n/sprint3Translations';
 import {
   EMPTY_EXPLORE_FILTERS,
   EXPLORE_FIXTURE_RECORDS,
@@ -138,6 +140,7 @@ export function Explore({
   onSelectPlace,
   onAddPlace,
 }: Props) {
+  const { language } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
   const [filters, setFilters] = useState<ExploreFilterState>({
@@ -213,16 +216,17 @@ export function Explore({
           onExpandedChange={setExpanded}
           selectedRecordId={selectedRecordId}
           onSelectRecord={setSelectedRecordId}
+          useLiveApi
         />
       ) : (
         <button
           type="button"
           className="explore-expand-launcher"
-          aria-label="Mở rộng panel Explore"
+          aria-label={t(language, exploreTranslations.expandPanelAria)}
           aria-expanded={false}
           onClick={() => setExpanded(true)}
         >
-          <span>Mở rộng bộ lọc</span>
+          <span>{t(language, exploreTranslations.expandFiltersButton)}</span>
           {activeFilterCount > 0 && (
             <span className="explore-expand-count">{activeFilterCount}</span>
           )}
@@ -293,6 +297,7 @@ export function PlaceDetail({
               key={place.id}
               recordId={place.id}
               recordName={place.subtitle}
+              useLiveApi
             />
           </section>
           <DesignPreview />

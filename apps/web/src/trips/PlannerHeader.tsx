@@ -9,6 +9,8 @@ import { tripDuration } from './presentation';
 import { useFeatureNotice } from './futureFeature';
 import type { TravelerPage } from './navigation';
 import { resolveWorkspaceAccess } from '../sprint3/api';
+import { useI18n } from '../i18n/useI18n';
+import { navTranslations, t } from '../i18n/sprint3Translations';
 
 export function PlannerHeader({
   user,
@@ -29,6 +31,7 @@ export function PlannerHeader({
   activePage?: TravelerPage;
 }) {
   const showFeature = useFeatureNotice();
+  const { language, toggleLanguage } = useI18n();
   const navigate = (page: TravelerPage) => {
     setOpen(false);
     if (page === 'trips') onPlanner();
@@ -69,15 +72,19 @@ export function PlannerHeader({
         <span className="planner-header-divider" />
         <button className="planner-active-trip" onClick={() => showFeature('group')}>
           <img src={calendar} alt="" />
-          <span>{trip ? `${trip.title} · ${tripDuration(trip)} Days` : 'Your travel plans'}</span>
+          <span>
+            {trip
+              ? `${trip.title} · ${tripDuration(trip)} ${t(language, navTranslations.daysSuffix)}`
+              : t(language, navTranslations.yourTravelPlans)}
+          </span>
         </button>
       </div>
-      <nav className="planner-nav" aria-label="Main navigation">
+      <nav className="planner-nav" aria-label={t(language, navTranslations.mainNav)}>
         <button
           aria-current={activePage === 'explore' ? 'page' : undefined}
           onClick={() => navigate('explore')}
         >
-          Explore
+          {t(language, navTranslations.explore)}
         </button>
         <button
           aria-current={
@@ -85,42 +92,38 @@ export function PlannerHeader({
           }
           onClick={() => navigate('destinations')}
         >
-          Destinations
+          {t(language, navTranslations.destinations)}
         </button>
         <button aria-current={activePage === 'trips' ? 'page' : undefined} onClick={onPlanner}>
-          Travel Planner
+          {t(language, navTranslations.travelPlanner)}
         </button>
-        {access.provider && (
-          <button
-            aria-current={activePage === 'provider' ? 'page' : undefined}
-            onClick={() => navigate('provider')}
-          >
-            Provider
-          </button>
-        )}
         {access.admin && (
           <button
             aria-current={activePage === 'admin' ? 'page' : undefined}
             onClick={() => navigate('admin')}
           >
-            Admin
+            {t(language, navTranslations.management)}
           </button>
         )}
       </nav>
       <div className="planner-user-controls">
         <button
+          type="button"
           className="planner-language"
-          aria-label="Language: English"
-          title="English"
-          onClick={() => showFeature('language')}
+          aria-label={t(language, navTranslations.languageLabel)}
+          title={t(language, navTranslations.switchLanguageTitle)}
+          onClick={toggleLanguage}
         >
           <img src={globe} alt="" />
+          <span style={{ fontSize: '0.72rem', fontWeight: 700, marginLeft: '4px' }}>
+            {language.toUpperCase()}
+          </span>
         </button>
         <div className="planner-user-menu" ref={menu}>
           <div className="planner-user-button">
             <button
               className="planner-profile-link"
-              aria-label="Profile & settings"
+              aria-label={t(language, navTranslations.profileSettings)}
               onClick={() => navigate('profile')}
             >
               <span className="planner-avatar">{initials}</span>
@@ -128,7 +131,7 @@ export function PlannerHeader({
             </button>
             <button
               className="planner-menu-toggle"
-              aria-label="Account menu"
+              aria-label={t(language, navTranslations.accountMenu)}
               aria-expanded={open}
               onClick={() => setOpen(!open)}
             >
@@ -137,10 +140,14 @@ export function PlannerHeader({
           </div>
           {open && (
             <div className="planner-user-dropdown">
-              <span>{user?.email ?? 'Your account'}</span>
-              <button onClick={() => navigate('profile')}>Profile &amp; settings</button>
+              <span>{user?.email ?? t(language, navTranslations.yourAccount)}</span>
+              <button onClick={() => navigate('profile')}>
+                {t(language, navTranslations.profileSettings)}
+              </button>
               <button onClick={onLogout} disabled={signingOut || !onLogout}>
-                {signingOut ? 'Signing out…' : 'Sign out'}
+                {signingOut
+                  ? t(language, navTranslations.signingOut)
+                  : t(language, navTranslations.signOut)}
               </button>
             </div>
           )}

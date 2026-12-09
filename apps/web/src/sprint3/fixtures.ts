@@ -1,5 +1,6 @@
 import type {
   Expense,
+  ItineraryProposal,
   ModerationReview,
   ProviderProfile,
   PublicReviewPage,
@@ -39,6 +40,19 @@ export const fixtureTripMembers: TripMember[] = [
     status: 'ACTIVE',
     displayName: 'Thu Ha',
     email: 'thu.ha@example.com',
+  },
+];
+
+export const fixtureItineraryProposals: ItineraryProposal[] = [
+  {
+    id: 'prop-1',
+    tripId: 'trip-1',
+    placeName: 'Chùa Cầu Hội An',
+    proposedDate: '2026-12-11',
+    note: 'Đi buổi sáng để tránh đông người.',
+    proposedByMemberId: 'mem-editor-2',
+    approvedByMemberIds: ['mem-editor-2'],
+    addedToItinerary: false,
   },
 ];
 

@@ -122,9 +122,9 @@ describe('Figma traveler button interactions', () => {
     expect(button).toBeEnabled();
     fireEvent.click(button);
     expect(
-      screen.getByRole('heading', { name: /Da Nang escape — Thành viên & Chi tiêu VND/ }),
+      screen.getByRole('heading', { name: /Da Nang escape — Members & VND Budget/ }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '← Quay lại My Trips' }));
+    fireEvent.click(screen.getByRole('button', { name: '← Back to My Trips' }));
     expect(screen.getByRole('heading', { name: 'My Trips' })).toBeInTheDocument();
   });
   it('opens destinations and a matching place detail without pretending the examples are live', async () => {

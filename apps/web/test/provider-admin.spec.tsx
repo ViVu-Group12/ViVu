@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ProviderWorkspace } from '../src/sprint3/provider/ProviderWorkspace';
 import { AdminDashboard } from '../src/sprint3/admin/AdminDashboard';
 import { fixtureProviderProfile, fixtureServiceListings } from '../src/sprint3/fixtures';
+import { I18nProvider } from '../src/i18n/I18nContext';
 
 describe('ProviderWorkspace (US022–US024)', () => {
   it('shows rejection feedback, validates HTTPS photos, warns about reapproval, and manages owned listings', async () => {
@@ -19,10 +20,12 @@ describe('ProviderWorkspace (US022–US024)', () => {
     };
 
     render(
-      <ProviderWorkspace
-        initialProfile={rejectedProfile}
-        initialServices={[...fixtureServiceListings, foreignListing]}
-      />,
+      <I18nProvider initialLanguage="vi">
+        <ProviderWorkspace
+          initialProfile={rejectedProfile}
+          initialServices={[...fixtureServiceListings, foreignListing]}
+        />
+      </I18nProvider>,
     );
 
     // Shows rejection reason and filters out non-owned listings
@@ -68,13 +71,21 @@ describe('ProviderWorkspace (US022–US024)', () => {
 
 describe('AdminDashboard (US025–US027)', () => {
   it('blocks non-Admin users cleanly', () => {
-    render(<AdminDashboard isAdmin={false} />);
+    render(
+      <I18nProvider initialLanguage="vi">
+        <AdminDashboard isAdmin={false} />
+      </I18nProvider>,
+    );
     expect(screen.getByRole('heading', { name: 'Không có quyền truy cập' })).toBeInTheDocument();
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   });
 
   it('requires reasons for reject/hide/restore, enforces parent approval, handles stale conflict, and records audit history', async () => {
-    render(<AdminDashboard isAdmin simulateStaleConflict />);
+    render(
+      <I18nProvider initialLanguage="vi">
+        <AdminDashboard isAdmin simulateStaleConflict />
+      </I18nProvider>,
+    );
 
     // Stale conflict on first Provider approve attempt preserves reason and reloads version
     const reasonInput = screen.getByLabelText(/Lý do quyết định/);

@@ -21,7 +21,6 @@ import { designPlaces } from './trips/destinations';
 import type { DesignPlace } from './trips/destinations';
 import { readTripDraft, saveTripDraft, clearTripDraft } from './trips/draft';
 import { TripCollaborationBudget } from './sprint3/collaboration/TripCollaborationBudget';
-import { ProviderWorkspace } from './sprint3/provider/ProviderWorkspace';
 import { AdminDashboard } from './sprint3/admin/AdminDashboard';
 import { resolveWorkspaceAccess } from './sprint3/api';
 import './trips/navigation.css';
@@ -424,12 +423,11 @@ function TripsContent({
         />
       ) : page === 'place' ? (
         <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />
-      ) : page === 'provider' ? (
-        <ProviderWorkspace ownerUserId={user?.id} onExpired={onExpired} />
       ) : page === 'admin' ? (
         <AdminDashboard
           actorUserId={user?.id}
           isAdmin={user ? resolveWorkspaceAccess(user).admin : false}
+          useLiveApi
           onExpired={onExpired}
         />
       ) : page === 'profile' ? (
@@ -440,6 +438,8 @@ function TripsContent({
           onLogout={onLogout}
           signingOut={signingOut}
           onEditName={onEditName}
+          useLiveApi
+          onExpired={onExpired}
         />
       ) : creating ? (
         <main className="planner-page create-group-page">
@@ -498,6 +498,8 @@ function TripsContent({
       ) : groupTrip ? (
         <TripCollaborationBudget
           trip={groupTrip}
+          currentUserId={user?.id}
+          useLiveApi
           currentUserRole={
             groupTrip.role === 'OWNER' || groupTrip.ownerId === user?.id
               ? 'OWNER'

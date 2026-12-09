@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ExploreDiscoveryPanel } from '../src/explore/ExploreDiscoveryPanel';
+import { I18nProvider } from '../src/i18n/I18nContext';
 import {
   EMPTY_EXPLORE_FILTERS,
   EXPLORE_FIXTURE_RECORDS,
@@ -15,29 +16,31 @@ function ExploreHarness() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const filtered = filterDiscoveryRecords(EXPLORE_FIXTURE_RECORDS, filters);
   return (
-    <div>
-      <ExploreDiscoveryPanel
-        records={EXPLORE_FIXTURE_RECORDS}
-        filters={filters}
-        onFiltersChange={setFilters}
-        expanded={expanded}
-        onExpandedChange={setExpanded}
-        selectedRecordId={selectedId}
-        onSelectRecord={setSelectedId}
-      />
-      <div aria-label="Ghim bản đồ">
-        {filtered.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-label={`Ghim bản đồ ${item.name}`}
-            onClick={() => setSelectedId(item.id)}
-          >
-            {item.name}
-          </button>
-        ))}
+    <I18nProvider initialLanguage="vi">
+      <div>
+        <ExploreDiscoveryPanel
+          records={EXPLORE_FIXTURE_RECORDS}
+          filters={filters}
+          onFiltersChange={setFilters}
+          expanded={expanded}
+          onExpandedChange={setExpanded}
+          selectedRecordId={selectedId}
+          onSelectRecord={setSelectedId}
+        />
+        <div aria-label="Ghim bản đồ">
+          {filtered.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-label={`Ghim bản đồ ${item.name}`}
+              onClick={() => setSelectedId(item.id)}
+            >
+              {item.name}
+            </button>
+          ))}
+        </div>
       </div>
-    </div>
+    </I18nProvider>
   );
 }
 
@@ -72,7 +75,7 @@ describe('Expanded Explore panel flow', () => {
     expect(screen.getByRole('button', { name: 'Dị ứng hải sản ×' })).toBeInTheDocument();
 
     // 4. Open Details via card button and verify explicit "Chưa có thông tin"
-    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chi tiết' }));
     expect(screen.getByRole('heading', { name: 'Quán Cơm Nhà Hội An' })).toBeInTheDocument();
     expect(screen.getByText('Chưa có thông tin')).toBeInTheDocument();
 
@@ -84,7 +87,7 @@ describe('Expanded Explore panel flow', () => {
 
   it('interprets natural-language search into editable filters before applying', () => {
     render(<ExploreHarness />);
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search Vietnam places' }), {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Tìm kiếm địa điểm Việt Nam' }), {
       target: { value: 'Nhà hàng Đà Nẵng, dị ứng sữa, bất dung nạp gluten' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Tìm kiếm' }));
@@ -103,50 +106,74 @@ describe('Expanded Explore panel flow', () => {
     expect(screen.queryByRole('button', { name: 'Dị ứng sữa ×' })).not.toBeInTheDocument();
   });
 
-  it('renders loading, empty, and error states cleanly', () => {
+  it('renders loading, empty, and error states cleanly in both Vietnamese and English', () => {
     const onRetry = vi.fn();
     const { rerender } = render(
-      <ExploreDiscoveryPanel
-        records={EXPLORE_FIXTURE_RECORDS}
-        filters={EMPTY_EXPLORE_FILTERS}
-        onFiltersChange={vi.fn()}
-        expanded={false}
-        onExpandedChange={vi.fn()}
-        selectedRecordId={null}
-        onSelectRecord={vi.fn()}
-        loadStatus="loading"
-      />,
+      <I18nProvider initialLanguage="vi">
+        <ExploreDiscoveryPanel
+          records={EXPLORE_FIXTURE_RECORDS}
+          filters={EMPTY_EXPLORE_FILTERS}
+          onFiltersChange={vi.fn()}
+          expanded={false}
+          onExpandedChange={vi.fn()}
+          selectedRecordId={null}
+          onSelectRecord={vi.fn()}
+          loadStatus="loading"
+        />
+      </I18nProvider>,
     );
     expect(screen.getByRole('status')).toHaveTextContent('Đang tải danh sách địa điểm…');
 
     rerender(
-      <ExploreDiscoveryPanel
-        records={EXPLORE_FIXTURE_RECORDS}
-        filters={EMPTY_EXPLORE_FILTERS}
-        onFiltersChange={vi.fn()}
-        expanded={false}
-        onExpandedChange={vi.fn()}
-        selectedRecordId={null}
-        onSelectRecord={vi.fn()}
-        loadStatus="error"
-        onRetry={onRetry}
-      />,
+      <I18nProvider initialLanguage="vi">
+        <ExploreDiscoveryPanel
+          records={EXPLORE_FIXTURE_RECORDS}
+          filters={EMPTY_EXPLORE_FILTERS}
+          onFiltersChange={vi.fn()}
+          expanded={false}
+          onExpandedChange={vi.fn()}
+          selectedRecordId={null}
+          onSelectRecord={vi.fn()}
+          loadStatus="error"
+          onRetry={onRetry}
+        />
+      </I18nProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
 
     rerender(
-      <ExploreDiscoveryPanel
-        records={[]}
-        filters={{ ...EMPTY_EXPLORE_FILTERS, kinds: ['HOTEL'] }}
-        onFiltersChange={vi.fn()}
-        expanded={false}
-        onExpandedChange={vi.fn()}
-        selectedRecordId={null}
-        onSelectRecord={vi.fn()}
-        loadStatus="ready"
-      />,
+      <I18nProvider initialLanguage="vi">
+        <ExploreDiscoveryPanel
+          records={[]}
+          filters={{ ...EMPTY_EXPLORE_FILTERS, kinds: ['HOTEL'] }}
+          onFiltersChange={vi.fn()}
+          expanded={false}
+          onExpandedChange={vi.fn()}
+          selectedRecordId={null}
+          onSelectRecord={vi.fn()}
+          loadStatus="ready"
+        />
+      </I18nProvider>,
     );
     expect(screen.getByText('Không có địa điểm phù hợp')).toBeInTheDocument();
+
+    rerender(
+      <I18nProvider key="en" initialLanguage="en">
+        <ExploreDiscoveryPanel
+          records={[]}
+          filters={{ ...EMPTY_EXPLORE_FILTERS, kinds: ['HOTEL'] }}
+          onFiltersChange={vi.fn()}
+          expanded
+          onExpandedChange={vi.fn()}
+          selectedRecordId={null}
+          onSelectRecord={vi.fn()}
+          loadStatus="ready"
+        />
+      </I18nProvider>,
+    );
+    expect(screen.getByText('No matching places')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Place type' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Seafood allergy' })).toBeInTheDocument();
   });
 });

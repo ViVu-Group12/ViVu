@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TripCollaborationBudget } from '../src/sprint3/collaboration/TripCollaborationBudget';
+import { I18nProvider } from '../src/i18n/I18nContext';
 import {
   computeEqualShares,
   computeTripBalances,
@@ -67,7 +68,11 @@ describe('VND collaboration calculations', () => {
 describe('TripCollaborationBudget component', () => {
   it('allows Trip Owner to invite, accept invite, update budget, add/edit/delete expenses and recompute balances', async () => {
     const onBack = vi.fn();
-    render(<TripCollaborationBudget trip={sampleTrip} currentUserRole="OWNER" onBack={onBack} />);
+    render(
+      <I18nProvider initialLanguage="vi">
+        <TripCollaborationBudget trip={sampleTrip} currentUserRole="OWNER" onBack={onBack} />
+      </I18nProvider>,
+    );
 
     // Invite a new member
     fireEvent.change(screen.getByLabelText('Email người được mời'), {
@@ -120,7 +125,11 @@ describe('TripCollaborationBudget component', () => {
   });
 
   it('prevents Viewer and Editor from accessing Owner-only member and financial write controls', () => {
-    render(<TripCollaborationBudget trip={sampleTrip} currentUserRole="VIEWER" onBack={vi.fn()} />);
+    render(
+      <I18nProvider initialLanguage="vi">
+        <TripCollaborationBudget trip={sampleTrip} currentUserRole="VIEWER" onBack={vi.fn()} />
+      </I18nProvider>,
+    );
 
     expect(screen.getByText(/chế độ chỉ đọc/)).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'Mời thành viên mới' })).not.toBeInTheDocument();

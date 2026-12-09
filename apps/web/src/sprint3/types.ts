@@ -267,3 +267,15 @@ export type ReviewPage = {
   page: number;
   total: number;
 };
+
+export type ItineraryProposal = {
+  id: string;
+  tripId: string;
+  placeName: string;
+  proposedDate?: string;
+  note?: string;
+  proposedByMemberId: string;
+  approvedByMemberIds: string[];
+  addedToItinerary: boolean;
+  addedAt?: string;
+};

@@ -3,6 +3,14 @@ import halongPhoto from '../assets/planner/halong.png';
 import hoianPhoto from '../assets/planner/hoian.png';
 import { formatVnd } from '../sprint3/api';
 import type { MenuItem } from '../sprint3/types';
+import type { Language } from '../i18n/useI18n';
+import {
+  exploreAllergenTranslations,
+  exploreKindTranslations,
+  exploreTranslations,
+  t,
+  tx,
+} from '../i18n/sprint3Translations';
 
 export type DiscoveryKindCode = 'DESTINATION' | 'FOOD' | 'RESTAURANT' | 'HOTEL';
 
@@ -68,12 +76,14 @@ const ALLERGEN_LABELS: Record<AllergenCode, string> = Object.fromEntries(
   ALLERGEN_OPTIONS.map((item) => [item.code, item.label]),
 ) as Record<AllergenCode, string>;
 
-export function getKindLabel(code: DiscoveryKindCode): string {
-  return KIND_LABELS[code] ?? code;
+export function getKindLabel(code: DiscoveryKindCode, language: Language = 'vi'): string {
+  const entry = exploreKindTranslations[code];
+  return entry ? t(language, entry) : (KIND_LABELS[code] ?? code);
 }
 
-export function getAllergenLabel(code: AllergenCode): string {
-  return ALLERGEN_LABELS[code] ?? code;
+export function getAllergenLabel(code: AllergenCode, language: Language = 'vi'): string {
+  const entry = exploreAllergenTranslations[code];
+  return entry ? t(language, entry) : (ALLERGEN_LABELS[code] ?? code);
 }
 
 export type ExploreFilterState = {
@@ -193,28 +203,41 @@ export function filterDiscoveryRecords(
   });
 }
 
-export function formatRecordPrice(record: DiscoveryRecordItem): string {
+export function formatRecordPrice(
+  record: DiscoveryRecordItem,
+  language: Language = 'vi',
+): string {
   if (record.kind === 'HOTEL' && typeof record.indicativeNightlyPriceVnd === 'number') {
-    return `Từ ${formatVnd(record.indicativeNightlyPriceVnd)} / đêm`;
+    return tx(
+      language,
+      `From ${formatVnd(record.indicativeNightlyPriceVnd)} / night`,
+      `Từ ${formatVnd(record.indicativeNightlyPriceVnd)} / đêm`,
+    );
   }
-  return record.indicativePrice || 'Chưa có thông tin';
+  return record.indicativePrice || t(language, exploreTranslations.unknownInfo);
 }
 
-export function formatIngredientSummary(record: DiscoveryRecordItem): string {
+export function formatIngredientSummary(
+  record: DiscoveryRecordItem,
+  language: Language = 'vi',
+): string {
   if (record.ingredientKnowledge === 'UNKNOWN' || !record.knownIngredients?.length) {
-    return 'Chưa có thông tin';
+    return t(language, exploreTranslations.unknownInfo);
   }
   const base = record.knownIngredients.join(', ');
   return record.ingredientKnowledge === 'PARTIAL'
-    ? `${base} (thông tin chưa đầy đủ — nên xác nhận trực tiếp)`
+    ? `${base} (${t(language, exploreTranslations.partialIngredientNote)})`
     : base;
 }
 
-export function formatCrossContactSummary(record: DiscoveryRecordItem): string {
+export function formatCrossContactSummary(
+  record: DiscoveryRecordItem,
+  language: Language = 'vi',
+): string {
   if (record.crossContactKnowledge === 'UNKNOWN') {
-    return 'Chưa có thông tin';
+    return t(language, exploreTranslations.unknownInfo);
   }
-  return 'Bếp có ghi nhận thông tin tách biệt chế biến (không thay thế xác nhận trực tiếp).';
+  return t(language, exploreTranslations.crossContactKnownNote);
 }
 
 export const EXPLORE_FIXTURE_RECORDS: DiscoveryRecordItem[] = [

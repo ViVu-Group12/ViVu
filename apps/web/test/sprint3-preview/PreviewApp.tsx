@@ -13,13 +13,20 @@ import { TripMapHeader } from '../../src/trips/TripMapHeader';
 import { FeatureProvider } from '../../src/trips/FeatureNotice';
 import { TripCollaborationBudget } from '../../src/sprint3/collaboration/TripCollaborationBudget';
 import { DiscoveryReviewsSection } from '../../src/sprint3/reviews/DiscoveryReviewsSection';
-import { ProviderWorkspace } from '../../src/sprint3/provider/ProviderWorkspace';
+import { Profile } from '../../src/trips/Profile';
 import { AdminDashboard } from '../../src/sprint3/admin/AdminDashboard';
-import { fixturePublicReviews, fixtureReviewSummary } from '../../src/sprint3/fixtures';
-import type { ReviewSummaryStatus } from '../../src/sprint3/types';
+import {
+  fixtureProviderProfile,
+  fixturePublicReviews,
+  fixtureReviewSummary,
+} from '../../src/sprint3/fixtures';
+import type { ProviderProfile, ReviewSummaryStatus } from '../../src/sprint3/types';
 import type { User } from '../../src/api';
+import { I18nProvider } from '../../src/i18n/I18nContext';
+import { useI18n } from '../../src/i18n/useI18n';
+import { tx } from '../../src/i18n/sprint3Translations';
 
-type PreviewSection = 'explore' | 'collab' | 'reviews' | 'provider' | 'admin';
+type PreviewSection = 'explore' | 'collab' | 'reviews' | 'profile' | 'admin';
 
 const demoTrip = {
   id: 'trip-preview-1',
@@ -29,7 +36,8 @@ const demoTrip = {
   budget: '5000000',
 };
 
-export function Sprint3ExplorePreview() {
+function Sprint3PreviewContent() {
+  const { language } = useI18n();
   const [section, setSection] = useState<PreviewSection>('explore');
   const [expanded, setExpanded] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -40,11 +48,23 @@ export function Sprint3ExplorePreview() {
   const [failUpload, setFailUpload] = useState(false);
   const [simulateConflict, setSimulateConflict] = useState(false);
   const [adminAccess, setAdminAccess] = useState(true);
+  const [previewProviders, setPreviewProviders] = useState<ProviderProfile[]>([
+    fixtureProviderProfile,
+  ]);
+
+  function handleProviderSubmitted(submitted: ProviderProfile) {
+    setPreviewProviders((prev) => {
+      const exists = prev.some((item) => item.id === submitted.id);
+      return exists
+        ? prev.map((item) => (item.id === submitted.id ? submitted : item))
+        : [submitted, ...prev];
+    });
+  }
 
   const demoUser: User = {
     id: 'preview-user-1',
     email: adminAccess ? 'admin@vivu.local' : 'traveler@vivu.local',
-    displayName: adminAccess ? 'Quản trị ViVu' : 'Minh Anh',
+    displayName: adminAccess ? tx(language, 'ViVu Admin', 'Quản trị ViVu') : 'Minh Anh',
     role: adminAccess ? 'ADMIN' : 'TRAVELER',
   };
 
@@ -80,8 +100,8 @@ export function Sprint3ExplorePreview() {
           activePage={
             section === 'explore'
               ? 'explore'
-              : section === 'provider'
-                ? 'provider'
+              : section === 'profile'
+                ? 'profile'
                 : section === 'admin'
                   ? 'admin'
                   : 'trips'
@@ -90,7 +110,7 @@ export function Sprint3ExplorePreview() {
           onOpen={() => undefined}
           onNavigate={(page) => {
             if (page === 'explore') setSection('explore');
-            if (page === 'provider') setSection('provider');
+            if (page === 'profile') setSection('profile');
             if (page === 'admin') setSection('admin');
           }}
         />
@@ -111,11 +131,11 @@ export function Sprint3ExplorePreview() {
             <strong>Sprint 3 Preview:</strong>
             {(
               [
-                ['explore', '3A · Explore Map'],
-                ['collab', '3B · Thành viên & VND'],
-                ['reviews', '3C · Đánh giá & Tóm tắt'],
-                ['provider', '3D · Provider'],
-                ['admin', '3D · Admin'],
+                ['explore', tx(language, '3A · Explore Map', '3A · Bản đồ Khám phá')],
+                ['collab', tx(language, '3B · Members & VND', '3B · Thành viên & VND')],
+                ['reviews', tx(language, '3C · Reviews & Summary', '3C · Đánh giá & Tóm tắt')],
+                ['profile', tx(language, '3D · Profile & Business', '3D · Hồ sơ & Doanh nghiệp')],
+                ['admin', tx(language, '3D · Management', '3D · Quản lý')],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -131,7 +151,7 @@ export function Sprint3ExplorePreview() {
 
           {section === 'explore' && (
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-              <span>Trạng thái thử:</span>
+              <span>{tx(language, 'Test state:', 'Trạng thái thử:')}</span>
               {(['ready', 'loading', 'error'] as const).map((mode) => (
                 <button
                   key={mode}
@@ -141,7 +161,11 @@ export function Sprint3ExplorePreview() {
                   }
                   onClick={() => setLoadStatus(mode)}
                 >
-                  {mode === 'ready' ? 'Bình thường' : mode === 'loading' ? 'Đang tải' : 'Lỗi'}
+                  {mode === 'ready'
+                    ? tx(language, 'Ready', 'Bình thường')
+                    : mode === 'loading'
+                      ? tx(language, 'Loading', 'Đang tải')
+                      : tx(language, 'Error', 'Lỗi')}
                 </button>
               ))}
             </div>
@@ -149,7 +173,7 @@ export function Sprint3ExplorePreview() {
 
           {section === 'collab' && (
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-              <span>Thử vai trò:</span>
+              <span>{tx(language, 'Role:', 'Thử vai trò:')}</span>
               {(['OWNER', 'EDITOR', 'VIEWER'] as const).map((role) => (
                 <button
                   key={role}
@@ -167,7 +191,7 @@ export function Sprint3ExplorePreview() {
 
           {section === 'reviews' && (
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-              <span>Tóm tắt:</span>
+              <span>{tx(language, 'Summary:', 'Tóm tắt:')}</span>
               {(['AVAILABLE', 'NO_REVIEWS', 'UNAVAILABLE'] as const).map((mode) => (
                 <button
                   key={mode}
@@ -187,12 +211,14 @@ export function Sprint3ExplorePreview() {
                 }
                 onClick={() => setFailUpload((prev) => !prev)}
               >
-                {failUpload ? 'Đang giả lập lỗi upload' : 'Giả lập lỗi upload'}
+                {failUpload
+                  ? tx(language, 'Simulating upload error', 'Đang giả lập lỗi upload')
+                  : tx(language, 'Simulate upload error', 'Giả lập lỗi upload')}
               </button>
             </div>
           )}
 
-          {(section === 'provider' || section === 'admin') && (
+          {(section === 'profile' || section === 'admin') && (
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
               <button
                 type="button"
@@ -201,7 +227,9 @@ export function Sprint3ExplorePreview() {
                 }
                 onClick={() => setSimulateConflict((prev) => !prev)}
               >
-                {simulateConflict ? 'Đang giả lập xung đột 409' : 'Giả lập xung đột phiên bản 409'}
+                {simulateConflict
+                  ? tx(language, 'Simulating 409 conflict', 'Đang giả lập xung đột 409')
+                  : tx(language, 'Simulate 409 conflict', 'Giả lập xung đột phiên bản 409')}
               </button>
               {section === 'admin' && (
                 <button
@@ -209,7 +237,9 @@ export function Sprint3ExplorePreview() {
                   className={adminAccess ? 'explore-chip explore-chip--active' : 'explore-chip'}
                   onClick={() => setAdminAccess((prev) => !prev)}
                 >
-                  {adminAccess ? 'Quyền: Admin' : 'Quyền: Non-Admin (403)'}
+                  {adminAccess
+                    ? tx(language, 'Access: Admin', 'Quyền: Admin')
+                    : tx(language, 'Access: Non-Admin (403)', 'Quyền: Non-Admin (403)')}
                 </button>
               )}
             </div>
@@ -231,7 +261,7 @@ export function Sprint3ExplorePreview() {
                 <TripMapHeader
                   disabled
                   summary={{
-                    title: 'Khám phá Việt Nam',
+                    title: tx(language, 'Explore Vietnam', 'Khám phá Việt Nam'),
                     destination: 'Đà Nẵng · Hội An · Hạ Long',
                     dayCount: 3,
                     timezone: 'Asia/Ho_Chi_Minh',
@@ -263,7 +293,13 @@ export function Sprint3ExplorePreview() {
         {section === 'reviews' && (
           <main className="planner-page" style={{ maxWidth: '860px' }}>
             <section className="panel">
-              <h1>Quán Cơm Nhà Hội An — Đánh giá &amp; Tóm tắt</h1>
+              <h1>
+                {tx(
+                  language,
+                  'Quán Cơm Nhà Hội An — Reviews & Summary',
+                  'Quán Cơm Nhà Hội An — Đánh giá & Tóm tắt',
+                )}
+              </h1>
               <DiscoveryReviewsSection
                 key={`${summaryMode}-${failUpload}`}
                 recordId="rec-hoian-com-nha"
@@ -280,18 +316,36 @@ export function Sprint3ExplorePreview() {
           </main>
         )}
 
-        {section === 'provider' && (
-          <ProviderWorkspace key={`prov-${simulateConflict}`} simulateConflict={simulateConflict} />
+        {section === 'profile' && (
+          <Profile
+            key={`profile-${simulateConflict}`}
+            user={demoUser}
+            tripCount={1}
+            onTrips={() => setSection('collab')}
+            useLiveApi={false}
+            simulateConflict={simulateConflict}
+            providerProfile={previewProviders[0]}
+            onProviderSubmitted={handleProviderSubmitted}
+          />
         )}
 
         {section === 'admin' && (
           <AdminDashboard
             key={`admin-${adminAccess}-${simulateConflict}`}
             isAdmin={adminAccess}
+            initialProviders={previewProviders}
             simulateStaleConflict={simulateConflict}
           />
         )}
       </div>
     </FeatureProvider>
+  );
+}
+
+export function Sprint3ExplorePreview() {
+  return (
+    <I18nProvider initialLanguage="vi">
+      <Sprint3PreviewContent />
+    </I18nProvider>
   );
 }

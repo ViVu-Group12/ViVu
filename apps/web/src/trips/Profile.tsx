@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import type { User } from '../api';
 import { useFeatureNotice } from './futureFeature';
+import { useI18n } from '../i18n/useI18n';
+import { tx } from '../i18n/sprint3Translations';
+import { ProviderWorkspace } from '../sprint3/provider/ProviderWorkspace';
+import type { ProviderProfile } from '../sprint3/types';
+import { fixtureProviderProfile } from '../sprint3/fixtures';
+
 export function Profile({
   user,
   tripCount,
@@ -8,6 +14,11 @@ export function Profile({
   onLogout,
   signingOut,
   onEditName,
+  useLiveApi = false,
+  simulateConflict = false,
+  providerProfile,
+  onProviderSubmitted,
+  onExpired,
 }: {
   user?: User;
   tripCount: number;
@@ -15,25 +26,40 @@ export function Profile({
   onLogout?: () => void;
   signingOut?: boolean;
   onEditName?: () => void;
+  useLiveApi?: boolean;
+  simulateConflict?: boolean;
+  providerProfile?: ProviderProfile | null;
+  onProviderSubmitted?: (profile: ProviderProfile) => void;
+  onExpired?: () => void;
 }) {
   const showFeature = useFeatureNotice();
-  const [currency, setCurrency] = useState('VND (₫)'),
-    [language, setLanguage] = useState('English');
+  const { language, setLanguage } = useI18n();
+  const [currency, setCurrency] = useState('VND (₫)');
   const initials = (user?.displayName ?? 'Traveler')
     .split(/\s+/)
     .slice(0, 2)
     .map((s) => s[0])
     .join('')
     .toUpperCase();
+  const resolvedProfile =
+    providerProfile !== undefined ? providerProfile : useLiveApi ? null : fixtureProviderProfile;
   return (
     <main className="planner-page profile-page">
       <div className="planner-page-heading">
         <div>
-          <h1>Account &amp; Travel Preferences</h1>
-          <p>Customize your currency, language, notifications and Trip Assistant preferences.</p>
+          <h1>{tx(language, 'Account & Travel Preferences', 'Tài khoản & Tùy chọn du lịch')}</h1>
+          <p>
+            {tx(
+              language,
+              'Customize your currency, language, notifications and business submission details.',
+              'Tùy chỉnh tiền tệ, ngôn ngữ, thông báo và hồ sơ doanh nghiệp gửi duyệt.',
+            )}
+          </p>
         </div>
         <button className="profile-signout" onClick={onLogout} disabled={signingOut}>
-          {signingOut ? 'Signing out…' : 'Sign Out'}
+          {signingOut
+            ? tx(language, 'Signing out…', 'Đang đăng xuất…')
+            : tx(language, 'Sign Out', 'Đăng xuất')}
         </button>
       </div>
       <div className="profile-grid">
@@ -41,53 +67,59 @@ export function Profile({
           <span className="profile-avatar">{initials}</span>
           <h2>{user?.displayName ?? 'Traveler'}</h2>
           <p>{user?.email}</p>
-          <span className="planner-chip">{user?.role === 'ADMIN' ? 'Admin' : 'Traveler'}</span>
+          <span className="planner-chip">
+            {user?.role === 'ADMIN' ? 'Admin' : tx(language, 'Traveler', 'Khách du lịch')}
+          </span>
           <div className="profile-counts">
             <div>
               <strong>{tripCount}</strong>
-              <small>Trips</small>
+              <small>{tx(language, 'Trips', 'Chuyến đi')}</small>
             </div>
             <div>
               <strong>—</strong>
-              <small>Reviews</small>
+              <small>{tx(language, 'Reviews', 'Đánh giá')}</small>
             </div>
             <div>
               <strong>—</strong>
-              <small>Saved</small>
+              <small>{tx(language, 'Saved', 'Đã lưu')}</small>
             </div>
           </div>
           <button className="planner-primary" onClick={onTrips}>
-            View My Trips ({tripCount})
+            {tx(language, `View My Trips (${tripCount})`, `Xem chuyến đi của tôi (${tripCount})`)}
           </button>
         </aside>
         <section className="planner-surface profile-preferences">
           <p className="planner-feature-note">
-            Saving preferences and notifications is being worked on for Sprint 3.
+            {tx(
+              language,
+              'Saving preferences and notifications is being worked on for Sprint 3.',
+              'Tính năng lưu tùy chọn và thông báo đang được hoàn thiện trong Sprint 3.',
+            )}
           </p>
-          <h2>Personal Information</h2>
+          <h2>{tx(language, 'Personal Information', 'Thông tin cá nhân')}</h2>
           {onEditName && (
             <button className="profile-signout" disabled={signingOut} onClick={onEditName}>
-              Edit display name
+              {tx(language, 'Edit display name', 'Đổi tên hiển thị')}
             </button>
           )}
           <div className="profile-fields">
             <label>
-              Full name
+              {tx(language, 'Full name', 'Họ và tên')}
               <input value={user?.displayName ?? ''} readOnly />
             </label>
             <label>
-              Email address
+              {tx(language, 'Email address', 'Địa chỉ email')}
               <input value={user?.email ?? ''} readOnly />
             </label>
             <label>
-              Home city
-              <input placeholder="Add your home city" />
+              {tx(language, 'Home city', 'Thành phố')}
+              <input placeholder={tx(language, 'Add your home city', 'Thêm thành phố của bạn')} />
             </label>
           </div>
-          <h3>Regional &amp; Budget Settings</h3>
+          <h3>{tx(language, 'Regional & Budget Settings', 'Cài đặt khu vực & ngân sách')}</h3>
           <div className="profile-settings-row">
             <fieldset>
-              <legend>Default Currency</legend>
+              <legend>{tx(language, 'Default Currency', 'Tiền tệ mặc định')}</legend>
               <div>
                 {['VND (₫)', 'USD ($)'].map((value) => (
                   <button
@@ -104,36 +136,51 @@ export function Profile({
               </div>
             </fieldset>
             <fieldset>
-              <legend>Interface Language</legend>
+              <legend>{tx(language, 'Interface Language', 'Ngôn ngữ giao diện')}</legend>
               <div>
-                {['English', 'Tiếng Việt'].map((value) => (
+                {(
+                  [
+                    ['en', 'English'],
+                    ['vi', 'Tiếng Việt'],
+                  ] as const
+                ).map(([code, label]) => (
                   <button
-                    key={value}
-                    aria-pressed={language === value}
-                    onClick={() => {
-                      setLanguage(value);
-                      showFeature('language');
-                    }}
+                    key={code}
+                    type="button"
+                    aria-pressed={language === code}
+                    onClick={() => setLanguage(code)}
                   >
-                    {value}
+                    {label}
                   </button>
                 ))}
               </div>
             </fieldset>
           </div>
-          <h3>Trip &amp; Group Notifications</h3>
+          <h3>{tx(language, 'Trip & Group Notifications', 'Thông báo chuyến đi & nhóm')}</h3>
           {[
             [
-              'Group Expense Updates',
-              'Notify when a member adds a VND expense or marks a settlement.',
+              tx(language, 'Group Expense Updates', 'Cập nhật chi tiêu nhóm'),
+              tx(
+                language,
+                'Notify when a member adds a VND expense or marks a settlement.',
+                'Thông báo khi thành viên thêm khoản chi VND hoặc đánh dấu đã thanh toán.',
+              ),
             ],
             [
-              'Itinerary Schedule Reminders',
-              'Send day-of alerts 30 minutes before each scheduled stop.',
+              tx(language, 'Itinerary Schedule Reminders', 'Nhắc lịch trình'),
+              tx(
+                language,
+                'Send day-of alerts 30 minutes before each scheduled stop.',
+                'Gửi nhắc nhở trước 30 phút cho mỗi điểm dừng trong ngày.',
+              ),
             ],
             [
-              'Seasonal Destination Spotlights',
-              'Occasional travel guides and partner offers across Vietnam.',
+              tx(language, 'Seasonal Destination Spotlights', 'Gợi ý điểm đến theo mùa'),
+              tx(
+                language,
+                'Occasional travel guides and partner offers across Vietnam.',
+                'Cẩm nang du lịch và gợi ý địa điểm nổi bật khắp Việt Nam.',
+              ),
             ],
           ].map(([title, description], i) => (
             <div className="profile-notification" key={title}>
@@ -153,11 +200,20 @@ export function Profile({
           ))}
           <div className="profile-save">
             <button className="planner-primary" onClick={() => showFeature('preferences')}>
-              Save Preferences
+              {tx(language, 'Save Preferences', 'Lưu tùy chọn')}
             </button>
           </div>
         </section>
       </div>
+      <ProviderWorkspace
+        embeddedInProfile
+        ownerUserId={user?.id}
+        useLiveApi={useLiveApi}
+        simulateConflict={simulateConflict}
+        initialProfile={resolvedProfile}
+        onProfileSubmitted={onProviderSubmitted}
+        onExpired={onExpired}
+      />
     </main>
   );
 }
