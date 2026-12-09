@@ -426,6 +426,7 @@ function TripsContent({
           onLogout={onLogout}
           signingOut={signingOut}
           onEditName={onEditName}
+          onExpired={onExpired}
         />
       ) : creating ? (
         <main className="planner-page create-group-page">
