@@ -428,19 +428,25 @@ export function Discovery({
     const query = question.trim();
     if (!query) return;
     const previousQuery = thread.join('\n').slice(-500) || undefined;
+    const confirmedFilters = cleanFilters(filters);
+    const hasFilters = Object.values(confirmedFilters).some((value) =>
+      Array.isArray(value) ? value.length > 0 : value !== undefined,
+    );
     void search({
       mode: 'natural',
       query,
       previousQuery,
       anchor: anchor || undefined,
       referencePlaceId: selected && !selected.provider ? selected.id : undefined,
-      confirmedFilters: previousQuery ? cleanFilters(filters) : undefined,
+      confirmedFilters: hasFilters ? confirmedFilters : undefined,
     });
   }
 
   function submitFilters(event: FormEvent) {
     event.preventDefault();
-    if (allergenReview && !words(filters.excludedAllergens?.join(',') ?? '').length) {
+    const currentExclusions = words(filters.excludedAllergens?.join(',').toLowerCase() ?? '');
+    const previousExclusions = latest?.interpretedFilters.excludedAllergens ?? [];
+    if (allergenReview && !currentExclusions.some((value) => !previousExclusions.includes(value))) {
       setError(
         'Enter the allergen to exclude, or start a new search if this was a different request.',
       );

@@ -5,6 +5,7 @@ import {
   interestTypes,
   intents,
   kinds,
+  placeKind,
   placeTypes,
   type DiscoveryRecord,
   type Filters,
@@ -252,7 +253,8 @@ export class DiscoveryProviders {
           ...(type && type !== 'beach'
             ? {
                 includedType: type,
-                strictTypeFiltering: filters.placeTypes?.includes(type) ?? false,
+                strictTypeFiltering:
+                  (filters.placeTypes?.includes(type) ?? false) && !googleTypeFamilies.has(type),
               }
             : {}),
         }),
@@ -262,6 +264,25 @@ export class DiscoveryProviders {
     if (!Array.isArray(payload.places)) throw new Error('Invalid place response');
     return payload.places.flatMap((raw) => toPlace(raw, filters.region ?? ''));
   }
+}
+
+// Translate provider subtypes to the categories exposed by the discovery API.
+// Generic provider tags such as "food" and "lodging" do not establish a specific type.
+const googleTypeFamilies = new Map<PlaceType, RegExp>([
+  ['restaurant', /^(?:\w+_restaurant|diner|bistro|steak_house)$/],
+  ['cafe', /^(?:\w+_cafe|coffee_shop|coffee_stand)$/],
+  ['hotel', /^\w+_hotel$/],
+  ['market', /^(?:farmers_market|flea_market)$/],
+]);
+
+function normalizePlaceType(value: unknown): PlaceType | undefined {
+  if (typeof value !== 'string') return undefined;
+  const exact = placeTypes.find((type) => type === value);
+  if (exact) return exact;
+  for (const [type, pattern] of googleTypeFamilies) {
+    if (pattern.test(value)) return type;
+  }
+  return undefined;
 }
 
 function toPlace(raw: unknown, region: string): DiscoveryRecord[] {
@@ -278,14 +299,11 @@ function toPlace(raw: unknown, region: string): DiscoveryRecord[] {
     Math.abs(coords.longitude) <= 180
       ? { lat: coords.latitude, lng: coords.longitude }
       : undefined;
-  const types = Array.isArray(row.types) ? row.types : [];
-  const type = types.find((t): t is PlaceType => placeTypes.includes(t as PlaceType));
-  const kind =
-    type && (interestTypes.STAY as readonly string[]).includes(type)
-      ? 'HOTEL'
-      : type && ['restaurant', 'cafe', 'bakery'].includes(type)
-        ? 'RESTAURANT'
-        : 'DESTINATION';
+  const rawTypes = Array.isArray(row.types) ? row.types : [];
+  const providerTypes = [
+    ...new Set(rawTypes.map(normalizePlaceType).filter((type) => type !== undefined)),
+  ];
+  const type = providerTypes[0];
   const mapsUrl = mapsLink(name, region, id);
   return [
     {
@@ -293,8 +311,9 @@ function toPlace(raw: unknown, region: string): DiscoveryRecord[] {
       name,
       address,
       region,
-      kind,
+      kind: placeKind(type),
       type,
+      providerTypes,
       point,
       mapsUrl,
       provider: 'GOOGLE',
@@ -303,16 +322,32 @@ function toPlace(raw: unknown, region: string): DiscoveryRecord[] {
   ];
 }
 
+const regionAliases = [
+  { names: ['hai phong', 'haiphong'], abbreviations: ['hp'] },
+  { names: ['ha noi', 'hanoi'], abbreviations: ['hn'] },
+  { names: ['da nang', 'danang'], abbreviations: ['dn'] },
+  {
+    names: ['ho chi minh', 'ho chi minh city', 'thanh pho ho chi minh', 'sai gon', 'saigon'],
+    abbreviations: ['tp hcm', 'hcm', 'hcmc'],
+  },
+];
+
 export function matchesRegion(value: string, region: string) {
-  const aliases = new Map([
-    ['hp', 'hai phong'],
-    ['hn', 'ha noi'],
-    ['dn', 'da nang'],
-    ['tp hcm', 'ho chi minh'],
-    ['hcm', 'ho chi minh'],
-    ['sai gon', 'ho chi minh'],
-  ]);
-  const normalized = normalize(region);
-  const target = aliases.get(normalized) ?? normalized;
-  return !!target && (' ' + normalize(value) + ' ').includes(' ' + target + ' ');
+  const target = normalize(region);
+  if (!target) return false;
+  const parts = value.split(',').map(normalize);
+  const components =
+    parts.length > 1 ? parts.filter((part) => !/^(?:\d|duong\b|pho\b|street\b)/.test(part)) : parts;
+  const alias = regionAliases.find(
+    ({ names, abbreviations }) => names.includes(target) || abbreviations.includes(target),
+  );
+  const contains = (name: string) =>
+    components.some((part) => (' ' + part + ' ').includes(' ' + name + ' '));
+  const compact = (name: string) => name.replaceAll(' ', '');
+  if (!alias) {
+    return contains(target) || components.some((name) => compact(name) === compact(target));
+  }
+  return (
+    alias.names.some(contains) || alias.abbreviations.some((name) => components.includes(name))
+  );
 }

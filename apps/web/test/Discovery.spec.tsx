@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { Discovery } from '../src/discovery/Discovery';
 
 const filter = { region: 'Đà Nẵng', interests: ['CULTURE'] };
 const museum = {
@@ -16,6 +17,88 @@ const museum = {
 
 describe('US019 discovery surface', () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  function submitQuestion(query: string) {
+    fireEvent.change(screen.getByLabelText('Natural-language search'), {
+      target: { value: query },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+  }
+
+  const emptyResult = {
+    status: 'no_matches',
+    interpretedFilters: { excludedAllergens: ['shrimp'] },
+    requiresClarification: false,
+    items: [],
+    warnings: [],
+    blocks: [],
+  };
+
+  it.each([false, true])(
+    'keeps visible exclusions at the first Ask (manual search first: %s)',
+    async (manualFirst) => {
+      const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => ({
+        ok: true,
+        json: async (): Promise<unknown> => emptyResult,
+      }));
+      vi.stubGlobal('fetch', fetchMock);
+      render(<Discovery anchor="" onUseArea={vi.fn()} />);
+      fireEvent.change(screen.getByLabelText('Allergens to exclude'), {
+        target: { value: 'shrimp' },
+      });
+      const manual = screen.getByRole('button', { name: 'Search with these filters' });
+      if (manualFirst) {
+        fireEvent.click(manual);
+        await waitFor(() => expect(manual).toBeEnabled());
+      }
+      submitQuestion('Tìm đặc sản Hải Phòng');
+      await waitFor(() => expect(manual).toBeEnabled());
+      const payload = JSON.parse(String(fetchMock.mock.lastCall?.[1].body));
+      expect(payload).toMatchObject({
+        mode: 'natural',
+        confirmedFilters: { excludedAllergens: ['shrimp'] },
+      });
+      expect(payload).not.toHaveProperty('previousQuery');
+    },
+  );
+
+  it('retains filters from a 503 and requires a missing allergen before manual fallback', async () => {
+    const fetchMock = vi
+      .fn(async (_url: string, _init: RequestInit) => ({
+        ok: true,
+        status: 200,
+        json: async (): Promise<unknown> => emptyResult,
+      }))
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        json: async () => ({
+          ...emptyResult,
+          status: 'unavailable',
+          interpretedFilters: { region: 'Đà Nẵng', excludedAllergens: ['shrimp'] },
+          requiresClarification: true,
+          blocks: [{ type: 'question', field: 'allergen', text: 'Which allergen is missing?' }],
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<Discovery anchor="Đà Nẵng" onUseArea={vi.fn()} />);
+    submitQuestion('I have another allergy');
+    await screen.findByText('Which allergen is missing?');
+    expect(screen.getByLabelText('Search area')).toHaveValue('Đà Nẵng');
+    const manual = screen.getByRole('button', { name: 'Search with these filters' });
+    fireEvent.click(manual);
+    expect(screen.getByText(/Enter the allergen to exclude/)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByLabelText('Allergens to exclude'), {
+      target: { value: 'shrimp, milk' },
+    });
+    fireEvent.click(manual);
+    await waitFor(() => expect(manual).toBeEnabled());
+    expect(JSON.parse(String(fetchMock.mock.lastCall?.[1].body))).toMatchObject({
+      mode: 'manual',
+      confirmedFilters: { region: 'Đà Nẵng', excludedAllergens: ['shrimp', 'milk'] },
+    });
+  });
 
   it('hands a result from manual filters to the map and unsaved Trip form (AC06, AC09)', async () => {
     const fetchMock = vi.fn(async (url: string) =>

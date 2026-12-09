@@ -16,6 +16,12 @@ export type Interest = keyof typeof interestTypes;
 export type PlaceType = (typeof interestTypes)[Interest][number];
 export const placeTypes = [...new Set(Object.values(interestTypes).flat())];
 
+export function placeKind(type?: PlaceType): Kind {
+  if (type && (interestTypes.STAY as readonly PlaceType[]).includes(type)) return 'HOTEL';
+  if (type && ['restaurant', 'cafe', 'bakery'].includes(type)) return 'RESTAURANT';
+  return 'DESTINATION';
+}
+
 export type Filters = {
   region?: string;
   cuisineRegion?: string;
@@ -37,6 +43,7 @@ export type DiscoveryRecord = {
   name: string;
   region: string;
   type?: PlaceType;
+  providerTypes?: PlaceType[];
   evidence: Evidence[];
   point?: Point;
   address?: string;
@@ -83,7 +90,10 @@ export type SearchRequest = {
   anchor?: string;
   referencePlaceId?: string;
 };
-export type SearchItem = DiscoveryRecord & { match: 'MATCH' | 'UNVERIFIED'; unknown: string[] };
+export type SearchItem = Omit<DiscoveryRecord, 'providerTypes'> & {
+  match: 'MATCH' | 'UNVERIFIED';
+  unknown: string[];
+};
 export type Block =
   | { type: 'answer'; text: string }
   | { type: 'sources'; items: Knowledge[] }

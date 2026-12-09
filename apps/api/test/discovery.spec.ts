@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { DiscoveryController } from '../src/discovery/discovery.controller.js';
 import { DiscoveryService } from '../src/discovery/discovery.service.js';
-import { DiscoveryProviders } from '../src/discovery/providers.js';
+import { DiscoveryProviders, matchesRegion } from '../src/discovery/providers.js';
 import type { Interpretation } from '../src/discovery/types.js';
 import { parseInterpretation, parseRequest } from '../src/discovery/validation.js';
 
@@ -73,11 +74,337 @@ describe('US019 discovery', () => {
     expect(reply.items).toEqual([]);
   });
 
+  it.each([
+    'Mẹ tôi bị dị ứng, tìm chỗ ăn ở Đà Nẵng',
+    'Tôi bị dị ứng, quán cà phê nào ở Đà Nẵng?',
+    'Tôi không bị dị ứng tôm. Bạn tôi bị dị ứng, tìm chỗ ăn ở Đà Nẵng.',
+  ])('asks about an unresolved new allergy even with an existing exclusion: %s', async (query) => {
+    const { service } = setup({ intent: 'discover', filters: { region: 'Đà Nẵng' } });
+    const reply = await service.search({
+      mode: 'natural',
+      query,
+      confirmedFilters: { excludedAllergens: ['milk'] },
+    });
+    expect(reply.interpretedFilters.excludedAllergens).toEqual(['milk']);
+    expect(reply.blocks).toContainEqual(expect.objectContaining({ field: 'allergen' }));
+    expect(reply.items).toEqual([]);
+  });
+
+  it.each([
+    ['Tôi bị dị ứng với cá, mè và tôm.', ['fish', 'sesame', 'shrimp']],
+    ['I have a shrimp allergy.', ['shrimp']],
+    ['Tôi không bị dị ứng tôm.', []],
+  ])('recognizes explicit allergy clauses: %s', async (query, exclusions) => {
+    const { service } = setup({ intent: 'discover', filters: food });
+    const reply = await service.search({ mode: 'natural', query });
+    expect(reply.requiresClarification).toBe(false);
+    expect(reply.interpretedFilters.excludedAllergens).toEqual(exclusions);
+  });
+
+  it('accepts an uncommon allergen grounded in the current query', async () => {
+    const { service } = setup({
+      intent: 'discover',
+      filters: { ...food, excludedAllergens: ['buckwheat'] },
+    });
+    const request = {
+      mode: 'natural' as const,
+      query: 'I am allergic to shrimp and buckwheat. What local food is available?',
+      confirmedFilters: { excludedAllergens: ['milk'] },
+    };
+    const reply = await service.search(request);
+    expect(reply.requiresClarification).toBe(false);
+    expect(reply.interpretedFilters.excludedAllergens).toEqual(['milk', 'shrimp', 'buckwheat']);
+  });
+
+  it('does not persist a model guess for an unnamed allergy', async () => {
+    const { service } = setup({
+      intent: 'discover',
+      filters: { ...food, excludedAllergens: ['fish'] },
+    });
+    const reply = await service.search({
+      mode: 'natural',
+      query: 'Tôi bị dị ứng, tìm quán cà phê.',
+    });
+    expect(reply.requiresClarification).toBe(true);
+    expect(reply.interpretedFilters.excludedAllergens).toEqual([]);
+  });
+
+  it('preserves nonempty confirmed filters unless the model explicitly clears them', async () => {
+    const { service, interpret } = setup(
+      parseInterpretation({
+        intent: 'discover',
+        filters: {
+          placeTypes: [],
+          interests: [],
+          terms: [],
+          excludedAllergens: [],
+          requirements: [],
+        },
+        clearFilters: null,
+      }),
+    );
+    const request = {
+      mode: 'natural',
+      query: 'Any other options?',
+      confirmedFilters: {
+        region: 'Đà Nẵng',
+        placeTypes: ['museum'],
+        interests: ['CULTURE'],
+        terms: ['Chăm'],
+        excludedAllergens: ['shrimp'],
+        requirements: ['step-free'],
+      },
+    } as const;
+    const parsed = parseRequest(request);
+    expect((await service.search(parsed)).interpretedFilters).toMatchObject(
+      request.confirmedFilters,
+    );
+    interpret.mockResolvedValue(
+      parseInterpretation({
+        intent: 'discover',
+        filters: { placeTypes: ['cafe'], terms: [] },
+        clearFilters: ['terms'],
+      }),
+    );
+    const updated = (await service.search(parsed)).interpretedFilters;
+    expect(updated.terms).toBeUndefined();
+    expect(updated).toMatchObject({ placeTypes: ['cafe'], excludedAllergens: ['shrimp'] });
+  });
+
+  it('uses the parsed anchor on a 503, preserves explicit region precedence, and accepts manual fallback', async () => {
+    const { service, interpret } = setup({ intent: 'discover', filters: {} });
+    interpret.mockRejectedValue(new Error('unavailable'));
+    const controller = new DiscoveryController(service);
+    const response = { status: jest.fn() };
+    const request = {
+      mode: 'natural',
+      query: 'Find a museum',
+      anchor: 'Đà Nẵng',
+      confirmedFilters: { placeTypes: ['museum'] },
+    };
+    const outage = await controller.search(request, response);
+    expect(response.status).toHaveBeenLastCalledWith(503);
+    expect(outage.interpretedFilters).toMatchObject({ region: 'Đà Nẵng', placeTypes: ['museum'] });
+    const explicit = await controller.search(
+      {
+        ...request,
+        confirmedFilters: { ...request.confirmedFilters, region: 'Hải Phòng' },
+      },
+      response,
+    );
+    expect(explicit.interpretedFilters.region).toBe('Hải Phòng');
+    response.status.mockClear();
+    const manual = await controller.search(
+      {
+        mode: 'manual',
+        confirmedFilters: outage.interpretedFilters,
+      },
+      response,
+    );
+    expect(manual.items.map(({ id }) => id)).toEqual(['place-cham-museum']);
+    expect(response.status).not.toHaveBeenCalled();
+    await expect(controller.search({ mode: 'natural' }, response)).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(interpret).toHaveBeenCalledTimes(2);
+  });
+
   it('does not invent matches for a requested dish in an uncovered area (AC04)', async () => {
     const { service } = setup({ intent: 'discover', filters: { ...food, region: 'Hà Nội' } });
     const reply = await service.search({ mode: 'natural', query: 'Đặc sản Hải Phòng ở Hà Nội' });
     expect(reply.status).toBe('no_matches');
     expect(reply.items).toHaveLength(0);
+  });
+
+  it('removes known conflicts from generated Places terms and explains explicit conflicts', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      VIVU_DISCOVERY_GOOGLE_PLACES_KEY: 'mock-key',
+    });
+    try {
+      const { service, providers, interpret } = setup({
+        intent: 'discover',
+        filters: { region: food.region, cuisineRegion: food.cuisineRegion },
+      });
+      const request = { mode: 'natural', query: 'Tìm đặc sản Hải Phòng. Tôi dị ứng tôm.' } as const;
+      const reply = await service.search(request);
+      expect(providers.places).toHaveBeenCalledTimes(2);
+      expect(providers.places).toHaveBeenCalledWith(
+        'Bánh mì cay Hải Phòng',
+        expect.anything(),
+        undefined,
+      );
+      expect(providers.places).not.toHaveBeenCalledWith(
+        expect.stringMatching(/bánh đa cua/i),
+        expect.anything(),
+        undefined,
+      );
+      expect(reply.items.map(({ id }) => id)).not.toContain('food-banh-da-cua');
+
+      jest.mocked(providers.places).mockClear();
+      interpret.mockResolvedValue({
+        intent: 'discover',
+        firstTool: 'places',
+        filters: { region: food.region, terms: ['Quán Bánh Đa Cua'] },
+      });
+      const explicit = await service.search({
+        ...request,
+        query: 'Tìm quán bánh đa cua. Tôi dị ứng tôm.',
+      });
+      expect(explicit).toMatchObject({ status: 'no_matches', items: [] });
+      expect(explicit.blocks).toContainEqual(
+        expect.objectContaining({ text: expect.stringContaining('conflicts') }),
+      );
+      expect(providers.places).not.toHaveBeenCalled();
+    } finally {
+      env.restore();
+    }
+  });
+
+  it.each([
+    ['Danang', 'Đà Nẵng'],
+    ['Hanoi', 'Hà Nội'],
+    ['Haiphong', 'Hải Phòng'],
+    ['Ho Chi Minh City', 'Thành phố Hồ Chí Minh'],
+    ['Saigon', 'Thành phố Hồ Chí Minh'],
+    ['HCMC', 'Thành phố Hồ Chí Minh'],
+    ['QuangNinh', 'Quảng Ninh'],
+  ])('matches aliases both ways: %s and %s', (alias, city) => {
+    expect(matchesRegion('123, ' + city + ', Vietnam', alias)).toBe(true);
+    expect(matchesRegion(alias, city)).toBe(true);
+    expect(matchesRegion('Another city, Vietnam', alias)).toBe(false);
+    expect(matchesRegion('Street ' + alias + 'land, Another City', city)).toBe(false);
+  });
+
+  it('does not interpret a street named after a city as the search area', () => {
+    const address = 'Đường Hà Nội, Thủ Đức, Thành phố Hồ Chí Minh';
+    expect(matchesRegion(address, 'Hanoi')).toBe(false);
+    expect(matchesRegion(address, 'Ho Chi Minh City')).toBe(true);
+  });
+
+  it('uses only cited terms from web lookup and excludes known conflicts after expansion', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      OPENAI_API_KEY: 'mock-key',
+      VIVU_DISCOVERY_OPENAI_WEB_SEARCH: '1',
+      VIVU_DISCOVERY_GOOGLE_PLACES_KEY: 'mock-key',
+    });
+    const excerpt = 'The food tour includes bánh đa cua and bánh mì cay. ';
+    const outputText = (text: string, annotations: unknown[] = []) => ({
+      type: 'message',
+      content: [{ type: 'output_text', text, annotations }],
+    });
+    const response = (output: unknown[]) =>
+      new Response(JSON.stringify({ status: 'completed', output }));
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        response([
+          { type: 'web_search_call' },
+          outputText(excerpt + '[1]', [
+            {
+              type: 'url_citation',
+              start_index: excerpt.length,
+              end_index: excerpt.length + 3,
+              url: 'https://example.org/food-tour',
+              title: 'Food tour',
+            },
+          ]),
+        ]),
+      )
+      .mockResolvedValueOnce(
+        response([
+          outputText(JSON.stringify({ terms: ['bánh đa cua', 'bánh mì cay', 'invented dish'] })),
+        ]),
+      );
+    try {
+      const { service, providers } = setup({
+        intent: 'discover',
+        firstTool: 'knowledge',
+        topic: 'regional food tour',
+        filters: { region: 'Hải Phòng' },
+      });
+      const reply = await service.search({
+        mode: 'natural',
+        query: 'Find local food in Hải Phòng. I am allergic to shrimp.',
+      });
+      expect(reply.blocks).toContainEqual(
+        expect.objectContaining({
+          type: 'sources',
+          items: [expect.objectContaining({ url: 'https://example.org/food-tour' })],
+        }),
+      );
+      expect(providers.places).toHaveBeenCalledTimes(1);
+      expect(providers.places).toHaveBeenCalledWith(
+        'bánh mì cay Hải Phòng',
+        expect.anything(),
+        undefined,
+      );
+    } finally {
+      fetchMock.mockRestore();
+      env.restore();
+    }
+  });
+
+  it.each(['cafe', 'coffee_shop'])('normalizes multi-type Places with %s', async (providerType) => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      VIVU_DISCOVERY_GOOGLE_PLACES_KEY: 'mock-key',
+    });
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            places: [
+              {
+                id: 'multi',
+                displayName: { text: 'Cafe fixture' },
+                formattedAddress: '123, Đà Nẵng, Vietnam',
+                types: ['restaurant', providerType, 'food'],
+              },
+              {
+                id: 'restaurant',
+                displayName: { text: 'Restaurant fixture' },
+                formattedAddress: '123, Đà Nẵng, Vietnam',
+                types: ['restaurant'],
+              },
+              {
+                id: 'wrong-city',
+                displayName: { text: 'Other city' },
+                formattedAddress: '123, Hà Nội, Vietnam',
+                types: ['cafe'],
+              },
+            ],
+          }),
+        ),
+    );
+    try {
+      const service = new DiscoveryService(new DiscoveryProviders());
+      const response = await service.search({
+        mode: 'manual',
+        confirmedFilters: {
+          region: 'Danang',
+          placeTypes: ['cafe'],
+          interests: ['RELAXATION'],
+        },
+      });
+      expect(response.items).toEqual([
+        expect.objectContaining({ id: 'google:multi', type: 'cafe' }),
+      ]);
+      expect(response.items[0]).not.toHaveProperty('providerTypes');
+      expect(response.blocks).toContainEqual({
+        type: 'places',
+        interest: 'RELAXATION',
+        ids: ['google:multi'],
+      });
+      expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
+        includedType: 'cafe',
+        strictTypeFiltering: false,
+      });
+    } finally {
+      fetchMock.mockRestore();
+      env.restore();
+    }
   });
 
   it('rejects model IDs, planning instructions, unknown filter types and nonpositive budgets (AC05)', () => {

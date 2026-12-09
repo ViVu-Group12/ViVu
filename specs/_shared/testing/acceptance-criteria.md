@@ -25,7 +25,7 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US020](../../discovery-and-external-contact/us-020-contact-establishment/spec.md) | Contact a hotel or restaurant externally | US020-AC01–US020-AC04 | 4 | Not Run |
 | [US021](../../review-summarization/us-021-summarize-highlight-reviews/spec.md) | Summarize reviews and highlight important positive and negative details | US021-AC01–US021-AC14 | 14 | Not Run |
 
-There are 109 active scenarios across 17 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
+There are 112 active scenarios across 17 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
 
 ## Reproducible Fixtures and Oracles
 

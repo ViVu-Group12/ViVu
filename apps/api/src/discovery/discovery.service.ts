@@ -3,6 +3,7 @@ import { catalog, specialtyNotes } from './catalog.js';
 import { DiscoveryProviders, mapsLink, matchesRegion } from './providers.js';
 import {
   interestTypes,
+  placeKind,
   type Block,
   type Clarification,
   type DiscoveryRecord,
@@ -14,7 +15,7 @@ import {
   type SearchRequest,
   type SearchResult,
 } from './types.js';
-import { normalize } from './validation.js';
+import { canonicalAllergen, normalize } from './validation.js';
 
 const labels: Record<Clarification, string> = {
   region: 'Which city or area should I search?',
@@ -31,37 +32,46 @@ const viLabels: Record<Clarification, string> = {
 };
 
 const allergyWords = /\b(?:di ung|allerg(?:y|ies|ic|en))\b/;
-const commonAllergens = [
-  ['shrimp', /\b(?:tom|shrimp|prawns?)\b/],
-  ['crab', /\b(?:cua|crab)\b/],
-  ['shellfish', /\b(?:dong vat co vo|shellfish)\b/],
-  ['seafood', /\b(?:hai san|seafood)\b/],
-  ['peanut', /\b(?:dau phong|lac|peanuts?)\b/],
-  ['egg', /\b(?:trung|eggs?)\b/],
-  ['milk', /\b(?:sua|milk)\b/],
-  ['fish', /\b(?:ca|fish)\b/],
-  ['soy', /\b(?:dau nanh|soy)\b/],
-  ['wheat', /\b(?:lua mi|wheat)\b/],
-  ['sesame', /\b(?:me|vung|sesame)\b/],
-] as const;
+const allergyMarker = /(?<![\p{L}\p{N}])(?:dị ứng|di ung|allerg(?:y|ies|ic|en))(?![\p{L}\p{N}])/u;
+const allergenName =
+  /^(?:động vật có vỏ|dong vat co vo|hải sản|hai san|đậu phộng|dau phong|đậu nành|dau nanh|lúa mì|lua mi|tôm|tom|cua|cá|lạc|trứng|sữa|mè|vừng|shrimp|prawns?|crab|shellfish|seafood|peanuts?|eggs?|milk|fish|soy|wheat|sesame)(?![\p{L}\p{N}])/u;
 
-function explicitAllergens(query: string) {
-  return query.split(/[.!?;\n]+/).flatMap((part) => {
-    const normalized = normalize(part);
-    const marker = allergyWords.exec(normalized);
-    if (!marker || /\b(?:khong|not|no) $/.test(normalized.slice(0, marker.index))) return [];
-    const tail = normalized
-      .slice(marker.index + marker[0].length)
-      .split(/\b(?:nhung|tim|muon|gan|o dau|but|find|near|where)\b/)[0];
-    const found = commonAllergens
-      .filter(([, pattern]) => pattern.test(tail))
-      .map(([value]) => value);
-    return found.length
-      ? found
-      : commonAllergens
-          .filter(([, pattern]) => pattern.test(normalized.slice(0, marker.index)))
-          .map(([value]) => value);
-  });
+function allergyClauses(query: string) {
+  return query
+    .toLowerCase()
+    .normalize('NFC')
+    .split(/[.!?;\n]+|,\s*(?=(?:tôi|mẹ|bạn|chị|anh|i|my|we|they)\s)/u)
+    .flatMap((part) => {
+      const marker = allergyMarker.exec(part);
+      if (!marker) return [];
+      const prefix = normalize(part.slice(0, marker.index));
+      if (/(?:^| )(?:khong(?: bi)?|not|no)$/.test(prefix)) return [];
+      const tail = part
+        .slice(marker.index + marker[0].length)
+        .trim()
+        .replace(/^(?:với|voi|to)\s+/u, '');
+      // English also permits a compound noun such as "shrimp allergy".
+      const prefixName = ['allergy', 'allergies'].includes(marker[0])
+        ? allergenName.exec(part.slice(0, marker.index).trim().split(/\s+/).at(-1) ?? '')?.[0]
+        : undefined;
+      const allergens = prefixName ? [canonicalAllergen(prefixName)] : [];
+      let remaining = tail;
+      let unresolved = /^[\p{L}\p{N}]/u.test(tail) ? tail : '';
+      while (remaining) {
+        const name = allergenName.exec(remaining)?.[0];
+        if (!name) break;
+        allergens.push(canonicalAllergen(name));
+        unresolved = '';
+        const separator = /^(?:\s*,\s*|\s+(và|va|hoặc|hoac|and|or)\s+)/u.exec(
+          remaining.slice(name.length),
+        );
+        if (!separator) break;
+        remaining = remaining.slice(name.length + separator[0].length);
+        if (separator[1] && !/^(?:want|need|would|muốn|cần|tìm)\s/u.test(remaining))
+          unresolved = remaining;
+      }
+      return [{ allergens, unresolved }];
+    });
 }
 
 function result(
@@ -90,7 +100,8 @@ function matchesText(value: string, word: string) {
 
 function interestMatch(record: DiscoveryRecord, interest: Interest) {
   if (record.kind === 'FOOD') return interest === 'FOOD';
-  return !!record.type && (interestTypes[interest] as readonly string[]).includes(record.type);
+  const types = record.providerTypes ?? (record.type ? [record.type] : []);
+  return types.some((type) => (interestTypes[interest] as readonly PlaceType[]).includes(type));
 }
 
 function conflicts(record: DiscoveryRecord, exclusions: string[]) {
@@ -106,9 +117,20 @@ function conflicts(record: DiscoveryRecord, exclusions: string[]) {
 
 function assess(record: DiscoveryRecord, filters: Filters): SearchItem[] {
   if (filters.region && !matchesRegion(record.region, filters.region)) return [];
-  if (filters.kind && filters.kind !== record.kind) return [];
-  if (filters.placeTypes?.length && !(record.type && filters.placeTypes.includes(record.type)))
-    return [];
+  const { providerTypes, ...publicRecord } = record;
+  const types = providerTypes ?? (record.type ? [record.type] : []);
+  const type = filters.placeTypes?.length
+    ? filters.placeTypes.find(
+        (requested) =>
+          types.includes(requested) &&
+          (!filters.kind || !providerTypes || placeKind(requested) === filters.kind),
+      )
+    : types.find(
+        (candidate) => !filters.kind || !providerTypes || placeKind(candidate) === filters.kind,
+      );
+  const kind = providerTypes && type ? placeKind(type) : record.kind;
+  if (filters.kind && filters.kind !== kind) return [];
+  if (filters.placeTypes?.length && !type) return [];
   if (filters.priceLimit && record.priceVnd !== undefined && record.priceVnd > filters.priceLimit)
     return [];
   const exclusions = filters.excludedAllergens ?? [];
@@ -136,7 +158,9 @@ function assess(record: DiscoveryRecord, filters: Filters): SearchItem[] {
   }
   return [
     {
-      ...record,
+      ...publicRecord,
+      type,
+      kind,
       mapsUrl:
         record.mapsUrl ??
         (record.kind !== 'FOOD' ? mapsLink(record.name, record.region) : undefined),
@@ -190,13 +214,22 @@ function makeQueries(
   return [{ text: [kind, suffix].join(' ') }];
 }
 
-function groups(items: SearchItem[], interests: Interest[], separate: boolean): Block[] {
+function groups(
+  items: SearchItem[],
+  interests: Interest[],
+  separate: boolean,
+  records: ReadonlyMap<string, DiscoveryRecord>,
+): Block[] {
   if (!interests.length)
     return items.length ? [{ type: 'places', ids: items.map((item) => item.id) }] : [];
   const remaining = new Set(items.map((item) => item.id));
   const blocks = interests.flatMap((interest): Block[] => {
     const ids = items
-      .filter((item) => (separate || remaining.has(item.id)) && interestMatch(item, interest))
+      .filter(
+        (item) =>
+          (separate || remaining.has(item.id)) &&
+          interestMatch(records.get(item.id) ?? item, interest),
+      )
       .map((item) => item.id);
     ids.forEach((id) => remaining.delete(id));
     return ids.length ? [{ type: 'places', interest, ids }] : [];
@@ -229,10 +262,20 @@ export class DiscoveryService {
     );
     const focus = focused ? { name: focused.name, region: focused.region } : undefined;
     const priorText = [request.previousQuery, request.query].filter(Boolean).join('\n');
-    const allergyText = normalize(priorText);
+    const priorAllergies = allergyClauses(request.previousQuery ?? '');
+    const currentAllergies = allergyClauses(request.query ?? '');
+    const allergies = [...priorAllergies, ...currentAllergies];
     const protectedAllergens = [
-      ...new Set([...(known.excludedAllergens ?? []), ...explicitAllergens(priorText)]),
+      ...new Set([
+        ...(known.excludedAllergens ?? []),
+        ...allergies.flatMap(({ allergens }) => allergens),
+      ]),
     ].slice(0, 8);
+    const questionBlock = (field: Clarification): Block => ({
+      type: 'question',
+      text: /[à-ỹđ]/iu.test(priorText) ? viLabels[field] : labels[field],
+      field,
+    });
     let interpretation: Interpretation = { intent: 'discover', filters: {} };
     if (request.mode === 'natural') {
       try {
@@ -241,24 +284,32 @@ export class DiscoveryService {
         return result(
           'unavailable',
           {
-            region: request.anchor,
             ...known,
+            region: known.region ?? request.anchor,
             excludedAllergens: protectedAllergens,
           },
           [
             {
               type: 'notice',
-              text: allergyWords.test(allergyText)
+              text: allergies.length
                 ? 'Natural-language search is unavailable. Check and enter all allergy exclusions before using manual search.'
                 : 'Natural-language search is unavailable. Continue with manual filters.',
             },
+            ...(currentAllergies.some(
+              ({ allergens, unresolved }) => !allergens.length || unresolved,
+            ) ||
+            (priorAllergies.length && !protectedAllergens.length)
+              ? [questionBlock('allergen')]
+              : []),
           ],
         );
       }
     }
 
     const model = Object.fromEntries(
-      Object.entries(interpretation.filters).filter(([, value]) => value !== undefined),
+      Object.entries(interpretation.filters).filter(
+        ([, value]) => value !== undefined && (!Array.isArray(value) || value.length > 0),
+      ),
     );
     const retained = { ...known };
     for (const key of interpretation.clearFilters ?? []) delete retained[key];
@@ -276,28 +327,25 @@ export class DiscoveryService {
     const warnings: string[] = [];
     const blocks: Block[] = [];
     const question = (field: Clarification) =>
-      result(
-        'clarification',
-        filters,
-        [
-          ...blocks,
-          {
-            type: 'question',
-            text: /[à-ỹđ]/iu.test(priorText) ? viLabels[field] : labels[field],
-            field,
-          },
-        ],
-        [],
-        warnings,
-      );
+      result('clarification', filters, [...blocks, questionBlock(field)], [], warnings);
 
+    const modelAllergens = interpretation.filters.excludedAllergens ?? [];
+    const unresolvedCurrentAllergy = currentAllergies.some(
+      ({ allergens, unresolved }) =>
+        (!allergens.length || !!unresolved) &&
+        !modelAllergens.some((name) =>
+          (normalize(unresolved) + ' ').startsWith(normalize(name) + ' '),
+        ),
+    );
     if (
-      interpretation.clarification === 'allergen' ||
-      (allergyWords.test(allergyText) &&
-        !filters.excludedAllergens?.length &&
-        !/\b(?:khong di ung|no allergies|not allergic)\b/.test(allergyText))
-    )
+      request.mode === 'natural' &&
+      (interpretation.clarification === 'allergen' ||
+        unresolvedCurrentAllergy ||
+        (priorAllergies.length > 0 && !filters.excludedAllergens?.length))
+    ) {
+      filters.excludedAllergens = protectedAllergens;
       return question('allergen');
+    }
 
     if (interpretation.intent === 'greeting')
       return result('information', filters, [
@@ -319,6 +367,22 @@ export class DiscoveryService {
       blocks.push({ type: 'notice', text: 'Choose a place below to open directions in Maps.' });
     }
 
+    const exclusions = filters.excludedAllergens ?? [];
+    const conflictingDishes = catalog.filter(
+      (item) => item.kind === 'FOOD' && conflicts(item, exclusions),
+    );
+    const conflictsWithTerm = (term: string) =>
+      conflictingDishes.some((item) =>
+        [item.name, ...(item.terms ?? [])].some((name) => matchesText(term, name)),
+      );
+    if (filters.terms?.some(conflictsWithTerm))
+      return result('no_matches', filters, [
+        {
+          type: 'notice',
+          text: 'A requested dish conflicts with an allergen exclusion. Choose a different dish or edit your filters.',
+        },
+      ]);
+
     const specialties =
       !!filters.cuisineRegion &&
       matchesRegion('Hải Phòng', filters.cuisineRegion) &&
@@ -326,7 +390,9 @@ export class DiscoveryService {
         /\b(specialties|dac san|mon an)\b/.test(normalize(interpretation.topic ?? '')));
     const topic = interpretation.topic;
     let searchTerms = specialties
-      ? catalog.filter((item) => item.kind === 'FOOD').map((item) => item.name)
+      ? catalog
+          .filter((item) => item.kind === 'FOOD' && !conflictingDishes.includes(item))
+          .map((item) => item.name)
       : [];
     const notes = specialties ? specialtyNotes : [];
     if (notes.length) blocks.push({ type: 'sources', items: notes });
@@ -362,7 +428,9 @@ export class DiscoveryService {
           knowledge.length &&
           process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY
         ) {
-          searchTerms = await this.providers.expandTerms(topic, knowledge);
+          searchTerms = (await this.providers.expandTerms(topic, knowledge)).filter(
+            (term) => !conflictsWithTerm(term),
+          );
         }
       } catch {
         warnings.push('Some public information could not be retrieved or used for place search.');
@@ -391,11 +459,14 @@ export class DiscoveryService {
       ...(placesFirst ? firstCandidates : await this.livePlaces(filters, searchTerms, warnings)),
     ];
 
+    const recordsById = new Map(records.map((record) => [record.id, record]));
     const interests = filters.interests ?? [];
     const score = (record: SearchItem) =>
-      interests.filter((interest) => interestMatch(record, interest)).length * 3 +
+      interests.filter((interest) => interestMatch(recordsById.get(record.id) ?? record, interest))
+        .length *
+        3 +
       (filters.preferences ?? []).filter((term) => matchesText(record.name, term)).length;
-    const items = [...new Map(records.map((record) => [record.id, record])).values()]
+    const items = [...recordsById.values()]
       .flatMap((record) => assess(record, filters))
       .sort(
         (a, b) => Number(a.match !== 'MATCH') - Number(b.match !== 'MATCH') || score(b) - score(a),
@@ -406,7 +477,9 @@ export class DiscoveryService {
         'No allergy-safety guarantee. Confirm ingredients, preparation and cross-contact with the establishment.',
       );
     }
-    blocks.push(...groups(items, interests, interpretation.separateInterests ?? false));
+    blocks.push(
+      ...groups(items, interests, interpretation.separateInterests ?? false, recordsById),
+    );
     const status = items.some((item) => item.match === 'MATCH')
       ? 'results'
       : items.length
