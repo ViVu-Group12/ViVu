@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../api';
+import type { SelectedPlace } from '../map/goong';
 import danang from '../assets/planner/danang.png';
 import halong from '../assets/planner/halong.png';
 import hoian from '../assets/planner/hoian.png';
@@ -87,6 +88,8 @@ type Props = {
   onClose: () => void;
   initialQuery?: string;
   hidden?: boolean;
+  goongPlace?: SelectedPlace | null;
+  onAddPlace?: (place: { name: string }) => void;
 };
 
 export function ExploreDiscoveryPanel({
@@ -97,6 +100,8 @@ export function ExploreDiscoveryPanel({
   onClose,
   initialQuery = '',
   hidden = false,
+  goongPlace,
+  onAddPlace,
 }: Props) {
   const [language, setLanguage] = useState(0);
   const tx = (en: string, vi: string) => (language ? vi : en);
@@ -154,9 +159,9 @@ export function ExploreDiscoveryPanel({
         ' VND';
 
   useEffect(() => {
-    if (selectedId) detailHeading.current?.focus();
+    if (selectedId || goongPlace) detailHeading.current?.focus({ preventScroll: true });
     else if (detailsButton.current?.isConnected) detailsButton.current.focus();
-  }, [selectedId]);
+  }, [selectedId, goongPlace]);
 
   return (
     <div hidden={hidden} className="explore-panel-wrap explore-panel-wrap--expanded">
@@ -178,7 +183,7 @@ export function ExploreDiscoveryPanel({
             {tx('Tiếng Việt', 'English')}
           </button>
         </div>
-        <div hidden={Boolean(selectedId)} className="explore-catalog-list-view">
+        <div hidden={Boolean(selectedId || goongPlace)} className="explore-catalog-list-view">
           <form
             className="explore-nl-form"
             onSubmit={(event) => {
@@ -461,6 +466,44 @@ export function ExploreDiscoveryPanel({
             </div>
           </div>
         </div>
+        {goongPlace && (
+          <div className="explore-detail">
+            <div className="explore-detail-toolbar">
+              <button className="explore-back-btn" type="button" onClick={onClose}>
+                {tx('Back to results', 'Quay lại kết quả')}
+              </button>
+              {onAddPlace && (
+                <button
+                  className="planner-primary"
+                  type="button"
+                  onClick={() => onAddPlace(goongPlace)}
+                >
+                  {tx('Add to Trip', 'Thêm vào chuyến đi')}
+                </button>
+              )}
+            </div>
+            <h2 className="explore-detail-title" tabIndex={-1} ref={detailHeading}>
+              {goongPlace.name}
+            </h2>
+            <p>{goongPlace.address}</p>
+            <p>{goongPlace.category} · Goong</p>
+            <p>
+              {tx(
+                'Prices, ratings and update times unavailable.',
+                'Chưa có thông tin giá, đánh giá và thời điểm cập nhật.',
+              )}
+            </p>
+            <p>
+              <a
+                href={`https://maps.goong.io/?pid=${encodeURIComponent(goongPlace.id)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {tx('Open in Goong Maps', 'Mở trong Goong Maps')}
+              </a>
+            </p>
+          </div>
+        )}
         {selectedExample && (
           <div className="explore-detail">
             <div className="explore-detail-toolbar">
@@ -468,6 +511,15 @@ export function ExploreDiscoveryPanel({
                 {tx('Back to results', 'Quay lại kết quả')}
               </button>
               <span className="explore-kind-badge">{tx('Demo data', 'Dữ liệu mẫu')}</span>
+              {onAddPlace && (
+                <button
+                  className="planner-primary"
+                  type="button"
+                  onClick={() => onAddPlace(selectedExample)}
+                >
+                  {tx('Add to Trip', 'Thêm vào chuyến đi')}
+                </button>
+              )}
             </div>
             <img className="explore-detail-photo" src={selectedExample.photoUrls[0]} alt="" />
             <h2 className="explore-detail-title" tabIndex={-1} ref={detailHeading}>

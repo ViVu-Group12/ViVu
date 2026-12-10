@@ -51,6 +51,7 @@ export function VietnamMap({
   hideSidebar = false,
   onPlaceDetails,
   onDemoDetails,
+  onAddDemoPlace,
   discoveryPins,
   selectedPinId = null,
   onSelectPin,
@@ -69,6 +70,7 @@ export function VietnamMap({
   hideSidebar?: boolean;
   onPlaceDetails?: (place: SelectedPlace) => void;
   onDemoDetails?: (place: DemoPlace) => void;
+  onAddDemoPlace?: (place: DemoPlace) => void;
   discoveryPins?: DiscoveryMapPin[];
   selectedPinId?: string | null;
   onSelectPin?: (id: string) => void;
@@ -403,6 +405,15 @@ export function VietnamMap({
                           >
                             Details
                           </button>
+                          {onAddDemoPlace && (
+                            <button
+                              type="button"
+                              className="goong-add-place"
+                              onClick={() => onAddDemoPlace(place)}
+                            >
+                              {addLabel}
+                            </button>
+                          )}
                         </div>
                       </li>
                     ))}
