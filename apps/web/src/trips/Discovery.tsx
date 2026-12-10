@@ -3,7 +3,7 @@ import { TripAssistant } from './TripAssistant';
 import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
 import type { CatalogPlace } from '../explore/ExploreDiscoveryPanel';
 import { designPlaces } from './destinations';
@@ -132,9 +132,12 @@ export function Explore({
   onSelectPlace,
   onAddPlace,
 }: Props) {
-  const [mode, setMode] = useState<'initial' | 'catalog' | 'map'>('initial');
+  const [mode, setMode] = useState<'collapsed' | 'search' | 'catalog'>('collapsed');
   const expanded = mode === 'catalog';
+  const [goongDetails, setGoongDetails] = useState<SelectedPlace | null>(null);
+  const nextMode = mode === 'collapsed' ? 'search' : expanded ? 'collapsed' : 'catalog';
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [catalogOpened, setCatalogOpened] = useState(false);
   const [places, setPlaces] = useState<CatalogPlace[]>([]);
   const header = (
     <TripMapHeader
@@ -155,9 +158,10 @@ export function Explore({
         initialQuery={initialQuery || tripDestination}
         resultCards
         queryContext={queryContext}
-        leftPadding={expanded ? 840 : 448}
-        showSearch={!expanded}
-        hideSidebar={expanded}
+        leftPadding={expanded ? 840 : mode === 'search' ? 448 : 0}
+        showSearch={mode === 'search'}
+        hideSidebar={mode !== 'search'}
+        onPlaceDetails={setGoongDetails}
         discoveryPins={expanded ? places : undefined}
         selectedPinId={expanded ? selectedId : null}
         onSelectPin={setSelectedId}
@@ -165,7 +169,7 @@ export function Explore({
         onAddPlace={onAddPlace}
         header={header}
       />
-      {mode !== 'initial' && (
+      {catalogOpened && (
         <ExploreDiscoveryPanel
           hidden={!expanded}
           header={header}
@@ -173,18 +177,31 @@ export function Explore({
           selectedId={selectedId}
           onSelect={setSelectedId}
           onPlaces={setPlaces}
-          onClose={() => setMode('map')}
+          onClose={() => setMode('search')}
         />
       )}
-      {!expanded && (
-        <button
-          type="button"
-          className="explore-expand-launcher"
-          aria-expanded={false}
-          onClick={() => setMode('catalog')}
-        >
-          Filters &amp; place details
-        </button>
+      <button
+        type="button"
+        className={`explore-expand-launcher explore-stage-${mode}`}
+        aria-expanded={mode !== 'collapsed'}
+        onClick={() => {
+          setGoongDetails(null);
+          if (nextMode === 'catalog') setCatalogOpened(true);
+          setMode(nextMode);
+        }}
+      >
+        {mode === 'collapsed'
+          ? 'Expand places panel'
+          : mode === 'search'
+            ? 'Filters & place details'
+            : 'Collapse places panel'}
+      </button>
+      {mode === 'search' && goongDetails && (
+        <PlaceSearchDetails
+          place={goongDetails}
+          onClose={() => setGoongDetails(null)}
+          onAddPlace={onAddPlace}
+        />
       )}
       <TripAssistant context={tripDays ? `${tripTitle} · ${tripDays} Days` : tripTitle} />
     </main>
@@ -301,5 +318,61 @@ export function PlaceDetail({
         </aside>
       </div>
     </main>
+  );
+}
+
+function PlaceSearchDetails({
+  place,
+  onClose,
+  onAddPlace,
+}: {
+  place: SelectedPlace;
+  onClose: () => void;
+  onAddPlace?: (place: SelectedPlace) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="goong-place-detail-dialog"
+      aria-labelledby="goong-detail-title"
+      onCancel={onClose}
+    >
+      <h2 id="goong-detail-title">{place.name}</h2>
+      <p>{place.address}</p>
+      <p>{place.category} · Goong</p>
+      <p>Prices, ratings and update times unavailable.</p>
+      <p>
+        <a
+          href={`https://maps.goong.io/?pid=${encodeURIComponent(place.id)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open in Goong Maps
+        </a>
+      </p>
+      <div className="goong-place-actions">
+        <button className="planner-outline" type="button" onClick={onClose}>
+          Close
+        </button>
+        {onAddPlace && (
+          <button
+            className="planner-primary"
+            type="button"
+            onClick={() => {
+              onClose();
+              onAddPlace(place);
+            }}
+          >
+            Add to Trip
+          </button>
+        )}
+      </div>
+    </dialog>
   );
 }

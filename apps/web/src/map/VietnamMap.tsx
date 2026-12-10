@@ -47,6 +47,7 @@ export function VietnamMap({
   queryContext,
   categoryFiltersEnabled = false,
   hideSidebar = false,
+  onPlaceDetails,
   discoveryPins,
   selectedPinId = null,
   onSelectPin,
@@ -63,6 +64,7 @@ export function VietnamMap({
   queryContext?: string;
   categoryFiltersEnabled?: boolean;
   hideSidebar?: boolean;
+  onPlaceDetails?: (place: SelectedPlace) => void;
   discoveryPins?: DiscoveryMapPin[];
   selectedPinId?: string | null;
   onSelectPin?: (id: string) => void;
@@ -396,10 +398,28 @@ export function VietnamMap({
                           <small>{place.address}</small>
                           <small className="goong-category">{place.category} · Goong</small>
                         </button>
-                        {resultCards && onAddPlace && (
-                          <button className="goong-add-place" onClick={() => onAddPlace(place)}>
-                            {addLabel}
-                          </button>
+                        {resultCards && (onPlaceDetails || onAddPlace) && (
+                          <div className="goong-place-actions">
+                            {onPlaceDetails && (
+                              <button
+                                type="button"
+                                className="goong-details-place"
+                                aria-label={`Details for ${place.name}`}
+                                onClick={() => onPlaceDetails(place)}
+                              >
+                                Details
+                              </button>
+                            )}
+                            {onAddPlace && (
+                              <button
+                                type="button"
+                                className="goong-add-place"
+                                onClick={() => onAddPlace(place)}
+                              >
+                                {addLabel}
+                              </button>
+                            )}
+                          </div>
                         )}
                       </li>
                     ))}
@@ -432,14 +452,16 @@ export function VietnamMap({
               </>
             )}
           </section>
-          <button
-            className={`map-sidebar-toggle ${sidebarOpen ? '' : 'is-collapsed'}`}
-            aria-label={sidebarOpen ? 'Collapse places panel' : 'Expand places panel'}
-            aria-expanded={sidebarOpen}
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-          >
-            <img src={collapseArrow} alt="" />
-          </button>
+          {!onPlaceDetails && (
+            <button
+              className={`map-sidebar-toggle ${sidebarOpen ? '' : 'is-collapsed'}`}
+              aria-label={sidebarOpen ? 'Collapse places panel' : 'Expand places panel'}
+              aria-expanded={sidebarOpen}
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+            >
+              <img src={collapseArrow} alt="" />
+            </button>
+          )}
         </>
       )}
       {discoveryPins && discoveryPins.length > 0 && !ready && (

@@ -93,6 +93,7 @@ test('Recommended and Itinerary switch both ways for the same trip and protect d
   await fill(page);
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
   const exploreUrl = page.url();
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
@@ -123,6 +124,7 @@ test('Recommended and Itinerary switch both ways for the same trip and protect d
     await page.getByRole('tab', { name: 'Recommended', exact: true }).click();
     await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
     await expect(page).toHaveURL(exploreUrl);
+    await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
     await expect(page.getByRole('tab', { name: 'Recommended', exact: true })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -186,12 +188,15 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   await fill(page);
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
   await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
   await expect(page.locator('.vietnam-poi-results li')).toHaveCount(1);
   await expect(page.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
   await page.screenshot({ path: 'test-results/figma-a2-live-desktop.png', fullPage: true });
   const originalCanvas = await page.locator('.maplibregl-canvas').elementHandle();
   const originalHeading = (await page.locator('.trip-map-heading').textContent())!;
+  await page.getByRole('button', { name: 'Filters & place details' }).click();
+  await expect(page.getByRole('region', { name: 'Explore filters' })).toBeVisible();
   await page.getByRole('button', { name: 'Collapse places panel' }).click();
   await expect(page.getByRole('region', { name: 'Find places with Goong' })).toBeHidden();
   await page.getByRole('button', { name: 'Expand places panel' }).click();
@@ -201,6 +206,7 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   expect(tileStyles).toBe(1);
   await expect(page.locator('.trip-map-heading')).toHaveText(originalHeading);
   await page.getByRole('tab', { name: 'Recommended', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
   await expect(page.getByRole('searchbox', { name: 'Search Vietnam places' })).toBeVisible();
   expect(await originalCanvas!.evaluate((node) => node.isConnected)).toBe(true);
   expect(tileStyles).toBe(1);
@@ -224,6 +230,7 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   await expect(page.getByRole('button', { name: 'Open Trip Assistant' })).toBeVisible();
   await page.screenshot({ path: 'test-results/figma-a3-saved-desktop.png', fullPage: true });
   await page.getByRole('tab', { name: 'Recommended', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
   await expect(page.getByRole('searchbox', { name: 'Search Vietnam places' })).toHaveValue(
     'Hoi An, Vietnam',
   );
@@ -242,6 +249,7 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
 test('Goong search uses the real MapLibre worker, marker and safe popup', async ({ page }) => {
   await goongFixture(page);
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
   await expect(page.getByLabel('Interactive Vietnam map')).toHaveAttribute('aria-busy', 'false');
   await page.getByRole('searchbox', { name: 'Search Vietnam places' }).fill('Cafe demo');
   await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
@@ -270,6 +278,7 @@ test('Goong text search supports mobile results while category filters stay disa
 }) => {
   await goongFixture(page);
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
   await expect(page.getByLabel('Interactive Vietnam map')).toHaveAttribute('aria-busy', 'false');
   for (const name of ['All places', 'Restaurants', 'Cafes', 'Hotels', 'Attractions']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeDisabled();
@@ -356,6 +365,7 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   await expect(page.getByRole('heading', { name: 'Discover the world, your way.' })).toBeVisible();
   await page.screenshot({ path: 'test-results/buttons-home.png', fullPage: true });
   await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
   await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
   await expect(page.getByRole('searchbox', { name: 'Search Vietnam places' })).toBeVisible();
   await page.screenshot({ path: 'test-results/buttons-explore.png', fullPage: true });
@@ -376,6 +386,7 @@ test('save draft survives reload and new navigation guards a suggested activity'
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await expect(page.locator('.planner-trip-card')).toHaveCount(1);
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search Vietnam places' }).fill('Cafe demo');
   await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
   await page
@@ -398,6 +409,7 @@ test('save draft survives reload and new navigation guards a suggested activity'
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/buttons-profile-mobile.png', fullPage: true });
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/buttons-explore-mobile.png', fullPage: true });
 });
@@ -476,6 +488,7 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.locator('.planner-trip-card h2')).toHaveText('Hoi An lantern escape');
   await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
   await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
   await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
   await expect(

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../api';
 import danang from '../assets/planner/danang.png';
 import halong from '../assets/planner/halong.png';
 import hoian from '../assets/planner/hoian.png';
+import { demoPlaces } from './demoPlaces';
 import './explore-panel.css';
 
 export type CatalogPlace = {
@@ -119,8 +120,40 @@ export function ExploreDiscoveryPanel({
   const [results, retryResults] = useCatalogData<{ items: CatalogPlace[]; total: number }>(
     endpoint + '/records?' + params,
   );
+  const examples = useMemo(() => {
+    if (excluded.length || price || page !== 1) return [];
+    const fold = (text: string) =>
+      text
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .toLowerCase()
+        .replaceAll('đ', 'd');
+    const keyword = fold(query);
+    return demoPlaces.filter(
+      (place) =>
+        (!kind.length || kind.includes(place.kind)) &&
+        (!region || place.region === region) &&
+        fold(place.name + ' ' + place.address + ' ' + place.region).includes(keyword),
+    );
+  }, [excluded, kind, page, price, query, region]);
   const records = results.state === 'ready' ? results.data.items : emptyRecords;
-  useEffect(() => onPlaces(records), [records, onPlaces]);
+  const pins = useMemo(
+    () => [
+      ...examples.map((place) => ({
+        ...place,
+        indicativePrice: null,
+        rating: null,
+        updatedAt: null,
+        websiteUrl: null,
+        phone: null,
+        evidence: [],
+      })),
+      ...records,
+    ],
+    [examples, records],
+  );
+  useEffect(() => onPlaces(pins), [pins, onPlaces]);
+  const selectedExample = demoPlaces.find((place) => place.id === selectedId);
   const kindLabel = (place: CatalogPlace) => kinds[place.kind][language];
   const unknown = tx('No information available', 'Chưa có thông tin');
   const priceLabel = (place: CatalogPlace) =>
@@ -283,6 +316,48 @@ export function ExploreDiscoveryPanel({
               )}
             </aside>
             <div className="explore-results-column">
+              {examples.length > 0 && (
+                <>
+                  <p className="explore-results-meta">
+                    {tx('Demo places', 'Địa điểm mẫu')} · {examples.length}
+                  </p>
+                  <ul className="explore-card-list">
+                    {examples.map((place) => (
+                      <li className="explore-card" key={place.id}>
+                        <img
+                          className="explore-card-thumb"
+                          src={place.photoUrls[0]}
+                          alt=""
+                          loading="lazy"
+                        />
+                        <div className="explore-card-body">
+                          <div className="explore-card-top">
+                            <span className="explore-kind-badge">
+                              {kinds[place.kind][language]}
+                            </span>
+                            <span>{place.region}</span>
+                          </div>
+                          <h4>{place.name}</h4>
+                          <p className="explore-card-address">{place.address}</p>
+                          <div className="explore-card-footer">
+                            <strong className="explore-card-price">{place.indicativePrice}</strong>
+                            <button
+                              type="button"
+                              className="explore-details-btn"
+                              onClick={(event) => {
+                                detailsButton.current = event.currentTarget;
+                                onSelect(place.id);
+                              }}
+                            >
+                              {tx('Details', 'Chi tiết')}
+                            </button>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
               {results.state === 'loading' && (
                 <p className="explore-state-box" role="status">
                   {tx('Loading places…', 'Đang tải địa điểm…')}
@@ -395,7 +470,37 @@ export function ExploreDiscoveryPanel({
             </div>
           </div>
         </div>
-        {selectedId && (
+        {selectedExample && (
+          <div className="explore-detail">
+            <div className="explore-detail-toolbar">
+              <button className="explore-back-btn" type="button" onClick={() => onSelect(null)}>
+                {tx('Back to results', 'Quay lại kết quả')}
+              </button>
+              <span className="explore-kind-badge">{tx('Demo data', 'Dữ liệu mẫu')}</span>
+            </div>
+            <img className="explore-detail-photo" src={selectedExample.photoUrls[0]} alt="" />
+            <h2 className="explore-detail-title" tabIndex={-1} ref={detailHeading}>
+              {selectedExample.name}
+            </h2>
+            <p>{selectedExample.address}</p>
+            <p>{selectedExample.description}</p>
+            <p>{selectedExample.indicativePrice}</p>
+            {'menuItems' in selectedExample && (
+              <ul className="explore-menu-list">
+                {selectedExample.menuItems.map((item) => (
+                  <li key={item.name}>
+                    {item.name}{' '}
+                    <strong>
+                      {new Intl.NumberFormat(language ? 'vi-VN' : 'en-VN').format(item.priceVnd)}{' '}
+                      VND
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {selectedId && !selectedExample && (
           <CatalogDetails
             key={selectedId}
             id={selectedId}

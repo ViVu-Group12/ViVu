@@ -59,6 +59,7 @@ describe('Figma traveler button interactions', () => {
     vi.stubGlobal('fetch', requests);
     setup();
     fireEvent.click(await screen.findByRole('button', { name: 'Open Map' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
     fireEvent.change(screen.getByLabelText('Message Trip Assistant'), {
       target: { value: 'Plan my evening' },
     });
@@ -84,6 +85,7 @@ describe('Figma traveler button interactions', () => {
     expect(screen.getByRole('button', { name: 'Open Trip Assistant' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Recommended' }));
     expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
     expect(screen.getByRole('heading', { name: trip.title })).toBeInTheDocument();
     expect(location.hash).toBe(`#explore/${trip.id}`);
     fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
@@ -110,6 +112,7 @@ describe('Figma traveler button interactions', () => {
     await screen.findByRole('heading', { name: 'Da Nang escape' });
     fireEvent.click(screen.getByRole('button', { name: 'Open Map' }));
     expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
     expect(screen.getByRole('heading', { name: 'Da Nang escape' })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Filter example cards…')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manual filters' })).not.toBeInTheDocument();
