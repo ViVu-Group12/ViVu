@@ -6,6 +6,7 @@ import danang from '../assets/planner/danang.png';
 import halong from '../assets/planner/halong.png';
 import hoian from '../assets/planner/hoian.png';
 import { demoPlaces, matchDemoPlaces } from './demoPlaces';
+import { DemoPlaceDetails } from './DemoPlaceDetails';
 import './explore-panel.css';
 
 export type CatalogPlace = {
@@ -505,43 +506,14 @@ export function ExploreDiscoveryPanel({
           </div>
         )}
         {selectedExample && (
-          <div className="explore-detail">
-            <div className="explore-detail-toolbar">
-              <button className="explore-back-btn" type="button" onClick={() => onSelect(null)}>
-                {tx('Back to results', 'Quay lại kết quả')}
-              </button>
-              <span className="explore-kind-badge">{tx('Demo data', 'Dữ liệu mẫu')}</span>
-              {onAddPlace && (
-                <button
-                  className="planner-primary"
-                  type="button"
-                  onClick={() => onAddPlace(selectedExample)}
-                >
-                  {tx('Add to Trip', 'Thêm vào chuyến đi')}
-                </button>
-              )}
-            </div>
-            <img className="explore-detail-photo" src={selectedExample.photoUrls[0]} alt="" />
-            <h2 className="explore-detail-title" tabIndex={-1} ref={detailHeading}>
-              {selectedExample.name}
-            </h2>
-            <p>{selectedExample.address}</p>
-            <p>{selectedExample.description}</p>
-            <p>{selectedExample.indicativePrice}</p>
-            {'menuItems' in selectedExample && (
-              <ul className="explore-menu-list">
-                {selectedExample.menuItems.map((item) => (
-                  <li key={item.name}>
-                    {item.name}{' '}
-                    <strong>
-                      {new Intl.NumberFormat(language ? 'vi-VN' : 'en-VN').format(item.priceVnd)}{' '}
-                      VND
-                    </strong>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <DemoPlaceDetails
+            key={selectedExample.id}
+            selectedRecord={selectedExample}
+            language={language ? 'vi' : 'en'}
+            heading={detailHeading}
+            onBack={() => onSelect(null)}
+            onAddPlace={onAddPlace}
+          />
         )}
         {selectedId && !selectedExample && (
           <CatalogDetails
