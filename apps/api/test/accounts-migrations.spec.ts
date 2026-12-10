@@ -48,6 +48,7 @@ databaseDescribe('PostgreSQL integration', () => {
         expect(tables).toEqual([
           'activities',
           'auth_rate_limits',
+          'discovery_records',
           'google_auth_flows',
           'google_identities',
           'provider_profiles',

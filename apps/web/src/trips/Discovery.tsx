@@ -4,6 +4,8 @@ import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
 import { useState } from 'react';
+import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
+import type { CatalogPlace } from '../explore/ExploreDiscoveryPanel';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
@@ -130,29 +132,60 @@ export function Explore({
   onSelectPlace,
   onAddPlace,
 }: Props) {
+  const [mode, setMode] = useState<'initial' | 'catalog' | 'map'>('initial');
+  const expanded = mode === 'catalog';
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [places, setPlaces] = useState<CatalogPlace[]>([]);
+  const header = (
+    <TripMapHeader
+      summary={{
+        title: tripTitle,
+        destination: tripDestination,
+        dayCount: tripDays,
+        timezone: tripTimezone,
+        activityCount,
+      }}
+      activeView="recommended"
+      onItinerary={onItinerary}
+    />
+  );
   return (
     <main className="discovery-map" aria-label="Explore map">
       <VietnamMap
         initialQuery={initialQuery || tripDestination}
         resultCards
         queryContext={queryContext}
-        leftPadding={448}
+        leftPadding={expanded ? 840 : 448}
+        showSearch={!expanded}
+        hideSidebar={expanded}
+        discoveryPins={expanded ? places : undefined}
+        selectedPinId={expanded ? selectedId : null}
+        onSelectPin={setSelectedId}
         onSelectPlace={onSelectPlace}
         onAddPlace={onAddPlace}
-        header={
-          <TripMapHeader
-            summary={{
-              title: tripTitle,
-              destination: tripDestination,
-              dayCount: tripDays,
-              timezone: tripTimezone,
-              activityCount,
-            }}
-            activeView="recommended"
-            onItinerary={onItinerary}
-          />
-        }
+        header={header}
       />
+      {mode !== 'initial' && (
+        <ExploreDiscoveryPanel
+          hidden={!expanded}
+          header={header}
+          initialQuery={initialQuery}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          onPlaces={setPlaces}
+          onClose={() => setMode('map')}
+        />
+      )}
+      {!expanded && (
+        <button
+          type="button"
+          className="explore-expand-launcher"
+          aria-expanded={false}
+          onClick={() => setMode('catalog')}
+        >
+          Filters &amp; place details
+        </button>
+      )}
       <TripAssistant context={tripDays ? `${tripTitle} · ${tripDays} Days` : tripTitle} />
     </main>
   );
