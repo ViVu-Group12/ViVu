@@ -4,7 +4,7 @@ import { api } from '../api';
 import danang from '../assets/planner/danang.png';
 import halong from '../assets/planner/halong.png';
 import hoian from '../assets/planner/hoian.png';
-import { demoPlaces } from './demoPlaces';
+import { demoPlaces, matchDemoPlaces } from './demoPlaces';
 import './explore-panel.css';
 
 export type CatalogPlace = {
@@ -122,18 +122,9 @@ export function ExploreDiscoveryPanel({
   );
   const examples = useMemo(() => {
     if (excluded.length || price || page !== 1) return [];
-    const fold = (text: string) =>
-      text
-        .normalize('NFD')
-        .replace(/\p{Diacritic}/gu, '')
-        .toLowerCase()
-        .replaceAll('đ', 'd');
-    const keyword = fold(query);
-    return demoPlaces.filter(
+    return matchDemoPlaces(query).filter(
       (place) =>
-        (!kind.length || kind.includes(place.kind)) &&
-        (!region || place.region === region) &&
-        fold(place.name + ' ' + place.address + ' ' + place.region).includes(keyword),
+        (!kind.length || kind.includes(place.kind)) && (!region || place.region === region),
     );
   }, [excluded, kind, page, price, query, region]);
   const records = results.state === 'ready' ? results.data.items : emptyRecords;

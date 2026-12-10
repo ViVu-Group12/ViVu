@@ -190,7 +190,7 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   await page.getByRole('button', { name: 'Open Map', exact: true }).click();
   await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
   await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
-  await expect(page.locator('.vietnam-poi-results li')).toHaveCount(1);
+  await expect(page.locator('.vietnam-poi-results li:not(.goong-demo-place)')).toHaveCount(1);
   await expect(page.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
   await page.screenshot({ path: 'test-results/figma-a2-live-desktop.png', fullPage: true });
   const originalCanvas = await page.locator('.maplibregl-canvas').elementHandle();
@@ -234,7 +234,7 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   await expect(page.getByRole('searchbox', { name: 'Search Vietnam places' })).toHaveValue(
     'Hoi An, Vietnam',
   );
-  await expect(page.locator('.vietnam-poi-results li')).toHaveCount(1);
+  await expect(page.locator('.vietnam-poi-results li:not(.goong-demo-place)')).toHaveCount(1);
   await expect(page.getByRole('tab', { name: 'Itinerary', exact: true }).locator('b')).toHaveText(
     '3',
   );

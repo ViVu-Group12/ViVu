@@ -3,9 +3,11 @@ import { TripAssistant } from './TripAssistant';
 import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
+import collapseArrow from '../assets/itinerary/IconCollapseArrow.svg';
 import { useEffect, useRef, useState } from 'react';
 import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
 import type { CatalogPlace } from '../explore/ExploreDiscoveryPanel';
+import type { DemoPlace } from '../explore/demoPlaces';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
@@ -134,7 +136,13 @@ export function Explore({
 }: Props) {
   const [mode, setMode] = useState<'collapsed' | 'search' | 'catalog'>('collapsed');
   const expanded = mode === 'catalog';
-  const [goongDetails, setGoongDetails] = useState<SelectedPlace | null>(null);
+  const [goongDetails, setGoongDetails] = useState<SelectedPlace | DemoPlace | null>(null);
+  const toggleLabel =
+    mode === 'collapsed'
+      ? 'Expand places panel'
+      : expanded
+        ? 'Collapse places panel'
+        : 'Filters & place details';
   const nextMode = mode === 'collapsed' ? 'search' : expanded ? 'collapsed' : 'catalog';
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [catalogOpened, setCatalogOpened] = useState(false);
@@ -162,6 +170,7 @@ export function Explore({
         showSearch={mode === 'search'}
         hideSidebar={mode !== 'search'}
         onPlaceDetails={setGoongDetails}
+        onDemoDetails={setGoongDetails}
         discoveryPins={expanded ? places : undefined}
         selectedPinId={expanded ? selectedId : null}
         onSelectPin={setSelectedId}
@@ -184,17 +193,15 @@ export function Explore({
         type="button"
         className={`explore-expand-launcher explore-stage-${mode}`}
         aria-expanded={mode !== 'collapsed'}
+        aria-label={toggleLabel}
+        title={toggleLabel}
         onClick={() => {
           setGoongDetails(null);
           if (nextMode === 'catalog') setCatalogOpened(true);
           setMode(nextMode);
         }}
       >
-        {mode === 'collapsed'
-          ? 'Expand places panel'
-          : mode === 'search'
-            ? 'Filters & place details'
-            : 'Collapse places panel'}
+        <img src={collapseArrow} alt="" />
       </button>
       {mode === 'search' && goongDetails && (
         <PlaceSearchDetails
@@ -326,10 +333,11 @@ function PlaceSearchDetails({
   onClose,
   onAddPlace,
 }: {
-  place: SelectedPlace;
+  place: SelectedPlace | DemoPlace;
   onClose: () => void;
   onAddPlace?: (place: SelectedPlace) => void;
 }) {
+  const livePlace = 'source' in place ? place : null;
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
@@ -345,28 +353,40 @@ function PlaceSearchDetails({
     >
       <h2 id="goong-detail-title">{place.name}</h2>
       <p>{place.address}</p>
-      <p>{place.category} · Goong</p>
-      <p>Prices, ratings and update times unavailable.</p>
-      <p>
-        <a
-          href={`https://maps.goong.io/?pid=${encodeURIComponent(place.id)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Open in Goong Maps
-        </a>
-      </p>
+      {livePlace ? (
+        <>
+          <p>{livePlace.category} · Goong</p>
+          <p>Prices, ratings and update times unavailable.</p>
+          <p>
+            <a
+              href={`https://maps.goong.io/?pid=${encodeURIComponent(livePlace.id)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open in Goong Maps
+            </a>
+          </p>
+        </>
+      ) : (
+        'description' in place && (
+          <>
+            <p>Demo place</p>
+            <p>{place.description}</p>
+            <p>{place.indicativePrice}</p>
+          </>
+        )
+      )}
       <div className="goong-place-actions">
         <button className="planner-outline" type="button" onClick={onClose}>
           Close
         </button>
-        {onAddPlace && (
+        {onAddPlace && livePlace && (
           <button
             className="planner-primary"
             type="button"
             onClick={() => {
               onClose();
-              onAddPlace(place);
+              onAddPlace(livePlace);
             }}
           >
             Add to Trip

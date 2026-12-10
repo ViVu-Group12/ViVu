@@ -97,3 +97,19 @@ export const demoPlaces = [
     photoUrls: [halongPhoto],
   },
 ] as const;
+
+export type DemoPlace = (typeof demoPlaces)[number];
+
+export function matchDemoPlaces(query: string) {
+  const fold = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase()
+      .replaceAll('đ', 'd');
+  const words = fold(query.trim()).split(/\s+/).filter(Boolean);
+  return demoPlaces.filter((place) => {
+    const text = fold(place.name + ' ' + place.address + ' ' + place.region + ' Vietnam Viet Nam');
+    return words.every((word) => text.includes(word));
+  });
+}

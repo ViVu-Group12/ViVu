@@ -6,6 +6,8 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { categories } from './goong';
 import type { PlaceSuggestion, SelectedPlace } from './goong';
 import { useGoongSearch } from './useGoongSearch';
+import { matchDemoPlaces } from '../explore/demoPlaces';
+import type { DemoPlace } from '../explore/demoPlaces';
 import './map.css';
 import placeGlyph from '../assets/traveler/ebd22.svg';
 import collapseArrow from '../assets/itinerary/IconCollapseArrow.svg';
@@ -48,6 +50,7 @@ export function VietnamMap({
   categoryFiltersEnabled = false,
   hideSidebar = false,
   onPlaceDetails,
+  onDemoDetails,
   discoveryPins,
   selectedPinId = null,
   onSelectPin,
@@ -65,6 +68,7 @@ export function VietnamMap({
   categoryFiltersEnabled?: boolean;
   hideSidebar?: boolean;
   onPlaceDetails?: (place: SelectedPlace) => void;
+  onDemoDetails?: (place: DemoPlace) => void;
   discoveryPins?: DiscoveryMapPin[];
   selectedPinId?: string | null;
   onSelectPin?: (id: string) => void;
@@ -256,6 +260,7 @@ export function VietnamMap({
     const place = await search.resolve(item);
     if (place) selectResolved(place);
   };
+  const matches = resultCards && onDemoDetails ? matchDemoPlaces(search.query) : [];
   return (
     <div className="vietnam-map">
       <div
@@ -377,8 +382,30 @@ export function VietnamMap({
                   </ul>
                 )}
                 {search.status && <p role="status">{search.status}</p>}
-                {search.pois.length > 0 && (
+                {(matches.length > 0 || search.pois.length > 0) && (
                   <ul className="vietnam-poi-results" aria-label="Nearby places">
+                    {matches.map((place) => (
+                      <li key={place.id} className="goong-demo-place">
+                        <span className="goong-place-photo">
+                          <img src={place.photoUrls[0]} alt="" />
+                        </span>
+                        <div className="goong-demo-place-copy">
+                          <strong>{place.name}</strong>
+                          <small>{place.address}</small>
+                          <small className="goong-category">Demo place</small>
+                        </div>
+                        <div className="goong-place-actions">
+                          <button
+                            type="button"
+                            className="goong-details-place"
+                            aria-label={`Details for ${place.name}`}
+                            onClick={() => onDemoDetails?.(place)}
+                          >
+                            Details
+                          </button>
+                        </div>
+                      </li>
+                    ))}
                     {search.pois.map((place) => (
                       <li
                         key={place.id}
@@ -443,7 +470,8 @@ export function VietnamMap({
                 {!search.status &&
                   !search.selected &&
                   !search.suggestions.length &&
-                  !search.pois.length && (
+                  !search.pois.length &&
+                  !matches.length && (
                     <p>Search for a place or choose a category to explore this area.</p>
                   )}
                 <small className="vietnam-map-source">
