@@ -10,9 +10,17 @@ import { MapsService } from './maps/maps.service.js';
 import { MapsRequestGuard } from './maps/maps-request.guard.js';
 import { ProviderProfileController } from './providers/provider-profile.controller.js';
 import { ProviderProfileService } from './providers/provider-profile.service.js';
+import { DiscoveryController } from './discovery/discovery.controller.js';
+import { DiscoveryService } from './discovery/discovery.service.js';
 @Module({
   imports: [AccountsModule],
-  controllers: [TripsController, ActivitiesController, MapsController, ProviderProfileController],
+  controllers: [
+    TripsController,
+    ActivitiesController,
+    MapsController,
+    ProviderProfileController,
+    DiscoveryController,
+  ],
   providers: [
     SessionGuard,
     TripsService,
@@ -20,6 +28,7 @@ import { ProviderProfileService } from './providers/provider-profile.service.js'
     MapsService,
     MapsRequestGuard,
     ProviderProfileService,
+    DiscoveryService,
   ],
 })
 export class AppModule {}

@@ -29,6 +29,13 @@
       "when": 1796842131790,
       "tag": "0003_provider_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796866889506,
+      "tag": "0004_discovery_records",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@ import {
   boolean,
   index,
   bigint,
+  doublePrecision,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -307,5 +308,35 @@ export const providerProfiles = pgTable(
       sql`${table.status} in ('DRAFT', 'PENDING', 'APPROVED', 'REJECTED')`,
     ),
     check('provider_profiles_version_check', sql`${table.version} >= 1`),
+  ],
+);
+
+export const discoveryRecords = pgTable(
+  'discovery_records',
+  {
+    id: text().primaryKey(),
+    providerId: text('provider_id').notNull().unique(),
+    name: text().notNull(),
+    kind: text().notNull(),
+    region: text().notNull(),
+    address: text().notNull(),
+    lat: doublePrecision().notNull(),
+    lng: doublePrecision().notNull(),
+    categories: text().array().notNull(),
+    indicativePrice: bigint('indicative_price', { mode: 'number' }),
+    websiteUrl: text('website_url'),
+    phone: text(),
+    sourceUrl: text('source_url').notNull(),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull(),
+    sourceUpdatedAt: timestamp('source_updated_at', { withTimezone: true }),
+    eligible: boolean().default(true).notNull(),
+    searchText: text('search_text').notNull(),
+  },
+  (table) => [
+    index('discovery_region_kind_idx').on(table.region, table.kind),
+    check('discovery_kind_check', sql`kind in ('DESTINATION','FOOD','RESTAURANT','HOTEL')`),
+    check('discovery_coordinates_check', sql`lat between 8 and 24 and lng between 102 and 118`),
+    check('discovery_price_check', sql`indicative_price is null or indicative_price >= 0`),
+    check('discovery_name_check', sql`char_length(btrim(name)) between 1 and 500`),
   ],
 );
