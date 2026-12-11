@@ -90,6 +90,7 @@ flowchart TB
         TripsUI["trips/"]
         Itinerary["itinerary/"]
         MapUI["map/"]
+        ReviewsUI["reviews/"]
         Assets["assets/"]
     end
 
@@ -102,6 +103,7 @@ flowchart TB
         TripsAPI["trips/"]
         ActivitiesAPI["activities/"]
         MapsAPI["maps/"]
+        ReviewsAPI["reviews/"]
         DatabaseLayer["db/"]
     end
 
@@ -134,12 +136,14 @@ flowchart TB
     App --> TripsUI
     TripsUI --> Itinerary
     TripsUI --> MapUI
+    TripsUI --> ReviewsUI
     Accounts --> APIClient
     TripsUI --> APIClient
     Itinerary --> APIClient
     MapUI --> APIClient
+    ReviewsUI --> APIClient
 
-    APIClient -->|"GET/POST/PATCH/DELETE /api/v1/*"| Bootstrap
+    APIClient -->|"GET/POST/PATCH/DELETE /api/*"| Bootstrap
     Bootstrap --> Configure
     Configure --> AppModule
     AppModule --> Auth
@@ -147,12 +151,14 @@ flowchart TB
     AppModule --> TripsAPI
     AppModule --> ActivitiesAPI
     AppModule --> MapsAPI
+    AppModule --> ReviewsAPI
 
     Auth --> AccountsAPI
     AccountsAPI --> DatabaseLayer
     TripsAPI --> DatabaseLayer
     ActivitiesAPI --> DatabaseLayer
     MapsAPI --> DatabaseLayer
+    ReviewsAPI --> DatabaseLayer
     DatabaseLayer --> Drizzle
     Drizzle --> Postgres
     Migrations --> Postgres
@@ -191,6 +197,12 @@ ViVu/
 |   |   |-- nest-cli.json
 |   |   |-- package.json
 |   |   |-- tsconfig.json
+|   |   |-- drizzle/
+|   |   |   |-- 0000_broken_ironclad.sql
+|   |   |   |-- 0001_accounts.sql
+|   |   |   |-- 0002_daily_activity_scheduling.sql
+|   |   |   |-- 0003_reviews_and_attachments.sql
+|   |   |   `-- meta/
 |   |   |-- migrations/
 |   |   |-- scripts/
 |   |   |-- src/
@@ -219,15 +231,21 @@ ViVu/
 |   |   |   |-- trips/
 |   |   |   |   |-- trips.controller.ts
 |   |   |   |   |-- trips.service.ts
-|   |   |   `-- dto.ts
+|   |   |   |   `-- dto.ts
 |   |   |   |-- activities/
 |   |   |   |   |-- activities.controller.ts
 |   |   |   |   |-- activities.service.ts
-|   |   |   `-- dto.ts
+|   |   |   |   `-- dto.ts
 |   |   |   |-- maps/
 |   |   |   |   |-- maps.controller.ts
 |   |   |   |   |-- maps.service.ts
-|   |   |   `-- `-- maps-request.guard.ts
+|   |   |   |   `-- maps-request.guard.ts
+|   |   |   |-- reviews/
+|   |   |   |   |-- reviews.controller.ts
+|   |   |   |   |-- reviews.service.ts
+|   |   |   |   |-- discovery-records.ts
+|   |   |   |   |-- evidence-storage.ts
+|   |   |   |   `-- dto.ts
 |   |   |   `-- db/
 |   |   |       |-- index.ts
 |   |   |       |-- schema.ts
@@ -272,6 +290,10 @@ ViVu/
 |       |   |   |-- VietnamMap.tsx
 |       |   |   |-- goong.ts
 |       |   |   `-- useGoongSearch.ts
+|       |   |-- reviews/
+|       |   |   |-- ReviewModal.tsx
+|       |   |   |-- api.ts
+|       |   |   `-- reviews.css
 |       |   `-- assets/
 |       `-- test/
 |
@@ -297,6 +319,7 @@ ViVu/
 |   `-- maps-review/
 |
 `-- docs/
+    |-- database-erd.md
     |-- database-guide.md
     `-- project-architecture.md
 ```
@@ -313,9 +336,10 @@ ViVu/
 | `apps/web/src/trips/*` | Trip creation, discovery, navigation, profile, and trip presentation | `Trips.tsx` and backend trip APIs |
 | `apps/web/src/itinerary/Itinerary.tsx` | Activity planning interface | Activity endpoints through `api.ts` |
 | `apps/web/src/map/*` | Persistent map, Goong map, and search | Goong/map API and trip map UI |
+| `apps/web/src/reviews/*` | Place review & report modal, picture upload, and public photo gallery client | `trips/Discovery.tsx`, `api.ts`, and `/api/discovery/:recordId/*` |
 | `apps/api/src/main.ts` | NestJS process entry point | Creates app from `app.module.ts` and runs `configureApp` |
-| `apps/api/src/app.module.ts` | Dependency and route composition root | Imports account module and registers trip/activity/map controllers |
-| `apps/api/src/app.ts` | HTTP middleware and server configuration | Security headers, JSON validation, rate limiting, static web files |
+| `apps/api/src/app.module.ts` | Dependency and route composition root | Imports account module and registers trip, activity, map, and review controllers |
+| `apps/api/src/app.ts` | HTTP middleware and server configuration | Security headers, CSRF/JSON/multipart validation, rate limiting, static web files |
 | `apps/api/src/auth.ts` | Session guard and current-principal decorator | Protected NestJS controllers |
 | `apps/api/src/accounts/accounts.module.ts` | Account module dependency graph | Database, mail, Google, password, session, verification, and rate-limit services |
 | `apps/api/src/accounts/controller.ts` | Account/auth HTTP routes | Account services and `auth.ts` |
@@ -324,6 +348,7 @@ ViVu/
 | `apps/api/src/activities/activities.controller.ts` | Activity HTTP routes | `ActivitiesService` and session guard |
 | `apps/api/src/activities/activities.service.ts` | Activity scheduling, overlap, and version rules | Drizzle activity/day/trip tables |
 | `apps/api/src/maps/*` | Map search and proxy endpoints | Map provider and request guard |
+| `apps/api/src/reviews/*` | Place reviews, public rating aggregates, picture validation/storage, and moderation hide/restore | Drizzle `reviews` / `review_attachments` tables, `SessionGuard`, and private file storage |
 | `apps/api/src/db/schema.ts` | Database table definitions | PostgreSQL through Drizzle |
 | `apps/api/src/db/relations.ts` | Drizzle relation definitions | Tables in `schema.ts` |
 | `apps/api/src/db/index.ts` | Database exports | API services |
@@ -334,8 +359,11 @@ ViVu/
 | `specs/<feature>/us-xxx-*/spec.md` | One independently testable user story | Implementation and acceptance tests |
 | `tools/validate_docs.py` | Specification structure/link validation | `specs/` |
 | `tools/maps-review/` | Fixture-based map review and browser checks | React map components without live external API keys |
+| `docs/database-erd.md` | Full 14-table PostgreSQL ERD, constraints, and migration lineage | `apps/api/src/db/schema.ts` and `apps/api/drizzle/` |
 
 ## 5. Database relationship summary
+
+For the complete 14-table schema (including signup verification, OAuth PKCE flows, rate limits, constraints, and migration lineage), see [database-erd.md](./database-erd.md).
 
 ```mermaid
 erDiagram
@@ -346,6 +374,9 @@ erDiagram
     TRIPS ||--o{ TRIP_DAYS : "contains"
     TRIP_DAYS ||--o{ ACTIVITIES : "contains"
     USERS ||--o| GOOGLE_IDENTITIES : "may have"
+    USERS ||--o{ REVIEWS : "authors"
+    USERS ||--o{ REVIEW_ATTACHMENTS : "uploads"
+    REVIEWS ||--o{ REVIEW_ATTACHMENTS : "attaches"
 
     USERS {
         uuid id PK
@@ -390,11 +421,33 @@ erDiagram
         text title
         timestamp start_at
         timestamp end_at
+        text note
         integer position
         integer version
     }
     GOOGLE_IDENTITIES {
         text subject PK
         uuid user_id FK
+    }
+    REVIEWS {
+        uuid id PK
+        text discovery_record_id
+        uuid author_user_id FK
+        integer rating
+        text content
+        timestamp submitted_at
+        text publication_state
+        integer evidence_version
+        text submission_key
+    }
+    REVIEW_ATTACHMENTS {
+        uuid id PK
+        uuid review_id FK
+        uuid owner_user_id FK
+        text discovery_record_id
+        text kind
+        text detected_format
+        bigint size_bytes
+        text upload_status
     }
 ```
