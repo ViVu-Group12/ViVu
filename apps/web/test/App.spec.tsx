@@ -17,9 +17,37 @@ describe('account application entry', () => {
     );
   });
   it('shows login rather than private Trips without a session', async () => {
+    history.replaceState(null, '', '/');
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(screen.queryByText('Your trips')).not.toBeInTheDocument();
+  });
+  it('lets guests browse the public catalog without calling paid Goong search', async () => {
+    history.replaceState(null, '', '/discover');
+    const fetcher = vi.fn(async (input: unknown) => {
+      const url = String(input);
+      if (url.endsWith('/v1/me')) return new Response('{}', { status: 401 });
+      return Response.json({ items: [], total: 0 });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    try {
+      render(<App />);
+      expect(await screen.findByRole('heading', { name: 'Discover Vietnam' })).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Sign in to use the map' })).toHaveAttribute(
+        'href',
+        '/login',
+      );
+      await waitFor(() =>
+        expect(
+          fetcher.mock.calls.some(([input]) => String(input).includes('/discovery/records?')),
+        ).toBe(true),
+      );
+      expect(fetcher.mock.calls.some(([input]) => String(input).includes('/maps/places'))).toBe(
+        false,
+      );
+    } finally {
+      history.replaceState(null, '', '/');
+    }
   });
 });
 

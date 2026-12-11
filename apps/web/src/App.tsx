@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountCard } from './accounts/AccountCard';
 import { Trips } from './Trips';
+import { PublicDiscovery } from './explore/PublicDiscovery';
 import { api, ApiFailure, post } from './api';
 import type { User } from './api';
 import './profile-name.css';
@@ -115,6 +116,7 @@ export function App() {
         <button onClick={() => void restore()}>Try again</button>
       </div>
     );
+  if (location.pathname === '/discover') return <PublicDiscovery signedIn={Boolean(user)} />;
   if (!user)
     return (
       <AccountCard

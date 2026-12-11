@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ViVu Source-backed Manual Discovery",
-    "version": "0.3.0",
-    "description": "Draft boundary; data source, evidence freshness and curation remain open."
+    "version": "0.4.0",
+    "description": "Manual catalog seeded with a small selection of records from official venue and tourism sources; production curation and freshness decisions remain open under issue 32."
   },
   "servers": [
     {
@@ -18,10 +18,21 @@
         "summary": "US009 manual discovery without LLM",
         "parameters": [
           {
-            "name": "kind",
+            "name": "q",
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Accent-insensitive literal search over name, address and region."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Comma-separated place types. Matches any selected type.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(DESTINATION|FOOD|RESTAURANT|HOTEL)(,(DESTINATION|FOOD|RESTAURANT|HOTEL))*$"
             }
           },
           {
@@ -35,15 +46,18 @@
             "name": "priceLimit",
             "in": "query",
             "schema": {
-              "type": "string"
-            }
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "Maximum known indicative VND price. Unknown prices do not match."
           },
           {
             "name": "excludedAllergens",
             "in": "query",
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Unknown ingredient/cross-contact evidence never qualifies as a safe match. The curated records have no verified dietary evidence."
           },
           {
             "name": "page",
@@ -85,12 +99,18 @@
                     "page": {
                       "type": "integer",
                       "minimum": 1
+                    },
+                    "pageSize": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
                     }
                   },
                   "required": [
                     "items",
                     "total",
-                    "page"
+                    "page",
+                    "pageSize"
                   ]
                 }
               }
@@ -140,6 +160,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discovery/regions": {
+      "get": {
+        "operationId": "listDiscoveryRegions",
+        "summary": "Distinct eligible catalog regions",
+        "responses": {
+          "200": {
+            "description": "Available regions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
                 }
               }
             }
@@ -233,6 +283,83 @@
               "type": "string"
             },
             "description": "Only known evidence-backed allergens; unknown ingredient/cross-contact states must remain explicit."
+          },
+          "address": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "freshness": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN"
+            ]
+          },
+          "rating": {
+            "type": "number",
+            "nullable": true,
+            "description": "Unknown for these records; no inferred stars."
+          },
+          "websiteUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "pattern": "^https?://"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\+?[0-9]{7,15}$"
+          },
+          "photo": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "caption": {
+                "type": "string"
+              },
+              "author": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "licenseUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "sourceUrl": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "required": [
+              "url",
+              "caption",
+              "author",
+              "license",
+              "licenseUrl",
+              "sourceUrl"
+            ],
+            "description": "Verified place-specific image with source and reuse attribution; null when unavailable."
           }
         },
         "required": [

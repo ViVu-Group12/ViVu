@@ -3,7 +3,7 @@
   "info": {
     "title": "ViVu Discovery and External Contact",
     "version": "0.2.0",
-    "description": "Draft structured contract. Catalog source, supported allergy vocabulary, evidence policy, costs and estimates remain open."
+    "description": "US020 contacts implemented for the source-backed catalog. US019 natural-language search remains draft and unimplemented."
   },
   "paths": {
     "/discovery/search": {
@@ -163,6 +163,83 @@
               "type": "string"
             },
             "description": "Only known evidence-backed allergens; unknown ingredient/cross-contact states must remain explicit."
+          },
+          "address": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "freshness": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN"
+            ]
+          },
+          "rating": {
+            "type": "number",
+            "nullable": true,
+            "description": "Unknown for these records; no inferred stars."
+          },
+          "websiteUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "pattern": "^https?://"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\+?[0-9]{7,15}$"
+          },
+          "photo": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "caption": {
+                "type": "string"
+              },
+              "author": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "licenseUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "sourceUrl": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "required": [
+              "url",
+              "caption",
+              "author",
+              "license",
+              "licenseUrl",
+              "sourceUrl"
+            ],
+            "description": "Verified place-specific image with source and reuse attribution; null when unavailable."
           }
         },
         "required": [
