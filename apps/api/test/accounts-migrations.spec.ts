@@ -50,6 +50,8 @@ databaseDescribe('PostgreSQL integration', () => {
           'auth_rate_limits',
           'google_auth_flows',
           'google_identities',
+          'review_attachments',
+          'reviews',
           'sessions',
           'signup_dispatches',
           'signup_proofs',

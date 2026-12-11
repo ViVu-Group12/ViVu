@@ -417,7 +417,13 @@ function TripsContent({
           onAddPlace={(next) => addPlace({ title: next.name, subtitle: next.name })}
         />
       ) : page === 'place' ? (
-        <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />
+        <PlaceDetail
+          place={place}
+          onExplore={explore}
+          onAdd={addPlace}
+          onDetails={details}
+          onExpired={onExpired}
+        />
       ) : page === 'profile' ? (
         <Profile
           user={user}

@@ -8,9 +8,22 @@ import { ActivitiesService } from './activities/activities.service.js';
 import { MapsController } from './maps/maps.controller.js';
 import { MapsService } from './maps/maps.service.js';
 import { MapsRequestGuard } from './maps/maps-request.guard.js';
+import { ReviewsController } from './reviews/reviews.controller.js';
+import { ReviewsService } from './reviews/reviews.service.js';
+import { DiscoveryRecordCatalog } from './reviews/discovery-records.js';
+import { PrivateEvidenceStorage } from './reviews/evidence-storage.js';
 @Module({
   imports: [AccountsModule],
-  controllers: [TripsController, ActivitiesController, MapsController],
-  providers: [SessionGuard, TripsService, ActivitiesService, MapsService, MapsRequestGuard],
+  controllers: [TripsController, ActivitiesController, MapsController, ReviewsController],
+  providers: [
+    SessionGuard,
+    TripsService,
+    ActivitiesService,
+    MapsService,
+    MapsRequestGuard,
+    DiscoveryRecordCatalog,
+    PrivateEvidenceStorage,
+    ReviewsService,
+  ],
 })
 export class AppModule {}
