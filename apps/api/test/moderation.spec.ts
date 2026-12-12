@@ -6,16 +6,20 @@ import { configureApp } from '../src/app.js';
 import { SessionService } from '../src/accounts/sessions.js';
 import { settings } from '../src/config.js';
 import { Database } from '../src/database.js';
+import { migrate } from '../src/migrations.js';
 import { ModerationModule } from '../src/moderation/moderation.module.js';
 import {
-  type ModerationStore,
+  type ListingModerationStore,
+  type ListingPageRequest,
   type ModerationTarget,
   type ModerationTargetType,
+  type ReviewModerationStore,
+  type ReviewPageRequest,
   type Visibility,
 } from '../src/moderation/moderation.service.js';
 import { databaseDescribe, isolatedDatabase } from './db-helper.js';
 
-class FixtureStore implements ModerationStore {
+class FixtureStore {
   constructor(private readonly type: ModerationTargetType) {}
 
   async lock(client: PoolClient, id: string) {
@@ -28,7 +32,7 @@ class FixtureStore implements ModerationStore {
       approvedParent = parent.rows[0]?.approved === true;
     }
     const { rows } = await client.query<ModerationTarget>(
-      'select id, version, visibility, (approved and not archived and $3::boolean) as eligible from fixture_content where kind = $1 and id = $2 for update',
+      'select id, record_id as "recordId", version, visibility, (approved and not archived and $3::boolean) as eligible from fixture_content where kind = $1 and id = $2 for update',
       [this.type, id, approvedParent],
     );
     return rows[0] ?? null;
@@ -37,50 +41,109 @@ class FixtureStore implements ModerationStore {
   async apply(client: PoolClient, target: ModerationTarget, visibility: Visibility) {
     const {
       rows: [updated],
-    } = await client.query<{ version: number; record_id: string }>(
-      'update fixture_content set version = version + 1, visibility = $1 where kind = $2 and id = $3 and version = $4 returning version, record_id',
+    } = await client.query<{ version: number }>(
+      'update fixture_content set version = version + 1, visibility = $1 where kind = $2 and id = $3 and version = $4 returning version',
       [visibility, this.type, target.id, target.version],
     );
-    await client.query('update fixture_records set version = version + 1 where id = $1', [
-      updated.record_id,
-    ]);
     return updated.version;
-  }
-
-  async recordAudit(client: PoolClient, entry: Parameters<ModerationStore['recordAudit']>[1]) {
-    const {
-      rows: [audit],
-    } = await client.query<{ id: string; decided_at: Date }>(
-      `insert into fixture_audit
-        (actor_id, target_kind, target_id, target_version, action, reason, previous_state, resulting_state)
-        values ($1, $2, $3, $4, $5, $6, $7, $8) returning id, decided_at`,
-      [
-        entry.actorUserId,
-        entry.targetType,
-        entry.targetId,
-        entry.targetVersion,
-        entry.action,
-        entry.reason,
-        entry.previousState,
-        entry.resultingState,
-      ],
-    );
-    return { id: audit.id, decidedAt: audit.decided_at.toISOString(), privateReference: 'private' };
   }
 }
 
-class FixtureListingStore extends FixtureStore {
+class FixtureListingStore extends FixtureStore implements ListingModerationStore {
   constructor() {
     super('LISTING');
   }
-}
-
-class FixtureReviewStore extends FixtureStore {
-  constructor() {
-    super('REVIEW');
+  async list(client: PoolClient, { page, pageSize, status }: ListingPageRequest) {
+    const { rows } = await client.query<{
+      id: string;
+      record_id: string;
+      parent_id: string;
+      version: number;
+      visibility: Visibility;
+      status: 'ARCHIVED' | 'APPROVED' | 'PENDING';
+      total: number;
+    }>(
+      `
+      with listings as (
+        select *, case when archived then 'ARCHIVED' when approved then 'APPROVED' else 'PENDING' end as status
+        from fixture_content where kind = 'LISTING'
+      )
+      select *, count(*) over ()::int as total from listings where $1::text is null or status = $1
+      order by id limit $2 offset $3
+    `,
+      [status ?? null, pageSize, (page - 1) * pageSize],
+    );
+    const total =
+      rows[0]?.total ??
+      (
+        await client.query<{ total: number }>(
+          `select count(*)::int as total from fixture_content
+       where kind = 'LISTING'
+         and ($1::text is null or (case when archived then 'ARCHIVED' when approved then 'APPROVED' else 'PENDING' end) = $1)`,
+          [status ?? null],
+        )
+      ).rows[0].total;
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        version: row.version,
+        visibility: row.visibility,
+        status: row.status,
+        providerProfileId: row.parent_id,
+        discoveryRecordId: row.record_id,
+        name: row.id,
+        kind: 'HOTEL' as const,
+        region: 'Da Nang',
+        address: 'Da Nang',
+        description: row.id,
+        websiteUrl: null,
+        phone: null,
+        lastDecisionReason: null,
+        updatedAt: '2026-12-12T00:00:00.000Z',
+      })),
+      total,
+    };
   }
 }
 
+class FixtureReviewStore extends FixtureStore implements ReviewModerationStore {
+  constructor() {
+    super('REVIEW');
+  }
+  async list(client: PoolClient, { page, pageSize, status }: ReviewPageRequest) {
+    const { rows } = await client.query<{
+      id: string;
+      recordId: string;
+      version: number;
+      visibility: Visibility;
+      rating: number;
+      content: string;
+      private_reference: string;
+      total: number;
+    }>(
+      `
+      select id, record_id as "recordId", version, visibility, rating, id as content,
+             private_reference, count(*) over ()::int as total
+        from fixture_content
+       where kind = 'REVIEW' and approved and not archived and ($1::text is null or visibility = $1)
+       order by id limit $2 offset $3
+    `,
+      [status ?? null, pageSize, (page - 1) * pageSize],
+    );
+    const total =
+      rows[0]?.total ??
+      (
+        await client.query<{ total: number }>(
+          `select count(*)::int as total from fixture_content
+       where kind = 'REVIEW' and approved and not archived and ($1::text is null or visibility = $1)`,
+          [status ?? null],
+        )
+      ).rows[0].total;
+    return { items: rows, total };
+  }
+}
+
+const adminId = 'c07af773-acef-451a-b5c5-c9f85fe2ad0d';
 const adminToken = 'A'.repeat(43);
 const travelerToken = 'B'.repeat(43);
 
@@ -94,29 +157,19 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
   beforeAll(async () => {
     process.env.AUTH_SECRET = 'Fixture moderation secret isolated from development';
     fixture = await isolatedDatabase();
+    await migrate(fixture.pool);
     await fixture.pool.query(`
       create table fixture_profiles (
         id text primary key, approved boolean not null
       );
-      create table fixture_records (
-        id text primary key, version integer not null default 1,
-        allow_invalidation boolean not null default true,
-        check (allow_invalidation or version = 1)
-      );
       create table fixture_content (
-        kind text not null, id text not null, record_id text not null references fixture_records,
+        kind text not null, id text not null, record_id text not null,
         parent_id text references fixture_profiles, version integer not null default 1,
         visibility text not null default 'VISIBLE', approved boolean not null default true,
         archived boolean not null default false, rating integer, private_reference text,
         primary key (kind, id)
       );
-      create table fixture_audit (
-        id uuid default gen_random_uuid() primary key, actor_id text not null,
-        target_kind text not null, target_id text not null, target_version integer not null,
-        action text not null, previous_state text not null, resulting_state text not null,
-        reason text not null check (reason <> 'test audit failure'),
-        decided_at timestamptz not null default now()
-      );
+      alter table decision_audit add constraint fixture_audit_failure check (reason <> 'test audit failure');
     `);
     const db = new Database(fixture.pool);
     const module = await Test.createTestingModule({
@@ -129,7 +182,7 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
       .overrideProvider(SessionService)
       .useValue({
         async current(token: string | undefined) {
-          if (token === adminToken) return { id: 'admin', role: 'ADMIN' };
+          if (token === adminToken) return { id: adminId, role: 'ADMIN' };
           if (token === travelerToken) return { id: 'traveler', role: 'TRAVELER' };
           throw new UnauthorizedException();
         },
@@ -143,9 +196,9 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
 
   beforeEach(async () => {
     await fixture.pool.query(`
-      truncate fixture_audit, fixture_content, fixture_records, fixture_profiles;
+      truncate decision_audit, review_set_versions, fixture_content, fixture_profiles;
       insert into fixture_profiles values ('approved', true), ('pending', false);
-      insert into fixture_records (id) values ('record'), ('listing-record');
+      insert into review_set_versions (record_id) values ('record'), ('listing-record');
       insert into fixture_content (kind, id, record_id, rating, private_reference)
         values ('REVIEW','four','record',4,'private-four'), ('REVIEW','five','record',5,'private-five');
       insert into fixture_content (kind, id, record_id, parent_id, approved, archived)
@@ -183,6 +236,10 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
     });
   }
 
+  function list(path: string, token: string | null = adminToken) {
+    return fetch(url + path, { headers: token ? { Authorization: 'Bearer ' + token } : {} });
+  }
+
   const hide = { expectedVersion: 1, action: 'HIDE', reason: 'Duplicate content' };
   const restore = { expectedVersion: 2, action: 'RESTORE', reason: 'Confirmed as distinct' };
 
@@ -192,6 +249,49 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
     );
     return rows[0];
   }
+
+  it('protects both queues and rejects invalid filters and pagination', async () => {
+    for (const path of ['services', 'reviews']) {
+      expect((await list(path, null)).status).toBe(401);
+      expect((await list(path, travelerToken)).status).toBe(403);
+    }
+    expect((await list('services?status=HIDDEN')).status).toBe(400);
+    expect((await list('services?page=1&pageSize=101')).status).toBe(400);
+    expect((await list('reviews?page=0')).status).toBe(400);
+    expect((await list('reviews?extra=value')).status).toBe(400);
+  });
+
+  it('returns stable, filtered pages and exposes only the fields in the queue contracts', async () => {
+    const listingPage = await list('services?status=APPROVED&page=2&pageSize=1');
+    expect(listingPage.status).toBe(200);
+    expect(await listingPage.json()).toMatchObject({
+      page: 2,
+      total: 2,
+      items: [{ id: 'pending-parent', version: 1, status: 'APPROVED', visibility: 'VISIBLE' }],
+    });
+    expect(await (await list('services?status=APPROVED&page=3&pageSize=1')).json()).toEqual({
+      page: 3,
+      total: 2,
+      items: [],
+    });
+    expect((await act('reviews/five', hide)).status).toBe(200);
+    const reviewPage = await list('reviews?status=HIDDEN');
+    expect(reviewPage.status).toBe(200);
+    expect(await reviewPage.json()).toEqual({
+      page: 1,
+      total: 1,
+      items: [
+        {
+          id: 'five',
+          recordId: 'record',
+          rating: 5,
+          content: 'five',
+          version: 2,
+          visibility: 'HIDDEN',
+        },
+      ],
+    });
+  });
 
   it('requires a live Admin, enforces CSRF, validates DTOs and does not audit denied requests', async () => {
     expect((await act('reviews/five', hide, null)).status).toBe(401);
@@ -203,7 +303,7 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
     expect((await act('reviews/five', { ...hide, expectedVersion: 1.5 })).status).toBe(400);
     expect((await act('reviews/five', { ...hide, actorUserId: 'forged' })).status).toBe(400);
     expect((await act('reviews/missing', hide)).status).toBe(404);
-    expect((await fixture.pool.query('select * from fixture_audit')).rowCount).toBe(0);
+    expect((await fixture.pool.query('select * from decision_audit')).rowCount).toBe(0);
   });
 
   it('hides and restores eligible reviews, updates aggregates and advances the review-set version', async () => {
@@ -215,7 +315,7 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
       targetId: 'five',
       version: 2,
       audit: {
-        actorUserId: 'admin',
+        actorUserId: adminId,
         targetType: 'REVIEW',
         targetVersion: 1,
         action: 'HIDE',
@@ -227,10 +327,10 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
     expect(JSON.stringify(decision)).not.toContain('private');
     const {
       rows: [audit],
-    } = await fixture.pool.query('select * from fixture_audit where id = $1', [decision.audit.id]);
+    } = await fixture.pool.query('select * from decision_audit where id = $1', [decision.audit.id]);
     expect(audit).toMatchObject({
-      actor_id: 'admin',
-      target_kind: 'REVIEW',
+      actor_user_id: adminId,
+      target_type: 'REVIEW',
       target_id: 'five',
       target_version: 1,
       action: 'HIDE',
@@ -240,14 +340,24 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
       decided_at: new Date(decision.audit.decidedAt),
     });
     expect(await ratings()).toEqual({ count: 1, average: 4 });
+    const {
+      rows: [input],
+    } = await fixture.pool.query(
+      `select v.version::text as version, array_agg(c.id order by c.id) as ids
+         from review_set_versions v join fixture_content c on c.record_id = v.record_id
+        where v.record_id = 'record' and c.kind = 'REVIEW' and c.approved and not c.archived
+          and c.visibility = 'VISIBLE'
+        group by v.version`,
+    );
+    expect(input).toEqual({ version: '2', ids: ['four'] });
     expect((await act('reviews/four', hide)).status).toBe(200);
     expect(await ratings()).toEqual({ count: 0, average: null });
     expect((await act('reviews/five', restore)).status).toBe(200);
     expect(await ratings()).toEqual({ count: 1, average: 5 });
     const { rows } = await fixture.pool.query(
-      "select version from fixture_records where id = 'record'",
+      "select version::text from review_set_versions where record_id = 'record'",
     );
-    expect(rows[0].version).toBe(4);
+    expect(rows[0].version).toBe('4');
   });
 
   it('rejects restore if the listing, parent approval or review eligibility changed', async () => {
@@ -267,26 +377,33 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
   it('commits only one of two concurrent decisions against the same version', async () => {
     const responses = await Promise.all([act('reviews/five', hide), act('reviews/five', hide)]);
     expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
-    expect((await fixture.pool.query('select * from fixture_audit')).rowCount).toBe(1);
+    expect((await fixture.pool.query('select * from decision_audit')).rowCount).toBe(1);
     expect(await ratings()).toEqual({ count: 1, average: 4 });
   });
 
   it.each(['audit', 'invalidation'])(
     'rolls back review visibility, version and audit on %s failure',
     async (failure) => {
-      if (failure === 'invalidation') {
+      const invalidationFails = failure === 'invalidation';
+      if (invalidationFails)
         await fixture.pool.query(
-          "update fixture_records set allow_invalidation = false where id = 'record'",
+          "alter table review_set_versions add constraint fixture_version_failure check (record_id <> 'record' or version = 1)",
         );
+      try {
+        const reason = failure === 'audit' ? 'test audit failure' : hide.reason;
+        expect((await act('reviews/five', { ...hide, reason })).status).toBe(500);
+        const { rows } = await fixture.pool.query(
+          "select visibility, c.version, r.version::text as record_version from fixture_content c join review_set_versions r on c.record_id = r.record_id where c.id = 'five'",
+        );
+        expect(rows[0]).toEqual({ visibility: 'VISIBLE', version: 1, record_version: '1' });
+        expect((await fixture.pool.query('select * from decision_audit')).rowCount).toBe(0);
+        expect(await ratings()).toEqual({ count: 2, average: 4.5 });
+      } finally {
+        if (invalidationFails)
+          await fixture.pool.query(
+            'alter table review_set_versions drop constraint fixture_version_failure',
+          );
       }
-      const reason = failure === 'audit' ? 'test audit failure' : hide.reason;
-      expect((await act('reviews/five', { ...hide, reason })).status).toBe(500);
-      const { rows } = await fixture.pool.query(
-        "select visibility, c.version, r.version as record_version from fixture_content c join fixture_records r on c.record_id = r.id where c.id = 'five'",
-      );
-      expect(rows[0]).toEqual({ visibility: 'VISIBLE', version: 1, record_version: 1 });
-      expect((await fixture.pool.query('select * from fixture_audit')).rowCount).toBe(0);
-      expect(await ratings()).toEqual({ count: 2, average: 4.5 });
     },
   );
 });
