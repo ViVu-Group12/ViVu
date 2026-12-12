@@ -1,0 +1,66 @@
+.moderation-page {
+  margin: 0 auto;
+  max-width: 58rem;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+.moderation-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.moderation-card {
+  background: #fff;
+  border: 1px solid #d8e3e5;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.moderation-card h2 {
+  margin-top: 0;
+}
+.moderation-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.moderation-page button {
+  border: 1px solid #135b66;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: #135b66;
+  padding: 0.5rem 0.85rem;
+}
+
+.moderation-page button[aria-pressed='true'],
+.moderation-page button[type='submit']:enabled {
+  background: #135b66;
+  color: #fff;
+}
+
+.moderation-page button:disabled {
+  opacity: 0.55;
+}
+
+.moderation-card textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 4rem;
+  margin: 0.4rem 0 0.75rem;
+  font: inherit;
+}
+
+.moderation-page [role='alert'] {
+  color: #8a2119;
+}
+
+.planner-user-dropdown a {
+  display: block;
+  color: inherit;
+  padding: 0.5rem;
+}

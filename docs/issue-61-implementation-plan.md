@@ -8,4 +8,6 @@
 
 ## Integration status
 
-The branch starts from main at 98e3d5a. Issue 60 has no open implementation PR. Issue 55 is in open PR #66. Its proposed review mutations use separate hide/restore routes without the issue 61 version and audit checks. Integrate them into a single moderated write path and apply the private attachment policy before enabling either route. The US026 and US027 reference specifications remain in open PR #51.
+The US026 and US027 reference specifications landed in PR #51. Issue 60 has no open implementation PR. Issue 55 is in open PR #66. Its proposed review mutations use separate hide/restore routes without the issue 61 version and audit checks. Integrate them into a single moderated write path and apply the private attachment policy before enabling either route.
+
+The Admin account menu opens the moderation screen at `/admin/moderation`. It reads real service and review queues, submits hide and restore decisions, and retains the reason when reloading a stale queue. UI tests use simulated API responses. Production use depends on the live queues and moderation stores.
