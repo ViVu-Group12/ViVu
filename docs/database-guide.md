@@ -101,7 +101,7 @@ apps/api/
     │   ├── schema.ts        # Table definitions and constraints (14 tables)
     │   └── relations.ts     # Drizzle relational declarations
     ├── activities/          # Daily activity scheduling service using Drizzle queries
-    ├── reviews/             # Place reviews, ratings & photo attachment service using Drizzle queries
+    ├── reviews/             # Place reviews, ratings & private RECEIPT/PHOTO evidence service using Drizzle queries
     └── trips/
         └── trips.service.ts # Trip CRUD service using Drizzle queries
 ```
@@ -182,6 +182,14 @@ await tx
   .insert(tripDays)
   .values(days)
   .onConflictDoNothing();
+```
+
+#### 5. Transactional Advisory Locks for Idempotent Multi-Row Writes
+When an idempotent write also locks and links child rows (such as linking `review_attachments` to a new `reviews` row), serialize concurrent retries per `(authorId, submissionKey)` at the start of the transaction:
+```typescript
+await tx.execute(
+  sql`select pg_advisory_xact_lock(hashtext(${principal.id}), hashtext(${submissionKey}))`,
+);
 ```
 
 ---

@@ -191,3 +191,16 @@ erDiagram
 | `1` | [`0001_accounts.sql`](../apps/api/drizzle/0001_accounts.sql) | Account auth upgrade on `users`/`sessions` plus `google_identities`, `google_auth_flows`, `auth_rate_limits`, `signup_states`, `signup_dispatches`, `signup_proofs` |
 | `2` | [`0002_daily_activity_scheduling.sql`](../apps/api/drizzle/0002_daily_activity_scheduling.sql) | Adds `activities.note`, `activities.version`, and scheduling constraints/indexes |
 | `3` | [`0003_reviews_and_attachments.sql`](../apps/api/drizzle/0003_reviews_and_attachments.sql) | Adds `reviews` and `review_attachments` with ownership FKs, check constraints, and partial unique idempotency index |
+
+---
+
+## 4. Concurrency, Privacy & Moderation Invariants
+
+- **Private Evidence Boundary (`US017-AC08`, `US018-AC04`, `BR40`)**:
+  - `review_attachments` accepts verified, decodable `PHOTO` (`image/jpeg`, `image/png`, `image/webp`) and `RECEIPT` (`application/pdf`, `image/jpeg`, `image/png`, `image/webp`) uploads up to 5 MiB.
+  - Binary files live in private storage (`ev_<uuid>.<ext>` outside `apps/web/dist`), never appear in public `GET /api/discovery/:recordId/reviews` payloads or AI summary inputs, never grant a verification badge, and can only be read by `owner_user_id` or an authorized `ADMIN` reviewer.
+- **Concurrent Idempotent Retries With Attachments (`US017-AC06`)**:
+  - Review submissions acquire a per-transaction advisory lock `pg_advisory_xact_lock(hashtext(author_user_id), hashtext(submission_key))` before querying `reviews` or locking `review_attachments FOR UPDATE`. Concurrent retries with the same `Idempotency-Key` and `evidenceIds` return the original `reviewId`, while changed payloads with a reused key return `409 IDEMPOTENCY_CONFLICT`.
+- **Separate Publication Policy & WBS 3.9 Moderation (`US018-AC03`, `US018-AC05`)**:
+  - Submission (`submissionStatus: 'SUBMITTED'`) is evaluated separately from `reviews.publication_state`. Public review lists, counts, and rating averages include only `publication_state = 'PUBLISHED'`.
+  - Version-checked `HIDE` / `RESTORE` transitions and review removals increment `reviews.evidence_version`; AI summary readers consume a single `REPEATABLE READ` transaction snapshot of `{ id, rating, content, submittedAt }` paired with the aggregate `evidence_version`.

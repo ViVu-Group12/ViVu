@@ -90,7 +90,9 @@ flowchart TB
         TripsUI["trips/"]
         Itinerary["itinerary/"]
         MapUI["map/"]
-        ReviewsUI["reviews/"]
+        I18nUI["i18n/"]
+        ReviewsClient["reviews/"]
+        ReviewsSection["sprint3/reviews/DiscoveryReviewsSection.tsx"]
         Assets["assets/"]
     end
 
@@ -111,6 +113,7 @@ flowchart TB
         Postgres[("PostgreSQL")]
         Drizzle["db/schema.ts / db/relations.ts"]
         Migrations["migrations/ and drizzle/"]
+        PrivateEvidence[".private-storage/review-evidence"]
     end
 
     subgraph Specs["specs - Feature Specifications"]
@@ -136,12 +139,14 @@ flowchart TB
     App --> TripsUI
     TripsUI --> Itinerary
     TripsUI --> MapUI
-    TripsUI --> ReviewsUI
+    TripsUI --> ReviewsSection
+    ReviewsSection --> ReviewsClient
+    ReviewsSection --> I18nUI
     Accounts --> APIClient
     TripsUI --> APIClient
     Itinerary --> APIClient
     MapUI --> APIClient
-    ReviewsUI --> APIClient
+    ReviewsClient --> APIClient
 
     APIClient -->|"GET/POST/PATCH/DELETE /api/*"| Bootstrap
     Bootstrap --> Configure
@@ -159,6 +164,7 @@ flowchart TB
     ActivitiesAPI --> DatabaseLayer
     MapsAPI --> DatabaseLayer
     ReviewsAPI --> DatabaseLayer
+    ReviewsAPI -->|"Private author/Admin evidence"| PrivateEvidence
     DatabaseLayer --> Drizzle
     Drizzle --> Postgres
     Migrations --> Postgres
@@ -338,13 +344,14 @@ ViVu/
 |---|---|---|
 | `apps/web/src/main.tsx` | Browser entry point | Creates React root and loads `App.tsx` |
 | `apps/web/src/App.tsx` | Restores session and chooses account/trip UI | `accounts/AccountCard.tsx`, `Trips.tsx`, `/api/v1/me` |
-| `apps/web/src/api.ts` | Shared API and error client | Calls `/api/v1/*` and normalizes HTTP failures |
+| `apps/web/src/api.ts` | Shared JSON & `FormData` API client with CSRF header | Calls `/api/*` and normalizes HTTP failures |
 | `apps/web/src/Trips.tsx` | Trip shell and page-level state | `trips/*`, `itinerary/*`, `map/*`, `api.ts` |
 | `apps/web/src/accounts/AccountCard.tsx` | Registration and sign-in interface | Auth endpoints through `api.ts` |
-| `apps/web/src/trips/*` | Trip creation, discovery, navigation, profile, and trip presentation | `Trips.tsx` and backend trip APIs |
+| `apps/web/src/trips/*` | Trip creation, discovery, navigation, profile, and trip presentation | `Trips.tsx`, `DiscoveryReviewsSection.tsx`, and backend trip APIs |
 | `apps/web/src/itinerary/Itinerary.tsx` | Activity planning interface | Activity endpoints through `api.ts` |
+| `apps/web/src/i18n/*` | English/Vietnamese language context and hooks | `sprint3/reviews/DiscoveryReviewsSection.tsx` |
 | `apps/web/src/map/*` | Persistent map, Goong map, and search | Goong/map API and trip map UI |
-| `apps/web/src/reviews/*` & `apps/web/src/sprint3/reviews/*` | Unified `DiscoveryReviewsSection` UI, review fixtures, idempotent submission, and private evidence upload client | `trips/Discovery.tsx`, `api.ts`, and `/api/discovery/:recordId/*` |
+| `apps/web/src/reviews/*` & `apps/web/src/sprint3/reviews/*` | Unified `DiscoveryReviewsSection` UI, review fixtures, retry-safe `Idempotency-Key` submission, API `publicationState` display, and optional private `RECEIPT`/`PHOTO` upload client | `trips/Discovery.tsx`, `api.ts`, and `/api/discovery/:recordId/*` |
 | `apps/api/src/main.ts` | NestJS process entry point | Creates app from `app.module.ts` and runs `configureApp` |
 | `apps/api/src/app.module.ts` | Dependency and route composition root | Imports account module and registers trip, activity, map, and review controllers |
 | `apps/api/src/app.ts` | HTTP middleware and server configuration | Security headers, CSRF/JSON/multipart validation, rate limiting, static web files |
@@ -447,6 +454,7 @@ erDiagram
         text publication_state
         integer evidence_version
         text submission_key
+        text payload_hash
     }
     REVIEW_ATTACHMENTS {
         uuid id PK
@@ -454,6 +462,7 @@ erDiagram
         uuid owner_user_id FK
         text discovery_record_id
         text kind
+        text private_storage_reference
         text detected_format
         bigint size_bytes
         text upload_status
