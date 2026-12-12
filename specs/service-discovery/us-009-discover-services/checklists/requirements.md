@@ -7,3 +7,4 @@
 - [ ] Open decisions and delivery estimates are not reported as approved.
 
 - [ ] US009-AC04 through US009-AC06 enforce current eligibility after Provider/Admin changes without private proof exposure or stale public results.
+- [ ] US009-AC07 and US009-AC08 verify one stable record, precedence only for confirmed eligible links, and Goong fallback.

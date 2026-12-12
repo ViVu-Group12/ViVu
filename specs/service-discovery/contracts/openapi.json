@@ -135,7 +135,7 @@
             }
           },
           "404": {
-            "description": "Missing or ineligible record",
+            "description": "Missing or ineligible record with no eligible source-backed fallback",
             "content": {
               "application/json": {
                 "schema": {
@@ -279,7 +279,7 @@
           },
           "address": {
             "type": "string",
-            "description": "Public service address for eligible Provider-origin records."
+            "description": "Public service address from the current approved linked listing when supplied, otherwise from the eligible catalog record if known."
           }
         },
         "required": [
@@ -308,5 +308,5 @@
     }
   },
   "x-scope-authority": "specs/_shared/business/scope-update.md",
-  "x-public-eligibility": "BR43-BR45: exclude ineligible Provider-origin records and hidden/nonpublic reviews before retrieval/counts/pagination. Check current review-set version before serving summaries, including in-flight output. Never expose private profile/evidence fields."
+  "x-public-eligibility": "BR43-BR45: exclude ineligible Provider listing fields and hidden/nonpublic reviews before retrieval/counts/pagination. For a confirmed link, apply approved supplied Provider fields over the eligible Goong record without duplicating its ID; fall back to Goong when a field is absent or Provider publication is withdrawn. Check current review-set version before serving summaries, including in-flight output. Never expose private profile/evidence fields."
 }
