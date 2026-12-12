@@ -18,9 +18,9 @@ As a Provider, I want to manage the address, menu, prices and optional photos fo
 
 - **US023-AC01:** Given an owned profile, when valid service details are saved, then create an owned draft with the service address and pricing details for its category. Only a restaurant needs menu items with prices to submit for review. Photos are optional.
 - **US023-AC02:** Given another Provider's listing, when a private read/write is attempted, then return 404 and make no changes.
-- **US023-AC03:** Given an approved listing is edited or archived, when saved, then changed content is withheld pending re-approval or the archived listing leaves discovery.
+- **US023-AC03:** Given an approved listing is edited or archived, when saved, then changed content is withheld pending re-approval or the archived listing's fields leave discovery. An eligible linked Goong place remains available.
 - **US023-AC04:** Given a submitted or approved service version, when its owner changes the address, menu, price or photos, then increment the version and return the edited service to Draft without publishing the changes.
-- **US023-AC05:** Given an approved listing linked to a discovery record, when the owner archives it, then retain stable historical references but remove its public eligibility without changing any Trip or expense.
+- **US023-AC05:** Given an approved listing linked to a discovery record, when the owner archives it, then retain stable historical references but remove the listing's public eligibility without changing any Trip or expense. An eligible linked Goong place remains available under the same record ID.
 - **US023-AC06:** Given an unsupported category, invalid contact, negative or fractional VND price, invalid photo link or stale version, when the owner saves a service, then reject the mutation without partial writes.
 
 ## Data and Interfaces

@@ -14,7 +14,7 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US005](../../trip-itinerary-management/us-005-manage-activities/spec.md) | Manage daily activities | US005-AC01–US005-AC08 | 8 | Local Pass on PostgreSQL 16.16; CI Pass for `c80dd9c` |
 | [US006](../../trip-itinerary-management/us-006-confirm-overlaps/spec.md) | Understand and confirm overlapping activities | US006-AC01–US006-AC07 | 7 | Local Pass on PostgreSQL 16.16; CI Pass for `c80dd9c` |
 | [US007](../../trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md) | Review an order for places I selected | US007-AC01–US007-AC07 | 7 | Not Run |
-| [US009](../../service-discovery/us-009-discover-services/spec.md) | Discover source-backed travel records | US009-AC01–US009-AC06 | 6 | Not Run |
+| [US009](../../service-discovery/us-009-discover-services/spec.md) | Discover source-backed travel records | US009-AC01–US009-AC08 | 8 | Not Run |
 | [US013](../../collaborative-planning/us-013-invite-trip-members/spec.md) | Invite Travelers to my Trip | US013-AC01–US013-AC04 | 4 | Not Run |
 | [US014](../../collaborative-planning/us-014-manage-member-permissions/spec.md) | Enforce member permissions | US014-AC01–US014-AC05 | 5 | Not Run |
 | [US015](../../budget-expense-management/us-015-record-shared-expenses/spec.md) | Record budget and shared expenses | US015-AC01–US015-AC04 | 4 | Not Run |
@@ -31,7 +31,7 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US026](../../admin-moderation/us-026-approve-moderate-listings/spec.md) | Approve and moderate service listings | US026-AC01–US026-AC06 | 6 | Not Run |
 | [US027](../../admin-moderation/us-027-moderate-reviews/spec.md) | Moderate reviews and refresh public feedback | US027-AC01–US027-AC06 | 6 | Not Run |
 
-There are 161 active scenarios across 23 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
+There are 163 active scenarios across 23 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
 
 ## Reproducible Fixtures and Oracles
 
