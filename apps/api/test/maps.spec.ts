@@ -1,0 +1,148 @@
+import 'reflect-metadata';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { HttpException } from '@nestjs/common';
+import { MapsService } from '../src/maps/maps.service.js';
+
+const detail = {
+  status: 'OK',
+  result: {
+    place_id: 'goong/place+1=',
+    name: '<b>Cafe</b>',
+    formatted_address: 'Hang Bac, Hanoi',
+    geometry: { location: { lat: 21.03, lng: 105.85 } },
+    types: ['cafe'],
+  },
+};
+const predictions = {
+  status: 'OK',
+  predictions: [
+    {
+      place_id: 'goong/place+1=',
+      description: 'Cafe, Hanoi',
+      structured_formatting: { main_text: 'Cafe', secondary_text: 'Hanoi' },
+      types: ['cafe'],
+    },
+  ],
+};
+let service: MapsService;
+const originalKey = process.env.GOONG_API_KEY;
+beforeEach(() => {
+  process.env.GOONG_API_KEY = 'server-secret';
+  service = new MapsService();
+});
+afterEach(() => {
+  if (originalKey === undefined) delete process.env.GOONG_API_KEY;
+  else process.env.GOONG_API_KEY = originalKey;
+  jest.restoreAllMocks();
+});
+describe('Goong map boundary supporting explicit itinerary drafts', () => {
+  it('lets text search find places across Vietnam beyond the nearby category radius', async () => {
+    const upstream = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify(predictions)));
+    await service.search({ q: 'Da Nang', lat: '21.03', lng: '105.85', category: 'all' });
+    const url = new URL(String(upstream.mock.calls[0][0]));
+    expect(url.searchParams.get('radius')).toBe('2000');
+    expect(url.searchParams.get('input')).toBe('Da Nang');
+  });
+  it('normalizes autocomplete and sends category keywords and coordinates to the fixed Goong host', async () => {
+    const upstream = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify(predictions)));
+    expect(
+      await service.search({ q: 'lake', lat: '21.03', lng: '105.85', category: 'cafes' }),
+    ).toEqual({
+      items: [{ id: 'goong/place+1=', name: 'Cafe', address: 'Hanoi', category: 'cafe' }],
+      source: 'Goong',
+    });
+    const url = new URL(String(upstream.mock.calls[0][0]));
+    expect(url.origin + url.pathname).toBe('https://rsapi.goong.io/v2/place/autocomplete');
+    expect(url.searchParams.get('input')).toBe('cà phê lake');
+    expect(url.searchParams.get('location')).toBe('21.03,105.85');
+    expect(url.searchParams.get('radius')).toBe('10');
+    expect(url.searchParams.get('api_key')).toBe('server-secret');
+    expect(url.searchParams.get('limit')).toBe('5');
+  });
+  it('allows category-only searches and returns an explicit empty result', async () => {
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ status: 'ZERO_RESULTS' })));
+    expect(await service.search({ lat: '21', lng: '105', category: 'hotels' })).toEqual({
+      items: [],
+      source: 'Goong',
+    });
+  });
+  it.each([
+    { q: 'a', lat: '21', lng: '105' },
+    { q: 'cafe', lat: '', lng: '105' },
+    { q: 'cafe', lat: 'NaN', lng: '105' },
+    { q: 'cafe', lat: '91', lng: '105' },
+    { q: 'cafe', lat: '21', lng: '181' },
+    { q: ['cafe'], lat: '21', lng: '105' },
+    { q: 'cafe', lat: '21', lng: '105', category: 'invalid' },
+    { q: 'cafe', lat: '21', lng: '105', api_key: 'override' },
+  ])('rejects invalid search input before making paid requests: %j', async (input) => {
+    const upstream = jest.spyOn(globalThis, 'fetch');
+    await expect(service.search(input)).rejects.toMatchObject({ status: 400 });
+    expect(upstream).not.toHaveBeenCalled();
+  });
+  it('returns only validated details without trusting upstream links or HTML', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(detail)));
+    expect(await service.detail('goong/place+1=')).toEqual({
+      id: 'goong/place+1=',
+      name: '<b>Cafe</b>',
+      address: 'Hang Bac, Hanoi',
+      category: 'cafe',
+      lat: 21.03,
+      lng: 105.85,
+      source: 'Goong',
+    });
+  });
+  it.each([NaN, 100, '21.03'])('rejects malformed detail coordinates %s', async (lat) => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ...detail,
+          result: { ...detail.result, geometry: { location: { lat, lng: 105.85 } } },
+        }),
+      ),
+    );
+    await expect(service.detail('goong/place+1=')).rejects.toMatchObject({ status: 502 });
+  });
+  it('rejects a mismatched detail identity', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(detail)));
+    await expect(service.detail('different-id')).rejects.toMatchObject({ status: 502 });
+  });
+  it('reports missing configuration without making a request', async () => {
+    delete process.env.GOONG_API_KEY;
+    const upstream = jest.spyOn(globalThis, 'fetch');
+    await expect(service.detail('place-id')).rejects.toMatchObject({ status: 503 });
+    expect(upstream).not.toHaveBeenCalled();
+  });
+  it.each([429, 403, 500])('sanitizes HTTP %s upstream errors', async (status) => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('server-secret', { status }));
+    try {
+      await service.detail('place-id');
+      throw new Error('Expected failure');
+    } catch (error) {
+      expect(error).toBeInstanceOf(HttpException);
+      expect(JSON.stringify((error as HttpException).getResponse())).not.toContain('server-secret');
+      expect((error as HttpException).getStatus()).toBe(status === 429 ? 429 : 502);
+    }
+  });
+  it.each([
+    { status: 'REQUEST_DENIED', error_message: 'server-secret' },
+    { status: 'OK', predictions: 'invalid' },
+  ])('rejects malformed and denied autocomplete responses', async (payload) => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(payload)));
+    await expect(service.search({ q: 'cafe', lat: '21', lng: '105' })).rejects.toMatchObject({
+      status: 502,
+    });
+  });
+  it('sanitizes network errors including provider URLs', async () => {
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new Error('https://rsapi.goong.io/?api_key=server-secret'));
+    await expect(service.detail('place-id')).rejects.toMatchObject({ status: 502 });
+  });
+});

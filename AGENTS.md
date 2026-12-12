@@ -5,6 +5,10 @@
 ViVu is Group 12's travel planning and discovery platform.
 This guide defines non-negotiable repository invariants, fast verification commands, and context navigation rules for autonomous coding agents.
 
+## Clarification Before Work
+
+If a requirement or instruction is unclear, ask the user for clarification before starting the affected work. Do not guess the user's intent.
+
 ---
 
 ## 1. Fast Feedback & Verification Commands
@@ -56,6 +60,7 @@ When assigned a specific user story (e.g. `USxxx`):
   - **STRICT RESTRICTION**: Never use `codex/` or include `codex` anywhere in a branch name.
   - Do not invent issue numbers.
 - **Single-Issue Scope & Branch Purpose Fidelity**:
+  - One branch is for one task. Do not integrate other task branches into the current task branch.
   - Never work on multiple unrelated issues inside one branch.
   - Every branch must strictly adhere to its declared purpose and branch naming (e.g. do not bundle formatters, linter setups, CI/CD, or unrelated refactors into a feature or migration branch).
   - Unrelated work, peripheral tooling, or follow-up tasks must be executed on separate, dedicated branches with their own issue tracking and review cycle.

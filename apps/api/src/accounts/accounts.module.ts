@@ -78,6 +78,6 @@ export const MAILER = 'VERIFICATION_MAILER',
       useFactory: (db: Database) => new RateLimiter(db, settings().secret),
     },
   ],
-  exports: [Database, SessionService],
+  exports: [Database, SessionService, RateLimiter],
 })
 export class AccountsModule {}

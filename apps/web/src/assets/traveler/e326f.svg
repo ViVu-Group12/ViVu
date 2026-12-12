@@ -1,0 +1,20 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="56" height="62.702" viewBox="0 0 56 62.702" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Map / Marker - Recommended (Dragon Bridge &#194;&#183; Selected)">
+<circle id="Selected Halo" cx="28" cy="28" r="27.5" fill="#1F6E65" stroke="#1F6E65"/>
+<g id="Teal Pin" filter="url(#filter0_d_0_63)">
+<path id="Vector" d="M28 8.5C19.99 8.5 13.5 14.99 13.5 23C13.5 33.6 28 47 28 47C28 47 42.5 33.6 42.5 23C42.5 14.99 36.01 8.5 28 8.5Z" fill="#1F6E65" stroke-width="2.5" stroke="white"/>
+<path id="Vector_2" d="M28 28.5C31.0376 28.5 33.5 26.0376 33.5 23C33.5 19.9624 31.0376 17.5 28 17.5C24.9624 17.5 22.5 19.9624 22.5 23C22.5 26.0376 24.9624 28.5 28 28.5Z" fill="white"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_63" x="1" y="1" width="54" height="62" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="4"/>
+<feGaussianBlur stdDeviation="5"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.0196078 0 0 0 0 0.231373 0 0 0 0 0.188235 0 0 0 0.22 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_63"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_63" result="shape"/>
+</filter>
+</defs>
+</svg>

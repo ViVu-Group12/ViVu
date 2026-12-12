@@ -1,17 +1,29 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type { FormEvent, ComponentProps } from 'react';
 import { api, ApiFailure } from './api';
+import { Itinerary } from './itinerary/Itinerary';
+import { VietnamMapProvider } from './map/PersistentVietnamMap';
+import type { TripMapSummary } from './trips/TripMapHeader';
+import { CreateTripForm } from './trips/CreateTripForm';
+import { parseTripDate } from './trips/dates';
+import { tripDuration } from './trips/presentation';
+import type { User } from './api';
+import { PlannerHeader } from './trips/PlannerHeader';
+import { MyTrips } from './trips/MyTrips';
+import type { PlannerTrip } from './trips/types';
+import { FeatureProvider } from './trips/FeatureNotice';
+import { pageFromHash } from './trips/navigation';
+import type { TravelerPage } from './trips/navigation';
+import { Destinations, Explore, PlaceDetail } from './trips/Discovery';
+import { TravelerHome } from './trips/Home';
+import { Profile } from './trips/Profile';
+import { designPlaces } from './trips/destinations';
+import type { DesignPlace } from './trips/destinations';
+import { readTripDraft, saveTripDraft, clearTripDraft } from './trips/draft';
+import './trips/navigation.css';
+import './trips/explore-figma.css';
 
-type Trip = {
-  id: string;
-  ownerId: string;
-  title: string;
-  destination: string;
-  startDate: string;
-  endDate: string;
-  timezone: string;
-  version: number;
-};
+type Trip = PlannerTrip;
 type Draft = {
   title: string;
   destination: string;
@@ -26,7 +38,69 @@ const empty: Draft = {
   endDate: '',
   timezone: 'Asia/Ho_Chi_Minh',
 };
-export function Trips({ onExpired }: { onExpired: () => void }) {
+function TripsContent({
+  onExpired,
+  user,
+  onLogout,
+  signingOut,
+  accountError,
+  onEditName,
+}: {
+  onExpired: () => void;
+  user?: User;
+  onLogout?: () => void;
+  signingOut?: boolean;
+  accountError?: string;
+  onEditName?: () => void;
+}) {
+  const [mapSummaries, setMapSummaries] = useState<Record<string, TripMapSummary>>({});
+  const rememberSummary = useCallback((tripId: string, summary: TripMapSummary) => {
+    setMapSummaries((current) =>
+      JSON.stringify(current[tripId]) === JSON.stringify(summary)
+        ? current
+        : { ...current, [tripId]: summary },
+    );
+  }, []);
+  const [page, setPage] = useState<TravelerPage>(() => pageFromHash(location.hash));
+  const [query, setQuery] = useState('');
+  const [place, setPlace] = useState<DesignPlace>(
+    () => designPlaces.find((p) => p.id === location.hash.split('/')[1]) ?? designPlaces[0],
+  );
+  const [activitySuggestion, setActivitySuggestion] = useState('');
+  const [activeTripId, setActiveTripId] = useState(
+    () => /^#(?:trip|explore)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? '',
+  );
+  const [creating, setCreating] = useState(false);
+  const [selectedTrip, setSelectedTrip] = useState<string | null>(
+    () => /^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null,
+  );
+  const navigationGuard = useRef<{ tripId: string; canLeave: () => boolean } | null>(null);
+  const registerNavigationGuard = useCallback(
+    (tripId: string, canLeave: (() => boolean) | null) => {
+      if (canLeave) navigationGuard.current = { tripId, canLeave };
+      else if (navigationGuard.current?.tripId === tripId) navigationGuard.current = null;
+    },
+    [],
+  );
+  useEffect(() => {
+    const changed = () => {
+      const nextTrip = /^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null;
+      const active = navigationGuard.current;
+      if (active && nextTrip !== active.tripId && !active.canLeave()) {
+        history.pushState(null, '', `#trip/${active.tripId}`);
+        return;
+      }
+      setActivitySuggestion('');
+      setSelectedTrip(nextTrip);
+      const nextActive = /^#(?:trip|explore)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
+      if (nextActive) setActiveTripId(nextActive);
+      setPage(pageFromHash(location.hash));
+      const nextPlace = designPlaces.find((p) => p.id === location.hash.split('/')[1]);
+      if (nextPlace) setPlace(nextPlace);
+    };
+    window.addEventListener('hashchange', changed);
+    return () => window.removeEventListener('hashchange', changed);
+  }, []);
   const request = useCallback(
     async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
       try {
@@ -44,11 +118,27 @@ export function Trips({ onExpired }: { onExpired: () => void }) {
     [editing, setEditing] = useState<Trip | null>(null),
     [busy, setBusy] = useState(true),
     [error, setError] = useState('');
+  const [saving, setSaving] = useState(false),
+    [fieldErrors, setFieldErrors] = useState<Record<string, string>>({}),
+    [notice, setNotice] = useState('');
+  const mutationPending = useRef(false);
+  const activeTrip = trips.find((trip) => trip.id === activeTripId) ?? trips[0];
+  const activeSummary = activeTrip ? mapSummaries[activeTrip.id] : undefined;
   const load = useCallback(async () => {
     setBusy(true);
     setError('');
     try {
-      setTrips((await request<{ items: Trip[] }>('/trips')).items);
+      type TripPage = { items: Trip[]; pageSize?: number; total?: number };
+      const first = await request<TripPage>('/trips');
+      const items = [...first.items];
+      const pageSize = first.pageSize ?? 20;
+      const pages = Math.ceil((first.total ?? items.length) / pageSize);
+      for (let page = 2; page <= pages; page++) {
+        const next = await request<TripPage>(`/trips?page=${page}&pageSize=${pageSize}`);
+        items.push(...next.items);
+        if (!next.items.length) break;
+      }
+      setTrips([...new Map(items.map((trip) => [trip.id, trip])).values()]);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -60,36 +150,93 @@ export function Trips({ onExpired }: { onExpired: () => void }) {
   }, [load]);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (mutationPending.current || busy) return;
     setError('');
+    setNotice('');
+    const fields: Record<string, string> = {};
+    if (!draft.title.trim()) fields.title = 'Give your trip a name.';
+    if (!draft.destination.trim()) fields.destination = 'Choose a destination.';
+    const start = parseTripDate(draft.startDate),
+      end = parseTripDate(draft.endDate);
+    if (!start)
+      fields.startDate = draft.startDate
+        ? 'Choose a valid date between years 0001 and 9999.'
+        : 'Choose a start date.';
+    if (!end)
+      fields.endDate = draft.endDate
+        ? 'Choose a valid date between years 0001 and 9999.'
+        : 'Choose an end date.';
+    if (start && end && end < start)
+      fields.endDate = 'End date must be on or after the start date.';
+    if (start && end && (end.getTime() - start.getTime()) / 86400000 >= 365)
+      fields.endDate = 'A trip can be at most 365 days.';
+    try {
+      const resolved = new Intl.DateTimeFormat('en', { timeZone: draft.timezone }).resolvedOptions()
+        .timeZone;
+      if (!draft.timezone || /^[+-]/.test(resolved)) throw new Error();
+    } catch {
+      fields.timezone = 'Choose a valid destination timezone.';
+    }
+    setFieldErrors(fields);
+    if (Object.keys(fields).length) return;
+    mutationPending.current = true;
+    setSaving(true);
     try {
       if (editing) {
         await request(`/trips/${editing.id}`, {
           method: 'PATCH',
           body: JSON.stringify({ ...draft, expectedVersion: editing.version }),
         });
+        setMapSummaries((current) => {
+          const next = { ...current };
+          delete next[editing.id];
+          return next;
+        });
       } else {
         await request('/trips', { method: 'POST', body: JSON.stringify(draft) });
       }
+      clearTripDraft(user?.id, editing?.id);
       setDraft(empty);
       setEditing(null);
+      setCreating(false);
       await load();
+      setNotice(
+        editing
+          ? 'Trip updated. Your itinerary is ready.'
+          : 'Trip created. Open its itinerary to start planning.',
+      );
     } catch (e) {
       setError((e as Error).message);
+      if (e instanceof ApiFailure) setFieldErrors(e.fieldErrors);
+    } finally {
+      mutationPending.current = false;
+      setSaving(false);
     }
   };
   const edit = (trip: Trip) => {
+    if (mutationPending.current) return;
+    setError('');
+    setFieldErrors({});
+    setNotice('');
     setEditing(trip);
-    setDraft({
-      title: trip.title,
-      destination: trip.destination,
-      startDate: trip.startDate,
-      endDate: trip.endDate,
-      timezone: trip.timezone,
-    });
+    setCreating(true);
+    setDraft(
+      readTripDraft(user?.id, trip.id) ?? {
+        title: trip.title,
+        destination: trip.destination,
+        startDate: trip.startDate,
+        endDate: trip.endDate,
+        timezone: trip.timezone,
+      },
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const remove = async (trip: Trip) => {
+    if (mutationPending.current) return;
     if (!confirm(`Delete “${trip.title}” and its planning data? This cannot be undone.`)) return;
     setError('');
+    mutationPending.current = true;
+    setSaving(true);
     try {
       await request(`/trips/${trip.id}`, {
         method: 'DELETE',
@@ -98,124 +245,267 @@ export function Trips({ onExpired }: { onExpired: () => void }) {
       await load();
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      mutationPending.current = false;
+      setSaving(false);
     }
   };
-  return (
-    <main>
-      <header>
-        <p className="eyebrow">ViVu · Private itinerary</p>
-        <h1>Your trips</h1>
-        <p>Create a plan that remains yours. Only active members can see it.</p>
-      </header>
-      <section className="panel">
-        <h2>{editing ? 'Edit trip' : 'Plan a new trip'}</h2>
-        <form onSubmit={submit}>
-          <label>
-            Trip name
-            <input
-              required
-              value={draft.title}
-              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+  const navigate = (next: TravelerPage, path = next as string) => {
+    if (mutationPending.current) return;
+    setPage(next);
+    setSelectedTrip(null);
+    history.pushState(null, '', next === 'trips' ? location.pathname : `#${path}`);
+    setError('');
+  };
+  const newTrip = () => {
+    setDraft(readTripDraft(user?.id) ?? empty);
+    setEditing(null);
+    setCreating(true);
+    setPage('trips');
+    history.pushState(null, '', location.pathname);
+    setNotice('');
+    setError('');
+  };
+  const details = (next: DesignPlace) => {
+    setPlace(next);
+    navigate('place', `place/${next.id}`);
+  };
+  const addPlace = (next: Pick<DesignPlace, 'title' | 'subtitle'>) => {
+    if (!activeTrip) {
+      newTrip();
+      setDraft({ ...empty, destination: next.title });
+      return;
+    }
+    setCreating(false);
+    setActivitySuggestion(next.subtitle);
+    history.pushState(null, '', `#trip/${activeTrip.id}`);
+    setSelectedTrip(activeTrip.id);
+  };
+  const explore = () => navigate('explore');
+  const showItinerary = () => {
+    if (!activeTrip) {
+      newTrip();
+      return;
+    }
+    setActivitySuggestion('');
+    history.pushState(null, '', `#trip/${activeTrip.id}`);
+    setSelectedTrip(activeTrip.id);
+  };
+  const selectedMetadata = trips.find((trip) => trip.id === selectedTrip);
+  if (selectedTrip)
+    return (
+      <Itinerary
+        key={selectedTrip}
+        tripId={selectedTrip}
+        initialSummary={
+          mapSummaries[selectedTrip] ??
+          (selectedMetadata
+            ? {
+                title: selectedMetadata.title,
+                destination: selectedMetadata.destination,
+                dayCount: tripDuration(selectedMetadata),
+                timezone: selectedMetadata.timezone,
+                activityCount: selectedMetadata.activityCount,
+              }
+            : undefined)
+        }
+        onSummaryChange={rememberSummary}
+        suggestedTitle={activitySuggestion}
+        onNavigationGuard={registerNavigationGuard}
+        onRecommended={() => {
+          setActivitySuggestion('');
+          setActiveTripId(selectedTrip);
+          navigate('explore', `explore/${selectedTrip}`);
+        }}
+        onExpired={onExpired}
+        renderHeader={(back) => (
+          <>
+            <PlannerHeader
+              user={user}
+              trip={trips.find((trip) => trip.id === selectedTrip)}
+              onPlanner={back}
+              activePage="explore"
+              onNavigate={(next) => {
+                if (back() !== false) navigate(next);
+              }}
+              onOpen={() => {}}
+              onLogout={onLogout}
+              signingOut={signingOut}
             />
-          </label>
-          <label>
-            Destination
-            <input
-              required
-              value={draft.destination}
-              onChange={(e) => setDraft({ ...draft, destination: e.target.value })}
-            />
-          </label>
-          <div className="row">
-            <label>
-              Start date
-              <input
-                required
-                type="date"
-                value={draft.startDate}
-                onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
-              />
-            </label>
-            <label>
-              End date
-              <input
-                required
-                type="date"
-                value={draft.endDate}
-                min={draft.startDate}
-                onChange={(e) => setDraft({ ...draft, endDate: e.target.value })}
-              />
-            </label>
-          </div>
-          <label>
-            Timezone
-            <input
-              required
-              value={draft.timezone}
-              onChange={(e) => setDraft({ ...draft, timezone: e.target.value })}
-            />
-          </label>
-          <div className="actions">
-            <button disabled={busy}>{editing ? 'Save changes' : 'Create trip'}</button>
-            {editing && (
-              <button
-                className="secondary"
-                type="button"
-                onClick={() => {
-                  setEditing(null);
-                  setDraft(empty);
-                }}
-              >
-                Cancel
-              </button>
+            {accountError && (
+              <p role="alert" className="planner-error">
+                {accountError}
+              </p>
             )}
-          </div>
-        </form>
-      </section>
-      {error && (
-        <p className="error" role="alert">
-          {error}
+          </>
+        )}
+        onBack={() => {
+          history.pushState(null, '', location.pathname);
+          setSelectedTrip(null);
+          setPage('trips');
+          setCreating(false);
+          setActivitySuggestion('');
+          void load();
+        }}
+      />
+    );
+  const back = () => {
+    if (saving) return;
+    navigate('trips');
+    setCreating(false);
+    setEditing(null);
+    setDraft(empty);
+    setError('');
+    setFieldErrors({});
+  };
+  const open = (trip: Trip) => {
+    setActivitySuggestion('');
+    setActiveTripId(trip.id);
+    navigate('explore', `explore/${trip.id}`);
+  };
+  return (
+    <>
+      <PlannerHeader
+        user={user}
+        trip={activeTrip}
+        onPlanner={back}
+        onNavigate={navigate}
+        activePage={page}
+        onOpen={open}
+        onLogout={onLogout}
+        signingOut={signingOut}
+      />
+      {accountError && (
+        <p role="alert" className="planner-error">
+          {accountError}
         </p>
       )}
-      <section>
-        <div className="section-title">
-          <h2>Saved trips</h2>
-          <button className="text" onClick={() => void load()}>
-            Refresh
+      {page === 'home' ? (
+        <TravelerHome
+          onSearch={(value) => {
+            setQuery(value);
+            explore();
+          }}
+          onDetails={details}
+          onDestinations={() => navigate('destinations')}
+        />
+      ) : page === 'destinations' ? (
+        <Destinations
+          onDetails={details}
+          onExplore={explore}
+          onItinerary={showItinerary}
+          onAdd={addPlace}
+          initialQuery={query}
+        />
+      ) : page === 'explore' ? (
+        <Explore
+          onDetails={details}
+          onExplore={explore}
+          onItinerary={showItinerary}
+          onAdd={addPlace}
+          queryContext={activeTrip?.id ?? 'explore'}
+          tripTitle={activeSummary?.title ?? activeTrip?.title}
+          tripTimezone={activeSummary?.timezone ?? activeTrip?.timezone}
+          activityCount={
+            activeTrip
+              ? (mapSummaries[activeTrip.id]?.activityCount ?? activeTrip.activityCount)
+              : undefined
+          }
+          tripDestination={activeSummary?.destination ?? activeTrip?.destination}
+          tripDays={activeSummary?.dayCount ?? (activeTrip ? tripDuration(activeTrip) : undefined)}
+          initialQuery={query}
+          onAddPlace={(next) => addPlace({ title: next.name, subtitle: next.name })}
+        />
+      ) : page === 'place' ? (
+        <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />
+      ) : page === 'profile' ? (
+        <Profile
+          user={user}
+          tripCount={trips.length}
+          onTrips={back}
+          onLogout={onLogout}
+          signingOut={signingOut}
+          onEditName={onEditName}
+        />
+      ) : creating ? (
+        <main className="planner-page create-group-page">
+          <button className="planner-back" onClick={back} disabled={saving}>
+            ← Back to My Trips
           </button>
-        </div>
-        {busy ? (
-          <p className="state">Loading trips…</p>
-        ) : trips.length === 0 ? (
-          <p className="state">No trips yet. Start with the plan above.</p>
-        ) : (
-          <div className="grid">
-            {trips.map((t) => (
-              <article key={t.id}>
-                <div>
-                  <span className="pill">Private</span>
-                  <h3>{t.title}</h3>
-                  <p className="destination">{t.destination}</p>
-                  <p>
-                    {t.startDate} → {t.endDate}
-                  </p>
-                  <small>
-                    {t.timezone} · version {t.version}
-                  </small>
-                </div>
-                <div className="actions">
-                  <button className="secondary" onClick={() => edit(t)}>
-                    Edit
-                  </button>
-                  <button className="danger" onClick={() => void remove(t)}>
-                    Delete
-                  </button>
-                </div>
-              </article>
-            ))}
+          <div className="planner-page-heading">
+            <div className="create-group-title">
+              <h1>{editing ? 'Edit Travel Group' : 'Create Travel Group'}</h1>
+              <span className="planner-chip">Details · Invite · Import Plan</span>
+            </div>
+            <button
+              className="planner-secondary"
+              disabled={saving || busy}
+              onClick={() => {
+                if (!user) {
+                  setError('Sign in to save your draft.');
+                  return;
+                }
+                try {
+                  saveTripDraft(user.id, draft, editing?.id);
+                  back();
+                  setNotice(
+                    `Draft saved in this browser session. Choose ${editing ? 'Edit this trip' : 'Plan New Trip'} to continue.`,
+                  );
+                } catch {
+                  setError(
+                    'Draft could not be saved in this browser. Your details are still here.',
+                  );
+                }
+              }}
+            >
+              Save Draft
+            </button>
           </div>
-        )}
-      </section>
-    </main>
+          <CreateTripForm
+            key={editing?.id ?? 'new'}
+            user={user}
+            trips={trips}
+            draft={draft}
+            editing={!!editing}
+            busy={busy}
+            saving={saving}
+            error={error}
+            fieldErrors={fieldErrors}
+            onChange={(value) => {
+              setDraft(value);
+              setFieldErrors({});
+              setError('');
+              setNotice('');
+            }}
+            onSubmit={(event) => void submit(event)}
+            onCancel={back}
+          />
+        </main>
+      ) : (
+        <MyTrips
+          user={user}
+          trips={trips}
+          busy={busy}
+          saving={saving}
+          error={error}
+          notice={notice}
+          onNew={newTrip}
+          onOpen={open}
+          onEdit={edit}
+          onDelete={(trip) => void remove(trip)}
+          onRefresh={() => void load()}
+        />
+      )}
+    </>
+  );
+}
+
+export function Trips(props: ComponentProps<typeof TripsContent>) {
+  return (
+    <FeatureProvider>
+      <VietnamMapProvider>
+        <TripsContent {...props} />
+      </VietnamMapProvider>
+    </FeatureProvider>
   );
 }

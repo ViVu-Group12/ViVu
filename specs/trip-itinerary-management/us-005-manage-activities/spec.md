@@ -2,7 +2,7 @@
 
 Feature: [Trip and Itinerary Management](../README.md)
 Story ID: US005
-Status: Draft, implementation and acceptance tests not run
+Status: Local implementation and final review acceptance passed. See [evidence](../acceptance-evidence.md). PostgreSQL 16.16 local acceptance passed; CI passed for `c80dd9c`.
 Delivery: Sprint 1, Weeks 10–11
 
 ## User Story and Acceptance Scenarios
@@ -47,4 +47,4 @@ also contains other stories from this feature.
 
 Every US005-AC scenario is verified on an identified build with actual outcomes.
 NFR01–NFR06 and relevant global test cases apply. Documentation checks are not
-application acceptance evidence. No implementation or passing test result is claimed.
+application acceptance evidence. Local and `c80dd9c` CI results are recorded in [acceptance evidence](../acceptance-evidence.md); no deployment is claimed.

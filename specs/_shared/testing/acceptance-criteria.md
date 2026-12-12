@@ -1,7 +1,7 @@
 # Product Acceptance Coverage
 
 Issue: [#1 — update traveler stories and testable acceptance criteria](https://github.com/VuxLaan156/ViVu/issues/1).
-The linked spec.md files own the exact Given/When/Then scenarios; this is the execution index, not a second requirements source. US001-US002 local results are recorded in the [account evidence](../../user-management/acceptance-evidence.md); other application acceptance remains Not Run.
+The linked spec.md files own the exact Given/When/Then scenarios; this is the execution index, not a second requirements source. US001-US002 local results are recorded in the [account evidence](../../user-management/acceptance-evidence.md). US005-US006 final local review results are recorded in the [scheduling evidence](../../trip-itinerary-management/acceptance-evidence.md); other application acceptance remains Not Run in this index.
 
 ## Scenario Inventory
 
@@ -11,8 +11,8 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US002](../../user-management/us-002-manage-session/spec.md) | Sign in and manage my session | US002-AC01–US002-AC10 | 10 | Local Pass; live Google Pending |
 | [US003](../../trip-itinerary-management/us-003-create-trip/spec.md) | Create and view a private Trip | US003-AC01–US003-AC07 | 7 | Not Run |
 | [US004](../../trip-itinerary-management/us-004-update-delete-trip/spec.md) | Update or delete my Trip safely | US004-AC01–US004-AC07 | 7 | Not Run |
-| [US005](../../trip-itinerary-management/us-005-manage-activities/spec.md) | Manage daily activities | US005-AC01–US005-AC08 | 8 | Not Run |
-| [US006](../../trip-itinerary-management/us-006-confirm-overlaps/spec.md) | Understand and confirm overlapping activities | US006-AC01–US006-AC07 | 7 | Not Run |
+| [US005](../../trip-itinerary-management/us-005-manage-activities/spec.md) | Manage daily activities | US005-AC01–US005-AC08 | 8 | Local Pass on PostgreSQL 16.16; CI Pass for `c80dd9c` |
+| [US006](../../trip-itinerary-management/us-006-confirm-overlaps/spec.md) | Understand and confirm overlapping activities | US006-AC01–US006-AC07 | 7 | Local Pass on PostgreSQL 16.16; CI Pass for `c80dd9c` |
 | [US007](../../trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md) | Review an order for places I selected | US007-AC01–US007-AC07 | 7 | Not Run |
 | [US009](../../service-discovery/us-009-discover-services/spec.md) | Discover source-backed travel records | US009-AC01–US009-AC06 | 6 | Not Run |
 | [US013](../../collaborative-planning/us-013-invite-trip-members/spec.md) | Invite Travelers to my Trip | US013-AC01–US013-AC04 | 4 | Not Run |
