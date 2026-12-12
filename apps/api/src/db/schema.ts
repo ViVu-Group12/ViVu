@@ -38,6 +38,52 @@ export const users = pgTable(
   ],
 );
 
+export const decisionAudit = pgTable(
+  'decision_audit',
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    actorUserId: uuid('actor_user_id').notNull(),
+    targetType: text('target_type').notNull(),
+    targetId: text('target_id').notNull(),
+    targetVersion: integer('target_version').notNull(),
+    action: text().notNull(),
+    reason: text(),
+    decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    previousState: text('previous_state').notNull(),
+    resultingState: text('resulting_state').notNull(),
+  },
+  (table) => [
+    unique('decision_audit_target_version_key').on(
+      table.targetType,
+      table.targetId,
+      table.targetVersion,
+    ),
+    check('decision_audit_version_positive', sql`${table.targetVersion} > 0`),
+    check(
+      'decision_audit_action_matches_target',
+      sql`(${table.targetType} in ('PROFILE','LISTING') and ${table.action} in ('APPROVE','REJECT'))
+        or (${table.targetType} in ('LISTING','REVIEW') and ${table.action} in ('HIDE','RESTORE'))`,
+    ),
+    check(
+      'decision_audit_reason_required',
+      sql`${table.action} = 'APPROVE' or (${table.reason} is not null and length(btrim(${table.reason})) > 0)`,
+    ),
+  ],
+);
+
+export const reviewSetVersions = pgTable(
+  'review_set_versions',
+  {
+    recordId: text('record_id').primaryKey(),
+    version: bigint({ mode: 'bigint' })
+      .default(sql`1`)
+      .notNull(),
+  },
+  (table) => [check('review_set_versions_positive', sql`${table.version} > 0`)],
+);
+
 export const sessions = pgTable(
   'sessions',
   {

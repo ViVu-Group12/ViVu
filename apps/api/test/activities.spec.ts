@@ -442,7 +442,7 @@ databaseDescribe('activity migration upgrade', () => {
       const journal = JSON.parse(
         await readFile(resolve(ROOT, 'apps/api/drizzle/meta/_journal.json'), 'utf8'),
       );
-      const entries = journal.entries.slice(0, -1) as { tag: string; when: number }[];
+      const entries = journal.entries.slice(0, 2) as { tag: string; when: number }[];
       expect(entries.map((entry) => entry.tag)).toEqual(['0000_broken_ironclad', '0001_accounts']);
       expect(journal.entries.at(-1).when).toBeGreaterThan(entries.at(-1)!.when);
       await old.pool.query(

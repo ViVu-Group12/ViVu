@@ -36,7 +36,7 @@ databaseDescribe('PostgreSQL integration', () => {
     await rm(folder, { recursive: true });
   }
   describe('US001 additive migration and data safety', () => {
-    it('creates only active account tables and omits the obsolete verification version', async () => {
+    it('creates the current schema and omits the obsolete verification version', async () => {
       const db = await isolatedDatabase();
       try {
         await migrate(db.pool);
@@ -48,8 +48,10 @@ databaseDescribe('PostgreSQL integration', () => {
         expect(tables).toEqual([
           'activities',
           'auth_rate_limits',
+          'decision_audit',
           'google_auth_flows',
           'google_identities',
+          'review_set_versions',
           'sessions',
           'signup_dispatches',
           'signup_proofs',
