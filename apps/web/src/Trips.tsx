@@ -20,6 +20,7 @@ import { Profile } from './trips/Profile';
 import { designPlaces } from './trips/destinations';
 import type { DesignPlace } from './trips/destinations';
 import { readTripDraft, saveTripDraft, clearTripDraft } from './trips/draft';
+import { AdminModeration } from './moderation/AdminModeration';
 import './trips/navigation.css';
 import './trips/explore-figma.css';
 
@@ -418,6 +419,8 @@ function TripsContent({
         />
       ) : page === 'place' ? (
         <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />
+      ) : page === 'admin' ? (
+        <AdminModeration isAdmin={user?.role === 'ADMIN'} onExpired={onExpired} />
       ) : page === 'profile' ? (
         <Profile
           user={user}
