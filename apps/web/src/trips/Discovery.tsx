@@ -3,15 +3,13 @@ import { TripAssistant } from './TripAssistant';
 import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
 import searchIcon from '../assets/traveler/a585e.svg';
-import { fetchPlaceReviews } from '../reviews/api';
-import type { PublicReviewPage, SubmitReviewResponse } from '../reviews/api';
-import { ReviewModal } from '../reviews/ReviewModal';
-import type { ReviewModalTab } from '../reviews/ReviewModal';
+import { DiscoveryReviewsSection } from '../sprint3/reviews/DiscoveryReviewsSection';
+import type { PublicReviewPage } from '../sprint3/types';
 type Props = {
   onDetails: (place: DesignPlace) => void;
   onExplore: () => void;
@@ -161,21 +159,6 @@ export function Explore({
     </main>
   );
 }
-function formatReviewDate(isoDate: string): string {
-  const parsed = new Date(isoDate);
-  if (Number.isNaN(parsed.getTime())) return '';
-  return parsed.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-function renderStars(rating: number): string {
-  const clamped = Math.max(1, Math.min(5, Math.round(rating)));
-  return `${'★'.repeat(clamped)}${'☆'.repeat(5 - clamped)}`;
-}
-
 export function PlaceDetail({
   place,
   onExplore,
@@ -190,90 +173,16 @@ export function PlaceDetail({
   onExpired?: () => void;
 }) {
   const showFeature = useFeatureNotice();
-  const [reviewData, setReviewData] = useState<PublicReviewPage>({
+  const [reviewPage, setReviewPage] = useState<PublicReviewPage>({
     reviews: [],
     count: 0,
     averageRating: null,
   });
-  const [loadingReviews, setLoadingReviews] = useState(true);
-  const [reviewError, setReviewError] = useState('');
-  const [modalTab, setModalTab] = useState<ReviewModalTab | null>(null);
-  const [submissionNotice, setSubmissionNotice] = useState('');
-  const [activePhotoUrl, setActivePhotoUrl] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!activePhotoUrl) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setActivePhotoUrl(null);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [activePhotoUrl]);
-
-  const loadReviews = useCallback(async (recordId: string) => {
-    setLoadingReviews(true);
-    setReviewError('');
-    try {
-      const data = await fetchPlaceReviews(recordId);
-      setReviewData(data);
-    } catch (error) {
-      setReviewData({ reviews: [], count: 0, averageRating: null });
-      setReviewError(
-        error instanceof Error ? error.message : 'Unable to load public reviews right now.',
-      );
-    } finally {
-      setLoadingReviews(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    setSubmissionNotice('');
-    setModalTab(null);
-    setActivePhotoUrl(null);
-    setLoadingReviews(true);
-    setReviewError('');
-    fetchPlaceReviews(place.id)
-      .then((data) => {
-        if (!active) return;
-        setReviewData(data);
-      })
-      .catch((error) => {
-        if (!active) return;
-        setReviewData({ reviews: [], count: 0, averageRating: null });
-        setReviewError(
-          error instanceof Error ? error.message : 'Unable to load public reviews right now.',
-        );
-      })
-      .finally(() => {
-        if (active) setLoadingReviews(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [place.id]);
-
-  const handleReviewSubmitted = (result: SubmitReviewResponse, hadPhoto: boolean) => {
-    setModalTab(null);
-    const stateLabel = result.publicationState ?? 'PUBLISHED';
-    setSubmissionNotice(
-      hadPhoto
-        ? `Review submitted (${result.submissionStatus}). Publication state: ${stateLabel}. Attached photo is visible on your review and does not grant a verified badge.`
-        : `Review submitted (${result.submissionStatus}). Publication state: ${stateLabel}.`,
-    );
-    void loadReviews(place.id);
-  };
-
-  const ratingBannerText = loadingReviews
-    ? 'Loading ratings…'
-    : reviewError
-      ? 'Ratings unavailable'
-      : reviewData.count > 0 && reviewData.averageRating !== null
-        ? `${reviewData.averageRating.toFixed(1)} · ${reviewData.count} ${reviewData.count === 1 ? 'review' : 'reviews'}`
-        : 'No reviews yet';
+  const ratingBannerText =
+    reviewPage.count > 0 && reviewPage.averageRating !== null
+      ? `${reviewPage.averageRating.toFixed(1)} · ${reviewPage.count} ${reviewPage.count === 1 ? 'review' : 'reviews'}`
+      : 'No reviews yet';
 
   return (
     <main className="planner-page place-detail-page">
@@ -282,7 +191,7 @@ export function PlaceDetail({
           ← Back to Explore Map · Da Nang, Vietnam
         </button>
         <div>
-          <button className="planner-secondary" onClick={() => setModalTab('report')}>
+          <button className="planner-secondary" onClick={() => showFeature('reviews')}>
             Report Issue / Bug
           </button>
           <button className="planner-secondary" onClick={() => showFeature('saved')}>
@@ -319,80 +228,15 @@ export function PlaceDetail({
               ))}
             </div>
           </section>
-          <section className="planner-surface" aria-label="Traveler Reviews">
-            <div className="planner-card-heading">
-              <h2>Traveler Reviews</h2>
-              <button className="planner-primary" onClick={() => setModalTab('review')}>
-                + Write a Review
-              </button>
-            </div>
-            <div className="place-reviews-summary">
-              {loadingReviews ? (
-                <span>Loading public reviews…</span>
-              ) : reviewData.count > 0 && reviewData.averageRating !== null ? (
-                <>
-                  <strong>★ {reviewData.averageRating.toFixed(1)}</strong>
-                  <span>
-                    Based on {reviewData.count} eligible public{' '}
-                    {reviewData.count === 1 ? 'review' : 'reviews'}
-                  </span>
-                </>
-              ) : (
-                <span>No eligible public reviews yet (0 reviews)</span>
-              )}
-            </div>
-            {submissionNotice && (
-              <p className="place-review-status" role="status">
-                {submissionNotice}
-              </p>
-            )}
-            {reviewError && (
-              <p className="review-inline-error" role="alert">
-                {reviewError}
-              </p>
-            )}
-            {!loadingReviews && !reviewError && reviewData.reviews.length === 0 ? (
-              <div className="place-review-empty">
-                No reviews yet for {place.subtitle}. Reviewing is optional — share your experience
-                anytime without receipts, photos, or an itinerary booking.
-              </div>
-            ) : (
-              <div className="place-review-list">
-                {reviewData.reviews.map((review) => (
-                  <article key={review.id} className="place-review-card">
-                    <div className="place-review-meta">
-                      <span>
-                        <strong>Traveler</strong>
-                        {review.submittedAt ? ` · ${formatReviewDate(review.submittedAt)}` : ''}
-                      </span>
-                      <span className="place-review-stars" aria-label={`Rated ${review.rating} out of 5`}>
-                        {renderStars(review.rating)} {review.rating}.0
-                      </span>
-                    </div>
-                    <p>{review.content}</p>
-                    {review.photos && review.photos.length > 0 && (
-                      <div className="place-review-photos" aria-label="Review photos">
-                        {review.photos.map((photo, index) => (
-                          <button
-                            key={photo.id}
-                            type="button"
-                            className="place-review-photo-btn"
-                            aria-label={`View review photo ${index + 1}`}
-                            onClick={() => setActivePhotoUrl(photo.url)}
-                          >
-                            <img
-                              src={photo.url}
-                              alt={`Traveler photo ${index + 1} for ${place.subtitle}`}
-                              loading="lazy"
-                            />
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </article>
-                ))}
-              </div>
-            )}
+          <section className="planner-surface">
+            <DiscoveryReviewsSection
+              key={place.id}
+              recordId={place.id}
+              recordName={place.subtitle}
+              useLiveApi
+              onExpired={onExpired}
+              onReviewPageChange={setReviewPage}
+            />
           </section>
           <DesignPreview />
         </div>
@@ -436,39 +280,6 @@ export function PlaceDetail({
           </section>
         </aside>
       </div>
-      {modalTab && (
-        <ReviewModal
-          recordId={place.id}
-          placeName={place.subtitle}
-          initialTab={modalTab}
-          onClose={() => setModalTab(null)}
-          onSubmitted={handleReviewSubmitted}
-          onExpired={onExpired}
-        />
-      )}
-      {activePhotoUrl && (
-        <div
-          className="review-lightbox-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Full-size review photo"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setActivePhotoUrl(null);
-          }}
-        >
-          <div className="review-lightbox-content">
-            <button
-              type="button"
-              className="review-lightbox-close"
-              aria-label="Close photo preview"
-              onClick={() => setActivePhotoUrl(null)}
-            >
-              ×
-            </button>
-            <img src={activePhotoUrl} alt={`Traveler photo for ${place.subtitle}`} />
-          </div>
-        </div>
-      )}
     </main>
   );
 }

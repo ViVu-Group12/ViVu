@@ -1,5 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '../src/i18n/I18nContext';
+import { fixturePublicReviews, fixtureReviewSummary } from '../src/sprint3/fixtures';
+import { DiscoveryReviewsSection } from '../src/sprint3/reviews/DiscoveryReviewsSection';
 import { PlaceDetail } from '../src/trips/Discovery';
 import { designPlaces } from '../src/trips/destinations';
 import { FeatureProvider } from '../src/trips/FeatureNotice';
@@ -8,286 +11,304 @@ const dragonBridge = designPlaces[0];
 
 function renderPlaceDetail(props?: Partial<Parameters<typeof PlaceDetail>[0]>) {
   return render(
-    <FeatureProvider>
-      <PlaceDetail
-        place={dragonBridge}
-        onExplore={vi.fn()}
-        onAdd={vi.fn()}
-        onDetails={vi.fn()}
-        {...props}
-      />
-    </FeatureProvider>,
+    <I18nProvider initialLanguage="en">
+      <FeatureProvider>
+        <PlaceDetail
+          place={dragonBridge}
+          onExplore={vi.fn()}
+          onAdd={vi.fn()}
+          onDetails={vi.fn()}
+          {...props}
+        />
+      </FeatureProvider>
+    </I18nProvider>,
   );
 }
 
-describe('US017 & US018 Place reviews, ratings, picture-only upload, and public photo gallery UI', () => {
+describe('DiscoveryReviewsSection fixture & preview compatibility (PR #65)', () => {
+  it('submits a valid review without attachment in fixture mode and updates public ratings without exposing private evidence', async () => {
+    render(
+      <I18nProvider initialLanguage="vi">
+        <DiscoveryReviewsSection
+          recordId="rec-1"
+          recordName="Quán Cơm Nhà Hội An"
+          initialReviewPage={fixturePublicReviews}
+          initialSummary={fixtureReviewSummary}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText(/2 đánh giá công khai/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '+ Viết đánh giá (tùy chọn)' }));
+
+    fireEvent.change(screen.getByLabelText('Mức đánh giá (1–5 sao)'), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText('Nội dung trải nghiệm'), {
+      target: { value: 'Món cơm gà rất ngon, nhân viên nhiệt tình và không gian sạch sẽ.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi đánh giá' }));
+
+    expect(await screen.findByText(/Đã ghi nhận đánh giá của bạn/)).toBeInTheDocument();
+    expect(screen.getByText(/3 đánh giá công khai/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Món cơm gà rất ngon, nhân viên nhiệt tình và không gian sạch sẽ.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/verified/i)).not.toBeInTheDocument();
+  });
+
+  it('allows valid review submission even after a failed optional evidence upload in fixture mode', async () => {
+    render(
+      <I18nProvider initialLanguage="vi">
+        <DiscoveryReviewsSection
+          recordId="rec-2"
+          recordName="Quán Cơm Nhà Hội An"
+          initialReviewPage={fixturePublicReviews}
+          initialSummary={fixtureReviewSummary}
+          simulateUploadError
+        />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Viết đánh giá (tùy chọn)' }));
+    const fileInput = screen.getByLabelText(/Tệp minh chứng riêng tư/);
+    const fakeReceipt = new File(['receipt-bytes'], 'hoa-don-rieng-tu.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [fakeReceipt] } });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Tải tệp minh chứng thất bại/);
+
+    fireEvent.change(screen.getByLabelText('Nội dung trải nghiệm'), {
+      target: { value: 'Không cần đính kèm hóa đơn nhưng vẫn gửi đánh giá thành công.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi đánh giá' }));
+
+    expect(await screen.findByText(/Đã ghi nhận đánh giá của bạn/)).toBeInTheDocument();
+    expect(screen.queryByText(/hoa-don-rieng-tu\.png/)).not.toBeInTheDocument();
+  });
+
+  it('links summary claims directly to supporting public reviews', () => {
+    render(
+      <I18nProvider initialLanguage="vi">
+        <DiscoveryReviewsSection
+          recordId="rec-3"
+          recordName="Quán Phở"
+          initialReviewPage={fixturePublicReviews}
+          initialSummary={fixtureReviewSummary}
+        />
+      </I18nProvider>,
+    );
+
+    const evidenceButtons = screen.getAllByRole('button', { name: /Xem dẫn chứng #rev-1/ });
+    fireEvent.click(evidenceButtons[0]);
+
+    const targetReview = document.getElementById('public-review-rec-3-rev-1');
+    expect(targetReview).toHaveClass('is-highlighted');
+  });
+});
+
+describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('displays empty state when no eligible public reviews exist (US018)', async () => {
+  it('loads live review list and updates PlaceDetail rating aggregate including empty state', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(JSON.stringify({ reviews: [], count: 0, averageRating: null }), {
-          status: 200,
-        }),
-      ),
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        if (url.endsWith('/api/discovery/dragon-bridge/reviews')) {
+          return new Response(
+            JSON.stringify({
+              reviews: [
+                {
+                  id: 'rev-1',
+                  rating: 4,
+                  content: 'Evening breeze along the Han River.',
+                  submittedAt: '2026-11-14T10:00:00.000Z',
+                },
+                {
+                  id: 'rev-2',
+                  rating: 5,
+                  content: 'Great fire show at 21:00!',
+                  submittedAt: '2026-11-15T12:00:00.000Z',
+                },
+              ],
+              count: 2,
+              averageRating: 4.5,
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(JSON.stringify({ message: 'Not configured' }), { status: 404 });
+      }),
     );
 
     renderPlaceDetail();
 
-    expect(await screen.findByText(/No reviews yet for Dragon Bridge/i)).toBeInTheDocument();
-    expect(screen.getByText(/0 reviews/i)).toBeInTheDocument();
+    expect(await screen.findByText('4.5 · 2 reviews')).toBeInTheDocument();
+    expect(screen.getByText(/2 public reviews/)).toBeInTheDocument();
+    expect(screen.getByText('Evening breeze along the Han River.')).toBeInTheDocument();
+    expect(screen.getByText('Great fire show at 21:00!')).toBeInTheDocument();
   });
 
-  it('displays eligible public reviews, public photos for everyone, and opens full-size photo lightbox', async () => {
-    const photoUrl = '/api/discovery/dragon-bridge/reviews/rev-2/photos/photo-1';
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            reviews: [
-              {
-                id: 'rev-1',
-                rating: 4,
-                content: 'Lovely breeze along the Han River.',
-                submittedAt: '2026-11-14T10:00:00.000Z',
-                photos: [],
-              },
-              {
-                id: 'rev-2',
-                rating: 5,
-                content: 'Arrive by 20:30 on the east riverbank for the fire show!',
-                submittedAt: '2026-11-15T12:00:00.000Z',
-                photos: [{ id: 'photo-1', url: photoUrl }],
-              },
-            ],
-            count: 2,
-            averageRating: 4.5,
-          }),
-          { status: 200 },
-        ),
-      ),
-    );
-
-    renderPlaceDetail();
-
-    expect(await screen.findByText(/4\.5 · 2 reviews/)).toBeInTheDocument();
-    expect(screen.getByText('Lovely breeze along the Han River.')).toBeInTheDocument();
-    expect(
-      screen.getByText('Arrive by 20:30 on the east riverbank for the fire show!'),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/verified purchase/i)).not.toBeInTheDocument();
-
-    const thumbButton = screen.getByRole('button', { name: 'View review photo 1' });
-    expect(thumbButton.querySelector('img')).toHaveAttribute('src', photoUrl);
-
-    fireEvent.click(thumbButton);
-    const lightbox = screen.getByRole('dialog', { name: 'Full-size review photo' });
-    expect(lightbox.querySelector('img')).toHaveAttribute('src', photoUrl);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Close photo preview' }));
-    expect(screen.queryByRole('dialog', { name: 'Full-size review photo' })).not.toBeInTheDocument();
-  });
-
-  it('submits a valid review without any photo and refreshes ratings (US017-AC01, US017-AC02)', async () => {
-    let submitted = false;
-    const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
-      const url = String(input);
-      if (url.endsWith('/api/discovery/dragon-bridge/reviews') && init?.method === 'POST') {
-        submitted = true;
-        const headers = init.headers as Record<string, string>;
-        expect(headers['Idempotency-Key']).toBeTruthy();
-        const body = JSON.parse(String(init.body));
-        expect(body).toEqual({
-          rating: 4,
-          content: 'Visited Saturday evening right before 21:00.',
-        });
-        expect(body.evidenceIds).toBeUndefined();
-        return new Response(
-          JSON.stringify({
-            reviewId: 'new-rev-1',
-            submissionStatus: 'SUBMITTED',
-            publicationState: 'PUBLISHED',
-          }),
-          { status: 201 },
-        );
-      }
-      return new Response(
-        JSON.stringify(
-          submitted
-            ? {
-                reviews: [
-                  {
-                    id: 'new-rev-1',
-                    rating: 4,
-                    content: 'Visited Saturday evening right before 21:00.',
-                    submittedAt: '2026-11-21T14:00:00.000Z',
-                    photos: [],
-                  },
-                ],
-                count: 1,
-                averageRating: 4,
-              }
-            : { reviews: [], count: 0, averageRating: null },
-        ),
-        { status: 200 },
-      );
-    });
-    vi.stubGlobal('fetch', fetchMock);
-
-    renderPlaceDetail();
-    await screen.findByText(/No reviews yet for Dragon Bridge/i);
-
-    fireEvent.click(screen.getByRole('button', { name: '+ Write a Review' }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Rate 4 out of 5' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Great night view' }));
-    fireEvent.change(screen.getByLabelText('Your review'), {
-      target: { value: 'Visited Saturday evening right before 21:00.' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Review' }));
-
-    expect(await screen.findByRole('status')).toHaveTextContent(/Review submitted \(SUBMITTED\)/i);
-    expect(await screen.findByText(/4\.0 · 1 review/)).toBeInTheDocument();
-    expect(screen.getByText('Visited Saturday evening right before 21:00.')).toBeInTheDocument();
-  });
-
-  it('rejects non-picture files (such as PDF or TXT) and still allows valid text submission (US017-AC04)', async () => {
-    const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
-      const url = String(input);
-      if (url.endsWith('/reviews') && init?.method === 'POST') {
-        const body = JSON.parse(String(init.body));
-        expect(body).toEqual({
-          rating: 5,
-          content: 'Still submitting valid text without non-image file.',
-        });
-        return new Response(
-          JSON.stringify({
-            reviewId: 'rev-after-non-image',
-            submissionStatus: 'SUBMITTED',
-            publicationState: 'PUBLISHED',
-          }),
-          { status: 201 },
-        );
-      }
-      return new Response(JSON.stringify({ reviews: [], count: 0, averageRating: null }), {
-        status: 200,
-      });
-    });
-    vi.stubGlobal('fetch', fetchMock);
-
-    renderPlaceDetail();
-    await screen.findByText(/No reviews yet for Dragon Bridge/i);
-
-    fireEvent.click(screen.getByRole('button', { name: '+ Write a Review' }));
-    const fileInput = screen.getByLabelText('Upload optional review photo');
-    const pdfFile = new File(['%PDF-1.4\n%%EOF'], 'receipt.pdf', { type: 'application/pdf' });
-    fireEvent.change(fileInput, { target: { files: [pdfFile] } });
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /Only picture files \(JPG, PNG, or WebP\) are allowed/i,
-    );
-
-    fireEvent.change(screen.getByLabelText('Your review'), {
-      target: { value: 'Still submitting valid text without non-image file.' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Review' }));
-
-    expect(await screen.findByRole('status')).toHaveTextContent(/Review submitted/i);
-  });
-
-  it('uploads an optional picture, displays it publicly after submission, and omits any verified badge', async () => {
+  it('uploads private RECEIPT PDF, preserves Idempotency-Key across retries, displays API publicationState, and keeps evidence private', async () => {
     const evidenceId = '44444444-4444-4444-8444-444444444444';
-    const reviewId = '55555555-5555-4555-8555-555555555555';
-    const photoUrl = `/api/discovery/dragon-bridge/reviews/${reviewId}/photos/${evidenceId}`;
-    let submitted = false;
+    const capturedKeys: string[] = [];
+    let attemptCount = 0;
 
     const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
       const url = String(input);
-      if (url.endsWith('/review-evidence')) {
+      if (url.endsWith('/api/discovery/dragon-bridge/review-evidence') && init?.method === 'POST') {
+        const form = init.body as FormData;
+        expect(form.get('kind')).toBe('RECEIPT');
         return new Response(JSON.stringify({ evidenceId, uploadStatus: 'COMPLETE' }), {
           status: 201,
         });
       }
-      if (url.endsWith('/reviews') && init?.method === 'POST') {
-        submitted = true;
+      if (url.endsWith('/api/discovery/dragon-bridge/reviews') && init?.method === 'POST') {
+        attemptCount++;
+        const headers = init.headers as Record<string, string>;
+        capturedKeys.push(headers['Idempotency-Key']);
         const body = JSON.parse(String(init.body));
-        expect(body.evidenceIds).toEqual([evidenceId]);
+        expect(body).toEqual({
+          rating: 5,
+          content: 'Submitted with private PDF receipt.',
+          evidenceIds: [evidenceId],
+        });
+        if (attemptCount === 1) {
+          return new Response(
+            JSON.stringify({ code: 'SERVICE_UNAVAILABLE', message: 'Temporary failure' }),
+            { status: 503 },
+          );
+        }
         return new Response(
           JSON.stringify({
-            reviewId,
+            reviewId: 'rev-pending-1',
             submissionStatus: 'SUBMITTED',
-            publicationState: 'PUBLISHED',
+            publicationState: 'SUBMITTED',
           }),
           { status: 201 },
         );
       }
-      return new Response(
-        JSON.stringify(
-          submitted
-            ? {
-                reviews: [
-                  {
-                    id: reviewId,
-                    rating: 5,
-                    content: 'Great dragon fire show photo!',
-                    submittedAt: '2026-11-21T15:00:00.000Z',
-                    photos: [{ id: evidenceId, url: photoUrl }],
-                  },
-                ],
-                count: 1,
-                averageRating: 5,
-              }
-            : { reviews: [], count: 0, averageRating: null },
-        ),
-        { status: 200 },
-      );
+      if (url.endsWith('/api/discovery/dragon-bridge/reviews')) {
+        // Server keeps SUBMITTED review out of public list until published
+        return new Response(JSON.stringify({ reviews: [], count: 0, averageRating: null }), {
+          status: 200,
+        });
+      }
+      return new Response(JSON.stringify({}), { status: 404 });
     });
     vi.stubGlobal('fetch', fetchMock);
 
     renderPlaceDetail();
-    await screen.findByText(/No reviews yet for Dragon Bridge/i);
+    await screen.findByText(/No public reviews yet \(0 reviews\)/);
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Write a Review' }));
-    const fileInput = screen.getByLabelText('Upload optional review photo');
-    const photo = new File(['png-bytes'], 'fire-show.png', { type: 'image/png' });
-    fireEvent.change(fileInput, { target: { files: [photo] } });
+    fireEvent.click(screen.getByRole('button', { name: '+ Write a review (optional)' }));
 
-    expect(await screen.findByText(/fire-show\.png/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Your review'), {
-      target: { value: 'Great dragon fire show photo!' },
+    const fileInput = screen.getByLabelText(/Private evidence file/);
+    const receiptPdf = new File(['%PDF-1.4\n%%EOF'], 'private-invoice.pdf', {
+      type: 'application/pdf',
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Review' }));
+    fireEvent.change(fileInput, { target: { files: [receiptPdf] } });
+    expect(await screen.findByText(/private-invoice\.pdf/)).toBeInTheDocument();
 
-    const notice = await screen.findByRole('status');
-    expect(notice).toHaveTextContent(/Review submitted \(SUBMITTED\)/i);
-    expect(notice).toHaveTextContent(/does not grant a verified badge/i);
-    expect(await screen.findByRole('button', { name: 'View review photo 1' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Your experience'), {
+      target: { value: 'Submitted with private PDF receipt.' },
+    });
+
+    // First submit fails (503)
+    fireEvent.click(screen.getByRole('button', { name: 'Submit review' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Temporary failure/);
+
+    // Second submit retries the exact same payload -> MUST reuse the exact same Idempotency-Key!
+    fireEvent.click(screen.getByRole('button', { name: 'Submit review' }));
+
+    const statusBanner = await screen.findByText(/Your review has been recorded for this place/);
+    expect(statusBanner).toHaveTextContent(/Submission: SUBMITTED/);
+    expect(statusBanner).toHaveTextContent(/Publication state: SUBMITTED/);
+
+    expect(capturedKeys).toHaveLength(2);
+    expect(capturedKeys[0]).toBeTruthy();
+    expect(capturedKeys[1]).toBe(capturedKeys[0]);
+
+    // Non-public SUBMITTED review and private receipt filename never appear in public list
+    expect(screen.queryByText('Submitted with private PDF receipt.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/private-invoice\.pdf/)).not.toBeInTheDocument();
   });
 
-  it('rejects blank review content and allows skipping/cancelling without creating a review (US017-AC09, US017-AC10)', async () => {
+  it('generates a fresh Idempotency-Key when the payload changes and leaves itinerary features usable when skipping review', async () => {
     const onAdd = vi.fn();
-    const fetchMock = vi.fn(async () =>
-      new Response(JSON.stringify({ reviews: [], count: 0, averageRating: null }), { status: 200 }),
+    const capturedKeys: string[] = [];
+    let attempt = 0;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith('/api/discovery/dragon-bridge/reviews') && init?.method === 'POST') {
+          attempt++;
+          capturedKeys.push((init.headers as Record<string, string>)['Idempotency-Key']);
+          if (attempt === 1) {
+            return new Response(JSON.stringify({ message: 'Try again' }), { status: 503 });
+          }
+          return new Response(
+            JSON.stringify({
+              reviewId: 'rev-pub-1',
+              submissionStatus: 'SUBMITTED',
+              publicationState: 'PUBLISHED',
+            }),
+            { status: 201 },
+          );
+        }
+        if (url.endsWith('/api/discovery/dragon-bridge/reviews')) {
+          return new Response(
+            JSON.stringify(
+              attempt >= 2
+                ? {
+                    reviews: [
+                      {
+                        id: 'rev-pub-1',
+                        rating: 4,
+                        content: 'Updated text after edit.',
+                        submittedAt: '2026-11-20T10:00:00.000Z',
+                      },
+                    ],
+                    count: 1,
+                    averageRating: 4,
+                  }
+                : { reviews: [], count: 0, averageRating: null },
+            ),
+            { status: 200 },
+          );
+        }
+        return new Response(JSON.stringify({}), { status: 404 });
+      }),
     );
-    vi.stubGlobal('fetch', fetchMock);
 
     renderPlaceDetail({ onAdd });
-    await screen.findByText(/No reviews yet for Dragon Bridge/i);
+    await screen.findByText(/No public reviews yet \(0 reviews\)/);
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Write a Review' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Review' }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/Please write a short review/i);
+    fireEvent.click(screen.getByRole('button', { name: '+ Write a review (optional)' }));
+    fireEvent.change(screen.getByLabelText('Your experience'), {
+      target: { value: 'Initial text' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit review' }));
+    await screen.findByRole('alert');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    // Edit payload before submitting again -> new Idempotency-Key
+    fireEvent.change(screen.getByLabelText('Rating (1–5 stars)'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Your experience'), {
+      target: { value: 'Updated text after edit.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit review' }));
 
+    expect(
+      await screen.findByText(/Your review has been recorded for this place/),
+    ).toHaveTextContent(/Publication state: PUBLISHED/);
+    expect(capturedKeys).toHaveLength(2);
+    expect(capturedKeys[0]).not.toBe(capturedKeys[1]);
+    expect(await screen.findByText('4.0 · 1 review')).toBeInTheDocument();
+
+    // Itinerary action remains usable
     fireEvent.click(screen.getByRole('button', { name: '+ Add to Day 1 Itinerary' }));
     expect(onAdd).toHaveBeenCalledWith(dragonBridge);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

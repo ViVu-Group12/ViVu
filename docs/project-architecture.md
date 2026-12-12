@@ -285,15 +285,23 @@ ViVu/
 |       |   |   |-- Itinerary.tsx
 |       |   |   |-- time.ts
 |       |   |   `-- types.ts
+|       |   |-- i18n/
+|       |   |   |-- I18nContext.tsx
+|       |   |   `-- useI18n.ts
 |       |   |-- map/
 |       |   |   |-- PersistentVietnamMap.tsx
 |       |   |   |-- VietnamMap.tsx
 |       |   |   |-- goong.ts
 |       |   |   `-- useGoongSearch.ts
 |       |   |-- reviews/
-|       |   |   |-- ReviewModal.tsx
 |       |   |   |-- api.ts
-|       |   |   `-- reviews.css
+|       |   |   `-- translations.ts
+|       |   |-- sprint3/
+|       |   |   |-- fixtures.ts
+|       |   |   |-- types.ts
+|       |   |   `-- reviews/
+|       |   |       |-- DiscoveryReviewsSection.tsx
+|       |   |       `-- reviews-section.css
 |       |   `-- assets/
 |       `-- test/
 |
@@ -336,7 +344,7 @@ ViVu/
 | `apps/web/src/trips/*` | Trip creation, discovery, navigation, profile, and trip presentation | `Trips.tsx` and backend trip APIs |
 | `apps/web/src/itinerary/Itinerary.tsx` | Activity planning interface | Activity endpoints through `api.ts` |
 | `apps/web/src/map/*` | Persistent map, Goong map, and search | Goong/map API and trip map UI |
-| `apps/web/src/reviews/*` | Place review & report modal, picture upload, and public photo gallery client | `trips/Discovery.tsx`, `api.ts`, and `/api/discovery/:recordId/*` |
+| `apps/web/src/reviews/*` & `apps/web/src/sprint3/reviews/*` | Unified `DiscoveryReviewsSection` UI, review fixtures, idempotent submission, and private evidence upload client | `trips/Discovery.tsx`, `api.ts`, and `/api/discovery/:recordId/*` |
 | `apps/api/src/main.ts` | NestJS process entry point | Creates app from `app.module.ts` and runs `configureApp` |
 | `apps/api/src/app.module.ts` | Dependency and route composition root | Imports account module and registers trip, activity, map, and review controllers |
 | `apps/api/src/app.ts` | HTTP middleware and server configuration | Security headers, CSRF/JSON/multipart validation, rate limiting, static web files |
@@ -348,7 +356,7 @@ ViVu/
 | `apps/api/src/activities/activities.controller.ts` | Activity HTTP routes | `ActivitiesService` and session guard |
 | `apps/api/src/activities/activities.service.ts` | Activity scheduling, overlap, and version rules | Drizzle activity/day/trip tables |
 | `apps/api/src/maps/*` | Map search and proxy endpoints | Map provider and request guard |
-| `apps/api/src/reviews/*` | Place reviews, public rating aggregates, picture validation/storage, and moderation hide/restore | Drizzle `reviews` / `review_attachments` tables, `SessionGuard`, and private file storage |
+| `apps/api/src/reviews/*` | Place reviews, public rating aggregates, real image/PDF decoding & private evidence storage, and WBS 3.9 moderation hooks | Drizzle `reviews` / `review_attachments` tables, `SessionGuard`, and private file storage |
 | `apps/api/src/db/schema.ts` | Database table definitions | PostgreSQL through Drizzle |
 | `apps/api/src/db/relations.ts` | Drizzle relation definitions | Tables in `schema.ts` |
 | `apps/api/src/db/index.ts` | Database exports | API services |

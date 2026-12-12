@@ -12,12 +12,13 @@ export class ApiFailure extends Error {
 }
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   let response: Response;
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   try {
     response = await fetch(`/api${path}`, {
       ...options,
       credentials: 'same-origin',
       headers: {
-        'Content-Type': 'application/json',
+        ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
         ...(options.method && options.method !== 'GET' ? { 'X-Vivu-Request': '1' } : {}),
         ...options.headers,
       },

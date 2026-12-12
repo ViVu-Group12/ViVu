@@ -2,7 +2,6 @@ import {
   BadRequestException,
   Body,
   Controller,
-  Delete,
   Get,
   Headers,
   HttpCode,
@@ -24,18 +23,13 @@ import { ReviewsService } from './reviews.service.js';
 import type { UploadedEvidenceFile } from './reviews.service.js';
 
 type MulterErrorLike = Error & { code?: string };
-type MulterMiddleware = (
-  req: Request,
-  res: Response,
-  next: (error?: unknown) => void,
-) => void;
+type MulterMiddleware = (req: Request, res: Response, next: (error?: unknown) => void) => void;
 
 const require = createRequire(import.meta.url);
 const multer = require('multer') as {
-  (options: {
-    storage: unknown;
-    limits: { fileSize: number; files: number; fields: number };
-  }): { single: (fieldName: string) => MulterMiddleware };
+  (options: { storage: unknown; limits: { fileSize: number; files: number; fields: number } }): {
+    single: (fieldName: string) => MulterMiddleware;
+  };
   memoryStorage: () => unknown;
 };
 
@@ -105,6 +99,7 @@ export class ReviewsController {
     res.setHeader('Content-Type', file.contentType);
     res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'");
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).send(file.buffer);
   }
@@ -124,51 +119,5 @@ export class ReviewsController {
   @Get('discovery/:recordId/reviews')
   listPublicReviews(@Param('recordId') recordId: string) {
     return this.reviews.listPublicReviews(recordId);
-  }
-
-  @Get('discovery/:recordId/reviews/:reviewId/photos/:photoId')
-  async getPublicReviewPhoto(
-    @Param('recordId') recordId: string,
-    @Param('reviewId', ParseUUIDPipe) reviewId: string,
-    @Param('photoId', ParseUUIDPipe) photoId: string,
-    @Res() res: Response,
-  ) {
-    const file = await this.reviews.getPublicReviewPhoto(recordId, reviewId, photoId);
-    res.setHeader('Content-Type', file.contentType);
-    res.setHeader('Content-Disposition', 'inline');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Security-Policy', "default-src 'none'");
-    res.setHeader('Cache-Control', 'no-store');
-    res.status(200).send(file.buffer);
-  }
-
-  @Post('reviews/:reviewId/hide')
-  @HttpCode(200)
-  @UseGuards(SessionGuard)
-  hideReview(
-    @CurrentPrincipal() principal: Principal,
-    @Param('reviewId', ParseUUIDPipe) reviewId: string,
-  ) {
-    return this.reviews.hideReview(principal, reviewId);
-  }
-
-  @Post('reviews/:reviewId/restore')
-  @HttpCode(200)
-  @UseGuards(SessionGuard)
-  restoreReview(
-    @CurrentPrincipal() principal: Principal,
-    @Param('reviewId', ParseUUIDPipe) reviewId: string,
-  ) {
-    return this.reviews.restoreReview(principal, reviewId);
-  }
-
-  @Delete('reviews/:reviewId')
-  @HttpCode(200)
-  @UseGuards(SessionGuard)
-  removeReview(
-    @CurrentPrincipal() principal: Principal,
-    @Param('reviewId', ParseUUIDPipe) reviewId: string,
-  ) {
-    return this.reviews.removeReview(principal, reviewId);
   }
 }

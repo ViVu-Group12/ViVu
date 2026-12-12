@@ -5,7 +5,7 @@ This document defines the complete PostgreSQL database schema managed through Dr
 The `public` schema contains **14 active tables** grouped into three domains:
 1. **Identity, Sessions & Email/OAuth Verification** (`users`, `sessions`, `google_identities`, `google_auth_flows`, `auth_rate_limits`, `signup_states`, `signup_dispatches`, `signup_proofs`)
 2. **Trips & Daily Activity Scheduling** (`trips`, `trip_members`, `trip_days`, `activities`)
-3. **Place Reviews, Ratings & Photo Attachments** (`reviews`, `review_attachments`)
+3. **Place Reviews, Ratings & Private Evidence Attachments** (`reviews`, `review_attachments`)
 
 ---
 
@@ -27,7 +27,7 @@ erDiagram
     TRIPS ||--o{ TRIP_DAYS : "spans dates"
     TRIP_DAYS ||--o{ ACTIVITIES : "schedules"
 
-    REVIEWS ||--o{ REVIEW_ATTACHMENTS : "attaches photos"
+    REVIEWS ||--o{ REVIEW_ATTACHMENTS : "links private evidence"
 
     USERS {
         uuid id PK
@@ -151,9 +151,9 @@ erDiagram
         uuid review_id FK "Nullable FK -> reviews.id ON DELETE CASCADE"
         uuid owner_user_id FK "References users.id ON DELETE CASCADE"
         text discovery_record_id "Bound destination record id"
-        text kind "PHOTO (DB check permits RECEIPT | PHOTO)"
-        text private_storage_reference "Opaque storage filename ev_<uuid>.<ext>"
-        text detected_format "image/jpeg | image/png | image/webp"
+        text kind "RECEIPT | PHOTO"
+        text private_storage_reference "Private opaque filename ev_<uuid>.<ext>"
+        text detected_format "image/jpeg | image/png | image/webp | application/pdf"
         bigint size_bytes "0 <= size_bytes <= 5 MiB at API"
         text upload_status "UPLOADING | COMPLETED | FAILED"
         timestamptz created_at
@@ -179,7 +179,7 @@ erDiagram
 | `trip_days` | `trip_days_trip_id_date_key` (`UNIQUE (trip_id, date)`), `ON DELETE CASCADE`, `itinerary_version >= 0` | Materializes inclusive calendar days for a Trip and tracks per-day schedule versions |
 | `activities` | `activities_trip_day_id_fkey` (`ON DELETE CASCADE`), `activities_check` (`start_at < end_at`), `position >= 0`, `version >= 0` | Stores scheduled daily activities with conflict/version locking |
 | `reviews` | `reviews_author_user_id_fkey` (`ON DELETE CASCADE`), partial unique index `reviews_author_submission_key_idx` (`(author_user_id, submission_key) WHERE submission_key IS NOT NULL`), `rating BETWEEN 1 AND 5`, `evidence_version >= 0` | Stores place reviews with author-scoped idempotency, publication state (`PUBLISHED`, `HIDDEN`, `REMOVED`, etc.), and AI summary invalidation versioning |
-| `review_attachments` | `review_attachments_review_id_fkey` (`ON DELETE CASCADE`), `review_attachments_owner_user_id_fkey` (`ON DELETE CASCADE`), `UNIQUE (review_id, id)`, `upload_status IN ('UPLOADING', 'COMPLETED', 'FAILED')` | Tracks uploaded review pictures bound to an owner and `discovery_record_id` prior to atomic linking on review submission |
+| `review_attachments` | `review_attachments_review_id_fkey` (`ON DELETE CASCADE`), `review_attachments_owner_user_id_fkey` (`ON DELETE CASCADE`), `UNIQUE (review_id, id)`, `upload_status IN ('UPLOADING', 'COMPLETED', 'FAILED')` | Tracks private optional `RECEIPT` / `PHOTO` evidence bound to an owner and `discovery_record_id` prior to atomic linking on review submission |
 
 ---
 
