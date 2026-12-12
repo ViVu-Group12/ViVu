@@ -10,7 +10,11 @@ export class ApiFailure extends Error {
     super(message);
   }
 }
-export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  options: RequestInit = {},
+  acceptErrorBody?: (status: number, body: unknown) => body is T,
+): Promise<T> {
   let response: Response;
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   try {
@@ -32,6 +36,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
+    if (acceptErrorBody?.(response.status, body)) return body;
     throw new ApiFailure(
       response.status,
       body.code || 'REQUEST_FAILED',

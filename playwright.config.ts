@@ -32,6 +32,8 @@ export default defineConfig({
         MAIL_MODE: 'preview',
         GOOGLE_CLIENT_ID: '',
         GOOGLE_CLIENT_SECRET: '',
+        OPENAI_API_KEY: '',
+        VIVU_DISCOVERY_GOOGLE_PLACES_KEY: '',
         NODE_ENV: 'test',
       },
     },
@@ -42,6 +44,7 @@ export default defineConfig({
       env: {
         API_PROXY_TARGET: 'http://127.0.0.1:3001',
         VITE_GOONG_MAPTILES_KEY: 'browser-map-fixture',
+        VITE_GOOGLE_MAPS_EMBED_KEY: '',
       },
     },
   ],

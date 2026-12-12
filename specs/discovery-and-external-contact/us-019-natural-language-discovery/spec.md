@@ -1,12 +1,12 @@
 # US019 Search using natural language
 
-Status: Draft; application tests Not Run. Delivery and estimates pending.
+See the [acceptance evidence](../acceptance-evidence.md) for verification on identified builds.
 
 ## User Story and Acceptance Scenarios
 
 ### US019 - Search using natural language (Priority: P1)
 
-As a Traveler or visitor, I want to describe regional food and establishment preferences with allergy exclusions, so that I can inspect relevant source-backed options.
+As a Traveler or visitor unfamiliar with a destination, I want to describe the experience, information or places I am looking for, so that I can compare source-backed options and choose what to do next.
 
 **Independent verification:** Exercise each scenario with seeded source-backed records and failure cases.
 
@@ -16,7 +16,12 @@ As a Traveler or visitor, I want to describe regional food and establishment pre
 - **US019-AC04:** Given no evidence-backed matches, when I search, then an empty or unknown result is explained without invented matches.
 - **US019-AC05:** Given invalid model filters or IDs or injected catalog instructions, when the server validates output, then invalid output is rejected and no itinerary mutation occurs.
 - **US019-AC06:** Given an unavailable LLM, when I use structured filters, then manual discovery remains available.
+- **US019-AC07:** Given a broad experience goal with a known search area, when I ask what to do, then I receive relevant groups of candidate places and editable filters without needing to choose a place type upfront.
+- **US019-AC08:** Given that the cuisine origin and the area to search may differ, when the request leaves the area materially ambiguous, then I see a focused question and retain the interpretation already resolved. Given a clear region and a missing public fact, then discovery can look up that fact with evidence.
+- **US019-AC09:** Given a geographic result I choose, when I open it on the map or use its search area in the Trip form, then I can inspect the place or edit the unsaved form. No discovery action saves or changes an itinerary.
 
 ## Scope and Requirements
 
 See [current scope](../../_shared/business/scope-update.md), FR28 / BR33-BR34. This story does not authorize itinerary mutation or internal booking.
+
+Experience interests influence ranking and grouping. Explicit type filters and hard constraints determine eligibility. A broad interest is not a factual attribute of a venue. Public information, clarification, mixed results, insufficient evidence, out-of-scope requests and provider failure have distinct response states. Real-time routing and order changes belong to their own planning workflows.

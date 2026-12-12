@@ -1,4 +1,4 @@
-> Scope precedence: [Current product scope](../../../_shared/business/scope-update.md) removes Provider and internal booking and adds natural-language discovery plus external establishment contacts. Conflicting content below is historical or pending migration; reviews with optional attachments replace the old booking gate.
+> Scope precedence: [Current product scope](../../../_shared/business/scope-update.md) adds Provider/Admin under US022-US027 while internal booking remains withdrawn. Reviews and attachments remain optional; Admin moderation does not grant private-evidence access.
 
 # US018 Requirements Review
 
@@ -11,3 +11,5 @@
 - [ ] Review participation and attachments are optional; no booking or itinerary Activity is required.
 - [ ] Omitted and empty evidenceIds are accepted; invalid supplied assets remain rejected and private.
 - [ ] Public rating and summary eligibility do not depend on attachment presence.
+
+- [ ] US018-AC06 through US018-AC08 enforce current eligibility after Provider/Admin changes without private proof exposure or stale public results.

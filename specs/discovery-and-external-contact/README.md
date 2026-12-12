@@ -13,3 +13,6 @@ and a requirements checklist. Shared [data model](data-model.md),
 [research](research.md) and [contract](contracts/openapi.json) apply only within
 the stated scope status. Withdrawn/blocked records are traceability only, not
 implementation authorization. New/replacement estimates remain pending.
+
+See [US019 implementation and setup](implementation.md) and
+[acceptance evidence](acceptance-evidence.md).

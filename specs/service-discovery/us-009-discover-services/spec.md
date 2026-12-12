@@ -16,9 +16,15 @@ As a Traveler or visitor, I want to browse, filter and compare destinations, reg
 **Requirement mapping:** FR09 revised by current scope; FR28/BR33–BR34 apply when dietary/allergy filters are used.
 **Interface:** GET /discovery/records; GET /discovery/{recordId}.
 
-- **US009-AC01:** Given source-backed records and unavailable records, when I browse discovery, then only eligible records are shown with their kind, provenance and known update time, without Provider publication or Slot availability claims.
+- **US009-AC01:** Given source-backed records and unavailable records, when I browse discovery, then only eligible records are shown with their kind, provenance and known update time, without Slot availability claims or treating content approval as independent evidence.
 - **US009-AC02:** Given region, kind and indicative-price filters, when I apply them manually, then matching records and consistent pagination are returned without requiring an LLM.
 - **US009-AC03:** Given missing price, rating, ingredient or freshness evidence, when details are displayed, then unavailable or unknown states are explicit and no value or assurance is invented.
+
+- **US009-AC04:** Given Provider-only records with draft, pending, rejected, hidden or archived content or an unapproved parent, when I browse, filter, request natural-language results or open a direct detail, then exclude them before total/pagination calculation and return 404 for ineligible details.
+- **US009-AC05:** Given an approved visible current listing under an approved Provider, when I read its public record, then show the address, category-specific prices and restaurant menu, optional photos, Provider provenance and freshness without exposing private profile fields or claiming verified allergy safety.
+- **US009-AC06:** Given a previously published Provider listing changes or is archived, when I return to discovery, then withhold ineligible content while retaining historical Activity and expense data unchanged.
+- **US009-AC07:** Given an eligible Goong place with a confirmed link to an approved, visible and current Provider listing, when I search, filter or open the place, then return one record under its existing ID, prefer the supplied public Provider fields, and use Goong for fields the Provider did not supply. Filters and result counts reflect the effective record.
+- **US009-AC08:** Given an eligible Goong place and a Provider listing with an unconfirmed link or withdrawn publication eligibility, when I browse or open the place, then show the Goong fields under the existing ID without exposing any ineligible Provider values or breaking historical Activity or review references.
 
 ## Data and Interfaces
 
@@ -30,8 +36,7 @@ follow BR33; unknown evidence is not a verified-safe match.
 ## Dependencies
 
 Discovery and external-contact records share a source-backed data model with
-[US019/US020](../../discovery-and-external-contact/README.md). Provider accounts,
-Slot inventory and internal Bookings are not dependencies.
+[US019/US020](../../discovery-and-external-contact/README.md). Provider-origin entries additionally follow [US026](../../admin-moderation/us-026-approve-moderate-listings/spec.md); source-curated entries remain available without Provider accounts. Slot inventory and internal Bookings are not dependencies.
 
 ## Success Criteria
 

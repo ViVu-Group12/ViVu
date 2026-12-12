@@ -12,9 +12,19 @@ import { ReviewsController } from './reviews/reviews.controller.js';
 import { ReviewsService } from './reviews/reviews.service.js';
 import { DiscoveryRecordCatalog } from './reviews/discovery-records.js';
 import { PrivateEvidenceStorage } from './reviews/evidence-storage.js';
+import { DiscoveryController } from './discovery/discovery.controller.js';
+import { DiscoveryService } from './discovery/discovery.service.js';
+import { DiscoveryProviders } from './discovery/providers.js';
+import { DiscoveryRequestGuard } from './discovery/discovery-request.guard.js';
 @Module({
   imports: [AccountsModule],
-  controllers: [TripsController, ActivitiesController, MapsController, ReviewsController],
+  controllers: [
+    TripsController,
+    ActivitiesController,
+    MapsController,
+    DiscoveryController,
+    ReviewsController,
+  ],
   providers: [
     SessionGuard,
     TripsService,
@@ -24,6 +34,9 @@ import { PrivateEvidenceStorage } from './reviews/evidence-storage.js';
     DiscoveryRecordCatalog,
     PrivateEvidenceStorage,
     ReviewsService,
+    DiscoveryService,
+    DiscoveryProviders,
+    DiscoveryRequestGuard,
   ],
 })
 export class AppModule {}
