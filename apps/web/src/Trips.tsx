@@ -266,6 +266,11 @@ function TripsContent({
     setNotice('');
     setError('');
   };
+  const useDiscoveryArea = (destination: string) => {
+    if (mutationPending.current) return;
+    newTrip();
+    setDraft((current) => ({ ...current, destination }));
+  };
   const details = (next: DesignPlace) => {
     setPlace(next);
     navigate('place', `place/${next.id}`);
@@ -415,6 +420,8 @@ function TripsContent({
           tripDays={activeSummary?.dayCount ?? (activeTrip ? tripDuration(activeTrip) : undefined)}
           initialQuery={query}
           onAddPlace={(next) => addPlace({ title: next.name, subtitle: next.name })}
+          discoveryAnchor={activeTrip?.id === activeTripId ? activeTrip?.destination : undefined}
+          onUseDiscoveryArea={useDiscoveryArea}
         />
       ) : page === 'place' ? (
         <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />

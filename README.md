@@ -37,6 +37,10 @@ and [local evidence](specs/trip-itinerary-management/acceptance-evidence.md) for
 configuration and verification status. US009 catalog/manual filters remain separate;
 category controls are disabled and issue #33 remains reserved for discovery.
 
+US019 adds natural-language and manual discovery to the Explore Trip Assistant.
+See the [discovery implementation](specs/discovery-and-external-contact/implementation.md)
+and [acceptance evidence](specs/discovery-and-external-contact/acceptance-evidence.md).
+
 For a map UI review without `.env`, API keys or PostgreSQL, run
 `npm run review:maps` and open `http://127.0.0.1:5180`. It uses synthetic fixtures
 without live Goong calls. Run `npm run test:maps` and `npm run test:maps:browser`
