@@ -79,6 +79,14 @@ test('denies guest catalog entry and unauthenticated discovery API requests', as
   ]) {
     expect((await page.request.get(path)).status()).toBe(401);
   }
+  expect(
+    (
+      await page.request.post('/api/discovery/search', {
+        headers,
+        data: { mode: 'manual', confirmedFilters: { region: 'Đà Nẵng' } },
+      })
+    ).status(),
+  ).toBe(401);
 });
 
 test('US009/US020 signed-in Explore filters, UTC source date, unknown states, and external contacts without API writes', async ({

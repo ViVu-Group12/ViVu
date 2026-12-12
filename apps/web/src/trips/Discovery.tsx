@@ -1,13 +1,21 @@
 import { VietnamMapSlot as VietnamMap } from '../map/PersistentVietnamMap';
 import { TripAssistant } from './TripAssistant';
+import { Discovery as NaturalDiscovery } from '../discovery/Discovery';
 import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
 import collapseArrow from '../assets/itinerary/IconCollapseArrow.svg';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
 import type { CatalogPlace } from '../explore/ExploreDiscoveryPanel';
 import type { DemoPlace } from '../explore/demoPlaces';
+import {
+  emptySharedFilters,
+  fromNaturalFilters,
+  toNaturalFilters,
+  type SharedDiscoveryFilters,
+} from '../explore/sharedDiscoveryState';
+import type { SearchResult } from '../../../api/src/discovery/types';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
@@ -133,7 +141,12 @@ export function Explore({
   queryContext,
   onSelectPlace,
   onAddPlace,
-}: Props) {
+  discoveryAnchor = '',
+  onUseDiscoveryArea,
+}: Props & {
+  discoveryAnchor?: string;
+  onUseDiscoveryArea?: (area: string) => void;
+}) {
   const [mode, setMode] = useState<'collapsed' | 'search' | 'catalog'>('collapsed');
   const expanded = mode === 'catalog';
   const [goongDetails, setGoongDetails] = useState<SelectedPlace | null>(null);
@@ -148,6 +161,18 @@ export function Explore({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [catalogOpened, setCatalogOpened] = useState(false);
   const [places, setPlaces] = useState<CatalogPlace[]>([]);
+  const [sharedFilters, setSharedFilters] = useState<SharedDiscoveryFilters>(() => ({
+    ...emptySharedFilters(),
+    q: initialQuery,
+  }));
+  const [activeSource, setActiveSource] = useState<'catalog' | 'ai'>('catalog');
+  const [aiResult, setAiResult] = useState<SearchResult | null>(null);
+  const [aiFailedMessage, setAiFailedMessage] = useState('');
+  const stateRevisionRef = useRef(0);
+  const bumpRevision = useCallback(() => {
+    stateRevisionRef.current += 1;
+    return stateRevisionRef.current;
+  }, []);
   function openSearchDetails(place: SelectedPlace | DemoPlace) {
     setFromSearch(true);
     setCatalogOpened(true);
@@ -175,6 +200,7 @@ export function Explore({
       onItinerary={onItinerary}
     />
   );
+  const naturalFilters = toNaturalFilters(sharedFilters);
   return (
     <main className="discovery-map" aria-label="Explore map">
       <VietnamMap
@@ -213,6 +239,17 @@ export function Explore({
           onAddPlace={onAddPlace}
           onPlaces={setPlaces}
           onClose={backToSearch}
+          sharedFilters={sharedFilters}
+          onSharedFiltersChange={(next) => {
+            bumpRevision();
+            setSharedFilters(next);
+            setAiFailedMessage('');
+            setActiveSource('catalog');
+          }}
+          activeSource={activeSource}
+          aiResult={aiResult}
+          aiFailedMessage={aiFailedMessage}
+          onUseArea={onUseDiscoveryArea}
         />
       )}
       <button
@@ -231,7 +268,39 @@ export function Explore({
       >
         <img src={collapseArrow} alt="" />
       </button>
-      <TripAssistant context={tripDays ? `${tripTitle} · ${tripDays} Days` : tripTitle} />
+      <TripAssistant context={tripDays ? `${tripTitle} · ${tripDays} Days` : tripTitle}>
+        <NaturalDiscovery
+          key={discoveryAnchor}
+          anchor={discoveryAnchor}
+          initialQuestion={initialQuery}
+          onUseArea={(area) => onUseDiscoveryArea?.(area)}
+          sharedFilters={naturalFilters}
+          onSharedFiltersChange={(next, options) => {
+            setSharedFilters(fromNaturalFilters(next));
+            if (!options?.fromAi) {
+              setAiFailedMessage('');
+            }
+          }}
+          onAiResult={(result, meta) => {
+            setSharedFilters(fromNaturalFilters(meta.filters));
+            if (meta.failed) {
+              setAiFailedMessage(meta.errorMessage || 'Discovery request failed.');
+              setAiResult(result);
+              setActiveSource('ai');
+            } else if (result) {
+              setAiFailedMessage('');
+              setAiResult(result);
+              setActiveSource('ai');
+            } else {
+              setAiFailedMessage('');
+              setAiResult(null);
+              setActiveSource('catalog');
+            }
+          }}
+          stateRevisionRef={stateRevisionRef}
+          onBumpRevision={bumpRevision}
+        />
+      </TripAssistant>
     </main>
   );
 }

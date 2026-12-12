@@ -20,3 +20,6 @@ Status: Partial against the approved scope. T006/T007 have local baseline covera
 Run every US009-AC scenario from [spec.md](spec.md), record commit/build,
 environment, actual result and evidence, and review migration/regression effects.
 Do not mark work complete without the project Definition of Done.
+
+- [ ] T009 [US009] Implement and verify US009-AC04 through US009-AC06 with Admin approval/moderation fixtures, current eligibility/version checks and recorded actual outcomes.
+- [ ] T010 [US009] Implement and verify confirmed Goong-place links, approved field precedence and fallback under US009-AC07 and US009-AC08.

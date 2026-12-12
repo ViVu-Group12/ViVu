@@ -1,3 +1,39 @@
+# US019 acceptance evidence
+
+The 2026-11-28 Windows smoke run used Node.js 22.22.3 and the pre-integration
+US019 working tree. Manual museum search and live OpenAI interpretation each
+returned HTTP 200 with one starter-catalog record. A public-knowledge request
+returned two linked sources. The run did not exercise live Google Places or
+Google Maps Embed.
+
+The pre-integration PR review fixes are recorded at `a2875fe`.
+`npm run verify` passed on Node.js 22.22.3 with 53 API tests, including 10
+disposable PostgreSQL tests, and 5 web tests. Provider behavior in those tests
+used controlled responses.
+
+Live Places coverage, accessibility and menu evidence, provider latency and
+production configuration remain separate checks. Issue #45 tracks extraction
+benchmarking.
+
+## Integration with main
+
+On 2026-12-09, the PR #47 integration candidate used base `98e3d5a`,
+Node.js 22.22.3 and disposable PostgreSQL 18. Documentation validation counted
+119 scenarios. Lint, TypeScript, both application builds, 41 web tests and
+200 API tests passed on the initial run. Two pre-existing Accounts suites
+exceeded the local 5-second timeout, with one subsequent scrypt capacity failure.
+Both suites passed all 24 tests when rerun with a 25-second timeout. No shared
+test timeout changed. A formatting check with checkout line endings normalized
+passed for all 22 TypeScript and CSS files in the PR diff.
+
+Two Chromium checks passed against the built API and the same-origin Vite
+proxy using a dedicated browser database. The US019 check opened a catalog
+result and prefilled the Trip form while the Trip list remained empty. The
+Goong regression exercised the existing MapLibre worker and selected-place
+popup with provider fixtures.
+
+---
+
 # US020 local external-contact acceptance evidence
 
 Overall status: **Partial**. Signed-in browser contact flows pass at the browser
@@ -63,3 +99,23 @@ the resort detail, then choose the call action. Confirm the handler receives the
 displayed number only after that explicit click. Record device/browser, outcome,
 identified build and absence of ViVu booking/API writes. Cancel before placing a call.
 Until this is observed, AC03 and full-story task completion remain open.
+
+---
+
+## Post-merge verification (US019 + US020 + shared Explore catalog)
+
+Date: 13 December 2026 (Asia/Saigon). Source: `feat/33-goong-explore` merging `origin/main` (`92297ec`, including PR #47, #51, #70, and #71) onto `d70ccb9`.
+Source build SHA-256: `8089b91ef2015ca5cf6ff029585815e7913f8bd53041473cbc1da8faea035864` (`python tools/identify_build.py`).
+
+- `npm run verify` (isolated PostgreSQL 18 `fe12ce3f`, `127.0.0.1:54537`, `TEST_DATABASE_URL`, `AUTH_SECRET` 48 chars, `MAIL_MODE=preview`, shut down cleanly in `finally` with `exit 0`): Exit 0
+  - `python3 tools/validate_docs.py`: Pass (155 Markdown files, 10 features, 23 user stories, 169 acceptance scenarios, 10 JSON API contracts).
+  - `npm run lint`: Pass (0 errors; 2 pre-existing warnings).
+  - `npm run typecheck`: Pass (`@vivu/api` and `@vivu/web`).
+  - `@vivu/api` Jest: 19 suites passed, 223 tests passed, 0 failed, 0 skipped. Includes `401` signed-in enforcement before rate-limiting and LLM/provider calls on `POST /api/discovery/search` ([discovery HTTP suite](../../apps/api/test/discovery-http.spec.ts)), shared PostgreSQL catalog eligibility/deduplication ([natural discovery suite](../../apps/api/test/discovery.spec.ts)), and catalog snapshot/provenance/contact tests ([catalog discovery suite](../../apps/api/test/catalog-discovery.spec.ts)).
+  - `@vivu/web` Vitest: 9 files passed, 51 tests passed, 0 failed, 0 skipped. Includes [shared Explore integration suite](../../apps/web/test/explore-shared-discovery.spec.tsx) verifying AI-populated manual controls, manual edit/pagination reset, follow-up exclusions, clarification retention, stale/out-of-order response rejection, and AI failure fallback without mislabeling stale results (mocked `fetch`; no live LLM/Places calls).
+- `npm run build`: Exit 0.
+- `npm exec -w @vivu/api -- drizzle-kit check`: Exit 0.
+- Playwright (`tests/browser/discovery-catalog.spec.ts` + `tests/browser/create-trip.spec.ts`, `BROWSER_DATABASE_URL`, mocked Goong tiles and external venue navigation): 14 passed, 0 failed, 0 skipped (`Exit 0`), including anonymous `401` on `POST /api/discovery/search` and `/api/v1/discovery/*`.
+- `npm run format:check -- --end-of-line auto`: Exit 0 (`npm run format:check` default flags 146 Windows CRLF-only files). `git diff --check`: Exit 0.
+
+Remaining boundaries: [PR #71](https://github.com/VuxLaan156/ViVu/pull/71) is now merged in `main`. Live OpenAI / Google Places calls, real device telephone-handler invocation (US020-AC03), and Provider publication/moderation remain unverified.

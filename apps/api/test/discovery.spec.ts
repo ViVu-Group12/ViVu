@@ -1,628 +1,662 @@
-import 'reflect-metadata';
-import { beforeAll, afterAll, beforeEach, describe, it, expect, jest } from '@jest/globals';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
-import { Test } from '@nestjs/testing';
-import type { INestApplication } from '@nestjs/common';
-import type { PoolClient } from 'pg';
-import { ROOT } from '../src/config.js';
-import { Database } from '../src/database.js';
-import { AppModule } from '../src/app.module.js';
-import { configureApp } from '../src/app.js';
-import { migrate } from '../src/migrations.js';
-import { SessionGuard } from '../src/auth.js';
-import { SessionService, unauthorized } from '../src/accounts/sessions.js';
-import { RateLimiter } from '../src/accounts/rate-limit.js';
-import { AccountError } from '../src/accounts/errors.js';
+import { describe, expect, it, jest } from '@jest/globals';
 import { DiscoveryController } from '../src/discovery/discovery.controller.js';
-import { DiscoveryRequestGuard } from '../src/discovery/discovery-request.guard.js';
 import { DiscoveryService } from '../src/discovery/discovery.service.js';
-import * as discoveryValidation from '../src/discovery/discovery-validation.js';
-import {
-  deterministicUuid,
-  isUuid,
-  safePhone,
-  safeWebsite,
-} from '../src/discovery/discovery-validation.js';
-import { isolatedDatabase } from './db-helper.js';
+import { DiscoveryProviders, matchesRegion } from '../src/discovery/providers.js';
+import type { Interpretation } from '../src/discovery/types.js';
+import { parseInterpretation, parseRequest } from '../src/discovery/validation.js';
 
-const databaseDescribe = process.env.TEST_DATABASE_URL ? describe : describe.skip;
-const requireCjs = createRequire(import.meta.url);
-const { createImporter } = requireCjs('../scripts/discovery-source.cjs');
-const { normalizePlace, importRecords } = createImporter(discoveryValidation);
-const catalogPlaces = requireCjs('../scripts/catalog-places.json');
+const food = { region: 'Hải Phòng', cuisineRegion: 'Hải Phòng', kind: 'FOOD' } as const;
 
-const feature = (id: string, extra = {}) => ({
-  geometry: { type: 'Point', coordinates: [105.85, 21.03] },
-  properties: {
-    place_id: id,
-    name: 'Café Hà Nội',
-    country_code: 'vn',
-    categories: ['catering', 'catering.cafe'],
-    formatted: 'Hà Nội, Vietnam',
-    datasource: { sourcename: 'openstreetmap', raw: { osm_id: 123, osm_type: 'n' } },
-    ...extra,
-  },
-});
+function setup(interpretation: Interpretation) {
+  const providers = new DiscoveryProviders();
+  const interpret = jest.spyOn(providers, 'interpret').mockResolvedValue(interpretation);
+  jest.spyOn(providers, 'places').mockResolvedValue([]);
+  return { providers, interpret, service: new DiscoveryService(providers) };
+}
 
-it('normalizes actual source data with deterministic UUIDs without inventing price, rating or verification time', () => {
-  const p = normalizePlace(feature('one'), 'Hà Nội', '2026-11-26T00:00:00.000Z');
-  expect(isUuid(p.id)).toBe(true);
-  expect(p).toMatchObject({
-    providerId: 'openstreetmap:one',
-    name: 'Café Hà Nội',
-    kind: 'RESTAURANT',
-    lat: 21.03,
-    lng: 105.85,
-    region: 'Hà Nội',
-    indicativePrice: null,
-    rating: null,
-    updatedAt: null,
-    websiteUrl: null,
-    sourceUrl: 'https://www.openstreetmap.org/node/123',
-  });
-  expect(normalizePlace(feature('one'), 'Hà Nội', '2026-11-27T00:00:00Z').id).toBe(p.id);
-  expect(normalizePlace(feature('one'), '   ', '2026-11-26')).toBeNull();
-  expect(normalizePlace(feature('two', { country_code: 'us' }), 'Hà Nội', '2026-11-26')).toBeNull();
-  expect(normalizePlace(feature('two', { name: undefined }), 'Hà Nội', '2026-11-26')).toBeNull();
-  const invalid = feature('two');
-  invalid.geometry.coordinates = [NaN, 200];
-  expect(normalizePlace(invalid, 'Hà Nội', '2026-11-26')).toBeNull();
-});
-
-it('rejects unsafe website schemes, localhost subdomains, loopback/private hosts, credentials and malformed phone numbers', () => {
-  for (const url of [
-    'javascript:alert(1)',
-    'data:text/html,hello',
-    'ftp://example.com/file',
-    'https://user:pw@example.com',
-    'https://localhost',
-    'http://evil.localhost/test',
-    'https://sub.evil.localhost:8080/path',
-    'http://evil.localhost./test',
-    'http://127.0.0.1/internal',
-    'http://10.0.0.1/internal',
-    'http://192.168.1.1/internal',
-    'http://169.254.169.254/latest',
-    'http://172.16.0.1/internal',
-    'http://[::1]/internal',
-    'https://example.com\n',
-  ])
-    expect(safeWebsite(url)).toBeNull();
-  expect(safeWebsite('https://example.com/contact')).toBe('https://example.com/contact');
-  expect(safePhone('+84 (24) 1234-5678')).toBe('+842412345678');
-  for (const phone of ['call me', '123', '+84;123456789', '1234567890123456'])
-    expect(safePhone(phone)).toBeNull();
-});
-
-describe('Discovery authentication and IP rate limiting boundary', () => {
-  const validToken = 'd'.repeat(43);
-  const validHeaders = { Cookie: `vivu.sid=${validToken}` };
-  const recordId = 'c33a0000-0000-4000-8000-000000000001';
-  const quotaCalls: { group: string; client: string }[] = [];
-  let blockedBucket: string | undefined;
-  let dbQuery: jest.Mock;
-  let app: INestApplication;
-  let origin: string;
-  const originalSecret = process.env.AUTH_SECRET;
-
-  beforeAll(async () => {
-    process.env.AUTH_SECRET = 'discovery-http-test-secret-longer-than-32-chars';
-    dbQuery = jest.fn(async () => ({ rows: [] }));
-    const module = await Test.createTestingModule({
-      controllers: [DiscoveryController],
-      providers: [
-        DiscoveryService,
-        SessionGuard,
-        DiscoveryRequestGuard,
-        { provide: Database, useValue: { pool: { query: dbQuery } } },
-        {
-          provide: RateLimiter,
-          useValue: {
-            async check(group: string, client: string) {
-              quotaCalls.push({ group, client });
-              if (group === blockedBucket)
-                throw new AccountError(429, 'RATE_LIMITED', 'Too many requests.', undefined, 45);
-            },
-          },
-        },
-        {
-          provide: SessionService,
-          useValue: {
-            current: async (token?: string) => {
-              if (token !== validToken) throw unauthorized();
-              return { id: 'traveler-1', role: 'TRAVELER' };
-            },
-          },
-        },
-      ],
-    }).compile();
-    app = module.createNestApplication({ logger: false, bodyParser: false });
-    configureApp(app);
-    await app.listen(0, '127.0.0.1');
-    origin = await app.getUrl();
-  });
-
-  afterAll(async () => {
-    await app?.close();
-    if (originalSecret === undefined) delete process.env.AUTH_SECRET;
-    else process.env.AUTH_SECRET = originalSecret;
-  });
-
-  beforeEach(() => {
-    quotaCalls.length = 0;
-    blockedBucket = undefined;
-    dbQuery.mockClear();
-  });
-
-  it('denies anonymous and invalid sessions with 401 before rate-limit or database work', async () => {
-    for (const path of [
-      '/api/v1/discovery/records',
-      '/api/v1/discovery/regions',
-      `/api/v1/discovery/${recordId}`,
-      `/api/v1/discovery/${recordId}/contacts`,
-    ]) {
-      for (const headers of [
-        {},
-        { Cookie: 'vivu.sid=short' },
-        { Cookie: `vivu.sid=${'x'.repeat(43)}` },
-      ]) {
-        const response = await fetch(`${origin}${path}`, { headers });
-        expect(response.status).toBe(401);
-      }
-    }
-    expect(quotaCalls).toEqual([]);
-    expect(dbQuery).not.toHaveBeenCalled();
-  });
-
-  it.each(['discoverySearchIp', 'discoveryDetailIp'])(
-    'enforces %s IP rate limiting before querying discovery_records and ignores spoofed X-Forwarded-For',
-    async (group) => {
-      blockedBucket = group;
-      const path =
-        group === 'discoveryDetailIp'
-          ? `/api/v1/discovery/${recordId}`
-          : '/api/v1/discovery/records';
-      const response = await fetch(`${origin}${path}`, {
-        headers: { ...validHeaders, 'X-Forwarded-For': '203.0.113.55' },
-      });
-      expect(response.status).toBe(429);
-      expect(response.headers.get('retry-after')).toBe('45');
-      expect(dbQuery).not.toHaveBeenCalled();
-      expect(quotaCalls).toHaveLength(1);
-      expect(quotaCalls[0].group).toBe(group);
-      expect(quotaCalls[0].client).not.toContain('203.0.113.55');
-    },
-  );
-});
-
-databaseDescribe('Source-backed discovery HTTP (PostgreSQL)', () => {
-  let fixture: Awaited<ReturnType<typeof isolatedDatabase>>;
-  let app: INestApplication;
-  let base: string;
-  let sessionCookie: string;
-  let expiredCookie: string;
-  let revokedCookie: string;
-  const ineligibleId = 'c33a0000-0000-4000-8000-0000000000ff';
-  const digest = (token: string) => createHash('sha256').update(token).digest('hex');
-
-  beforeAll(async () => {
-    fixture = await isolatedDatabase();
-    await migrate(fixture.pool);
-    const db = new Database(fixture.pool);
-    const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(Database)
-      .useValue({ pool: fixture.pool, transaction: db.transaction.bind(db) })
-      .compile();
-    app = module.createNestApplication({ logger: false, bodyParser: false });
-    configureApp(app);
-    await app.listen(0, '127.0.0.1');
-    base = await app.getUrl();
-
-    const userId = (
-      await fixture.pool.query(
-        `insert into users(email,display_name,password_hash,email_verified_at,auth_method,role)
-         values('discovery-tester@example.com','Discovery Tester','hash',now(),'password','TRAVELER')
-         returning id`,
-      )
-    ).rows[0].id;
-    const activeToken = randomBytes(32).toString('base64url');
-    const expiredToken = randomBytes(32).toString('base64url');
-    const revokedToken = randomBytes(32).toString('base64url');
-    await fixture.pool.query(
-      `insert into sessions(user_id,token_hash,expires_at,revoked_at) values
-       ($1,$2,now()+interval '1 day',null),
-       ($1,$3,now()-interval '1 minute',null),
-       ($1,$4,now()+interval '1 day',now())`,
-      [userId, digest(activeToken), digest(expiredToken), digest(revokedToken)],
-    );
-    sessionCookie = `vivu.sid=${activeToken}`;
-    expiredCookie = `vivu.sid=${expiredToken}`;
-    revokedCookie = `vivu.sid=${revokedToken}`;
-  });
-
-  afterAll(async () => {
-    await app?.close();
-    await fixture?.close();
-  });
-
-  beforeEach(async () => {
-    await fixture.pool.query('truncate discovery_records, auth_rate_limits');
-    const records = Array.from({ length: 5 }, (_, i) => ({
-      ...normalizePlace(
-        feature(String(i), { name: `Café Hà Nội ${i}` }),
-        'Hà Nội',
-        '2026-11-26T00:00:00Z',
+describe('US019 discovery', () => {
+  it('keeps explicit allergy exclusions and labels unknown evidence (AC01, AC02)', async () => {
+    const { service } = setup({ intent: 'discover', filters: food });
+    const reply = await service.search({
+      mode: 'natural',
+      query: 'Tìm đặc sản Hải Phòng. Tôi dị ứng tôm.',
+    });
+    expect(reply.interpretedFilters.excludedAllergens).toEqual(['shrimp']);
+    expect(reply.status).toBe('unverified');
+    expect(reply.items.map(({ name }) => name)).not.toContain('Bánh đa cua');
+    expect(reply.items).toHaveLength(2);
+    expect(
+      reply.items.every(
+        (item) =>
+          item.match === 'UNVERIFIED' &&
+          item.ingredientKnowledge === 'UNKNOWN' &&
+          item.crossContactKnowledge === 'UNKNOWN',
       ),
-      indicativePrice: i === 0 ? '50000' : i === 4 ? '0' : null,
-      websiteUrl: i === 0 ? 'https://example.com/' : 'javascript:alert(1)',
-      phone: i === 0 ? '+842412345678' : null,
-      updatedAt: i === 0 ? '2026-01-22T00:00:00+07:00' : null,
-    }));
-    records.push({
-      ...records[0],
-      id: ineligibleId,
-      providerId: 'curated:unavailable-place',
-      name: 'Unavailable Venue',
-      websiteUrl: 'https://hidden.example.com/',
-      phone: '+842499999999',
-      eligible: false,
-    });
-    await importRecords(fixture.pool, records);
-  });
-
-  const get = (path: string, cookie: string | null = sessionCookie) =>
-    fetch(`${base}/api/v1/discovery${path}`, cookie ? { headers: { Cookie: cookie } } : undefined);
-
-  it('rejects missing, invalid, expired and revoked sessions on all catalog endpoints', async () => {
-    const validId = normalizePlace(feature('0'), 'Hà Nội', '2026-11-26T00:00:00Z').id;
-    for (const path of ['/regions', '/records', `/${validId}`, `/${validId}/contacts`]) {
-      expect((await get(path, null)).status).toBe(401);
-      expect((await get(path, `vivu.sid=${'z'.repeat(43)}`)).status).toBe(401);
-      expect((await get(path, expiredCookie)).status).toBe(401);
-      expect((await get(path, revokedCookie)).status).toBe(401);
-    }
-  });
-
-  it('serves authenticated pages, filters accents, handles blank excludedAllergens, checks price boundaries, and hides ineligible UUID details/contacts', async () => {
-    const regions = await get('/regions');
-    expect(regions.status).toBe(200);
-    expect(await regions.json()).toEqual({ items: ['Hà Nội'] });
-
-    const first = await (await get('/records?q=cafe%20ha%20noi&pageSize=2')).json();
-    const second = await (await get('/records?page=2&pageSize=2')).json();
-    expect(first.total).toBe(5);
-    expect(first.items).toHaveLength(2);
-    expect(
-      second.items
-        .map((p: { id: string }) => p.id)
-        .some((id: string) => first.items.some((p: { id: string }) => p.id === id)),
-    ).toBe(false);
-    expect(first.items[0].ingredientKnowledge).toBe('UNKNOWN');
-    expect(first.items[0].evidence[0].sourceId).toBe('openstreetmap:0');
-
-    // Consistent ISO-8601 timestamps between list and detail
-    const detail0 = await (await get(`/${first.items[0].id}`)).json();
-    expect(first.items[0].updatedAt).toBe('2026-01-21T17:00:00.000Z');
-    expect(detail0.updatedAt).toBe('2026-01-21T17:00:00.000Z');
-    expect(first.items[0].fetchedAt).toBe(detail0.fetchedAt);
-    expect(first.items[0].evidence[0].observedAt).toBe(detail0.evidence[0].observedAt);
-
-    // Price boundaries: limit (50000), limit - 1 (49999), 0, and unsafe integer
-    expect((await (await get('/records?priceLimit=50000')).json()).total).toBe(2);
-    expect((await (await get('/records?priceLimit=49999')).json()).total).toBe(1);
-    const zeroPrice = await (await get('/records?priceLimit=0')).json();
-    expect(zeroPrice.total).toBe(1);
-    expect(zeroPrice.items[0].indicativePrice).toBe('0');
-    expect((await get('/records?priceLimit=9007199254740992')).status).toBe(400);
-
-    // Kind, region, and excludedAllergens (including blank whitespace trimming)
-    expect((await (await get('/records?kind=HOTEL')).json()).total).toBe(0);
-    expect((await (await get('/records?kind=HOTEL,RESTAURANT')).json()).total).toBe(5);
-    expect((await (await get('/records?region=Hu%E1%BA%BF')).json()).total).toBe(0);
-    expect((await (await get('/records?excludedAllergens=peanut')).json()).total).toBe(0);
-    expect((await (await get('/records?excludedAllergens=%20%20')).json()).total).toBe(5);
-    expect((await (await get('/records?excludedAllergens=%20,%20')).json()).total).toBe(5);
-
-    for (const query of [
-      'page=0',
-      'pageSize=101',
-      'kind=BOGUS',
-      'priceLimit=-1',
-      'page=abc',
-      'q[x]=x',
-    ])
-      expect((await get('/records?' + query)).status).toBe(400);
-
-    // Valid UUID ineligible fixture must be denied by eligible=true on both detail and contacts
-    expect((await get(`/${ineligibleId}`)).status).toBe(404);
-    expect((await get(`/${ineligibleId}/contacts`)).status).toBe(404);
-    // Non-UUID and legacy gp- IDs also return 404
-    expect((await get('/unavailable')).status).toBe(404);
-    expect((await get('/gp-c33a0000000000000000000000000001')).status).toBe(404);
-
-    // Non-GET write attempts return 404
-    const originHeader = process.env.APP_ORIGIN ?? 'http://127.0.0.1:5173';
-    for (const method of ['POST', 'PATCH', 'DELETE']) {
-      const response = await fetch(`${base}/api/v1/discovery/records`, {
-        method,
-        headers: {
-          Cookie: sessionCookie,
-          Origin: originHeader,
-          'X-Vivu-Request': '1',
-          'Content-Type': 'application/json',
-        },
-        body: method === 'DELETE' ? undefined : '{}',
-      });
-      expect(response.status).toBe(404);
-    }
-  });
-
-  it('enforces DB invariants and excludes provenance-invalid rows before counts, pagination, regions and detail/contacts', async () => {
-    const existing = normalizePlace(feature('0'), 'Hà Nội', '2026-11-26T00:00:00Z');
-    await expect(
-      importRecords(fixture.pool, [{ ...existing, sourceUrl: 'ftp://example.com/source' }]),
-    ).rejects.toThrow('valid public source URL');
-    await expect(
-      importRecords(fixture.pool, [{ ...existing, sourceUrl: 'http://evil.localhost/source' }]),
-    ).rejects.toThrow('valid public source URL');
-    await expect(importRecords(fixture.pool, [{ ...existing, region: '   ' }])).rejects.toThrow(
-      'non-empty region',
-    );
-    await expect(importRecords(fixture.pool, [{ ...existing, providerId: '   ' }])).rejects.toThrow(
-      'non-empty providerId',
-    );
-
-    // DB CHECK constraints reject bad source_url, empty region, and empty provider_id directly
-    await expect(
-      fixture.pool.query('update discovery_records set source_url=$1 where id=$2', [
-        'ftp://bad.example/file',
-        existing.id,
-      ]),
-    ).rejects.toMatchObject({ code: '23514' });
-    await expect(
-      fixture.pool.query('update discovery_records set region=$1 where id=$2', [
-        '   ',
-        existing.id,
-      ]),
-    ).rejects.toMatchObject({ code: '23514' });
-    await expect(
-      fixture.pool.query('update discovery_records set provider_id=$1 where id=$2', [
-        '   ',
-        existing.id,
-      ]),
-    ).rejects.toMatchObject({ code: '23514' });
-
-    // A row with http:// host failing safeWebsite (e.g. *.localhost) is excluded BEFORE counts/pagination/regions/detail
-    const badRegionId = randomUUID();
-    await fixture.pool.query(
-      `insert into discovery_records
-       (id,provider_id,name,kind,region,address,lat,lng,categories,indicative_price,website_url,phone,source_url,fetched_at,source_updated_at,eligible,search_text)
-       values($1,'curated:bad-host','Bad Host Place','HOTEL','Phú Quốc','Phú Quốc',10.2,103.9,'{}',null,null,null,'http://evil.localhost/source',now(),null,true,'bad host place phu quoc')`,
-      [badRegionId],
-    );
-    const listPage1 = await (await get('/records?page=1&pageSize=2')).json();
-    expect(listPage1.total).toBe(5);
-    expect(listPage1.items).toHaveLength(2);
-    expect(
-      listPage1.items.every((item: { evidence: unknown[] }) => item.evidence.length === 1),
     ).toBe(true);
-    expect(await (await get('/regions')).json()).toEqual({ items: ['Hà Nội'] });
-    expect((await get(`/${badRegionId}`)).status).toBe(404);
-    expect((await get(`/${badRegionId}/contacts`)).status).toBe(404);
   });
 
-  describe('list snapshot consistency when a record changes between list reads', () => {
-    const raceId = 'c33a0000-0000-4000-8000-0000000000aa';
-    const query = { region: 'Da Nang', priceLimit: '100' };
-
-    type Queryable = { query: (sql: string, params?: unknown[]) => Promise<unknown> };
-
-    // Runs `mutate` as a separately committed statement right after the first list read of
-    // discovery_records, whether the service reads through the pool or a transaction client.
-    function interleavedDatabase(mutate: () => Promise<unknown>) {
-      const real = new Database(fixture.pool);
-      const state = { mutated: false };
-      const intercept = (target: Queryable) => async (sql: string, params?: unknown[]) => {
-        const answer = await target.query(sql, params);
-        if (!state.mutated && sql.includes('discovery_records')) {
-          state.mutated = true;
-          await mutate();
-        }
-        return answer;
-      };
-      const database = {
-        pool: { query: intercept(fixture.pool as unknown as Queryable) },
-        transaction: <T>(work: (client: PoolClient) => Promise<T>) =>
-          real.transaction((client) =>
-            work(
-              new Proxy(client, {
-                get: (target, key) =>
-                  key === 'query'
-                    ? intercept(target as unknown as Queryable)
-                    : Reflect.get(target, key, target),
-              }),
-            ),
-          ),
-      } as unknown as Database;
-      return { database, state };
-    }
-
-    beforeEach(async () => {
-      await fixture.pool.query(
-        `insert into discovery_records
-         (id,provider_id,name,kind,region,address,lat,lng,categories,indicative_price,source_url,fetched_at,eligible,search_text)
-         values($1,'audit:race','Original place','DESTINATION','Da Nang','A',16,108,'{}',50,'https://example.com/source',now(),true,'original place da nang')`,
-        [raceId],
-      );
+  it('retains confirmed allergens when a follow-up supplies the missing region (AC03, AC08)', async () => {
+    const { service, interpret } = setup({
+      intent: 'discover',
+      filters: { cuisineRegion: 'Hải Phòng', kind: 'FOOD' },
+      clarification: 'region',
     });
-
-    it.each([
-      ['hidden (and renamed)', "eligible=false, name='Hidden rename'"],
-      ['moved out of the region filter', "region='Other region'"],
-      ['priced above the price limit', 'indicative_price=90000'],
-      ['given an invalid source URL', "source_url='http://evil.localhost/private'"],
-      [
-        'hidden, moved, repriced and given an invalid source together',
-        "eligible=false, region='Other region', indicative_price=90000, source_url='http://evil.localhost/private'",
-      ],
-    ])(
-      'returns either the start snapshot or a fully re-checked state when a record is %s',
-      async (_label, change) => {
-        const snapshot = await new DiscoveryService(new Database(fixture.pool)).list(query);
-        expect(snapshot.total).toBe(1);
-        expect(snapshot.items).toHaveLength(1);
-        expect(snapshot.items[0]).toMatchObject({
-          id: raceId,
-          name: 'Original place',
-          region: 'Da Nang',
-          indicativePrice: '50',
-          evidence: [{ url: 'https://example.com/source' }],
-        });
-
-        const { database, state } = interleavedDatabase(() =>
-          fixture.pool.query(`update discovery_records set ${change} where id=$1`, [raceId]),
-        );
-        const response = await new DiscoveryService(database).list(query);
-        expect(state.mutated).toBe(true);
-        const fresh = { items: [], total: 0, page: 1, pageSize: 12 };
-        // Any mix of the two states (e.g. snapshot total with mutated row data) is a failure.
-        expect([JSON.stringify(snapshot), JSON.stringify(fresh)]).toContain(
-          JSON.stringify(response),
-        );
-        // After the request, the change is fully re-checked.
-        expect(await new DiscoveryService(new Database(fixture.pool)).list(query)).toEqual(fresh);
-      },
-    );
-
-    it('keeps total, order and page slices from one snapshot when a provenance change would shift pages', async () => {
-      const ids = ['c33a0000-0000-4000-8000-0000000000ab', 'c33a0000-0000-4000-8000-0000000000ac'];
-      for (const [index, id] of ids.entries())
-        await fixture.pool.query(
-          `insert into discovery_records
-           (id,provider_id,name,kind,region,address,lat,lng,categories,indicative_price,source_url,fetched_at,eligible,search_text)
-           values($1,$2,$3,'DESTINATION','Da Nang','A',16,108,'{}',60,'https://example.com/source',now(),true,'race place')`,
-          [id, `audit:race-${index}`, `Place ${index}`],
-        );
-      const paged = { ...query, pageSize: '1', page: '2' };
-      const snapshot = await new DiscoveryService(new Database(fixture.pool)).list(paged);
-      expect(snapshot.total).toBe(3);
-      expect(snapshot.items.map((item) => item.name)).toEqual(['Place 0']);
-
-      const { database } = interleavedDatabase(() =>
-        fixture.pool.query(
-          `update discovery_records set source_url='http://evil.localhost/private', name='Place 0 renamed' where id=$1`,
-          [ids[0]],
-        ),
-      );
-      expect(await new DiscoveryService(database).list(paged)).toEqual(snapshot);
-      const after = await new DiscoveryService(new Database(fixture.pool)).list(paged);
-      expect(after.total).toBe(2);
-      expect(after.items.map((item) => item.name)).toEqual(['Place 1']);
+    const first = await service.search({
+      mode: 'natural',
+      query: 'Tìm đặc sản Hải Phòng. Tôi dị ứng tôm.',
     });
+    expect(first.status).toBe('clarification');
+    expect(first.items).toHaveLength(0);
+    expect(first.blocks.map((block) => block.type)).toEqual(['sources', 'question']);
+    interpret.mockResolvedValue({ intent: 'discover', filters: { region: 'Hải Phòng' } });
+    const next = await service.search({
+      mode: 'natural',
+      query: 'Ở Hải Phòng',
+      previousQuery: 'Tìm đặc sản Hải Phòng. Tôi dị ứng tôm.',
+      confirmedFilters: first.interpretedFilters,
+    });
+    expect(next.interpretedFilters).toMatchObject({
+      cuisineRegion: 'Hải Phòng',
+      excludedAllergens: ['shrimp'],
+    });
+    expect(next.items.every(({ match }) => match === 'UNVERIFIED')).toBe(true);
   });
 
-  it('preserves stable UUID identity when upserting by provider_id, supports 64-bit bigint prices, and returns only safe external contacts', async () => {
-    const original = normalizePlace(feature('0'), 'Hà Nội', '2026-11-26T00:00:00Z');
-    const updated = {
-      ...normalizePlace(feature('0', { name: 'Updated name' }), 'Hà Nội', '2026-11-27T00:00:00Z'),
-      id: randomUUID(), // Different incoming UUID for the same provider_id must NOT overwrite stored PK
-      indicativePrice: '9007199254740993', // Exceeds Number.MAX_SAFE_INTEGER
+  it('asks for an unresolved allergen before returning candidates (AC03)', async () => {
+    const { service } = setup({ intent: 'discover', filters: food, clarification: 'allergen' });
+    const reply = await service.search({
+      mode: 'natural',
+      query: 'Tôi bị dị ứng, tìm đặc sản Hải Phòng.',
+    });
+    expect(reply.blocks).toEqual([
+      expect.objectContaining({ type: 'question', field: 'allergen' }),
+    ]);
+    expect(reply.items).toEqual([]);
+  });
+
+  it.each([
+    'Mẹ tôi bị dị ứng, tìm chỗ ăn ở Đà Nẵng',
+    'Tôi bị dị ứng, quán cà phê nào ở Đà Nẵng?',
+    'Tôi không bị dị ứng tôm. Bạn tôi bị dị ứng, tìm chỗ ăn ở Đà Nẵng.',
+  ])('asks about an unresolved new allergy even with an existing exclusion: %s', async (query) => {
+    const { service } = setup({ intent: 'discover', filters: { region: 'Đà Nẵng' } });
+    const reply = await service.search({
+      mode: 'natural',
+      query,
+      confirmedFilters: { excludedAllergens: ['milk'] },
+    });
+    expect(reply.interpretedFilters.excludedAllergens).toEqual(['milk']);
+    expect(reply.blocks).toContainEqual(expect.objectContaining({ field: 'allergen' }));
+    expect(reply.items).toEqual([]);
+  });
+
+  it.each([
+    ['Tôi bị dị ứng với cá, mè và tôm.', ['fish', 'sesame', 'shrimp']],
+    ['I have a shrimp allergy.', ['shrimp']],
+    ['Tôi không bị dị ứng tôm.', []],
+  ])('recognizes explicit allergy clauses: %s', async (query, exclusions) => {
+    const { service } = setup({ intent: 'discover', filters: food });
+    const reply = await service.search({ mode: 'natural', query });
+    expect(reply.requiresClarification).toBe(false);
+    expect(reply.interpretedFilters.excludedAllergens).toEqual(exclusions);
+  });
+
+  it('accepts an uncommon allergen grounded in the current query', async () => {
+    const { service } = setup({
+      intent: 'discover',
+      filters: { ...food, excludedAllergens: ['buckwheat'] },
+    });
+    const request = {
+      mode: 'natural' as const,
+      query: 'I am allergic to shrimp and buckwheat. What local food is available?',
+      confirmedFilters: { excludedAllergens: ['milk'] },
     };
-    await importRecords(fixture.pool, [updated, updated]);
-    expect((await fixture.pool.query('select count(*) from discovery_records')).rows[0].count).toBe(
-      '6',
+    const reply = await service.search(request);
+    expect(reply.requiresClarification).toBe(false);
+    expect(reply.interpretedFilters.excludedAllergens).toEqual(['milk', 'shrimp', 'buckwheat']);
+  });
+
+  it('does not persist a model guess for an unnamed allergy', async () => {
+    const { service } = setup({
+      intent: 'discover',
+      filters: { ...food, excludedAllergens: ['fish'] },
+    });
+    const reply = await service.search({
+      mode: 'natural',
+      query: 'Tôi bị dị ứng, tìm quán cà phê.',
+    });
+    expect(reply.requiresClarification).toBe(true);
+    expect(reply.interpretedFilters.excludedAllergens).toEqual([]);
+  });
+
+  it('preserves nonempty confirmed filters unless the model explicitly clears them', async () => {
+    const { service, interpret } = setup(
+      parseInterpretation({
+        intent: 'discover',
+        filters: {
+          placeTypes: [],
+          interests: [],
+          terms: [],
+          excludedAllergens: [],
+          requirements: [],
+        },
+        clearFilters: null,
+      }),
     );
-    const detail = await (await get('/' + original.id)).json();
-    expect(detail.id).toBe(original.id);
-    expect(detail.name).toBe('Updated name');
-    expect(detail.indicativePrice).toBe('9007199254740993');
-    expect((await get('/' + updated.id)).status).toBe(404);
-
-    const unsafe = normalizePlace(feature('1'), 'Hà Nội', '2026-11-26T00:00:00Z');
-    expect(await (await get('/' + unsafe.id + '/contacts')).json()).toMatchObject({
-      website: null,
-      phone: null,
-    });
-    const safe = normalizePlace(feature('2'), 'Hà Nội', '2026-11-26T00:00:00Z');
-    await fixture.pool.query('update discovery_records set website_url=$1, phone=$2 where id=$3', [
-      'https://example.com/',
-      '+84 24 1234 5678',
-      safe.id,
-    ]);
-    expect(await (await get('/' + safe.id + '/contacts')).json()).toMatchObject({
-      website: 'https://example.com/',
-      phone: '+842412345678',
-    });
+    const request = {
+      mode: 'natural',
+      query: 'Any other options?',
+      confirmedFilters: {
+        region: 'Đà Nẵng',
+        placeTypes: ['museum'],
+        interests: ['CULTURE'],
+        terms: ['Chăm'],
+        excludedAllergens: ['shrimp'],
+        requirements: ['step-free'],
+      },
+    } as const;
+    const parsed = parseRequest(request);
+    expect((await service.search(parsed)).interpretedFilters).toMatchObject(
+      request.confirmedFilters,
+    );
+    interpret.mockResolvedValue(
+      parseInterpretation({
+        intent: 'discover',
+        filters: { placeTypes: ['cafe'], terms: [] },
+        clearFilters: ['terms'],
+      }),
+    );
+    const updated = (await service.search(parsed)).interpretedFilters;
+    expect(updated.terms).toBeUndefined();
+    expect(updated).toMatchObject({ placeTypes: ['cafe'], excludedAllergens: ['shrimp'] });
   });
 
-  it('seeds and replays catalog-places.json idempotently with UUID primary keys', async () => {
-    await fixture.pool.query('truncate discovery_records');
-    await importRecords(fixture.pool, catalogPlaces);
-    await importRecords(fixture.pool, catalogPlaces);
-    const list = await (await get('/records?pageSize=20')).json();
-    expect(list.total).toBe(6);
-    expect(list.items.every((item: { id: string }) => isUuid(item.id))).toBe(true);
-    expect(await (await get('/regions')).json()).toEqual({ items: ['Hội An', 'Đà Nẵng'] });
-
-    const filtered = await (
-      await get(
-        `/records?region=${encodeURIComponent('Đà Nẵng')}&kind=DESTINATION&priceLimit=60000`,
-      )
-    ).json();
-    expect(filtered.total).toBe(2);
-    expect(filtered.items.map((item: { name: string }) => item.name)).toEqual([
-      'Bảo tàng Mỹ thuật Đà Nẵng',
-      'Bảo tàng Điêu khắc Chăm Đà Nẵng',
-    ]);
-    const fineArts = await (await get('/c33a0000-0000-4000-8000-000000000002')).json();
-    expect(fineArts.updatedAt).toBe('2026-01-21T17:00:00.000Z');
-    expect(fineArts.evidence[0].sourceId).toBe('curated:da-nang-fine-arts-museum');
-    expect(deterministicUuid('check')).toMatch(/^[0-9a-f-]{36}$/);
+  it('uses the parsed anchor on a 503, preserves explicit region precedence, and accepts manual fallback', async () => {
+    const { service, interpret } = setup({ intent: 'discover', filters: {} });
+    interpret.mockRejectedValue(new Error('unavailable'));
+    const controller = new DiscoveryController(service);
+    const response = { status: jest.fn() };
+    const request = {
+      mode: 'natural',
+      query: 'Find a museum',
+      anchor: 'Đà Nẵng',
+      confirmedFilters: { placeTypes: ['museum'] },
+    };
+    const outage = await controller.search(request, response);
+    expect(response.status).toHaveBeenLastCalledWith(503);
+    expect(outage.interpretedFilters).toMatchObject({ region: 'Đà Nẵng', placeTypes: ['museum'] });
+    const explicit = await controller.search(
+      {
+        ...request,
+        confirmedFilters: { ...request.confirmedFilters, region: 'Hải Phòng' },
+      },
+      response,
+    );
+    expect(explicit.interpretedFilters.region).toBe('Hải Phòng');
+    response.status.mockClear();
+    const manual = await controller.search(
+      {
+        mode: 'manual',
+        confirmedFilters: outage.interpretedFilters,
+      },
+      response,
+    );
+    expect(manual.items.map(({ id }) => id)).toEqual(['place-cham-museum']);
+    expect(response.status).not.toHaveBeenCalled();
+    await expect(controller.search({ mode: 'natural' }, response)).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(interpret).toHaveBeenCalledTimes(2);
   });
 
-  it('upgrades cleanly from the three main migrations to 0003_discovery_catalog while preserving existing users', async () => {
-    const db = await isolatedDatabase();
+  it('does not invent matches for a requested dish in an uncovered area (AC04)', async () => {
+    const { service } = setup({ intent: 'discover', filters: { ...food, region: 'Hà Nội' } });
+    const reply = await service.search({ mode: 'natural', query: 'Đặc sản Hải Phòng ở Hà Nội' });
+    expect(reply.status).toBe('no_matches');
+    expect(reply.items).toHaveLength(0);
+  });
+
+  it('removes known conflicts from generated Places terms and explains explicit conflicts', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      VIVU_DISCOVERY_GOOGLE_PLACES_KEY: 'mock-key',
+    });
     try {
-      const journal = JSON.parse(
-        await readFile(resolve(ROOT, 'apps/api/drizzle/meta/_journal.json'), 'utf8'),
+      const { service, providers, interpret } = setup({
+        intent: 'discover',
+        filters: { region: food.region, cuisineRegion: food.cuisineRegion },
+      });
+      const request = { mode: 'natural', query: 'Tìm đặc sản Hải Phòng. Tôi dị ứng tôm.' } as const;
+      const reply = await service.search(request);
+      expect(providers.places).toHaveBeenCalledTimes(2);
+      expect(providers.places).toHaveBeenCalledWith(
+        'Bánh mì cay Hải Phòng',
+        expect.anything(),
+        undefined,
       );
-      await db.pool.query(
-        'create schema drizzle; create table drizzle.__drizzle_migrations(id serial primary key,hash text not null,created_at bigint)',
+      expect(providers.places).not.toHaveBeenCalledWith(
+        expect.stringMatching(/bánh đa cua/i),
+        expect.anything(),
+        undefined,
       );
-      for (const entry of journal.entries.slice(0, 3)) {
-        const sql = await readFile(resolve(ROOT, `apps/api/drizzle/${entry.tag}.sql`), 'utf8');
-        await db.pool.query(sql.replaceAll('--> statement-breakpoint', ''));
-        await db.pool.query(
-          'insert into drizzle.__drizzle_migrations(hash,created_at) values($1,$2)',
-          [createHash('sha256').update(sql).digest('hex'), entry.when],
-        );
-      }
-      const userId = (
-        await db.pool.query(
-          `insert into users(email,display_name,password_hash,email_verified_at,auth_method)
-           values('upgrade-kept@example.com','Kept User','hash',now(),'password') returning id`,
-        )
-      ).rows[0].id;
-      await migrate(db.pool);
-      await migrate(db.pool);
-      expect((await db.pool.query('select id,email from users')).rows).toEqual([
-        { id: userId, email: 'upgrade-kept@example.com' },
-      ]);
-      expect(
-        (await db.pool.query('select count(*)::int as n from drizzle.__drizzle_migrations')).rows[0]
-          .n,
-      ).toBe(4);
-      const idType = (
-        await db.pool.query(
-          "select data_type from information_schema.columns where table_schema='public' and table_name='discovery_records' and column_name='id'",
-        )
-      ).rows[0].data_type;
-      expect(idType).toBe('uuid');
+      expect(reply.items.map(({ id }) => id)).not.toContain('food-banh-da-cua');
+
+      jest.mocked(providers.places).mockClear();
+      interpret.mockResolvedValue({
+        intent: 'discover',
+        firstTool: 'places',
+        filters: { region: food.region, terms: ['Quán Bánh Đa Cua'] },
+      });
+      const explicit = await service.search({
+        ...request,
+        query: 'Tìm quán bánh đa cua. Tôi dị ứng tôm.',
+      });
+      expect(explicit).toMatchObject({ status: 'no_matches', items: [] });
+      expect(explicit.blocks).toContainEqual(
+        expect.objectContaining({ text: expect.stringContaining('conflicts') }),
+      );
+      expect(providers.places).not.toHaveBeenCalled();
     } finally {
-      await db.close();
+      env.restore();
+    }
+  });
+
+  it.each([
+    ['Danang', 'Đà Nẵng'],
+    ['Hanoi', 'Hà Nội'],
+    ['Haiphong', 'Hải Phòng'],
+    ['Ho Chi Minh City', 'Thành phố Hồ Chí Minh'],
+    ['Saigon', 'Thành phố Hồ Chí Minh'],
+    ['HCMC', 'Thành phố Hồ Chí Minh'],
+    ['QuangNinh', 'Quảng Ninh'],
+  ])('matches aliases both ways: %s and %s', (alias, city) => {
+    expect(matchesRegion('123, ' + city + ', Vietnam', alias)).toBe(true);
+    expect(matchesRegion(alias, city)).toBe(true);
+    expect(matchesRegion('Another city, Vietnam', alias)).toBe(false);
+    expect(matchesRegion('Street ' + alias + 'land, Another City', city)).toBe(false);
+  });
+
+  it('does not interpret a street named after a city as the search area', () => {
+    const address = 'Đường Hà Nội, Thủ Đức, Thành phố Hồ Chí Minh';
+    expect(matchesRegion(address, 'Hanoi')).toBe(false);
+    expect(matchesRegion(address, 'Ho Chi Minh City')).toBe(true);
+  });
+
+  it('uses only cited terms from web lookup and excludes known conflicts after expansion', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      OPENAI_API_KEY: 'mock-key',
+      VIVU_DISCOVERY_OPENAI_WEB_SEARCH: '1',
+      VIVU_DISCOVERY_GOOGLE_PLACES_KEY: 'mock-key',
+    });
+    const excerpt = 'The food tour includes bánh đa cua and bánh mì cay. ';
+    const outputText = (text: string, annotations: unknown[] = []) => ({
+      type: 'message',
+      content: [{ type: 'output_text', text, annotations }],
+    });
+    const response = (output: unknown[]) =>
+      new Response(JSON.stringify({ status: 'completed', output }));
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        response([
+          { type: 'web_search_call' },
+          outputText(excerpt + '[1]', [
+            {
+              type: 'url_citation',
+              start_index: excerpt.length,
+              end_index: excerpt.length + 3,
+              url: 'https://example.org/food-tour',
+              title: 'Food tour',
+            },
+          ]),
+        ]),
+      )
+      .mockResolvedValueOnce(
+        response([
+          outputText(JSON.stringify({ terms: ['bánh đa cua', 'bánh mì cay', 'invented dish'] })),
+        ]),
+      );
+    try {
+      const { service, providers } = setup({
+        intent: 'discover',
+        firstTool: 'knowledge',
+        topic: 'regional food tour',
+        filters: { region: 'Hải Phòng' },
+      });
+      const reply = await service.search({
+        mode: 'natural',
+        query: 'Find local food in Hải Phòng. I am allergic to shrimp.',
+      });
+      expect(reply.blocks).toContainEqual(
+        expect.objectContaining({
+          type: 'sources',
+          items: [expect.objectContaining({ url: 'https://example.org/food-tour' })],
+        }),
+      );
+      expect(providers.places).toHaveBeenCalledTimes(1);
+      expect(providers.places).toHaveBeenCalledWith(
+        'bánh mì cay Hải Phòng',
+        expect.anything(),
+        undefined,
+      );
+    } finally {
+      fetchMock.mockRestore();
+      env.restore();
+    }
+  });
+
+  it.each(['cafe', 'coffee_shop'])('normalizes multi-type Places with %s', async (providerType) => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      VIVU_DISCOVERY_GOOGLE_PLACES_KEY: 'mock-key',
+    });
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            places: [
+              {
+                id: 'multi',
+                displayName: { text: 'Cafe fixture' },
+                formattedAddress: '123, Đà Nẵng, Vietnam',
+                types: ['restaurant', providerType, 'food'],
+              },
+              {
+                id: 'restaurant',
+                displayName: { text: 'Restaurant fixture' },
+                formattedAddress: '123, Đà Nẵng, Vietnam',
+                types: ['restaurant'],
+              },
+              {
+                id: 'wrong-city',
+                displayName: { text: 'Other city' },
+                formattedAddress: '123, Hà Nội, Vietnam',
+                types: ['cafe'],
+              },
+            ],
+          }),
+        ),
+    );
+    try {
+      const service = new DiscoveryService(new DiscoveryProviders());
+      const response = await service.search({
+        mode: 'manual',
+        confirmedFilters: {
+          region: 'Danang',
+          placeTypes: ['cafe'],
+          interests: ['RELAXATION'],
+        },
+      });
+      expect(response.items).toEqual([
+        expect.objectContaining({ id: 'google:multi', type: 'cafe' }),
+      ]);
+      expect(response.items[0]).not.toHaveProperty('providerTypes');
+      expect(response.blocks).toContainEqual({
+        type: 'places',
+        interest: 'RELAXATION',
+        ids: ['google:multi'],
+      });
+      expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
+        includedType: 'cafe',
+        strictTypeFiltering: false,
+      });
+    } finally {
+      fetchMock.mockRestore();
+      env.restore();
+    }
+  });
+
+  it('rejects model IDs, planning instructions, unknown filter types and nonpositive budgets (AC05)', () => {
+    expect(() =>
+      parseInterpretation({ intent: 'discover', filters: {}, recordIds: ['fake'] }),
+    ).toThrow();
+    expect(() =>
+      parseInterpretation({ intent: 'discover', filters: { placeTypes: ['made_up'] } }),
+    ).toThrow();
+    expect(() =>
+      parseInterpretation({ intent: 'discover', filters: {}, tool: 'save_trip' }),
+    ).toThrow();
+    expect(() => parseRequest({ mode: 'manual', confirmedFilters: { priceLimit: -10 } })).toThrow();
+  });
+
+  it('returns manual filters during an outage and searches without a model call (AC06)', async () => {
+    const { service, interpret } = setup({ intent: 'discover', filters: {} });
+    interpret.mockRejectedValue(new Error('unavailable'));
+    const reply = await service.search({
+      mode: 'natural',
+      query: 'Find a museum',
+      anchor: 'Đà Nẵng',
+      confirmedFilters: { placeTypes: ['museum'] },
+    });
+    expect(reply.status).toBe('unavailable');
+    expect(reply.interpretedFilters).toMatchObject({ region: 'Đà Nẵng', placeTypes: ['museum'] });
+    const manual = await service.search({
+      mode: 'manual',
+      confirmedFilters: reply.interpretedFilters,
+    });
+    expect(manual.items.map((item) => item.id)).toEqual(['place-cham-museum']);
+    expect(interpret).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses interests to group supported candidates and retains explicit type limits (AC07)', async () => {
+    const { service } = setup({
+      intent: 'discover',
+      filters: { interests: ['CULTURE', 'SCENERY'] },
+    });
+    const reply = await service.search({
+      mode: 'natural',
+      query: 'Văn hóa và chụp ảnh',
+      anchor: 'Đà Nẵng',
+    });
+    expect(reply.requiresClarification).toBe(false);
+    expect(reply.blocks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'places',
+          interest: 'CULTURE',
+          ids: expect.arrayContaining(['place-cham-museum']),
+        }),
+        expect.objectContaining({
+          type: 'places',
+          interest: 'SCENERY',
+          ids: expect.arrayContaining(['place-my-khe']),
+        }),
+      ]),
+    );
+    expect(reply.items.find((item) => item.id === 'place-cham-museum')?.mapsUrl).toMatch(
+      /^https:\/\/www\.google\.com\/maps\/search/,
+    );
+    const exact = await service.search({
+      mode: 'manual',
+      anchor: 'Đà Nẵng',
+      confirmedFilters: { placeTypes: ['cafe'] },
+    });
+    expect(exact.items).toEqual([]);
+  });
+
+  it('can do knowledge only and keep source links (AC08)', async () => {
+    const { service, providers } = setup({
+      intent: 'knowledge',
+      topic: 'What is Cham sculpture?',
+      filters: {},
+    });
+    jest.spyOn(providers, 'knowledge').mockResolvedValue([
+      {
+        sourceId: 'museum',
+        url: 'https://example.com/info',
+        title: 'Museum',
+        excerpt: 'Information about the museum.',
+      },
+    ]);
+    const places = jest.spyOn(providers, 'places');
+    const reply = await service.search({ mode: 'natural', query: 'What is Cham sculpture?' });
+    expect(reply.status).toBe('information');
+    expect(reply.blocks[0]).toMatchObject({
+      type: 'sources',
+      items: [expect.objectContaining({ sourceId: 'museum' })],
+    });
+    expect(places).not.toHaveBeenCalled();
+  });
+
+  it('honors tool order and conditionally searches public knowledge after zero eligible candidates (AC08)', async () => {
+    const previous = process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY;
+    process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY = 'mock-key';
+    try {
+      const { service, providers, interpret } = setup({
+        intent: 'discover',
+        filters: { region: 'Huế', cuisineRegion: 'Huế', interests: ['FOOD'] },
+        firstTool: 'knowledge',
+        topic: 'Đặc sản Huế',
+        lookupWhen: 'always',
+      });
+      const calls: string[] = [];
+      jest.spyOn(providers, 'knowledge').mockImplementation(async () => {
+        calls.push('web');
+        return [
+          {
+            url: 'https://example.com/guide',
+            sourceId: 'guide',
+            title: 'Guide',
+            excerpt: 'Bún bò Huế',
+          },
+        ];
+      });
+      jest.spyOn(providers, 'expandTerms').mockImplementation(async () => {
+        calls.push('expand');
+        return ['Bún bò'];
+      });
+      jest.spyOn(providers, 'places').mockImplementation(async () => {
+        calls.push('places');
+        return [];
+      });
+
+      await service.search({ mode: 'natural', query: 'Tìm đặc sản Huế' });
+      expect(calls).toEqual(['web', 'expand', 'places']);
+
+      calls.length = 0;
+      interpret.mockResolvedValue({
+        intent: 'discover',
+        filters: { region: 'Huế', terms: ['Bún bò'] },
+        firstTool: 'places',
+        topic: 'Bún bò Huế',
+        lookupWhen: 'if_empty',
+      });
+      await service.search({ mode: 'natural', query: 'Tìm bún bò ở Huế' });
+      expect(calls).toEqual(['places', 'web']);
+    } finally {
+      if (previous === undefined) delete process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY;
+      else process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY = previous;
+    }
+  });
+
+  it('merges shared eligible PostgreSQL catalog records and deduplicates identical places across catalog and live providers', async () => {
+    const providers = new DiscoveryProviders();
+    jest.spyOn(providers, 'interpret').mockResolvedValue({
+      intent: 'discover',
+      filters: { region: 'Đà Nẵng' },
+    });
+    jest.spyOn(providers, 'places').mockResolvedValue([
+      {
+        id: 'google:dup-cham',
+        kind: 'DESTINATION',
+        name: 'Bảo tàng Điêu khắc Chăm',
+        region: 'Đà Nẵng',
+        provider: 'GOOGLE',
+        evidence: [
+          { sourceId: 'google', title: 'Google Maps', url: 'https://maps.google.com/?q=1' },
+        ],
+      },
+    ]);
+    const previous = process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY;
+    process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY = 'mock-key';
+    const fakeCatalog = {
+      listEligibleForSearch: async () => [
+        {
+          id: 'c33a0000-0000-4000-8000-000000000002',
+          kind: 'DESTINATION' as const,
+          name: 'Bảo tàng Mỹ thuật Đà Nẵng',
+          region: 'Đà Nẵng',
+          address: '78 Lê Duẩn, Đà Nẵng',
+          point: { lat: 16.0711, lng: 108.2177 },
+          priceVnd: 20000,
+          evidence: [
+            {
+              sourceId: 'curated:da-nang-fine-arts-museum',
+              title: 'Official catalog source',
+              url: 'https://danangfantasticity.com/museum',
+            },
+          ],
+          ingredientKnowledge: 'UNKNOWN' as const,
+          crossContactKnowledge: 'UNKNOWN' as const,
+        },
+      ],
+    };
+    try {
+      const service = new DiscoveryService(providers, fakeCatalog as never);
+      const reply = await service.search({ mode: 'natural', query: 'Find places in Đà Nẵng' });
+      expect(reply.items.map((item) => item.id)).toContain('c33a0000-0000-4000-8000-000000000002');
+      // Identical normalized name+region ("Bảo tàng Điêu khắc Chăm" + "Đà Nẵng") is deduplicated.
+      expect(reply.items.filter((item) => item.name === 'Bảo tàng Điêu khắc Chăm')).toHaveLength(1);
+    } finally {
+      if (previous === undefined) delete process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY;
+      else process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY = previous;
+    }
+  });
+});
+
+describe('OpenAI adapter', () => {
+  it('uses server bearer authentication and a strict tool-routing schema', async () => {
+    const previous = process.env.OPENAI_API_KEY;
+    process.env.OPENAI_API_KEY = 'mock-key';
+    const spy = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: 'completed',
+          output: [
+            {
+              type: 'message',
+              content: [
+                {
+                  type: 'output_text',
+                  text: JSON.stringify({ intent: 'discover', filters: food }),
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    try {
+      const input = { mode: 'natural', query: 'Đặc sản Hải Phòng' } as const;
+      expect(await new DiscoveryProviders().interpret(input)).toMatchObject({
+        intent: 'discover',
+        filters: food,
+      });
+      expect(spy).toHaveBeenCalledTimes(1);
+      const [url, init] = spy.mock.calls[0];
+      expect(url).toBe('https://api.openai.com/v1/responses');
+      expect(init?.headers).toMatchObject({ Authorization: 'Bearer mock-key' });
+      expect(JSON.parse(String(init?.body))).toMatchObject({
+        store: false,
+        text: {
+          format: {
+            type: 'json_schema',
+            strict: true,
+            schema: {
+              properties: {
+                firstTool: { enum: ['knowledge', 'places', null] },
+                lookupWhen: { enum: ['always', 'if_empty', null] },
+              },
+            },
+          },
+        },
+        input: JSON.stringify(input),
+      });
+    } finally {
+      spy.mockRestore();
+      if (previous === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = previous;
     }
   });
 });

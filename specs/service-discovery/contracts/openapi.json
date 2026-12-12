@@ -3,7 +3,7 @@
   "info": {
     "title": "ViVu Source-backed Manual Discovery",
     "version": "0.4.0",
-    "description": "Manual catalog seeded with a small selection of records from official venue and tourism sources; production curation and freshness decisions remain open under issue 32."
+    "description": "Signed-in manual catalog seeded with curated official venue/tourism records (issue 33 increment) plus approved Provider publication and Goong precedence models (issue 32 decisions pending)."
   },
   "servers": [
     {
@@ -125,8 +125,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Valid signed-in session required."
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/discovery/{recordId}": {
@@ -155,7 +163,7 @@
             }
           },
           "404": {
-            "description": "Missing or ineligible record",
+            "description": "Missing or ineligible record with no eligible source-backed fallback",
             "content": {
               "application/json": {
                 "schema": {
@@ -163,8 +171,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Valid signed-in session required."
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/discovery/regions": {
@@ -193,8 +209,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Valid signed-in session required."
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     }
   },
@@ -284,8 +308,52 @@
             },
             "description": "Only known evidence-backed allergens; unknown ingredient/cross-contact states must remain explicit."
           },
+          "provenanceKind": {
+            "type": "string",
+            "enum": [
+              "SOURCE_CURATED",
+              "PROVIDER_SUBMITTED"
+            ]
+          },
+          "menuItems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "priceVnd"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "priceVnd": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "description": "Restaurant only. At least one item is required when submitting a restaurant listing."
+          },
+          "indicativeNightlyPriceVnd": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Hotel only. Indicative VND per night, required when submitting a hotel listing."
+          },
+          "photoUrls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "description": "Optional HTTPS photo links. Do not fetch remote images from the API."
+          },
           "address": {
-            "type": "string"
+            "type": "string",
+            "description": "Public service address from the current approved linked listing when supplied, otherwise from the eligible catalog record if known."
           },
           "lat": {
             "type": "number"
@@ -385,7 +453,15 @@
           "message"
         ]
       }
+    },
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "vivu.sid"
+      }
     }
   },
-  "x-scope-authority": "specs/_shared/business/scope-update.md"
+  "x-scope-authority": "specs/_shared/business/scope-update.md",
+  "x-public-eligibility": "BR43-BR45: exclude ineligible Provider listing fields and hidden/nonpublic reviews before retrieval/counts/pagination. For a confirmed link, apply approved supplied Provider fields over the eligible Goong record without duplicating its ID; fall back to Goong when a field is absent or Provider publication is withdrawn. Check current review-set version before serving summaries, including in-flight output. Never expose private profile/evidence fields."
 }

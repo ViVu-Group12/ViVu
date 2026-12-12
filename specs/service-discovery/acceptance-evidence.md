@@ -74,3 +74,24 @@ Complete the approved Provider cases and integrated transitions before full-stor
 acceptance or task completion. Do not replace the approved requirements with this
 smaller tested slice. Catalog pagination still loads matching ID/source pairs into
 memory before slicing; large-catalog scalability has not been demonstrated.
+
+---
+
+## Post-merge verification (main integrated with PR #69)
+
+Date: 13 December 2026 (Asia/Saigon). Source: `feat/33-goong-explore` merging `origin/main` (`92297ec`, including PR #47, #51, #70, and #71) onto `d70ccb9`.
+Source build SHA-256: `8089b91ef2015ca5cf6ff029585815e7913f8bd53041473cbc1da8faea035864` (`python tools/identify_build.py`).
+
+- `npm run verify` (isolated PostgreSQL 18 `fe12ce3f`, `127.0.0.1:54537`, `TEST_DATABASE_URL`, `AUTH_SECRET` 48 chars, `MAIL_MODE=preview`, shut down cleanly in `finally` with `exit 0`): Exit 0
+  - `python3 tools/validate_docs.py`: Pass (155 Markdown files, 10 features, 23 user stories, 169 acceptance scenarios, 10 JSON API contracts).
+  - `npm run lint`: Pass (0 errors; 2 pre-existing warnings in `VietnamMap.tsx` and `maps-review/main.tsx`).
+  - `npm run typecheck`: Pass (`@vivu/api` and `@vivu/web`).
+  - `@vivu/api` Jest: 19 suites passed, 223 tests passed, 0 failed, 0 skipped (preserves all 17 catalog/snapshot/migration tests in [catalog discovery suite](../../apps/api/test/catalog-discovery.spec.ts), US019 natural discovery + shared DB deduplication tests in [natural discovery suite](../../apps/api/test/discovery.spec.ts), and signed-in HTTP boundary tests in [discovery HTTP suite](../../apps/api/test/discovery-http.spec.ts)).
+  - `@vivu/web` Vitest: 9 files passed, 51 tests passed, 0 failed, 0 skipped (including [shared Explore integration suite](../../apps/web/test/explore-shared-discovery.spec.tsx) covering AI-populated manual controls, manual edits/pagination reset, follow-up exclusions, clarification retention, stale/out-of-order response rejection, and AI failure with working manual fallback).
+- `npm run build`: Exit 0 (`nest build` and `tsc -b && vite build`).
+- `npm exec -w @vivu/api -- drizzle-kit check`: Exit 0.
+- Playwright browser acceptance (`BROWSER_DATABASE_URL`, mocked Goong tiles and external venue navigation, ignored local Vite realpath wrapper):
+  - `tests/browser/discovery-catalog.spec.ts` + `tests/browser/create-trip.spec.ts`: 14 passed, 0 failed, 0 skipped (`Exit 0`), including anonymous `401` across both `/api/v1/discovery/*` and `POST /api/discovery/search`.
+- `npm run format:check -- --end-of-line auto`: Exit 0. Default `npm run format:check` flags 146 pre-existing CRLF-only Windows checkout files (`exit 1`). `git diff --check`: Exit 0.
+
+Updated status note: [PR #71](https://github.com/VuxLaan156/ViVu/pull/71) is now merged in `main`. Baseline US009-AC01–AC03 and shared US019/Explore controls pass locally with mocked providers/tiles; Provider publication/moderation/Goong match confirmation (`US009-AC04–AC08`), live OpenAI/Google Places calls, real device `tel:` handler invocation, and large-catalog SQL pagination remain pending/unverified.

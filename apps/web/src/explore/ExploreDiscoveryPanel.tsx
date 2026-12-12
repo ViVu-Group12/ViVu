@@ -2,11 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../api';
 import type { SelectedPlace } from '../map/goong';
+import type { Kind, SearchResult } from '../../../api/src/discovery/types';
 import danang from '../assets/planner/danang.png';
 import halong from '../assets/planner/halong.png';
 import hoian from '../assets/planner/hoian.png';
 import { demoPlaces, matchDemoPlaces } from './demoPlaces';
 import { DemoPlaceDetails } from './DemoPlaceDetails';
+import {
+  dedupeSearchItems,
+  describeActiveFilters,
+  emptySharedFilters,
+  hasActiveSharedFilters,
+  type SharedDiscoveryFilters,
+} from './sharedDiscoveryState';
 import './explore-panel.css';
 
 export type CatalogPlace = {
@@ -58,12 +66,13 @@ const regionalPhotos = new Map([
 
 type Remote<T> = { state: 'loading' | 'error' } | { state: 'ready'; data: T };
 
-function useCatalogData<T>(path: string): [Remote<T>, () => void] {
+function useCatalogData<T>(path: string | null): [Remote<T>, () => void] {
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState<{ path: string; retry: number; response: Remote<T> } | null>(
     null,
   );
   useEffect(() => {
+    if (!path) return;
     const request = new AbortController();
     void api<T>(path, { signal: request.signal })
       .then((data) => {
@@ -75,7 +84,9 @@ function useCatalogData<T>(path: string): [Remote<T>, () => void] {
     return () => request.abort();
   }, [path, retry]);
   return [
-    result?.path === path && result.retry === retry ? result.response : { state: 'loading' },
+    path && result?.path === path && result.retry === retry
+      ? result.response
+      : { state: 'loading' },
     () => setRetry((value) => value + 1),
   ];
 }
@@ -84,6 +95,7 @@ function toggle<T>(items: T[], item: T) {
   return items.includes(item) ? items.filter((value) => value !== item) : [...items, item];
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const emptyRecords: CatalogPlace[] = [];
 
 type Props = {
@@ -96,6 +108,12 @@ type Props = {
   hidden?: boolean;
   goongPlace?: SelectedPlace | null;
   onAddPlace?: (place: { name: string }) => void;
+  sharedFilters?: SharedDiscoveryFilters;
+  onSharedFiltersChange?: (next: SharedDiscoveryFilters) => void;
+  activeSource?: 'catalog' | 'ai';
+  aiResult?: SearchResult | null;
+  aiFailedMessage?: string;
+  onUseArea?: (region: string) => void;
 };
 
 export function ExploreDiscoveryPanel({
@@ -108,20 +126,44 @@ export function ExploreDiscoveryPanel({
   hidden = false,
   goongPlace,
   onAddPlace,
+  sharedFilters,
+  onSharedFiltersChange,
+  activeSource = 'catalog',
+  aiResult = null,
+  aiFailedMessage = '',
+  onUseArea,
 }: Props) {
   const [language, setLanguage] = useState(0);
   const tx = (en: string, vi: string) => (language ? vi : en);
-  const [input, setInput] = useState(initialQuery);
-  const [query, setQuery] = useState(initialQuery);
-  const [kind, setKind] = useState<string[]>([]);
-  const [excluded, setExcluded] = useState<string[]>([]);
-  const [region, setRegion] = useState('');
-  const [priceInput, setPriceInput] = useState('');
-  const [price, setPrice] = useState('');
+  const [localFilters, setLocalFilters] = useState<SharedDiscoveryFilters>(() => ({
+    ...emptySharedFilters(),
+    q: initialQuery,
+  }));
+  const filters = sharedFilters ?? localFilters;
+  const query = filters.q;
+  const kind = filters.kinds;
+  const excluded = filters.excludedAllergens;
+  const region = filters.region;
+  const price = filters.priceLimit;
+  const [input, setInput] = useState(query);
+  const [priceInput, setPriceInput] = useState(price);
   const [page, setPage] = useState(1);
+  useEffect(() => {
+    setInput(query);
+  }, [query]);
+  useEffect(() => {
+    setPriceInput(price);
+  }, [price]);
+  const updateFilters = (next: SharedDiscoveryFilters) => {
+    setPage(1);
+    if (onSharedFiltersChange) onSharedFiltersChange(next);
+    else setLocalFilters(next);
+  };
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const detailsButton = useRef<HTMLButtonElement | null>(null);
-  const [regions, retryRegions] = useCatalogData<{ items: string[] }>(endpoint + '/regions');
+  const [regions, retryRegions] = useCatalogData<{ items: string[] }>(
+    hidden ? null : endpoint + '/regions',
+  );
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (query) params.set('q', query);
   if (kind.length) params.set('kind', kind.join(','));
@@ -129,18 +171,48 @@ export function ExploreDiscoveryPanel({
   if (region) params.set('region', region);
   if (price) params.set('priceLimit', price);
   const [results, retryResults] = useCatalogData<{ items: CatalogPlace[]; total: number }>(
-    endpoint + '/records?' + params,
+    hidden || activeSource !== 'catalog' ? null : endpoint + '/records?' + params,
   );
   const examples = useMemo(() => {
-    if (excluded.length || price || page !== 1) return [];
+    if (activeSource !== 'catalog' || excluded.length || price || page !== 1) return [];
     return matchDemoPlaces(query).filter(
       (place) =>
         (!kind.length || kind.includes(place.kind)) && (!region || place.region === region),
     );
-  }, [excluded, kind, page, price, query, region]);
+  }, [activeSource, excluded, kind, page, price, query, region]);
   const records = results.state === 'ready' ? results.data.items : emptyRecords;
-  const pins = useMemo(
-    () => [
+  const aiItems = useMemo(
+    () =>
+      activeSource === 'ai' && aiResult && !aiFailedMessage
+        ? dedupeSearchItems(aiResult.items)
+        : [],
+    [activeSource, aiFailedMessage, aiResult],
+  );
+  const pins = useMemo(() => {
+    if (activeSource === 'ai') {
+      return aiItems
+        .filter((item) => Boolean(item.point))
+        .map((item) => ({
+          id: item.id,
+          kind: item.kind,
+          name: item.name,
+          region: item.region,
+          address: item.address ?? item.region,
+          lat: item.point!.lat,
+          lng: item.point!.lng,
+          indicativePrice: item.priceVnd !== undefined ? String(item.priceVnd) : null,
+          rating: null,
+          updatedAt: null,
+          websiteUrl: null,
+          phone: null,
+          evidence: item.evidence.map((source) => ({
+            sourceId: source.sourceId,
+            url: source.url,
+            observedAt: null,
+          })),
+        }));
+    }
+    return [
       ...examples.map((place) => ({
         ...place,
         indicativePrice: null,
@@ -151,9 +223,8 @@ export function ExploreDiscoveryPanel({
         evidence: [],
       })),
       ...records,
-    ],
-    [examples, records],
-  );
+    ];
+  }, [activeSource, aiItems, examples, records]);
   useEffect(() => onPlaces(pins), [pins, onPlaces]);
   const selectedExample = demoPlaces.find((place) => place.id === selectedId);
   const kindLabel = (place: CatalogPlace) => kinds[place.kind][language];
@@ -196,8 +267,17 @@ export function ExploreDiscoveryPanel({
             className="explore-nl-form"
             onSubmit={(event) => {
               event.preventDefault();
-              setQuery(input.trim());
-              setPage(1);
+              const nextQuery = input.trim();
+              updateFilters({
+                ...filters,
+                q: nextQuery,
+                terms: nextQuery
+                  ? nextQuery
+                      .split(',')
+                      .map((item) => item.trim())
+                      .filter(Boolean)
+                  : [],
+              });
             }}
           >
             <input
@@ -221,13 +301,17 @@ export function ExploreDiscoveryPanel({
                     <button
                       type="button"
                       key={key}
-                      aria-pressed={kind.includes(key)}
+                      aria-pressed={kind.includes(key as Kind)}
                       className={
-                        kind.includes(key) ? 'explore-chip explore-chip--active' : 'explore-chip'
+                        kind.includes(key as Kind)
+                          ? 'explore-chip explore-chip--active'
+                          : 'explore-chip'
                       }
                       onClick={() => {
-                        setKind(toggle(kind, key));
-                        setPage(1);
+                        updateFilters({
+                          ...filters,
+                          kinds: toggle(kind, key as Kind),
+                        });
                       }}
                     >
                       {names[language]}
@@ -249,13 +333,33 @@ export function ExploreDiscoveryPanel({
                           : 'explore-chip'
                       }
                       onClick={() => {
-                        setExcluded(toggle(excluded, key));
-                        setPage(1);
+                        updateFilters({
+                          ...filters,
+                          excludedAllergens: toggle(excluded, key),
+                        });
                       }}
                     >
                       {names[language]}
                     </button>
                   ))}
+                  {excluded
+                    .filter((key) => !(key in allergens))
+                    .map((key) => (
+                      <button
+                        type="button"
+                        key={key}
+                        aria-pressed={true}
+                        className="explore-chip explore-chip--allergy-active"
+                        onClick={() => {
+                          updateFilters({
+                            ...filters,
+                            excludedAllergens: toggle(excluded, key),
+                          });
+                        }}
+                      >
+                        {key}
+                      </button>
+                    ))}
                 </div>
               </div>
               <label className="explore-catalog-field">
@@ -263,11 +367,14 @@ export function ExploreDiscoveryPanel({
                 <select
                   value={region}
                   onChange={(event) => {
-                    setRegion(event.target.value);
-                    setPage(1);
+                    updateFilters({ ...filters, region: event.target.value });
                   }}
                 >
                   <option value="">{tx('All regions', 'Tất cả khu vực')}</option>
+                  {region &&
+                    (regions.state !== 'ready' || !regions.data.items.includes(region)) && (
+                      <option value={region}>{region}</option>
+                    )}
                   {regions.state === 'ready' &&
                     regions.data.items.map((name) => <option key={name}>{name}</option>)}
                 </select>
@@ -281,8 +388,7 @@ export function ExploreDiscoveryPanel({
                 className="explore-catalog-field"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  setPrice(priceInput.trim());
-                  setPage(1);
+                  updateFilters({ ...filters, priceLimit: priceInput.trim() });
                 }}
               >
                 <label>
@@ -300,19 +406,14 @@ export function ExploreDiscoveryPanel({
                   {tx('Apply price', 'Áp dụng giá')}
                 </button>
               </form>
-              {(kind.length > 0 || excluded.length > 0 || region || price || query) && (
+              {hasActiveSharedFilters(filters) && (
                 <button
                   type="button"
                   className="explore-clear-btn"
                   onClick={() => {
                     setInput('');
-                    setQuery('');
-                    setKind([]);
-                    setExcluded([]);
-                    setRegion('');
                     setPriceInput('');
-                    setPrice('');
-                    setPage(1);
+                    updateFilters(emptySharedFilters());
                   }}
                 >
                   {tx('Clear filters', 'Xóa bộ lọc')}
@@ -320,6 +421,142 @@ export function ExploreDiscoveryPanel({
               )}
             </aside>
             <div className="explore-results-column">
+              {hasActiveSharedFilters(filters) && (
+                <p className="explore-results-meta">
+                  {tx('Active filters', 'Bộ lọc đang áp dụng')}:{' '}
+                  {describeActiveFilters(filters, language).join(' · ')}
+                </p>
+              )}
+              {activeSource === 'ai' && aiFailedMessage && (
+                <div className="explore-state-box explore-state-box--error" role="alert">
+                  <p>{aiFailedMessage}</p>
+                  <p>
+                    {tx(
+                      'Your filters remain editable. Submit a manual search to load catalog places.',
+                      'Bộ lọc vẫn được giữ nguyên. Hãy bấm tìm kiếm thủ công để tải địa điểm từ catalog.',
+                    )}
+                  </p>
+                </div>
+              )}
+              {activeSource === 'ai' && !aiFailedMessage && aiResult && (
+                <>
+                  {aiResult.blocks
+                    .filter(
+                      (block) =>
+                        block.type === 'question' ||
+                        block.type === 'notice' ||
+                        block.type === 'answer',
+                    )
+                    .map((block, index) => (
+                      <p className="explore-state-box" key={index}>
+                        {block.text}
+                      </p>
+                    ))}
+                  <p className="explore-results-meta" role="status">
+                    {tx(
+                      `Showing ${aiItems.length} search results`,
+                      `Hiển thị ${aiItems.length} kết quả tìm kiếm`,
+                    )}
+                  </p>
+                  {aiItems.length === 0 && !aiResult.requiresClarification && (
+                    <p className="explore-state-box">
+                      {excluded.length
+                        ? tx(
+                            'No results with verified ingredient and cross-contact information. These places cannot be confirmed to meet your allergy filters.',
+                            'Không có kết quả với thông tin thành phần và tiếp xúc chéo đã xác minh. Chưa thể xác nhận địa điểm đáp ứng bộ lọc dị ứng.',
+                          )
+                        : tx(
+                            'No places match these filters.',
+                            'Không có địa điểm phù hợp với bộ lọc.',
+                          )}
+                    </p>
+                  )}
+                  <ul className="explore-card-list">
+                    {aiItems.map((place) => (
+                      <li className="explore-card" key={place.id}>
+                        {regionalPhotos.has(place.region) ? (
+                          <img
+                            className="explore-card-thumb"
+                            src={regionalPhotos.get(place.region)}
+                            alt=""
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div
+                            aria-hidden="true"
+                            className="explore-card-thumb explore-card-thumb--empty"
+                          >
+                            ⌖
+                          </div>
+                        )}
+                        <div className="explore-card-body">
+                          <div className="explore-card-top">
+                            <span className="explore-kind-badge">
+                              {kinds[place.kind][language]}
+                            </span>
+                            <span>
+                              {place.region}
+                              {place.provider === 'GOOGLE' ? ' · Google Maps (live)' : ''}
+                            </span>
+                          </div>
+                          <h4>{place.name}</h4>
+                          <p className="explore-card-address">{place.address ?? place.region}</p>
+                          {place.match === 'UNVERIFIED' && (
+                            <p className="explore-card-warning">
+                              {tx('Unverified', 'Chưa xác minh')} · {place.unknown.join(', ')}
+                            </p>
+                          )}
+                          {place.evidence.length > 0 && (
+                            <p className="explore-card-warning">
+                              {tx('Source', 'Nguồn')}: {place.evidence[0].title}
+                            </p>
+                          )}
+                          <div className="explore-card-footer">
+                            <strong className="explore-card-price">
+                              {place.priceVnd !== undefined
+                                ? new Intl.NumberFormat(language ? 'vi-VN' : 'en-VN').format(
+                                    place.priceVnd,
+                                  ) + ' VND'
+                                : tx('Price unknown', 'Chưa rõ giá')}
+                            </strong>
+                            {UUID_RE.test(place.id) ? (
+                              <button
+                                type="button"
+                                className="explore-details-btn"
+                                aria-label={tx(
+                                  `Details for ${place.name}`,
+                                  `Chi tiết ${place.name}`,
+                                )}
+                                onClick={(event) => {
+                                  detailsButton.current = event.currentTarget;
+                                  onSelect(place.id);
+                                }}
+                              >
+                                {tx('Details', 'Chi tiết')}
+                              </button>
+                            ) : (
+                              onUseArea && (
+                                <button
+                                  type="button"
+                                  className="explore-details-btn"
+                                  onClick={() => onUseArea(place.region)}
+                                >
+                                  {tx('Use area in Trip form', 'Dùng khu vực cho chuyến đi')}
+                                </button>
+                              )
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  {aiResult.warnings.map((warning) => (
+                    <p key={warning} className="explore-card-warning">
+                      {warning}
+                    </p>
+                  ))}
+                </>
+              )}
               {examples.length > 0 && (
                 <>
                   <p className="explore-results-meta">
@@ -362,12 +599,12 @@ export function ExploreDiscoveryPanel({
                   </ul>
                 </>
               )}
-              {results.state === 'loading' && (
+              {activeSource === 'catalog' && results.state === 'loading' && (
                 <p className="explore-state-box" role="status">
                   {tx('Loading places…', 'Đang tải địa điểm…')}
                 </p>
               )}
-              {results.state === 'error' && (
+              {activeSource === 'catalog' && results.state === 'error' && (
                 <div className="explore-state-box explore-state-box--error">
                   <p role="alert">{tx('Could not load places.', 'Không thể tải địa điểm.')}</p>
                   <button className="explore-apply-btn" type="button" onClick={retryResults}>
@@ -375,7 +612,7 @@ export function ExploreDiscoveryPanel({
                   </button>
                 </div>
               )}
-              {results.state === 'ready' && (
+              {activeSource === 'catalog' && results.state === 'ready' && (
                 <>
                   <p className="explore-results-meta" role="status">
                     {tx(

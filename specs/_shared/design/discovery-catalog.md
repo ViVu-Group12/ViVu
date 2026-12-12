@@ -1,19 +1,9 @@
-# Discovery catalog and Goong Explore
+# Discovery access and shared Explore controls
 
-Explore uses the Goong map and Places search from the Sprint 3 demo. Configure
-`GOONG_API_KEY` for server-side place lookup and `VITE_GOONG_MAPTILES_KEY` for
-browser map tiles. Live place lookup uses the signed-in traveler session and the
-existing account and IP request budgets.
+US009, US019 and US020 require a valid signed-in session. The server checks it before returning records, contact data or calling external services. Missing, invalid, expired and revoked sessions return 401. Existing request limits apply in addition to authentication.
 
-The expanded Explore panel has explicit type, region, price and dietary filters
-for public catalog records and can show labeled sample places for the demo.
-Guests can browse and open catalog details at `/discover`. The
-catalog endpoints remain available for records supplied through an approved data
-source. Run `npm run catalog:seed -w @vivu/api` after migrations to install the
-small, manually checked catalog from official venue and tourism pages. The seed
-reads a local file and makes no external requests. Live Goong search does
-not populate that catalog or establish prices, ratings or ingredient safety.
+There is no standalone catalog page or guest-browsing entry. Destinations keeps its existing interface. Explore has one editable filter state and active result list for natural-language and manual search. AI interpretation populates the manual controls. User changes and clarification retain explicit choices and mandatory exclusions. Superseded responses cannot overwrite newer edits or searches. Manual search remains available on model failure, with source attribution and unknown evidence preserved.
 
-The seed leaves other catalog records intact. Explore labels fictional examples
-as demo places. Listings without verified ingredient and cross-contact data are
-excluded when an allergy filter is selected.
+A Provider address lookup proposes Goong candidates with name, address and map position. Explicit confirmation links the stable place ID; approval then applies Provider field precedence with Goong fallback. Rejecting all candidates or a successful lookup with no match leads to an independent listing and discovery record after approval. Failed lookups offer retry, and address edits invalidate earlier decisions.
+
+These are approved requirements awaiting implementation. Application acceptance remains Not Run.

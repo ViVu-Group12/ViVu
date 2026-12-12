@@ -1,8 +1,46 @@
 """Completed checkboxes require an identified, story-traced evidence report."""
 import tempfile
+import json
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 import validate_docs as validator
+
+class ActiveScopeContracts(unittest.TestCase):
+    def check_contract(self, paths, schemas, feature_name='feature'):
+        with tempfile.TemporaryDirectory() as temporary:
+            feature = Path(temporary) / feature_name
+            (feature / 'contracts').mkdir(parents=True)
+            api = {
+                'openapi': '3.0.3', 'x-scope-status': 'active',
+                'paths': {path: {'get': {'operationId': f'op{index}',
+                    'responses': {'200': {'description': 'OK'}}}}
+                    for index, path in enumerate(paths)},
+                'components': {'schemas': schemas},
+            }
+            (feature / 'contracts/openapi.json').write_text(json.dumps(api), encoding='utf8')
+            validator.errors.clear()
+            with patch.object(validator, 'ROOT', Path(temporary)):
+                validator.check_contract(feature)
+            return list(validator.errors)
+
+    def test_provider_onboarding_and_server_granted_role_are_active(self):
+        errors = self.check_contract(['/provider/profile'], {
+            'Account': {'type': 'object', 'properties': {
+                'role': {'type': 'string', 'enum': ['TRAVELER', 'PROVIDER', 'ADMIN']}}}})
+        self.assertEqual(errors, [])
+
+    def test_booking_slots_checkout_and_payments_remain_withdrawn(self):
+        for path in ['/bookings', '/admin/bookings', '/slots', '/checkout', '/payments']:
+            with self.subTest(path=path):
+                self.assertTrue(self.check_contract([path], {}))
+
+    def test_public_registration_still_rejects_a_requested_provider_role(self):
+        errors = self.check_contract(['/auth/register'], {
+            'Registration': {'type': 'object', 'additionalProperties': False,
+                'properties': {'role': {'type': 'string', 'enum': ['PROVIDER']}}}},
+            feature_name='user-management')
+        self.assertTrue(any('Public registration must assign Traveler' in e for e in errors))
 
 class CompletedTaskEvidence(unittest.TestCase):
     def test_completed_task_requires_build_and_each_criterion_outcome(self):

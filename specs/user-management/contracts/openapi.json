@@ -1283,8 +1283,10 @@
             "type": "string",
             "enum": [
               "TRAVELER",
+              "PROVIDER",
               "ADMIN"
-            ]
+            ],
+            "description": "Public signup always assigns TRAVELER. PROVIDER is granted server-side under US025; ADMIN is provisioned separately. Role grants do not grant private Trip access."
           }
         },
         "required": [

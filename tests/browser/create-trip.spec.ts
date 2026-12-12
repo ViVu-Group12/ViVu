@@ -76,6 +76,26 @@ async function fill(page: import('@playwright/test').Page) {
   await page.getByLabel('End date', { exact: true }).fill('2099-12-03');
 }
 
+test('US019 Explore searches the catalog and opens an unsaved Trip form', async ({ page }) => {
+  await goongFixture(page);
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  const assistant = page.getByRole('complementary', { name: 'Trip Assistant' });
+  await assistant.getByLabel('Search area').fill('Đà Nẵng');
+  await assistant.getByLabel('Exact place types').selectOption('museum');
+  const responsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/api/discovery/search'),
+  );
+  await assistant.getByRole('button', { name: 'Search with these filters' }).click();
+  expect((await responsePromise).status()).toBe(200);
+  await assistant.getByRole('button', { name: 'Select on map' }).click();
+  const result = assistant.getByRole('complementary', { name: 'Map selection' });
+  await expect(result.getByRole('link', { name: 'Open on Google Maps' })).toBeVisible();
+  await result.getByRole('button', { name: 'Use area in Trip form' }).click();
+  await expect(page.getByLabel('Destination', { exact: true })).toHaveValue('Đà Nẵng');
+  const trips = await page.request.get('/api/trips');
+  expect((await trips.json()).items).toEqual([]);
+});
+
 test('live map endpoints reject direct anonymous requests before query processing', async ({
   request,
 }) => {

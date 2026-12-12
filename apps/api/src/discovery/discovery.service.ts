@@ -1,163 +1,525 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Database } from '../database.js';
-import { fold, isUuid, safePhone, safeWebsite, toIsoTimestamp } from './discovery-validation.js';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { catalog, specialtyNotes } from './catalog.js';
+import { CatalogDiscoveryService } from './catalog-discovery.service.js';
+import { DiscoveryProviders, mapsLink, matchesRegion } from './providers.js';
+import {
+  interestTypes,
+  placeKind,
+  type Block,
+  type Clarification,
+  type DiscoveryRecord,
+  type Filters,
+  type Interest,
+  type Interpretation,
+  type PlaceType,
+  type SearchItem,
+  type SearchRequest,
+  type SearchResult,
+} from './types.js';
+import { canonicalAllergen, normalize } from './validation.js';
 
-type Row = {
-  id: string;
-  provider_id: string;
-  name: string;
-  kind: string;
-  region: string;
-  address: string;
-  lat: number;
-  lng: number;
-  categories: string[];
-  indicative_price: string | null;
-  website_url: string | null;
-  phone: string | null;
-  source_url: string;
-  fetched_at: Date | string;
-  source_updated_at: Date | string | null;
+const labels: Record<Clarification, string> = {
+  region: 'Which city or area should I search?',
+  allergen: 'Which ingredient or allergen do you need to avoid?',
+  place: 'Which place are you asking about?',
+  intent: 'What would you like to find out about this destination?',
 };
 
-function record(row: Row) {
-  const sourceUrl = safeWebsite(row.source_url);
-  const fetchedAt = toIsoTimestamp(row.fetched_at);
-  const updatedAt = toIsoTimestamp(row.source_updated_at);
+const viLabels: Record<Clarification, string> = {
+  region: 'Bạn muốn tìm ở thành phố hoặc khu vực nào?',
+  allergen: 'Bạn cần tránh thành phần hoặc chất gây dị ứng nào?',
+  place: 'Bạn đang hỏi về địa điểm nào?',
+  intent: 'Bạn muốn tìm hiểu điều gì về địa phương này?',
+};
+
+const allergyWords = /\b(?:di ung|allerg(?:y|ies|ic|en))\b/;
+const allergyMarker = /(?<![\p{L}\p{N}])(?:dị ứng|di ung|allerg(?:y|ies|ic|en))(?![\p{L}\p{N}])/u;
+const allergenName =
+  /^(?:động vật có vỏ|dong vat co vo|hải sản|hai san|đậu phộng|dau phong|đậu nành|dau nanh|lúa mì|lua mi|tôm|tom|cua|cá|lạc|trứng|sữa|mè|vừng|shrimp|prawns?|crab|shellfish|seafood|peanuts?|eggs?|milk|fish|soy|wheat|sesame)(?![\p{L}\p{N}])/u;
+
+function allergyClauses(query: string) {
+  return query
+    .toLowerCase()
+    .normalize('NFC')
+    .split(/[.!?;\n]+|,\s*(?=(?:tôi|mẹ|bạn|chị|anh|i|my|we|they)\s)/u)
+    .flatMap((part) => {
+      const marker = allergyMarker.exec(part);
+      if (!marker) return [];
+      const prefix = normalize(part.slice(0, marker.index));
+      if (/(?:^| )(?:khong(?: bi)?|not|no)$/.test(prefix)) return [];
+      const tail = part
+        .slice(marker.index + marker[0].length)
+        .trim()
+        .replace(/^(?:với|voi|to)\s+/u, '');
+      // English also permits a compound noun such as "shrimp allergy".
+      const prefixName = ['allergy', 'allergies'].includes(marker[0])
+        ? allergenName.exec(part.slice(0, marker.index).trim().split(/\s+/).at(-1) ?? '')?.[0]
+        : undefined;
+      const allergens = prefixName ? [canonicalAllergen(prefixName)] : [];
+      let remaining = tail;
+      let unresolved = /^[\p{L}\p{N}]/u.test(tail) ? tail : '';
+      while (remaining) {
+        const name = allergenName.exec(remaining)?.[0];
+        if (!name) break;
+        allergens.push(canonicalAllergen(name));
+        unresolved = '';
+        const separator = /^(?:\s*,\s*|\s+(và|va|hoặc|hoac|and|or)\s+)/u.exec(
+          remaining.slice(name.length),
+        );
+        if (!separator) break;
+        remaining = remaining.slice(name.length + separator[0].length);
+        if (separator[1] && !/^(?:want|need|would|muốn|cần|tìm)\s/u.test(remaining))
+          unresolved = remaining;
+      }
+      return [{ allergens, unresolved }];
+    });
+}
+
+function result(
+  status: SearchResult['status'],
+  interpretedFilters: Filters,
+  blocks: Block[] = [],
+  items: SearchItem[] = [],
+  warnings: string[] = [],
+): SearchResult {
+  const question = blocks.find((block) => block.type === 'question');
   return {
-    id: row.id,
-    kind: row.kind,
-    name: row.name,
-    region: row.region,
-    address: row.address,
-    lat: row.lat,
-    lng: row.lng,
-    categories: row.categories,
-    indicativePrice: row.indicative_price === null ? null : String(row.indicative_price),
-    rating: null,
-    ingredientKnowledge: 'UNKNOWN',
-    crossContactKnowledge: 'UNKNOWN',
-    knownIngredients: [],
-    knownAllergens: [],
-    updatedAt,
-    fetchedAt,
-    freshness: 'UNKNOWN',
-    evidence: sourceUrl
-      ? [
-          {
-            sourceId: row.provider_id,
-            url: sourceUrl,
-            observedAt: fetchedAt,
-          },
-        ]
-      : [],
-    websiteUrl: safeWebsite(row.website_url),
-    phone: safePhone(row.phone),
+    status,
+    interpretedFilters,
+    requiresClarification: !!question,
+    clarificationQuestion: question?.text ?? null,
+    blocks,
+    items,
+    warnings,
   };
+}
+
+function matchesText(value: string, word: string) {
+  const keyword = normalize(word);
+  return !!keyword && (' ' + normalize(value) + ' ').includes(' ' + keyword + ' ');
+}
+
+function interestMatch(record: DiscoveryRecord, interest: Interest) {
+  if (record.kind === 'FOOD') return interest === 'FOOD';
+  const types = record.providerTypes ?? (record.type ? [record.type] : []);
+  return types.some((type) => (interestTypes[interest] as readonly PlaceType[]).includes(type));
+}
+
+function conflicts(record: DiscoveryRecord, exclusions: string[]) {
+  return exclusions.some((allergen) =>
+    (record.knownAllergens ?? []).some(
+      (known) =>
+        allergen === known ||
+        (['shellfish', 'seafood'].includes(allergen) && ['shrimp', 'crab'].includes(known)) ||
+        (allergen === 'seafood' && known === 'fish'),
+    ),
+  );
+}
+
+function assess(record: DiscoveryRecord, filters: Filters): SearchItem[] {
+  if (filters.region && !matchesRegion(record.region, filters.region)) return [];
+  const { providerTypes, ...publicRecord } = record;
+  const types = providerTypes ?? (record.type ? [record.type] : []);
+  const type = filters.placeTypes?.length
+    ? filters.placeTypes.find(
+        (requested) =>
+          types.includes(requested) &&
+          (!filters.kind || !providerTypes || placeKind(requested) === filters.kind),
+      )
+    : types.find(
+        (candidate) => !filters.kind || !providerTypes || placeKind(candidate) === filters.kind,
+      );
+  const kind = providerTypes && type ? placeKind(type) : record.kind;
+  if (filters.kind && filters.kind !== kind) return [];
+  if (filters.placeTypes?.length && !type) return [];
+  if (filters.priceLimit && record.priceVnd !== undefined && record.priceVnd > filters.priceLimit)
+    return [];
+  const exclusions = filters.excludedAllergens ?? [];
+  if (conflicts(record, exclusions)) return [];
+  const terms = filters.terms ?? [];
+  if (
+    !record.provider &&
+    terms.length &&
+    !terms.some((term) =>
+      [record.name, ...(record.terms ?? [])].some((value) => matchesText(value, term)),
+    )
+  )
+    return [];
+  const cuisineUnknown =
+    !!filters.cuisineRegion &&
+    !record.cuisines?.some((region) => matchesRegion(region, filters.cuisineRegion!));
+  if (cuisineUnknown && !record.provider) return [];
+
+  const unknown = [...(filters.requirements ?? [])];
+  if (filters.priceLimit && record.priceVnd === undefined) unknown.push('Price');
+  if (exclusions.length) unknown.push('Ingredients and cross-contact');
+  if (cuisineUnknown) unknown.push('Cuisine or menu');
+  if (record.provider && terms.length && !terms.some((term) => matchesText(record.name, term))) {
+    unknown.push('Requested dish or place name');
+  }
+  return [
+    {
+      ...publicRecord,
+      type,
+      kind,
+      mapsUrl:
+        record.mapsUrl ??
+        (record.kind !== 'FOOD' ? mapsLink(record.name, record.region) : undefined),
+      ...(exclusions.length
+        ? ({
+            ingredientKnowledge: record.ingredientKnowledge ?? 'UNKNOWN',
+            crossContactKnowledge: record.crossContactKnowledge ?? 'UNKNOWN',
+          } as const)
+        : {}),
+      match: unknown.length ? 'UNVERIFIED' : 'MATCH',
+      unknown: [...new Set(unknown)],
+    },
+  ];
+}
+
+const remoteKeywords: Record<Interest, string> = {
+  FOOD: 'quán ăn đặc sản',
+  CULTURE: 'di tích bảo tàng',
+  SCENERY: 'địa điểm ngắm cảnh chụp ảnh',
+  RELAXATION: 'công viên quán cà phê',
+  OUTDOORS: 'điểm tham quan thiên nhiên',
+  FAMILY: 'điểm vui chơi gia đình',
+  SHOPPING: 'chợ mua sắm',
+  NIGHTLIFE: 'giải trí về đêm',
+  STAY: 'khách sạn',
+};
+
+function makeQueries(
+  filters: Filters,
+  specialtyTerms: string[],
+): { text: string; type?: PlaceType }[] {
+  const suffix = [...new Set([filters.cuisineRegion, filters.region].filter(Boolean))].join(' ');
+  const terms = filters.terms?.length ? filters.terms : specialtyTerms;
+  const queries = filters.placeTypes?.length
+    ? filters.placeTypes.map((type) => ({
+        type,
+        text: [...terms.slice(0, 1), type, suffix].join(' '),
+      }))
+    : terms.length
+      ? terms.map((term) => ({ text: [term, suffix].join(' ') }))
+      : (filters.interests ?? []).map((interest) => ({
+          text: [remoteKeywords[interest], suffix].join(' '),
+        }));
+  if (queries.length) return queries.slice(0, 3);
+  const kind =
+    filters.kind === 'RESTAURANT'
+      ? 'quán ăn'
+      : filters.kind === 'HOTEL'
+        ? 'khách sạn'
+        : 'địa điểm du lịch';
+  return [{ text: [kind, suffix].join(' ') }];
+}
+
+function groups(
+  items: SearchItem[],
+  interests: Interest[],
+  separate: boolean,
+  records: ReadonlyMap<string, DiscoveryRecord>,
+): Block[] {
+  if (!interests.length)
+    return items.length ? [{ type: 'places', ids: items.map((item) => item.id) }] : [];
+  const remaining = new Set(items.map((item) => item.id));
+  const blocks = interests.flatMap((interest): Block[] => {
+    const ids = items
+      .filter(
+        (item) =>
+          (separate || remaining.has(item.id)) &&
+          interestMatch(records.get(item.id) ?? item, interest),
+      )
+      .map((item) => item.id);
+    ids.forEach((id) => remaining.delete(id));
+    return ids.length ? [{ type: 'places', interest, ids }] : [];
+  });
+  if (remaining.size) blocks.push({ type: 'places', ids: [...remaining] });
+  return blocks;
+}
+
+function dedupeDiscoveryRecords(records: DiscoveryRecord[]): DiscoveryRecord[] {
+  const byId = new Map<string, DiscoveryRecord>();
+  const seenIdentity = new Set<string>();
+  for (const record of records) {
+    if (byId.has(record.id)) continue;
+    const identityKey = `${normalize(record.name)}::${normalize(record.region)}`;
+    if (identityKey !== '::' && seenIdentity.has(identityKey)) continue;
+    byId.set(record.id, record);
+    if (identityKey !== '::') seenIdentity.add(identityKey);
+  }
+  return [...byId.values()];
 }
 
 @Injectable()
 export class DiscoveryService {
-  constructor(private readonly db: Database) {}
-  async list(query: Record<string, unknown>) {
-    const allowed = ['q', 'kind', 'region', 'priceLimit', 'excludedAllergens', 'page', 'pageSize'];
-    if (
-      Object.entries(query).some(
-        ([k, v]) => !allowed.includes(k) || typeof v !== 'string' || v.length > 200,
-      )
-    )
-      throw new BadRequestException('Invalid discovery filters.');
-    const integer = (key: string, fallback: number, max: number) => {
-      const value = query[key];
-      if (value === undefined) return fallback;
-      if (!/^\d+$/.test(String(value)) || Number(value) < 1 || Number(value) > max)
-        throw new BadRequestException(`Invalid ${key}.`);
-      return Number(value);
-    };
-    const page = integer('page', 1, 1000000),
-      pageSize = integer('pageSize', 12, 100);
-    const conditions = ['eligible=true'],
-      values: unknown[] = [];
-    const add = (sql: string, value: unknown) => {
-      values.push(value);
-      conditions.push(sql.replace('?', `$${values.length}`));
-    };
-    if (query.kind) {
-      const kinds = String(query.kind).split(',');
-      if (kinds.some((kind) => !['DESTINATION', 'FOOD', 'RESTAURANT', 'HOTEL'].includes(kind)))
-        throw new BadRequestException('Invalid kind.');
-      add('kind=any(?::text[])', kinds);
-    }
-    if (query.region) add('region=?', query.region);
-    if (query.q) {
-      const search = fold(String(query.q).trim());
-      if (search) add('position(? in search_text)>0', search);
-    }
-    if (query.priceLimit !== undefined) {
-      if (
-        !/^\d+$/.test(String(query.priceLimit)) ||
-        !Number.isSafeInteger(Number(query.priceLimit))
-      )
-        throw new BadRequestException('Invalid price limit.');
-      add('indicative_price<=?::bigint', query.priceLimit);
-    }
-    // Imported catalog data has no ingredient or cross-contact evidence. Unknown cannot be a safe match.
-    const excludedAllergens =
-      typeof query.excludedAllergens === 'string'
-        ? query.excludedAllergens
-            .split(',')
-            .map((item) => item.trim())
-            .filter(Boolean)
-        : [];
-    if (excludedAllergens.length > 0) conditions.push('false');
-    const where = conditions.join(' and ');
-    // Both statements must observe one snapshot: READ COMMITTED would let a concurrent commit
-    // between them change eligibility, filter fields or provenance of the page rows.
-    return this.db.transaction(async (client) => {
-      await client.query('set transaction isolation level repeatable read, read only');
-      const candidates = await client.query<{ id: string; source_url: string }>(
-        `select id, source_url from discovery_records where ${where} order by name collate "C", id`,
-        values,
-      );
-      const validIds = candidates.rows
-        .filter((row) => safeWebsite(row.source_url) !== null)
-        .map((row) => row.id);
-      const total = validIds.length;
-      const pageIds = validIds.slice((page - 1) * pageSize, page * pageSize);
-      if (pageIds.length === 0) return { items: [], total, page, pageSize };
-      const rows = await client.query<Row>(
-        'select * from discovery_records where id = any($1::uuid[]) order by name collate "C", id',
-        [pageIds],
-      );
-      return { items: rows.rows.map(record), total, page, pageSize };
-    });
-  }
-  async regions() {
-    const rows = await this.db.pool.query<{ region: string; source_url: string }>(
-      'select region, source_url from discovery_records where eligible=true group by region, source_url order by region collate "C"',
+  constructor(
+    @Inject(DiscoveryProviders) private readonly providers: DiscoveryProviders,
+    @Optional()
+    @Inject(CatalogDiscoveryService)
+    private readonly catalogService?: CatalogDiscoveryService,
+  ) {}
+
+  private async livePlaces(filters: Filters, terms: string[], warnings: string[]) {
+    if (!filters.region || filters.kind === 'FOOD' || !process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY)
+      return [];
+    const lookups = await Promise.allSettled(
+      makeQueries(filters, terms).map((query) =>
+        this.providers.places(query.text, filters, query.type),
+      ),
     );
-    const seen = new Set<string>();
-    const items: string[] = [];
-    for (const row of rows.rows) {
-      if (safeWebsite(row.source_url) && !seen.has(row.region)) {
-        seen.add(row.region);
-        items.push(row.region);
+    if (lookups.some((entry) => entry.status === 'rejected'))
+      warnings.push('Live place search is partially unavailable.');
+    return lookups.flatMap((entry) => (entry.status === 'fulfilled' ? entry.value : []));
+  }
+
+  async search(request: SearchRequest): Promise<SearchResult> {
+    let cachedDbRecords: DiscoveryRecord[] | undefined;
+    const getSharedCatalog = async () => {
+      if (!cachedDbRecords) {
+        cachedDbRecords = this.catalogService
+          ? await this.catalogService.listEligibleForSearch()
+          : [];
+      }
+      return dedupeDiscoveryRecords([...cachedDbRecords, ...catalog]);
+    };
+    const known = request.confirmedFilters ?? {};
+    let focused = catalog.find(
+      (item) => item.id === request.referencePlaceId && item.kind !== 'FOOD',
+    );
+    if (!focused && request.referencePlaceId && this.catalogService) {
+      focused = (await getSharedCatalog()).find(
+        (item) => item.id === request.referencePlaceId && item.kind !== 'FOOD',
+      );
+    }
+    const focus = focused ? { name: focused.name, region: focused.region } : undefined;
+    const priorText = [request.previousQuery, request.query].filter(Boolean).join('\n');
+    const priorAllergies = allergyClauses(request.previousQuery ?? '');
+    const currentAllergies = allergyClauses(request.query ?? '');
+    const allergies = [...priorAllergies, ...currentAllergies];
+    const protectedAllergens = [
+      ...new Set([
+        ...(known.excludedAllergens ?? []),
+        ...allergies.flatMap(({ allergens }) => allergens),
+      ]),
+    ].slice(0, 8);
+    const questionBlock = (field: Clarification): Block => ({
+      type: 'question',
+      text: /[à-ỹđ]/iu.test(priorText) ? viLabels[field] : labels[field],
+      field,
+    });
+    let interpretation: Interpretation = { intent: 'discover', filters: {} };
+    if (request.mode === 'natural') {
+      try {
+        interpretation = await this.providers.interpret(request, focus);
+      } catch {
+        return result(
+          'unavailable',
+          {
+            ...known,
+            region: known.region ?? request.anchor,
+            excludedAllergens: protectedAllergens,
+          },
+          [
+            {
+              type: 'notice',
+              text: allergies.length
+                ? 'Natural-language search is unavailable. Check and enter all allergy exclusions before using manual search.'
+                : 'Natural-language search is unavailable. Continue with manual filters.',
+            },
+            ...(currentAllergies.some(
+              ({ allergens, unresolved }) => !allergens.length || unresolved,
+            ) ||
+            (priorAllergies.length && !protectedAllergens.length)
+              ? [questionBlock('allergen')]
+              : []),
+          ],
+        );
       }
     }
-    return { items };
-  }
-  async detail(id: string) {
-    if (!isUuid(id)) throw new NotFoundException('Place not found.');
-    const result = await this.db.pool.query<Row>(
-      'select * from discovery_records where id=$1 and eligible=true',
-      [id],
+
+    const model = Object.fromEntries(
+      Object.entries(interpretation.filters).filter(
+        ([, value]) => value !== undefined && (!Array.isArray(value) || value.length > 0),
+      ),
     );
-    const row = result.rows[0];
-    if (!row || !safeWebsite(row.source_url)) throw new NotFoundException('Place not found.');
-    return record(row);
-  }
-  async contacts(id: string) {
-    const p = await this.detail(id);
-    return { recordId: p.id, website: p.websiteUrl, phone: p.phone, evidence: p.evidence };
+    const retained = { ...known };
+    for (const key of interpretation.clearFilters ?? []) delete retained[key];
+    const filters: Filters = { ...retained, ...model };
+    if (!filters.region && !interpretation.clearFilters?.includes('region'))
+      filters.region = request.anchor;
+    if (request.mode === 'natural') {
+      filters.excludedAllergens = [
+        ...new Set([...protectedAllergens, ...(filters.excludedAllergens ?? [])]),
+      ].slice(0, 8);
+      filters.requirements = [
+        ...new Set([...(known.requirements ?? []), ...(filters.requirements ?? [])]),
+      ].slice(0, 8);
+    }
+    const warnings: string[] = [];
+    const blocks: Block[] = [];
+    const question = (field: Clarification) =>
+      result('clarification', filters, [...blocks, questionBlock(field)], [], warnings);
+
+    const modelAllergens = interpretation.filters.excludedAllergens ?? [];
+    const unresolvedCurrentAllergy = currentAllergies.some(
+      ({ allergens, unresolved }) =>
+        (!allergens.length || !!unresolved) &&
+        !modelAllergens.some((name) =>
+          (normalize(unresolved) + ' ').startsWith(normalize(name) + ' '),
+        ),
+    );
+    if (
+      request.mode === 'natural' &&
+      (interpretation.clarification === 'allergen' ||
+        unresolvedCurrentAllergy ||
+        (priorAllergies.length > 0 && !filters.excludedAllergens?.length))
+    ) {
+      filters.excludedAllergens = protectedAllergens;
+      return question('allergen');
+    }
+
+    if (interpretation.intent === 'greeting')
+      return result('information', filters, [
+        {
+          type: 'answer',
+          text: 'Tell me a destination and what you would like to explore, or ask about a local place.',
+        },
+      ]);
+    if (interpretation.intent === 'outside')
+      return result('information', filters, [
+        {
+          type: 'notice',
+          text: 'I can help with travel questions, local places, and discovery filters.',
+        },
+      ]);
+    if (interpretation.intent === 'directions') {
+      if (interpretation.clarification === 'place' || !filters.terms?.length)
+        return question('place');
+      blocks.push({ type: 'notice', text: 'Choose a place below to open directions in Maps.' });
+    }
+
+    const exclusions = filters.excludedAllergens ?? [];
+    const conflictingDishes = catalog.filter(
+      (item) => item.kind === 'FOOD' && conflicts(item, exclusions),
+    );
+    const conflictsWithTerm = (term: string) =>
+      conflictingDishes.some((item) =>
+        [item.name, ...(item.terms ?? [])].some((name) => matchesText(term, name)),
+      );
+    if (filters.terms?.some(conflictsWithTerm))
+      return result('no_matches', filters, [
+        {
+          type: 'notice',
+          text: 'A requested dish conflicts with an allergen exclusion. Choose a different dish or edit your filters.',
+        },
+      ]);
+
+    const specialties =
+      !!filters.cuisineRegion &&
+      matchesRegion('Hải Phòng', filters.cuisineRegion) &&
+      (interpretation.intent === 'discover' ||
+        /\b(specialties|dac san|mon an)\b/.test(normalize(interpretation.topic ?? '')));
+    const topic = interpretation.topic;
+    let searchTerms = specialties
+      ? catalog
+          .filter((item) => item.kind === 'FOOD' && !conflictingDishes.includes(item))
+          .map((item) => item.name)
+      : [];
+    const notes = specialties ? specialtyNotes : [];
+    if (notes.length) blocks.push({ type: 'sources', items: notes });
+    const placesFirst =
+      !interpretation.clarification &&
+      interpretation.intent !== 'knowledge' &&
+      interpretation.firstTool === 'places' &&
+      !!filters.region;
+    const firstCandidates = placesFirst ? await this.livePlaces(filters, [], warnings) : [];
+    const matchBeforeLookup =
+      placesFirst &&
+      [...(await getSharedCatalog()), ...firstCandidates].some((record) =>
+        assess(record, filters).some((item) => item.match === 'MATCH'),
+      );
+    if (
+      topic &&
+      !specialties &&
+      interpretation.clarification !== 'place' &&
+      (filters.region || filters.cuisineRegion || interpretation.intent === 'knowledge') &&
+      !(interpretation.lookupWhen === 'if_empty' && matchBeforeLookup) &&
+      !/[\\@]|https?:|\b\d{8,}\b/i.test(topic) &&
+      !allergyWords.test(normalize(topic))
+    ) {
+      try {
+        const knowledge = await this.providers.knowledge(topic);
+        if (knowledge.length) blocks.push({ type: 'sources', items: knowledge });
+        if (
+          !placesFirst &&
+          interpretation.intent === 'discover' &&
+          !interpretation.clarification &&
+          filters.region &&
+          !filters.terms?.length &&
+          knowledge.length &&
+          process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY
+        ) {
+          searchTerms = (await this.providers.expandTerms(topic, knowledge)).filter(
+            (term) => !conflictsWithTerm(term),
+          );
+        }
+      } catch {
+        warnings.push('Some public information could not be retrieved or used for place search.');
+      }
+    }
+    if (interpretation.clarification) return question(interpretation.clarification);
+    if (interpretation.intent === 'knowledge') {
+      const found = blocks.some((block) => block.type === 'sources');
+      if (!found)
+        blocks.push({
+          type: 'notice',
+          text: 'No source excerpt for this question could be verified.',
+        });
+      return result(
+        found ? 'information' : warnings.length ? 'unavailable' : 'no_matches',
+        filters,
+        blocks,
+        [],
+        warnings,
+      );
+    }
+    if (request.mode === 'natural' && !filters.region) return question('region');
+
+    const records = dedupeDiscoveryRecords([
+      ...(await getSharedCatalog()),
+      ...(placesFirst ? firstCandidates : await this.livePlaces(filters, searchTerms, warnings)),
+    ]);
+
+    const recordsById = new Map(records.map((record) => [record.id, record]));
+    const interests = filters.interests ?? [];
+    const score = (record: SearchItem) =>
+      interests.filter((interest) => interestMatch(recordsById.get(record.id) ?? record, interest))
+        .length *
+        3 +
+      (filters.preferences ?? []).filter((term) => matchesText(record.name, term)).length;
+    const items = [...recordsById.values()]
+      .flatMap((record) => assess(record, filters))
+      .sort(
+        (a, b) => Number(a.match !== 'MATCH') - Number(b.match !== 'MATCH') || score(b) - score(a),
+      )
+      .slice(0, 24);
+    if (filters.excludedAllergens?.length && items.length) {
+      warnings.push(
+        'No allergy-safety guarantee. Confirm ingredients, preparation and cross-contact with the establishment.',
+      );
+    }
+    blocks.push(
+      ...groups(items, interests, interpretation.separateInterests ?? false, recordsById),
+    );
+    const status = items.some((item) => item.match === 'MATCH')
+      ? 'results'
+      : items.length
+        ? 'unverified'
+        : warnings.length
+          ? 'unavailable'
+          : 'no_matches';
+    return result(status, filters, blocks, items, warnings);
   }
 }
