@@ -47,7 +47,7 @@ When assigned a specific user story (e.g. `USxxx`):
 - **Server-Side Access Control**: Check principal (`@CurrentPrincipal()`), system role, Trip ownership, active membership, and parent-child resource relationships on every private action. UI element visibility does not protect data. Private reads return 404 to non-members.
 - **Data Integrity & Transactions**: Use database transactions (`this.db.transaction(async client => ...)`) with consistent locking (`SELECT ... FOR UPDATE`) and conflict handling for versioned entities. Never allow unauthorized planning writes or inconsistent financial allocation.
 - **User Agency & LLM Boundaries**: Travel decisions stay with the user. LLM assistance may suggest an order or route only within an explicit user selection; never invent destinations, add/remove activities, or modify itineraries without explicit user confirmation. Treat model output as untrusted structured input.
-- **Withdrawn Scope**: There is no Provider role, internal Booking, Availability Slot, checkout, or payment. Do not implement booking-related logic or entities.
+- **Scope Boundary**: Provider profile/service management and Admin approval/content moderation are active under US022-US027 (user-confirmed 5 December 2026). Public signup still assigns Traveler; Provider permissions require server-controlled onboarding and ownership checks. Internal Booking, Availability Slot, checkout and payment remain withdrawn. Do not implement booking-related logic or entities.
 
 ---
 
