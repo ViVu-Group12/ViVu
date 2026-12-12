@@ -10,3 +10,5 @@
 - [ ] T007 [US021] Implement aspect-level importance in both sentiment directions with distinct strength/concern/mixed presentation; verify important-positive, trivial-praise and linked mixed-detail scenarios (AC11-AC14).
 
 - [ ] T008 [US021] Verify US021-AC07 includes eligible reviews without attachments or itinerary Activities and excludes private optional upload data from summary inputs.
+
+- [ ] T009 [US021] Implement and verify US021-AC15 through US021-AC17 with Admin approval/moderation fixtures, current eligibility/version checks and recorded actual outcomes.

@@ -5,7 +5,7 @@ rules are explicitly distinguished from active behavior.
 
 ## Active Rules
 
-- BR01 revised: public Traveler accounts; Admin boundaries require refinement; no Provider.
+- BR01 revised: public signup assigns Traveler. Provider profiles/services and Admin approval/moderation are active under US022-US027; Provider grant is server-controlled.
 - BR02–BR04: authenticated resource access, normalized unique email and controlled role assignment;
   public registration assigns Traveler server-side and accepts no Admin/Provider role request.
 - BR05–BR08: one active Owner per Trip, valid dates/times, overlap confirmation and no silent data loss.
@@ -70,3 +70,14 @@ MX or no usable mail route with an email warning; do not reserve or send a code.
 Temporary DNS failures ask for retry and send nothing. DNS success does not establish
 individual mailbox existence; the code remains the proof of inbox access. Offline
 preview does not query DNS. See the account [design](../../user-management/rebuild-design.md).
+
+## Provider/Admin refinement, 5 December 2026
+
+- BR41: Traveler-only public signup; owner-scoped Provider application and approved Provider grant; no self-assigned Admin or implicit private Trip access.
+- BR42: owned profile/listing edits and submissions, current versions and reapproval after approved content changes; foreign private resources return 404.
+- BR43: Provider-origin publication requires approved parent/current listing, visible moderation state and nonarchived status before discovery counts/retrieval/details. Provenance and unknown evidence remain explicit.
+- BR44: Admin-only versioned decisions, required rejection/hide/restore reasons, atomic state/role/audit/eligibility writes and consistent parent-before-child locks.
+- BR45: review visibility, rating mean/count and summary evidence versions change consistently; empty results are unrated; stale/in-flight summaries fail closed. Moderation gives no private-proof access.
+- BR46: use new US022-US027 without recycling withdrawn IDs. Booking, availability slots, checkout, payment and reservation tracking remain excluded. Sprint 3 estimates/capacity remain unapproved.
+
+The [scope amendment](scope-update.md#provideradmin-sprint-3-amendment-5-december-2026) owns the full rules. Legacy BR09-BR18/BR28-BR29 remain retired; new rules do not revive old Booking workflows.
