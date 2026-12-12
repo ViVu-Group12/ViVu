@@ -10,4 +10,4 @@ Private completed uploads bound to an authenticated author and discovery record;
 
 ## Open implementation decisions
 
-Accepted formats, upload size/count, text length, malware/content checks, evidence relevance/authenticity assessment, publication/moderation policy and authorized reviewer roles, redaction, retention/deletion, orphan cleanup and repeat-visit/duplicate policy. Do not invent an Admin approval workflow or AI proof checker. No application tests have run.
+Accepted formats, upload size/count, text length, malware/content checks, evidence relevance/authenticity assessment, publication/moderation policy and authorized reviewer roles, redaction, retention/deletion, orphan cleanup and repeat-visit/duplicate policy. Admin hide/restore is now explicitly scoped by US027, without implying mandatory review preapproval or an AI proof checker. Initial publication and evidence-reviewer authorization still require decisions. No application tests have run.

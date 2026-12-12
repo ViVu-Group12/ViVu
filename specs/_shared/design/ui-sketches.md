@@ -17,4 +17,4 @@ Review participation is optional: users may skip reviewing without losing discov
 Review form: accept review text and rating without a receipt/invoice, photo, booking or itinerary Activity.
 Offer optional uploads with validation and allow valid submission without a failed upload. Show submission status;
 review detail shows eligible public text, count and mean. Evidence attachment alone never earns
-a verified-use badge. Keep private evidence out of public reads and AI inputs. Admin dashboard/curation/moderation design is pending refinement.
+a verified-use badge. Keep private evidence out of public reads and AI inputs. Provider owned-profile/service forms show draft, pending, approved and rejected states with reasons and version-conflict recovery. Provider profiles show the business address and optional photos. Each service card shows its address and either a restaurant menu with prices or a hotel nightly price in VND. Admin queues show these fields in the submitted version and support approval/rejection and hide/restore with reasons, current version and audit context. Initial review publication, appeals and optional analytics remain pending refinement.

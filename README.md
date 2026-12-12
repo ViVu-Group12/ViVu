@@ -6,11 +6,11 @@ permissions; shared expenses; and evidence-linked AI review summaries.
 
 ## Current Scope
 
-- Traveler is the public account role; Admin responsibilities remain subject to refinement.
+- Public signup assigns Traveler. Provider profile/service management and Admin approval/content moderation are active Sprint 3 scope under US022-US027.
 - Users choose their activities. LLM ordering is a read-only exact-selection preview,
   applied only after explicit authorized confirmation; manual planning remains usable.
 - Natural-language discovery exposes editable filters and preserves allergy evidence uncertainty.
-- Establishment websites/calls open externally. There is no Provider, internal Booking,
+- Establishment websites/calls open externally. There is no internal Booking,
   Slot inventory, checkout, payment or replacement booking-tracking workflow.
 - Review summaries highlight important positive and negative details independently
   of overall sentiment. Users may choose to submit reviews without evidence or an itinerary Activity; optional receipts/photos remain private; publication and evidence-handling details remain open.
@@ -20,6 +20,8 @@ permissions; shared expenses; and evidence-linked AI review summaries.
 - [Current scope authority](specs/_shared/business/scope-update.md)
 - [Feature/story index](specs/README.md) and [status inventory](specs/inventory.json)
 - [Shared specification context](specs/_shared/README.md)
+- [Issue #37 Sprint review and refined Sprint 3 backlog](docs/planning/sprint-3-backlog.md)
+- [Formatted Agile plan](docs/planning/ViVu_12_Agile_Plan.xlsx)
 - [Repository working rules](AGENTS.md)
 - [Constitution](.specify/memory/constitution.md)
 

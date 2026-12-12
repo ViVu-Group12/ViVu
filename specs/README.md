@@ -46,16 +46,23 @@ imply that a Spec Kit CLI is installed.
 | [US019](discovery-and-external-contact/us-019-natural-language-discovery/spec.md) | Search using natural language | discovery-and-external-contact |
 | [US020](discovery-and-external-contact/us-020-contact-establishment/spec.md) | Contact a hotel or restaurant externally | discovery-and-external-contact |
 | [US021](review-summarization/us-021-summarize-highlight-reviews/spec.md) | Summarize reviews and highlight important positive and negative details | review-summarization |
+| [US022](provider-management/us-022-manage-provider-profile/spec.md) | Manage a Provider profile | provider-management |
+| [US023](provider-management/us-023-manage-owned-service-listings/spec.md) | Manage owned service listings | provider-management |
+| [US024](provider-management/us-024-submit-listings-view-decisions/spec.md) | Submit listings and view decisions | provider-management |
+| [US025](admin-moderation/us-025-approve-provider-profiles/spec.md) | Approve or reject Provider profiles | admin-moderation |
+| [US026](admin-moderation/us-026-approve-moderate-listings/spec.md) | Approve and moderate service listings | admin-moderation |
+| [US027](admin-moderation/us-027-moderate-reviews/spec.md) | Moderate reviews and refresh public feedback | admin-moderation |
 
 ## Retired Story IDs
 
 US008 and US010–US012 are withdrawn and reserved; do not reuse them. Compact tombstones remain in [inventory.json](inventory.json). The removed Provider/booking specifications are available in Git history at commit `c7406e8`; they are not implementation inputs.
 
-The current tree contains eight active feature folders, 17 stories and 119 acceptance scenarios. `_shared/` holds required specification context and is not a feature or story folder.
+The current tree contains ten active feature folders, 23 stories and 161 acceptance scenarios. `_shared/` holds required specification context and is not a feature or story folder.
 
 Manual planning and selected-Activity ordering remain in scope; autonomous Trip
 generation is excluded. Natural-language discovery and review summarization are
 separate active LLM uses. External contact creates no reservation or tracking.
+Provider profile/service management and Admin approval/moderation are added under US022-US027; details and estimates are recorded in the [Sprint 3 backlog](../docs/planning/sprint-3-backlog.md).
 Review authoring is optional and requires no evidence or itinerary Activity; public ratings use eligible reviews.
 Summarization consumes authorized review text without assuming verified service use or accessing private proof.
 
