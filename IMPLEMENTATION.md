@@ -46,6 +46,11 @@ requires a session and server-side rate limits; configure server-only
 Category controls remain disabled; US009 catalog/manual filters are not implemented
 by this increment, and issue #33 remains reserved for discovery.
 
+US019 runs in the existing Explore screen and uses the same-origin API.
+See [discovery setup](specs/discovery-and-external-contact/implementation.md)
+for optional OpenAI and Google configuration. Server keys belong in the ignored
+root `.env`. Keep them out of `VITE_` variables.
+
 `npm run review:maps` serves a standalone synthetic map review at
 `http://127.0.0.1:5180`, without `.env`, API keys, a database or live provider calls.
 `npm run test:maps` and `npm run test:maps:browser` exercise that UI; fixture success

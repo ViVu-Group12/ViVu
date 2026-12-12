@@ -72,7 +72,10 @@
   font-size: 11px;
   line-height: 1.6;
 }
-.trip-assistant form {
+.trip-shell .trip-assistant[hidden] {
+  display: none;
+}
+.trip-assistant > form {
   display: flex;
   align-items: center;
   position: relative;
@@ -80,7 +83,7 @@
   padding: 14px;
   border-top: 1px solid #e2e6e3;
 }
-.trip-assistant label {
+.trip-assistant > form label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -98,7 +101,7 @@
   resize: none;
   font: inherit;
 }
-.trip-shell .trip-assistant button[type='submit'] {
+.trip-shell .trip-assistant > form button[type='submit'] {
   position: absolute;
   right: 22px;
   width: 32px;
