@@ -49,7 +49,6 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
         <div>
           <h1>Curated Vietnam Destinations</h1>
           <p>Explore handpicked regions, landmarks and local hidden gems ready for your map.</p>
-          <a href="/discover">Browse the source-backed catalog</a>
         </div>
         <label className="destination-search">
           <img src={searchIcon} alt="" />

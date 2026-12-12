@@ -371,11 +371,6 @@ export function AccountCard({
               <img src={arrow} alt="" />
             </button>
           </form>
-          {mode === 'login' && (
-            <p className="auth-switch">
-              <a href="/discover">Browse places as a guest</a>
-            </p>
-          )}
           {mode === 'verify' ? (
             <>
               {options.emailPreview && (

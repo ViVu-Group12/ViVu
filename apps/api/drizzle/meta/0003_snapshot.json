@@ -153,9 +153,10 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": true,
-          "notNull": true
+          "notNull": true,
+          "default": "gen_random_uuid()"
         },
         "provider_id": {
           "name": "provider_id",
@@ -304,6 +305,18 @@
         "discovery_name_check": {
           "name": "discovery_name_check",
           "value": "char_length(btrim(name)) between 1 and 500"
+        },
+        "discovery_region_check": {
+          "name": "discovery_region_check",
+          "value": "char_length(btrim(region)) > 0"
+        },
+        "discovery_provider_id_check": {
+          "name": "discovery_provider_id_check",
+          "value": "char_length(btrim(provider_id)) > 0"
+        },
+        "discovery_source_url_check": {
+          "name": "discovery_source_url_check",
+          "value": "source_url ~* '^https?://[^[:space:][:cntrl:]]+$'"
         }
       },
       "isRLSEnabled": false

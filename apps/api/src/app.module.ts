@@ -9,6 +9,7 @@ import { MapsController } from './maps/maps.controller.js';
 import { MapsService } from './maps/maps.service.js';
 import { MapsRequestGuard } from './maps/maps-request.guard.js';
 import { DiscoveryController } from './discovery/discovery.controller.js';
+import { DiscoveryRequestGuard } from './discovery/discovery-request.guard.js';
 import { DiscoveryService } from './discovery/discovery.service.js';
 @Module({
   imports: [AccountsModule],
@@ -19,6 +20,7 @@ import { DiscoveryService } from './discovery/discovery.service.js';
     ActivitiesService,
     MapsService,
     MapsRequestGuard,
+    DiscoveryRequestGuard,
     DiscoveryService,
   ],
 })

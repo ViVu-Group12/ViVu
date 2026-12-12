@@ -6,8 +6,9 @@ import { DemoDiscoveryReviews } from '../src/explore/DemoDiscoveryReviews';
 
 afterEach(() => vi.unstubAllGlobals());
 
+const placeId = 'c33a0000-0000-4000-8000-000000000099';
 const place = {
-  id: 'gp-test',
+  id: placeId,
   name: 'Café Hà Nội',
   region: 'Hà Nội',
   kind: 'RESTAURANT',
@@ -39,7 +40,7 @@ function Panel() {
 it('requests structured filters and fetches detail, then restores the result and keyboard focus', async () => {
   const fetcher = vi.fn(async (input: string) => {
     if (input.endsWith('/regions')) return Response.json({ items: ['Hà Nội'] });
-    if (input.endsWith('/gp-test')) return Response.json(place);
+    if (input.endsWith(`/${placeId}`)) return Response.json(place);
     return Response.json({ items: [place], total: 1 });
   });
   vi.stubGlobal('fetch', fetcher);
@@ -57,9 +58,13 @@ it('requests structured filters and fetches detail, then restores the result and
   fireEvent.click(button);
   const heading = await screen.findByRole('heading', { name: 'Café Hà Nội' });
   expect(heading).toHaveFocus();
-  expect(screen.getByRole('link', { name: 'Open website' })).toHaveAttribute(
+  const websiteLink = screen.getByRole('link', { name: 'Open website' });
+  expect(websiteLink).toHaveAttribute('href', 'https://example.com/');
+  expect(websiteLink).toHaveAttribute('target', '_blank');
+  expect(websiteLink).toHaveAttribute('rel', 'noopener noreferrer');
+  expect(screen.getByRole('link', { name: 'Call +842412345678' })).toHaveAttribute(
     'href',
-    'https://example.com/',
+    'tel:+842412345678',
   );
   fireEvent.click(screen.getByRole('button', { name: 'Back to results' }));
   expect(button).toHaveFocus();
@@ -119,7 +124,7 @@ it.each([
       'fetch',
       vi.fn(async (input: string) => {
         if (input.endsWith('/regions')) return Response.json({ items: [place.region] });
-        if (input.endsWith('/gp-test')) return Response.json({ ...place, websiteUrl, phone });
+        if (input.endsWith(`/${placeId}`)) return Response.json({ ...place, websiteUrl, phone });
         return Response.json({ items: [place], total: 1 });
       }),
     );

@@ -101,10 +101,8 @@ export function configureApp(app: INestApplication) {
   const publicDirectory = resolve(ROOT, 'apps/web/dist');
   if (existsSync(resolve(publicDirectory, 'index.html'))) {
     app.use(express.static(publicDirectory, { index: false, dotfiles: 'deny' }));
-    server.get(
-      ['/', '/login', '/register', '/trips', '/discover'],
-      (_request: Request, response: Response) =>
-        response.sendFile('index.html', { root: publicDirectory }),
+    server.get(['/', '/login', '/register', '/trips'], (_request: Request, response: Response) =>
+      response.sendFile('index.html', { root: publicDirectory }),
     );
   }
 }

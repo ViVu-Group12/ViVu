@@ -714,31 +714,3 @@
   height: 100%;
   object-fit: cover;
 }
-
-.public-discovery {
-  min-height: 100vh;
-  padding: 20px;
-  background: #f5f8f6;
-}
-
-.public-discovery .explore-panel-wrap {
-  position: relative;
-  inset: auto;
-  width: min(960px, 100%);
-  max-width: none;
-  margin: 0 auto;
-}
-
-.public-discovery-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.public-discovery-header h1 {
-  margin: 0;
-  color: #172027;
-  font-size: 24px;
-}

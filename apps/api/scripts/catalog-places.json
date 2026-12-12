@@ -1,6 +1,6 @@
 [
   {
-    "id": "gp-c33a0000000000000000000000000001",
+    "id": "c33a0000-0000-4000-8000-000000000001",
     "providerId": "curated:cham-museum",
     "name": "Bảo tàng Điêu khắc Chăm Đà Nẵng",
     "region": "Đà Nẵng",
@@ -18,7 +18,7 @@
     "eligible": true
   },
   {
-    "id": "gp-c33a0000000000000000000000000002",
+    "id": "c33a0000-0000-4000-8000-000000000002",
     "providerId": "curated:da-nang-fine-arts-museum",
     "name": "Bảo tàng Mỹ thuật Đà Nẵng",
     "region": "Đà Nẵng",
@@ -34,7 +34,7 @@
     "eligible": true
   },
   {
-    "id": "gp-c33a0000000000000000000000000003",
+    "id": "c33a0000-0000-4000-8000-000000000003",
     "providerId": "curated:hoi-an-old-town",
     "name": "Phố cổ Hội An",
     "region": "Hội An",
@@ -59,7 +59,7 @@
     "websiteUrl": "https://www.danang.intercontinental.com/contact-us/",
     "phone": "+842363938888",
     "sourceUrl": "https://www.danang.intercontinental.com/contact-us/",
-    "id": "gp-c33a0000000000000000000000000004",
+    "id": "c33a0000-0000-4000-8000-000000000004",
     "region": "Đà Nẵng",
     "indicativePrice": null,
     "categories": [],
@@ -77,7 +77,7 @@
     "websiteUrl": "https://www.danang.intercontinental.com/dining/la-maison-1888/",
     "phone": "+842363938888",
     "sourceUrl": "https://www.danang.intercontinental.com/dining/la-maison-1888/",
-    "id": "gp-c33a0000000000000000000000000005",
+    "id": "c33a0000-0000-4000-8000-000000000005",
     "region": "Đà Nẵng",
     "indicativePrice": null,
     "categories": [],
@@ -93,7 +93,7 @@
     "lat": 16.072397005,
     "lng": 108.219083381,
     "sourceUrl": "https://danangfantasticity.com/tin-tuc/mi-quang-cung-ba-dac-san-da-nang-vao-top-100-mon-an-ngon-nhat-viet-nam-cua-tasteatlas",
-    "id": "gp-c33a0000000000000000000000000006",
+    "id": "c33a0000-0000-4000-8000-000000000006",
     "region": "Đà Nẵng",
     "indicativePrice": null,
     "categories": [],

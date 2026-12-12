@@ -1,11 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
 import { Database } from '../database.js';
-import { ROOT } from '../config.js';
-const { fold, safeWebsite, safePhone } = createRequire(import.meta.url)(
-  resolve(ROOT, 'apps/api/scripts/discovery-source.cjs'),
-);
+import { fold, isUuid, safePhone, safeWebsite, toIsoTimestamp } from './discovery-validation.js';
+
 type Row = {
   id: string;
   provider_id: string;
@@ -20,11 +16,14 @@ type Row = {
   website_url: string | null;
   phone: string | null;
   source_url: string;
-  fetched_at: Date;
-  source_updated_at: Date | null;
+  fetched_at: Date | string;
+  source_updated_at: Date | string | null;
 };
+
 function record(row: Row) {
   const sourceUrl = safeWebsite(row.source_url);
+  const fetchedAt = toIsoTimestamp(row.fetched_at);
+  const updatedAt = toIsoTimestamp(row.source_updated_at);
   return {
     id: row.id,
     kind: row.kind,
@@ -40,17 +39,15 @@ function record(row: Row) {
     crossContactKnowledge: 'UNKNOWN',
     knownIngredients: [],
     knownAllergens: [],
-    updatedAt: row.source_updated_at,
-    fetchedAt: row.fetched_at,
+    updatedAt,
+    fetchedAt,
     freshness: 'UNKNOWN',
     evidence: sourceUrl
       ? [
           {
-            sourceId: row.provider_id.startsWith('curated:')
-              ? row.provider_id
-              : `geoapify:${row.provider_id}`,
+            sourceId: row.provider_id,
             url: sourceUrl,
-            observedAt: row.fetched_at,
+            observedAt: fetchedAt,
           },
         ]
       : [],
@@ -58,6 +55,7 @@ function record(row: Row) {
     phone: safePhone(row.phone),
   };
 }
+
 @Injectable()
 export class DiscoveryService {
   constructor(private readonly db: Database) {}
@@ -91,44 +89,72 @@ export class DiscoveryService {
       add('kind=any(?::text[])', kinds);
     }
     if (query.region) add('region=?', query.region);
-    if (query.q) add('position(? in search_text)>0', fold(String(query.q).trim()));
+    if (query.q) {
+      const search = fold(String(query.q).trim());
+      if (search) add('position(? in search_text)>0', search);
+    }
     if (query.priceLimit !== undefined) {
       if (
         !/^\d+$/.test(String(query.priceLimit)) ||
         !Number.isSafeInteger(Number(query.priceLimit))
       )
         throw new BadRequestException('Invalid price limit.');
-      add('indicative_price<=?', query.priceLimit);
+      add('indicative_price<=?::bigint', query.priceLimit);
     }
-    // Imported OSM data has no ingredient or cross-contact evidence. Unknown cannot be a safe match.
-    if (query.excludedAllergens) conditions.push('false');
+    // Imported catalog data has no ingredient or cross-contact evidence. Unknown cannot be a safe match.
+    const excludedAllergens =
+      typeof query.excludedAllergens === 'string'
+        ? query.excludedAllergens
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean)
+        : [];
+    if (excludedAllergens.length > 0) conditions.push('false');
     const where = conditions.join(' and ');
-    const result = await this.db.pool.query(
-      `with matches as (select * from discovery_records where ${where}),
-      page as (select * from matches order by name collate "C", id limit $${values.length + 1} offset $${values.length + 2})
-      select (select count(*)::int from matches) as total, coalesce((select json_agg(page order by page.name collate "C", page.id) from page),'[]'::json) as items`,
-      [...values, pageSize, (page - 1) * pageSize],
-    );
-    // json_agg timestamps are strings, matching the public JSON contract.
-    return { items: result.rows[0].items.map(record), total: result.rows[0].total, page, pageSize };
+    // Both statements must observe one snapshot: READ COMMITTED would let a concurrent commit
+    // between them change eligibility, filter fields or provenance of the page rows.
+    return this.db.transaction(async (client) => {
+      await client.query('set transaction isolation level repeatable read, read only');
+      const candidates = await client.query<{ id: string; source_url: string }>(
+        `select id, source_url from discovery_records where ${where} order by name collate "C", id`,
+        values,
+      );
+      const validIds = candidates.rows
+        .filter((row) => safeWebsite(row.source_url) !== null)
+        .map((row) => row.id);
+      const total = validIds.length;
+      const pageIds = validIds.slice((page - 1) * pageSize, page * pageSize);
+      if (pageIds.length === 0) return { items: [], total, page, pageSize };
+      const rows = await client.query<Row>(
+        'select * from discovery_records where id = any($1::uuid[]) order by name collate "C", id',
+        [pageIds],
+      );
+      return { items: rows.rows.map(record), total, page, pageSize };
+    });
   }
   async regions() {
-    return {
-      items: (
-        await this.db.pool.query(
-          'select region from discovery_records where eligible=true group by region order by region collate "C"',
-        )
-      ).rows.map((r) => r.region),
-    };
+    const rows = await this.db.pool.query<{ region: string; source_url: string }>(
+      'select region, source_url from discovery_records where eligible=true group by region, source_url order by region collate "C"',
+    );
+    const seen = new Set<string>();
+    const items: string[] = [];
+    for (const row of rows.rows) {
+      if (safeWebsite(row.source_url) && !seen.has(row.region)) {
+        seen.add(row.region);
+        items.push(row.region);
+      }
+    }
+    return { items };
   }
   async detail(id: string) {
-    if (!/^gp-[a-f0-9]{32}$/.test(id)) throw new NotFoundException('Place not found.');
-    const result = await this.db.pool.query(
+    if (!isUuid(id)) throw new NotFoundException('Place not found.');
+    const result = await this.db.pool.query<Row>(
       'select * from discovery_records where id=$1 and eligible=true',
       [id],
     );
-    if (!result.rows[0]) throw new NotFoundException('Place not found.');
-    return record(result.rows[0]);
+    const row = result.rows[0];
+    if (!row || !safeWebsite(row.source_url)) throw new NotFoundException('Place not found.');
+    return record(row);
   }
   async contacts(id: string) {
     const p = await this.detail(id);

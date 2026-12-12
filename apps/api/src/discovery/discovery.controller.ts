@@ -1,8 +1,11 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { SessionGuard } from '../auth.js';
+import { DiscoveryRequestGuard } from './discovery-request.guard.js';
 import { DiscoveryService } from './discovery.service.js';
 
-/** Public catalog reads; no write or booking endpoints. */
+/** Authenticated catalog reads with IP rate limiting; no write or booking endpoints. */
 @Controller('v1/discovery')
+@UseGuards(SessionGuard, DiscoveryRequestGuard)
 export class DiscoveryController {
   constructor(private readonly discovery: DiscoveryService) {}
   @Get('records') list(@Query() query: Record<string, unknown>) {

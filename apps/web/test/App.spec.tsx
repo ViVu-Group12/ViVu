@@ -22,25 +22,21 @@ describe('account application entry', () => {
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(screen.queryByText('Your trips')).not.toBeInTheDocument();
   });
-  it('lets guests browse the public catalog without calling paid Goong search', async () => {
+  it('requires sign-in on /discover without exposing a guest catalog or calling discovery/Goong APIs', async () => {
     history.replaceState(null, '', '/discover');
     const fetcher = vi.fn(async (input: unknown) => {
       const url = String(input);
       if (url.endsWith('/v1/me')) return new Response('{}', { status: 401 });
-      return Response.json({ items: [], total: 0 });
+      return Response.json({ googleEnabled: false, emailPreview: true });
     });
     vi.stubGlobal('fetch', fetcher);
     try {
       render(<App />);
-      expect(await screen.findByRole('heading', { name: 'Discover Vietnam' })).toBeVisible();
-      expect(screen.getByRole('link', { name: 'Sign in to use the map' })).toHaveAttribute(
-        'href',
-        '/login',
-      );
-      await waitFor(() =>
-        expect(
-          fetcher.mock.calls.some(([input]) => String(input).includes('/discovery/records?')),
-        ).toBe(true),
+      expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Discover Vietnam' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /guest|discover/i })).not.toBeInTheDocument();
+      expect(fetcher.mock.calls.some(([input]) => String(input).includes('/discovery/'))).toBe(
+        false,
       );
       expect(fetcher.mock.calls.some(([input]) => String(input).includes('/maps/places'))).toBe(
         false,
