@@ -61,6 +61,7 @@ async function start(page: import('@playwright/test').Page) {
   await page.getByLabel('End date', { exact: true }).fill('2099-12-03');
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
   await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'A day full of possibilities' })).toBeVisible();
   return page.url().split('#trip/')[1];
@@ -115,7 +116,7 @@ test('US005 Goong POIs create only an explicit activity draft until Save', async
   await start(page);
   await expect(page.getByLabel('Interactive Vietnam map')).toHaveAttribute('aria-busy', 'false');
   await page.getByRole('button', { name: 'Find places on map' }).click();
-  await expect(page.getByRole('button', { name: 'Cafes', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Local food', exact: true })).toBeDisabled();
   await page.getByRole('combobox', { name: 'Search Vietnam places' }).fill('Goong Cafe');
   await page.getByRole('option').click();
   await expect(page.locator('.vietnam-place-marker')).toHaveCount(1);
