@@ -119,7 +119,6 @@ export function PlannerHeader({
             <div className="planner-user-dropdown">
               <span>{user?.email ?? 'Your account'}</span>
               <button onClick={() => navigate('profile')}>Profile &amp; settings</button>
-              {user?.role === 'ADMIN' && <a href="/admin/moderation">Admin moderation</a>}
               <button onClick={onLogout} disabled={signingOut || !onLogout}>
                 {signingOut ? 'Signing out…' : 'Sign out'}
               </button>

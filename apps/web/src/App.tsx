@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountCard } from './accounts/AccountCard';
 import { Trips } from './Trips';
-import { AdminModeration } from './admin/AdminModeration';
 import { api, ApiFailure, post } from './api';
 import type { User } from './api';
 import './profile-name.css';
@@ -128,8 +127,6 @@ export function App() {
         noticeIsError={Boolean(callbackNotice && notice === callbackNotice)}
       />
     );
-  if (location.pathname === '/admin/moderation')
-    return <AdminModeration role={user.role} onExpired={expired} />;
   return (
     <div className="trip-shell">
       <Trips
