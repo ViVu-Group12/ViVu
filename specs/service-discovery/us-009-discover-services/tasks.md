@@ -1,7 +1,8 @@
 # Tasks for US009 Source-backed Manual Discovery
 
-All tasks are planned and unchecked. Task IDs are preserved from the earlier
-bundle; their scope is this story folder. The story tag now uses US009.
+Acceptance evidence: [Local US009 results](../acceptance-evidence.md)
+
+Status: Partial against the approved scope. T006/T007 have local baseline coverage; full approved Provider eligibility/precedence and shared US019 transitions remain pending. T008 remains incomplete. Task IDs are preserved; unchecked items do not mean the recorded baseline checks were not run.
 
 ## Prerequisites
 

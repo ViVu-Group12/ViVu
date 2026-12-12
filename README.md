@@ -32,8 +32,13 @@ are historical and must be re-estimated after the scope change.
 Issue #9 also restores the Figma traveler interface and integrates Goong map search.
 See [scheduling implementation](specs/trip-itinerary-management/implementation.md)
 and [local evidence](specs/trip-itinerary-management/acceptance-evidence.md) for
-configuration and verification status. US009 catalog/manual filters remain separate;
-category controls are disabled and issue #33 remains reserved for discovery.
+configuration and verification status. Issue #33 adds signed-in catalog/manual
+filters in Explore and enables category controls, including local-food. Destinations
+keeps its existing interface; there is no separate catalog page. See the
+[catalog evidence](specs/service-discovery/acceptance-evidence.md) and
+[contact evidence](specs/discovery-and-external-contact/acceptance-evidence.md).
+US009 and US020 are partially verified; approved Provider/shared-search behavior
+and real device telephone-handler verification remain pending.
 
 For a map UI review without `.env`, API keys or PostgreSQL, run
 `npm run review:maps` and open `http://127.0.0.1:5180`. It uses synthetic fixtures

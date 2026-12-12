@@ -2,14 +2,14 @@
 
 Feature: [Service Discovery](../README.md)
 Story ID: US009
-Status: Draft, active scope; application tests Not Run
+Status: Active scope; application acceptance Partial. Baseline US009-AC01–AC03 Local Pass; approved Provider and shared-search requirements remain pending.
 Delivery: estimates and revised sprint allocation pending
 
 ## User Story and Acceptance Scenarios
 
 ### US009 — Discover source-backed travel records (Priority: P1)
 
-As a Traveler or visitor, I want to browse, filter and compare destinations, regional foods, restaurants and hotels, so that I can choose relevant options before planning my Trip.
+As a signed-in Traveler, I want to browse, filter and compare destinations, regional foods, restaurants and hotels, so that I can choose relevant options before planning my Trip.
 
 **Independent verification:** Query a seeded record set using manual kind/region/price filters; test unavailable records, unknown information and unsupported rating data.
 
@@ -35,6 +35,6 @@ Slot inventory and internal Bookings are not dependencies.
 
 ## Success Criteria
 
-All US009 scenarios have recorded actual outcomes. Catalog source, ownership,
+Full acceptance requires recorded actual outcomes for every approved US009 scenario. Catalog source, ownership,
 freshness policy and any rating display redesign remain open decisions. No
-implementation, approved estimate or passing application test is claimed.
+full-story completion or approved estimate is claimed. Local baseline results and the outstanding approved scope are recorded in [acceptance evidence](../acceptance-evidence.md). The approved spec kit in PR #71 remains a separate change; its US009-AC04–AC08 and shared US019 transitions are not implemented or accepted by this increment.
