@@ -10,3 +10,7 @@ Validate LLM structured filters, retrieve source-backed records, enforce allerge
 4. Check the original allergy and failure cases, context-sensitive clarification, provider validation and the map/planner hand-off.
 
 See the [feature implementation](../implementation.md), [research notes](../research.md) and [local setup](../../../IMPLEMENTATION.md). Provider keys, data coverage, terms, production budgets and retention remain deployment decisions.
+
+Require server-side session validation before interpretation, clarification, knowledge lookup and manual fallback. Keep request limiting in addition to authentication. Verify anonymous denial and expired-session recovery before recording application acceptance.
+
+Share filter state and result presentation with US009. Validate interpreted filters before applying them, retain explicit constraints, and discard superseded responses. Use the shared eligibility and source rules for AI and manual retrieval. Record the transition scenarios in the story spec on an identified build.

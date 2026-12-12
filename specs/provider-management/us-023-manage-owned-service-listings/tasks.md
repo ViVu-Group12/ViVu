@@ -8,3 +8,5 @@
 - [ ] T006 [US023] Record actual acceptance outcomes and demonstrate the integrated flow at Sprint 3 review.
 
 Application tests are Not Run. See [spec.md](spec.md) and [plan.md](plan.md).
+
+- [ ] T007 [US023] Implement and verify US023-AC07 through US023-AC09, covering confirmed match, rejection, no match, lookup failure and changed-address decisions.

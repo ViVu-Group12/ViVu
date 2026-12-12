@@ -47,12 +47,19 @@
               "application/json": {
                 "schema": {
                   "oneOf": [
-                    { "$ref": "#/components/schemas/SearchResult" },
-                    { "$ref": "#/components/schemas/Error" }
+                    {
+                      "$ref": "#/components/schemas/SearchResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
             }
+          },
+          "401": {
+            "description": "Valid signed-in session required."
           }
         },
         "requestBody": {
@@ -68,6 +75,11 @@
         "servers": [
           {
             "url": "/api"
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
           }
         ]
       }
@@ -99,8 +111,16 @@
           },
           "404": {
             "description": "Record not found"
+          },
+          "401": {
+            "description": "Valid signed-in session required."
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     }
   },
@@ -738,6 +758,13 @@
             ]
           }
         ]
+      }
+    },
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "vivu.sid"
       }
     }
   },

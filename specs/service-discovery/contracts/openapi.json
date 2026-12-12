@@ -105,8 +105,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Valid signed-in session required."
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/discovery/{recordId}": {
@@ -143,8 +151,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Valid signed-in session required."
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     }
   },
@@ -304,6 +320,13 @@
           "code",
           "message"
         ]
+      }
+    },
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "vivu.sid"
       }
     }
   },

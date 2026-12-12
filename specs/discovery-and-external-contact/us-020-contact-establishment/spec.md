@@ -6,7 +6,7 @@ Status: Draft; application tests Not Run. Delivery and estimates pending.
 
 ### US020 - Contact a hotel or restaurant externally (Priority: P1)
 
-As a Traveler or visitor, I want to open a hotel or restaurant website or telephone contact, so that I can arrange services directly with the establishment.
+As a signed-in Traveler, I want to open a hotel or restaurant website or telephone contact, so that I can arrange services directly with the establishment.
 
 **Independent verification:** Exercise each scenario with seeded source-backed records and failure cases.
 
