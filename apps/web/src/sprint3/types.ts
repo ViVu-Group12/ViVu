@@ -4,6 +4,7 @@ export type ReviewSubmission = {
   rating: number;
   content: string;
   evidenceIds?: string[];
+  publicEvidenceIds?: string[];
 };
 
 export type SubmitReviewResult = {
@@ -12,11 +13,19 @@ export type SubmitReviewResult = {
   publicationState?: string;
 };
 
+export type PublicReviewAttachment = {
+  id: string;
+  kind: EvidenceKind;
+  contentType: string;
+  url: string;
+};
+
 export type PublicReview = {
   id: string;
   rating: number;
   content: string;
   submittedAt?: string;
+  attachments?: PublicReviewAttachment[];
 };
 
 export type PublicReviewPage = {

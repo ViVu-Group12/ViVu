@@ -58,8 +58,18 @@ export const reviewTranslations = {
     vi: 'Tệp minh chứng được lưu riêng tư, không hiển thị công khai, không đưa vào tóm tắt AI và không tạo huy hiệu xác thực.',
   },
   uploadingEvidence: { en: 'Uploading evidence file…', vi: 'Đang tải tệp minh chứng…' },
-  attachedPrefix: { en: 'Private file attached:', vi: 'Đã đính kèm tệp riêng tư:' },
+  attachedPrefix: { en: 'File attached:', vi: 'Đã đính kèm tệp:' },
   removeFile: { en: 'Remove file', vi: 'Gỡ tệp' },
+  publicConsentLabel: {
+    en: 'Agree to make this uploaded file public with my review',
+    vi: 'Đồng ý công khai tệp đã tải lên cùng đánh giá của tôi',
+  },
+  publicConsentNote: {
+    en: 'If unchecked, your uploaded file stays private and is never shown publicly.',
+    vi: 'Nếu không chọn, tệp đã tải lên sẽ được giữ riêng tư và không hiển thị công khai.',
+  },
+  viewPublicAttachment: { en: 'View attached file', vi: 'Xem tệp đính kèm' },
+  publicAttachmentAlt: { en: 'Review attachment', vi: 'Tệp đính kèm đánh giá' },
   unsupportedFileError: {
     en: 'Unsupported file type (JPG, PNG, WebP, or PDF receipt only). You can still submit your review without an attachment.',
     vi: 'Định dạng tệp không được hỗ trợ (chỉ nhận JPG, PNG, WebP hoặc hóa đơn PDF). Bạn vẫn có thể gửi đánh giá mà không cần đính kèm.',

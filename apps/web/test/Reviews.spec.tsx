@@ -41,7 +41,7 @@ describe('DiscoveryReviewsSection fixture & preview compatibility (PR #65)', () 
     expect(screen.getByText(/2 đánh giá công khai/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '+ Viết đánh giá (tùy chọn)' }));
 
-    fireEvent.change(screen.getByLabelText('Mức đánh giá (1–5 sao)'), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('radio', { name: '5 sao' }));
     fireEvent.change(screen.getByLabelText('Nội dung trải nghiệm'), {
       target: { value: 'Món cơm gà rất ngon, nhân viên nhiệt tình và không gian sạch sẽ.' },
     });
@@ -294,7 +294,7 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
     await screen.findByRole('alert');
 
     // Edit payload before submitting again -> new Idempotency-Key
-    fireEvent.change(screen.getByLabelText('Rating (1–5 stars)'), { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('radio', { name: '4 stars' }));
     fireEvent.change(screen.getByLabelText('Your experience'), {
       target: { value: 'Updated text after edit.' },
     });
@@ -310,5 +310,104 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
     // Itinerary action remains usable
     fireEvent.click(screen.getByRole('button', { name: '+ Add to Day 1 Itinerary' }));
     expect(onAdd).toHaveBeenCalledWith(dragonBridge);
+  });
+
+  it('sends publicEvidenceIds when user toggles public consent and renders public attachments', async () => {
+    const evidenceId = '55555555-5555-4555-8555-555555555555';
+    let submitted = false;
+    let submittedBody: unknown = null;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith('/api/discovery/dragon-bridge/review-evidence') && init?.method === 'POST') {
+          return new Response(JSON.stringify({ evidenceId, uploadStatus: 'COMPLETE' }), {
+            status: 201,
+          });
+        }
+        if (url.endsWith('/api/discovery/dragon-bridge/reviews') && init?.method === 'POST') {
+          submittedBody = JSON.parse(String(init.body));
+          submitted = true;
+          return new Response(
+            JSON.stringify({
+              reviewId: 'rev-public-photo-1',
+              submissionStatus: 'SUBMITTED',
+              publicationState: 'PUBLISHED',
+            }),
+            { status: 201 },
+          );
+        }
+        if (url.endsWith('/api/discovery/dragon-bridge/reviews')) {
+          return new Response(
+            JSON.stringify(
+              submitted
+                ? {
+                    reviews: [
+                      {
+                        id: 'rev-public-photo-1',
+                        rating: 4,
+                        content: 'Nice river view with public photo.',
+                        submittedAt: '2026-11-20T10:00:00.000Z',
+                        attachments: [
+                          {
+                            id: evidenceId,
+                            kind: 'PHOTO',
+                            contentType: 'image/png',
+                            url: `/api/discovery/dragon-bridge/reviews/rev-public-photo-1/attachments/${evidenceId}`,
+                          },
+                        ],
+                      },
+                    ],
+                    count: 1,
+                    averageRating: 4,
+                  }
+                : { reviews: [], count: 0, averageRating: null },
+            ),
+            { status: 200 },
+          );
+        }
+        return new Response(JSON.stringify({}), { status: 404 });
+      }),
+    );
+
+    renderPlaceDetail();
+    await screen.findByText(/No public reviews yet \(0 reviews\)/);
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Write a review (optional)' }));
+    fireEvent.click(screen.getByRole('radio', { name: '4 stars' }));
+
+    const fileInput = screen.getByLabelText(/Private evidence file/);
+    const photo = new File(['png-bytes'], 'river-view.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [photo] } });
+    expect(await screen.findByText(/river-view\.png/)).toBeInTheDocument();
+
+    const consentBtn = screen.getByRole('switch', {
+      name: /Agree to make this uploaded file public with my review/,
+    });
+    expect(consentBtn).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(consentBtn);
+    expect(consentBtn).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.change(screen.getByLabelText('Your experience'), {
+      target: { value: 'Nice river view with public photo.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit review' }));
+
+    expect(
+      await screen.findByText(/Your review has been recorded for this place/),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Nice river view with public photo.')).toBeInTheDocument();
+    expect(submittedBody).toEqual({
+      rating: 4,
+      content: 'Nice river view with public photo.',
+      evidenceIds: [evidenceId],
+      publicEvidenceIds: [evidenceId],
+    });
+    const img = screen.getByAltText('Review attachment');
+    expect(img).toHaveAttribute(
+      'src',
+      `/api/discovery/dragon-bridge/reviews/rev-public-photo-1/attachments/${evidenceId}`,
+    );
   });
 });

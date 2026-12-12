@@ -29,6 +29,13 @@
       "when": 1796831136081,
       "tag": "0003_reviews_and_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797082070024,
+      "tag": "0004_review_attachment_public_consent",
+      "breakpoints": true
     }
   ]
 }

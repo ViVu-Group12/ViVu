@@ -34,4 +34,13 @@ export class SubmitReviewDto {
   })
   @IsUUID(undefined, { each: true, message: 'Each evidenceId must be a valid UUID' })
   evidenceIds?: string[];
+
+  @IsOptional()
+  @IsArray({ message: 'publicEvidenceIds must be an array of evidence IDs' })
+  @ArrayUnique({ message: 'publicEvidenceIds must not contain duplicates' })
+  @ArrayMaxSize(MAX_EVIDENCE_PER_REVIEW, {
+    message: `At most ${MAX_EVIDENCE_PER_REVIEW} optional evidence attachments are allowed`,
+  })
+  @IsUUID(undefined, { each: true, message: 'Each publicEvidenceId must be a valid UUID' })
+  publicEvidenceIds?: string[];
 }

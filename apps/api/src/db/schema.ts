@@ -258,6 +258,7 @@ export const reviewAttachments = pgTable(
     detectedFormat: text('detected_format'),
     sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
     uploadStatus: text('upload_status').default('UPLOADING').notNull(),
+    isPublic: boolean('is_public').default(false).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .defaultNow()
       .notNull(),

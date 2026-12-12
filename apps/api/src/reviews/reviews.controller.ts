@@ -120,4 +120,19 @@ export class ReviewsController {
   listPublicReviews(@Param('recordId') recordId: string) {
     return this.reviews.listPublicReviews(recordId);
   }
+
+  @Get('discovery/:recordId/reviews/:reviewId/attachments/:attachmentId')
+  async getPublicAttachment(
+    @Param('recordId') recordId: string,
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Res() res: Response,
+  ) {
+    const file = await this.reviews.getPublicAttachment(recordId, reviewId, attachmentId);
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${file.filename}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'");
+    res.status(200).send(file.buffer);
+  }
 }

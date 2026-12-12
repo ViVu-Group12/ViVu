@@ -121,10 +121,12 @@ export function DiscoveryReviewsSection({
   // Optional review form state
   const [formOpen, setFormOpen] = useState(false);
   const [rating, setRating] = useState<number>(5);
+  const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [content, setContent] = useState('');
   const [evidenceKind, setEvidenceKind] = useState<EvidenceKind>('PHOTO');
   const [evidenceId, setEvidenceId] = useState<string | null>(null);
   const [evidenceFileName, setEvidenceFileName] = useState('');
+  const [makeEvidencePublic, setMakeEvidencePublic] = useState(false);
   const [uploadingEvidence, setUploadingEvidence] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -200,6 +202,7 @@ export function DiscoveryReviewsSection({
           };
       setEvidenceId(uploaded.evidenceId);
       setEvidenceFileName(uploaded.fileName ?? file.name);
+      setMakeEvidencePublic(false);
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
         onExpired?.();
@@ -207,6 +210,7 @@ export function DiscoveryReviewsSection({
       }
       setEvidenceId(null);
       setEvidenceFileName('');
+      setMakeEvidencePublic(false);
       setUploadError(
         error instanceof Error
           ? error.message
@@ -233,12 +237,14 @@ export function DiscoveryReviewsSection({
         rating,
         content: trimmed,
         ...(evidenceId ? { evidenceIds: [evidenceId] } : {}),
+        ...(evidenceId && makeEvidencePublic ? { publicEvidenceIds: [evidenceId] } : {}),
       };
       const signature = JSON.stringify({
         recordId,
         rating: payload.rating,
         content: payload.content,
         evidenceIds: payload.evidenceIds ?? [],
+        publicEvidenceIds: payload.publicEvidenceIds ?? [],
       });
       const idempotencyKey = getOrCreateSubmissionKey(signature);
 
@@ -269,8 +275,10 @@ export function DiscoveryReviewsSection({
         idempotencyAttemptRef.current = null;
         setContent('');
         setRating(5);
+        setHoverRating(null);
         setEvidenceId(null);
         setEvidenceFileName('');
+        setMakeEvidencePublic(false);
         setUploadError('');
         setFormOpen(false);
         setSubmitStatus(
@@ -291,8 +299,10 @@ export function DiscoveryReviewsSection({
         setReviewPage((prev) => recalculateReviewStats([sanitizedPublic, ...prev.reviews]));
         setContent('');
         setRating(5);
+        setHoverRating(null);
         setEvidenceId(null);
         setEvidenceFileName('');
+        setMakeEvidencePublic(false);
         setUploadError('');
         setFormOpen(false);
         setSubmitStatus(t(language, reviewTranslations.submitSuccess));
@@ -419,24 +429,42 @@ export function DiscoveryReviewsSection({
           onSubmit={(event) => void handleSubmitReview(event)}
         >
           <div className="rev-form-row">
-            <label htmlFor={`rev-rating-${recordId}`}>
+            <span id={`rev-rating-label-${recordId}`} className="rev-field-label">
               {t(language, reviewTranslations.ratingLabel)}
-            </label>
-            <select
-              id={`rev-rating-${recordId}`}
-              value={rating}
-              disabled={submitting}
-              onChange={(event) => setRating(Number(event.target.value))}
+            </span>
+            <div
+              className="rev-star-picker"
+              role="radiogroup"
+              aria-labelledby={`rev-rating-label-${recordId}`}
+              onMouseLeave={() => setHoverRating(null)}
             >
-              {[5, 4, 3, 2, 1].map((stars) => (
-                <option key={stars} value={stars}>
-                  {stars}{' '}
-                  {language === 'en' && stars === 1
+              {[1, 2, 3, 4, 5].map((stars) => {
+                const activeStars = hoverRating ?? rating;
+                const filled = stars <= activeStars;
+                const unitLabel =
+                  language === 'en' && stars === 1
                     ? 'star'
-                    : t(language, reviewTranslations.starsUnit)}
-                </option>
-              ))}
-            </select>
+                    : t(language, reviewTranslations.starsUnit);
+                return (
+                  <button
+                    key={stars}
+                    type="button"
+                    role="radio"
+                    aria-checked={rating === stars}
+                    aria-label={`${stars} ${unitLabel}`}
+                    className={`rev-star-btn ${filled ? 'is-filled' : ''}`}
+                    disabled={submitting}
+                    onMouseEnter={() => setHoverRating(stars)}
+                    onClick={() => setRating(stars)}
+                  >
+                    {filled ? '★' : '☆'}
+                  </button>
+                );
+              })}
+              <span className="rev-star-value">
+                {rating}/5
+              </span>
+            </div>
           </div>
 
           <label>
@@ -486,19 +514,38 @@ export function DiscoveryReviewsSection({
               <p role="status">{t(language, reviewTranslations.uploadingEvidence)}</p>
             )}
             {evidenceFileName && !uploadError && (
-              <p className="rev-upload-ok" role="status">
-                {t(language, reviewTranslations.attachedPrefix)} {evidenceFileName}
+              <div className="rev-upload-ok-wrap">
+                <p className="rev-upload-ok" role="status">
+                  {t(language, reviewTranslations.attachedPrefix)} {evidenceFileName}
+                  <button
+                    type="button"
+                    className="rev-text-btn"
+                    onClick={() => {
+                      setEvidenceId(null);
+                      setEvidenceFileName('');
+                      setMakeEvidencePublic(false);
+                    }}
+                  >
+                    {t(language, reviewTranslations.removeFile)}
+                  </button>
+                </p>
                 <button
                   type="button"
-                  className="rev-text-btn"
-                  onClick={() => {
-                    setEvidenceId(null);
-                    setEvidenceFileName('');
-                  }}
+                  role="switch"
+                  aria-checked={makeEvidencePublic}
+                  className={`rev-public-consent-btn ${makeEvidencePublic ? 'is-active' : ''}`}
+                  disabled={submitting}
+                  onClick={() => setMakeEvidencePublic((prev) => !prev)}
                 >
-                  {t(language, reviewTranslations.removeFile)}
+                  <span className="rev-consent-check" aria-hidden="true">
+                    {makeEvidencePublic ? '✓' : ''}
+                  </span>
+                  <span>{t(language, reviewTranslations.publicConsentLabel)}</span>
                 </button>
-              </p>
+                <small className="rev-muted">
+                  {t(language, reviewTranslations.publicConsentNote)}
+                </small>
+              </div>
             )}
             {uploadError && (
               <p className="rev-error" role="alert">
@@ -604,6 +651,38 @@ export function DiscoveryReviewsSection({
                   </small>
                 </div>
                 <p>{review.content}</p>
+                {review.attachments && review.attachments.length > 0 && (
+                  <div className="rev-public-attachments">
+                    {review.attachments.map((att) =>
+                      att.contentType.startsWith('image/') ? (
+                        <a
+                          key={att.id}
+                          href={att.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rev-public-attachment-link"
+                        >
+                          <img
+                            src={att.url}
+                            alt={t(language, reviewTranslations.publicAttachmentAlt)}
+                            className="rev-public-attachment-img"
+                            loading="lazy"
+                          />
+                        </a>
+                      ) : (
+                        <a
+                          key={att.id}
+                          href={att.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rev-public-attachment-file"
+                        >
+                          {t(language, reviewTranslations.viewPublicAttachment)} ({att.kind})
+                        </a>
+                      ),
+                    )}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

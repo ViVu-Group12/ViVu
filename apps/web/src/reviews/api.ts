@@ -34,6 +34,9 @@ export async function listPlaceReviews(recordId: string): Promise<PublicReviewPa
           rating: item.rating,
           content: item.content,
           ...(typeof item.submittedAt === 'string' ? { submittedAt: item.submittedAt } : {}),
+          ...(Array.isArray(item.attachments) && item.attachments.length > 0
+            ? { attachments: item.attachments }
+            : {}),
         }))
     : [];
   const count = typeof data?.count === 'number' ? data.count : reviews.length;

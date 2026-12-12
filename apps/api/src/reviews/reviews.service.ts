@@ -32,11 +32,19 @@ export type UploadedEvidenceFile = {
   size?: number;
 };
 
+export type PublicReviewAttachment = {
+  id: string;
+  kind: EvidenceKind;
+  contentType: AllowedEvidenceMime;
+  url: string;
+};
+
 export type PublicReviewItem = {
   id: string;
   rating: number;
   content: string;
   submittedAt: string;
+  attachments?: PublicReviewAttachment[];
 };
 
 export type PublicReviewPage = {
@@ -105,12 +113,14 @@ function hashSubmissionPayload(
   rating: number,
   content: string,
   evidenceIds: string[],
+  publicEvidenceIds: string[],
 ): string {
   const canonical = JSON.stringify({
     recordId,
     rating,
     content,
     evidenceIds: [...evidenceIds].sort(),
+    publicEvidenceIds: [...publicEvidenceIds].sort(),
   });
   return createHash('sha256').update(canonical).digest('hex');
 }
@@ -252,7 +262,31 @@ export class ReviewsService {
       });
     }
 
-    const payloadHash = hashSubmissionPayload(recordId, dto.rating, trimmedContent, evidenceIds);
+    const publicEvidenceIds = dto.publicEvidenceIds ?? [];
+    if (!Array.isArray(publicEvidenceIds) || publicEvidenceIds.length > MAX_EVIDENCE_PER_REVIEW) {
+      throw new BadRequestException({
+        code: 'INVALID_PUBLIC_EVIDENCE_IDS',
+        message: `At most ${MAX_EVIDENCE_PER_REVIEW} public evidence items can be selected.`,
+      });
+    }
+    const evidenceSet = new Set(evidenceIds);
+    if (
+      new Set(publicEvidenceIds).size !== publicEvidenceIds.length ||
+      publicEvidenceIds.some((id) => !evidenceSet.has(id))
+    ) {
+      throw new BadRequestException({
+        code: 'INVALID_PUBLIC_EVIDENCE_IDS',
+        message: 'Public evidence IDs must be a unique subset of attached evidence IDs.',
+      });
+    }
+
+    const payloadHash = hashSubmissionPayload(
+      recordId,
+      dto.rating,
+      trimmedContent,
+      evidenceIds,
+      publicEvidenceIds,
+    );
     const initialPublicationState = evaluateInitialPublicationPolicy();
 
     try {
@@ -347,21 +381,45 @@ export class ReviewsService {
           });
 
         if (evidenceIds.length > 0) {
-          const linked = await tx
-            .update(reviewAttachments)
-            .set({ reviewId: created.id })
-            .where(
-              and(
-                inArray(reviewAttachments.id, evidenceIds),
-                eq(reviewAttachments.ownerUserId, principal.id),
-                eq(reviewAttachments.discoveryRecordId, recordId),
-                eq(reviewAttachments.uploadStatus, 'COMPLETED'),
-                isNull(reviewAttachments.reviewId),
-              ),
-            )
-            .returning({ id: reviewAttachments.id });
+          const publicSet = new Set(publicEvidenceIds);
+          const privateIds = evidenceIds.filter((id) => !publicSet.has(id));
+          let linkedCount = 0;
 
-          if (linked.length !== evidenceIds.length) {
+          if (privateIds.length > 0) {
+            const linkedPrivate = await tx
+              .update(reviewAttachments)
+              .set({ reviewId: created.id, isPublic: false })
+              .where(
+                and(
+                  inArray(reviewAttachments.id, privateIds),
+                  eq(reviewAttachments.ownerUserId, principal.id),
+                  eq(reviewAttachments.discoveryRecordId, recordId),
+                  eq(reviewAttachments.uploadStatus, 'COMPLETED'),
+                  isNull(reviewAttachments.reviewId),
+                ),
+              )
+              .returning({ id: reviewAttachments.id });
+            linkedCount += linkedPrivate.length;
+          }
+
+          if (publicEvidenceIds.length > 0) {
+            const linkedPublic = await tx
+              .update(reviewAttachments)
+              .set({ reviewId: created.id, isPublic: true })
+              .where(
+                and(
+                  inArray(reviewAttachments.id, publicEvidenceIds),
+                  eq(reviewAttachments.ownerUserId, principal.id),
+                  eq(reviewAttachments.discoveryRecordId, recordId),
+                  eq(reviewAttachments.uploadStatus, 'COMPLETED'),
+                  isNull(reviewAttachments.reviewId),
+                ),
+              )
+              .returning({ id: reviewAttachments.id });
+            linkedCount += linkedPublic.length;
+          }
+
+          if (linkedCount !== evidenceIds.length) {
             throw new ConflictException({
               code: 'EVIDENCE_LINK_CONFLICT',
               message: 'Could not link optional evidence to the review.',
@@ -434,13 +492,58 @@ export class ReviewsService {
       )
       .orderBy(desc(reviews.submittedAt), desc(reviews.id));
 
-    // Strictly expose only public review text, rating, and submittedAt; never expose attachments.
-    const publicReviews: PublicReviewItem[] = rows.map((row) => ({
-      id: row.id,
-      rating: row.rating,
-      content: row.content,
-      submittedAt: new Date(row.submittedAt).toISOString(),
-    }));
+    const attachmentsByReviewId = new Map<string, PublicReviewAttachment[]>();
+    if (rows.length > 0) {
+      const reviewIds = rows.map((row) => row.id);
+      const attachmentRows = await this.db.orm
+        .select({
+          id: reviewAttachments.id,
+          reviewId: reviewAttachments.reviewId,
+          kind: reviewAttachments.kind,
+          detectedFormat: reviewAttachments.detectedFormat,
+        })
+        .from(reviewAttachments)
+        .where(
+          and(
+            inArray(reviewAttachments.reviewId, reviewIds),
+            eq(reviewAttachments.discoveryRecordId, recordId),
+            eq(reviewAttachments.isPublic, true),
+            eq(reviewAttachments.uploadStatus, 'COMPLETED'),
+          ),
+        );
+
+      for (const att of attachmentRows) {
+        if (
+          !att.reviewId ||
+          (att.kind !== 'PHOTO' && att.kind !== 'RECEIPT') ||
+          !isAllowedEvidenceMime(att.detectedFormat)
+        ) {
+          continue;
+        }
+        const list = attachmentsByReviewId.get(att.reviewId) ?? [];
+        list.push({
+          id: att.id,
+          kind: att.kind,
+          contentType: att.detectedFormat,
+          url: `/api/discovery/${encodeURIComponent(recordId)}/reviews/${encodeURIComponent(att.reviewId)}/attachments/${encodeURIComponent(att.id)}`,
+        });
+        attachmentsByReviewId.set(att.reviewId, list);
+      }
+    }
+
+    // Expose only consented public attachments on published reviews; private files stay hidden.
+    const publicReviews: PublicReviewItem[] = rows.map((row) => {
+      const publicAttachments = attachmentsByReviewId.get(row.id);
+      return {
+        id: row.id,
+        rating: row.rating,
+        content: row.content,
+        submittedAt: new Date(row.submittedAt).toISOString(),
+        ...(publicAttachments && publicAttachments.length > 0
+          ? { attachments: publicAttachments }
+          : {}),
+      };
+    });
 
     return {
       reviews: publicReviews,
@@ -493,6 +596,51 @@ export class ReviewsService {
       buffer,
       contentType,
       filename: `evidence-${attachment.id}.${extension}`,
+    };
+  }
+
+  async getPublicAttachment(
+    recordId: string,
+    reviewId: string,
+    attachmentId: string,
+  ): Promise<{ buffer: Buffer; contentType: string; filename: string }> {
+    this.catalog.assertAvailable(recordId);
+
+    const rows = await this.db.orm
+      .select({
+        id: reviewAttachments.id,
+        privateStorageReference: reviewAttachments.privateStorageReference,
+        detectedFormat: reviewAttachments.detectedFormat,
+      })
+      .from(reviewAttachments)
+      .innerJoin(reviews, eq(reviewAttachments.reviewId, reviews.id))
+      .where(
+        and(
+          eq(reviewAttachments.id, attachmentId),
+          eq(reviewAttachments.reviewId, reviewId),
+          eq(reviewAttachments.discoveryRecordId, recordId),
+          eq(reviewAttachments.isPublic, true),
+          eq(reviewAttachments.uploadStatus, 'COMPLETED'),
+          eq(reviews.discoveryRecordId, recordId),
+          eq(reviews.publicationState, PUBLIC_ELIGIBLE_STATE),
+        ),
+      );
+
+    const attachment = rows[0];
+    if (!attachment || !isAllowedEvidenceMime(attachment.detectedFormat)) {
+      throw new NotFoundException({
+        code: 'ATTACHMENT_NOT_FOUND',
+        message: 'Attachment not found.',
+      });
+    }
+
+    const contentType = attachment.detectedFormat;
+    const buffer = await this.storage.read(attachment.privateStorageReference);
+    const extension = extensionForMime(contentType);
+    return {
+      buffer,
+      contentType,
+      filename: `attachment-${attachment.id}.${extension}`,
     };
   }
 
