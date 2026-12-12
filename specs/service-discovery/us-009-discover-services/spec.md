@@ -9,7 +9,7 @@ Delivery: estimates and revised sprint allocation pending
 
 ### US009 — Discover source-backed travel records (Priority: P1)
 
-As a Traveler or visitor, I want to browse, filter and compare destinations, regional foods, restaurants and hotels, so that I can choose relevant options before planning my Trip.
+As a signed-in Traveler, I want to browse, filter and compare destinations, regional foods, restaurants and hotels, so that I can choose relevant options before planning my Trip.
 
 **Independent verification:** Query a seeded record set using manual kind/region/price filters; test unavailable records, unknown information and unsupported rating data.
 
@@ -43,3 +43,7 @@ Discovery and external-contact records share a source-backed data model with
 All US009 scenarios have recorded actual outcomes. Catalog source, ownership,
 freshness policy and any rating display redesign remain open decisions. No
 implementation, approved estimate or passing application test is claimed.
+
+## Shared natural-language search controls
+
+The manual Explore controls and active results list are shared with [US019](../../discovery-and-external-contact/us-019-natural-language-discovery/spec.md). AI interpretation populates these controls; user edits and manual search use the same current filter values, eligibility rules and source disclosures. Destinations retains its existing interface. Verify the integrated transitions before recording application acceptance.

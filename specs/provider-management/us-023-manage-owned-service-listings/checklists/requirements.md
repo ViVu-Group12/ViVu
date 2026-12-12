@@ -6,3 +6,5 @@
 - [ ] Negative permissions, stale/concurrent decisions, transactional rollback and manual fallback are verified with real outcomes.
 - [ ] No booking, Slot, checkout, payment, private Trip access or automatic evidence authenticity is introduced.
 - [ ] Estimate/capacity and implementation policy decisions remain explicit in [open points](../../../_shared/business/open-points.md).
+
+- [ ] US023-AC07 through US023-AC09 require explicit owner confirmation before linking and verify independent creation after rejection; current application results remain Not Run.

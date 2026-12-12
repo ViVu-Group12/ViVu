@@ -118,3 +118,7 @@ BR45: review hide/restore atomically updates eligibility and review-set version.
 BR46: new Provider/Admin work uses US022-US027. US008 and US010-US012 remain retired historical IDs. No Booking, availability slots, checkout, payment or reservation tracking returns. Sprint 3 remains Weeks 14-15; estimates and capacity require actual team review. See the [review/backlog](../../../docs/planning/sprint-3-backlog.md).
 
 Draft data models/contracts propose fields, state machines and transaction boundaries. Required business fields/categories, initial review publication, evidence-reviewer provisioning, Admin provisioning and retention still require recorded owners/decisions before affected implementation. Ordinary source-curated discovery does not require a Provider account.
+
+## Discovery authentication
+
+US009 catalog browsing, US019 natural-language discovery and its clarification, information lookup and manual-filter fallback, and US020 establishment contact require a valid signed-in session. Anonymous requests are rejected with 401 before retrieving results or calling external services. Existing request limits apply alongside authentication.
