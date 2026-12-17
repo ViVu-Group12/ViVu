@@ -1,4 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { MapsService } from '../maps/maps.service.js';
+import { goongPlaces, placeIdentity } from './goong-discovery.js';
 import { catalog, specialtyNotes } from './catalog.js';
 import { CatalogDiscoveryService } from './catalog-discovery.service.js';
 import { DiscoveryProviders, mapsLink, matchesRegion } from './providers.js';
@@ -99,9 +101,17 @@ function matchesText(value: string, word: string) {
   return !!keyword && (' ' + normalize(value) + ' ').includes(' ' + keyword + ' ');
 }
 
+function recordTypes(record: DiscoveryRecord): PlaceType[] {
+  if (record.providerTypes?.length) return record.providerTypes;
+  if (record.type) return [record.type];
+  if (record.kind === 'RESTAURANT') return ['restaurant'];
+  if (record.kind === 'HOTEL') return ['hotel'];
+  return [];
+}
+
 function interestMatch(record: DiscoveryRecord, interest: Interest) {
   if (record.kind === 'FOOD') return interest === 'FOOD';
-  const types = record.providerTypes ?? (record.type ? [record.type] : []);
+  const types = recordTypes(record);
   return types.some((type) => (interestTypes[interest] as readonly PlaceType[]).includes(type));
 }
 
@@ -110,7 +120,8 @@ function conflicts(record: DiscoveryRecord, exclusions: string[]) {
     (record.knownAllergens ?? []).some(
       (known) =>
         allergen === known ||
-        (['shellfish', 'seafood'].includes(allergen) && ['shrimp', 'crab'].includes(known)) ||
+        (['shellfish', 'seafood', 'crab', 'shrimp'].includes(allergen) &&
+          ['shellfish', 'shrimp', 'crab'].includes(known)) ||
         (allergen === 'seafood' && known === 'fish'),
     ),
   );
@@ -119,7 +130,7 @@ function conflicts(record: DiscoveryRecord, exclusions: string[]) {
 function assess(record: DiscoveryRecord, filters: Filters): SearchItem[] {
   if (filters.region && !matchesRegion(record.region, filters.region)) return [];
   const { providerTypes, ...publicRecord } = record;
-  const types = providerTypes ?? (record.type ? [record.type] : []);
+  const types = recordTypes(record);
   const type = filters.placeTypes?.length
     ? filters.placeTypes.find(
         (requested) =>
@@ -141,7 +152,9 @@ function assess(record: DiscoveryRecord, filters: Filters): SearchItem[] {
     !record.provider &&
     terms.length &&
     !terms.some((term) =>
-      [record.name, ...(record.terms ?? [])].some((value) => matchesText(value, term)),
+      [record.name, record.address ?? '', ...(record.terms ?? [])].some((value) =>
+        matchesText(value, term),
+      ),
     )
   )
     return [];
@@ -244,7 +257,7 @@ function dedupeDiscoveryRecords(records: DiscoveryRecord[]): DiscoveryRecord[] {
   const seenIdentity = new Set<string>();
   for (const record of records) {
     if (byId.has(record.id)) continue;
-    const identityKey = `${normalize(record.name)}::${normalize(record.region)}`;
+    const identityKey = placeIdentity(record);
     if (identityKey !== '::' && seenIdentity.has(identityKey)) continue;
     byId.set(record.id, record);
     if (identityKey !== '::') seenIdentity.add(identityKey);
@@ -259,9 +272,17 @@ export class DiscoveryService {
     @Optional()
     @Inject(CatalogDiscoveryService)
     private readonly catalogService?: CatalogDiscoveryService,
+    @Optional() @Inject(MapsService) private readonly maps?: MapsService,
   ) {}
 
-  private async livePlaces(filters: Filters, terms: string[], warnings: string[]) {
+  private async livePlaces(
+    filters: Filters,
+    terms: string[],
+    warnings: string[],
+    getCatalog: () => Promise<DiscoveryRecord[]>,
+  ) {
+    if (this.maps && process.env.GOONG_API_KEY?.trim() && filters.kind !== 'FOOD')
+      return goongPlaces(this.maps, filters, await getCatalog(), warnings);
     if (!filters.region || filters.kind === 'FOOD' || !process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY)
       return [];
     const lookups = await Promise.allSettled(
@@ -347,6 +368,37 @@ export class DiscoveryService {
     const retained = { ...known };
     for (const key of interpretation.clearFilters ?? []) delete retained[key];
     const filters: Filters = { ...retained, ...model };
+    if (interpretation.intent === 'discover') {
+      const requestedTypes = interpretation.filters.placeTypes ?? [];
+      const categories = new Set(requestedTypes.map(placeKind));
+      if (!interpretation.filters.kind && categories.size === 1)
+        filters.kind = placeKind(requestedTypes[0]);
+      if (filters.kind && filters.kind !== known.kind && !requestedTypes.length)
+        delete filters.placeTypes;
+      if (!filters.region && filters.terms?.length === 1) {
+        const term = filters.terms[0];
+        const rows = await getSharedCatalog();
+        const area = rows.find((r) => normalize(term) === normalize(r.region))?.region;
+        if (area) {
+          filters.region = area;
+          delete filters.terms;
+        } else {
+          const matches = rows.filter((r) => matchesText(r.name, term));
+          if (matches.length === 1 && normalize(term).length >= 4)
+            filters.region = matches[0].region;
+        }
+      }
+      if (filters.region) {
+        const city = filters.region.replace(/,\s*(?:việt nam|viet ?nam)$/iu, '').trim();
+        const key = (name: string) => normalize(name).replaceAll(' ', '');
+        const match = (await getSharedCatalog()).find((item) => key(item.region) === key(city));
+        filters.region = match?.region ?? city;
+        if (filters.terms?.length) {
+          filters.terms = filters.terms.filter((term) => key(term) !== key(city));
+          if (!filters.terms.length) delete filters.terms;
+        }
+      }
+    }
     if (!filters.region && !interpretation.clearFilters?.includes('region'))
       filters.region = request.anchor;
     if (request.mode === 'natural') {
@@ -434,7 +486,9 @@ export class DiscoveryService {
       interpretation.intent !== 'knowledge' &&
       interpretation.firstTool === 'places' &&
       !!filters.region;
-    const firstCandidates = placesFirst ? await this.livePlaces(filters, [], warnings) : [];
+    const firstCandidates = placesFirst
+      ? await this.livePlaces(filters, [], warnings, getSharedCatalog)
+      : [];
     const matchBeforeLookup =
       placesFirst &&
       [...(await getSharedCatalog()), ...firstCandidates].some((record) =>
@@ -474,7 +528,7 @@ export class DiscoveryService {
       const found = blocks.some((block) => block.type === 'sources');
       if (!found)
         blocks.push({
-          type: 'notice',
+          type: 'answer',
           text: 'No source excerpt for this question could be verified.',
         });
       return result(
@@ -489,7 +543,9 @@ export class DiscoveryService {
 
     const records = dedupeDiscoveryRecords([
       ...(await getSharedCatalog()),
-      ...(placesFirst ? firstCandidates : await this.livePlaces(filters, searchTerms, warnings)),
+      ...(placesFirst
+        ? firstCandidates
+        : await this.livePlaces(filters, searchTerms, warnings, getSharedCatalog)),
     ]);
 
     const recordsById = new Map(records.map((record) => [record.id, record]));

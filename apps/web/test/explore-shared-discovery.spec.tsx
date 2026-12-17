@@ -4,7 +4,7 @@ import { FeatureProvider } from '../src/trips/FeatureNotice';
 import { VietnamMapProvider } from '../src/map/PersistentVietnamMap';
 import { Explore } from '../src/trips/Discovery';
 
-function renderExplore() {
+function renderExplore(open = true) {
   const onUseDiscoveryArea = vi.fn();
   const view = render(
     <FeatureProvider>
@@ -19,6 +19,7 @@ function renderExplore() {
       </VietnamMapProvider>
     </FeatureProvider>,
   );
+  if (!open) return { ...view, onUseDiscoveryArea };
   // Open both Explore search and Filters & place details so shared controls are visible together.
   fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
   fireEvent.click(screen.getByRole('button', { name: 'Filters & place details' }));
@@ -48,6 +49,77 @@ function catalogPlace(overrides: Record<string, unknown> = {}) {
 
 describe('Shared Explore AI + manual catalog controls (PR #71)', () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it('opens the original controls from chat, preserves the search during questions and follows manual edits', async () => {
+    const query = 'I want to find a restaurant in Da Nang for people who allergy to crab';
+    const requests: RequestInit[] = [];
+    const filters = { kind: 'RESTAURANT', region: 'Đà Nẵng', excludedAllergens: ['crab'] };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (!url.endsWith('/discovery/search')) return Response.json({ items: [], total: 0 });
+        requests.push(init);
+        const info = requests.length === 2;
+        return Response.json({
+          status: info ? 'information' : 'no_matches',
+          interpretedFilters: info ? { region: 'Paris' } : filters,
+          items: [],
+          warnings: [],
+          requiresClarification: false,
+          blocks: info
+            ? [
+                {
+                  type: 'sources',
+                  items: [
+                    {
+                      title: 'Travel guide',
+                      url: 'https://example.org',
+                      excerpt: 'An answer',
+                      sourceId: 'guide',
+                    },
+                  ],
+                },
+              ]
+            : [],
+        });
+      }),
+    );
+    renderExplore(false);
+    const chat = within(screen.getByRole('complementary', { name: 'Trip Assistant' }));
+    function send(value: string) {
+      fireEvent.change(chat.getByLabelText('Natural-language search'), { target: { value } });
+      fireEvent.click(chat.getByRole('button', { name: 'Ask' }));
+    }
+    send(query);
+    const panel = within(await screen.findByRole('region', { name: 'Explore filters' }));
+    expect(panel.getByLabelText('Search places')).toHaveValue('Đà Nẵng');
+    expect(panel.getByLabelText('Region')).toHaveValue('Đà Nẵng');
+    for (const name of ['Restaurant', 'Shellfish allergy'])
+      expect(panel.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+    expect(panel.queryByRole('button', { name: 'crab' })).toBeNull();
+    expect(chat.getByText(query)).toBeVisible();
+    expect(chat.getByText(/shellfish/i)).toBeVisible();
+    expect(chat.queryByText('Editable filters')).toBeNull();
+    send('When does the Louvre open?');
+    expect(await chat.findByRole('link', { name: 'Travel guide' })).toBeVisible();
+    expect(panel.getByLabelText('Region')).toHaveValue('Đà Nẵng');
+    expect(panel.getByText(/No results with verified/)).toBeVisible();
+    fireEvent.change(panel.getByLabelText('Maximum price (VND)'), { target: { value: '200000' } });
+    fireEvent.click(panel.getByRole('button', { name: 'Apply price' }));
+    send('Show more');
+    await waitFor(() => expect(requests).toHaveLength(3));
+    const body = JSON.parse(String(requests[2].body));
+    expect(body.confirmedFilters).toMatchObject({ ...filters, priceLimit: 200000 });
+    expect(body.confirmedFilters.terms).toBeUndefined();
+    const shellfish = panel.getByRole('button', { name: 'Shellfish allergy' });
+    fireEvent.click(shellfish);
+    expect(shellfish).toHaveAttribute('aria-pressed', 'false');
+    send('Only restaurants');
+    await waitFor(() => expect(requests).toHaveLength(4));
+    const updated = JSON.parse(String(requests[3].body));
+    expect(updated.confirmedFilters.excludedAllergens).toBeUndefined();
+    expect(updated.previousQuery).toBeUndefined();
+  });
 
   it('populates visible manual controls from AI, deduplicates results, supports manual edits/pagination reset, and preserves exclusions on follow-up', async () => {
     const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
@@ -169,12 +241,12 @@ describe('Shared Explore AI + manual catalog controls (PR #71)', () => {
       'aria-pressed',
       'true',
     );
-    expect(within(panel).getByRole('button', { name: 'shrimp' })).toHaveAttribute(
+    expect(within(panel).getByRole('button', { name: 'Shellfish allergy' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
     expect(within(panel).getByText(/Active filters:/i)).toBeInTheDocument();
-    expect(within(panel).getByText('Showing 1 search results')).toBeInTheDocument();
+    expect(within(panel).getByText('Showing 1 of 1 places')).toBeInTheDocument();
     expect(
       within(panel).getAllByRole('heading', { name: 'Bảo tàng Mỹ thuật Đà Nẵng' }),
     ).toHaveLength(1);
@@ -183,14 +255,14 @@ describe('Shared Explore AI + manual catalog controls (PR #71)', () => {
     fireEvent.change(within(panel).getByLabelText('Region'), { target: { value: 'Hội An' } });
     await waitFor(() =>
       expect(
-        fetchMock.mock.calls.some(
-          ([u]) =>
-            String(u).includes('/v1/discovery/records') &&
-            new URL(String(u), 'http://localhost').searchParams.get('region') === 'Hội An' &&
-            new URL(String(u), 'http://localhost').searchParams.get('excludedAllergens') ===
-              'shrimp' &&
-            new URL(String(u), 'http://localhost').searchParams.get('page') === '1',
-        ),
+        fetchMock.mock.calls.some(([, init]) => {
+          const body = JSON.parse(String(init?.body ?? '{}'));
+          return (
+            body.mode === 'manual' &&
+            body.confirmedFilters.region === 'Hội An' &&
+            body.confirmedFilters.excludedAllergens.includes('shrimp')
+          );
+        }),
       ).toBe(true),
     );
     expect(await within(panel).findByText(/No results with verified ingredient/)).toBeVisible();
@@ -202,7 +274,11 @@ describe('Shared Explore AI + manual catalog controls (PR #71)', () => {
     fireEvent.click(within(assistant).getByRole('button', { name: 'Ask' }));
     await waitFor(() =>
       expect(
-        fetchMock.mock.calls.filter(([u]) => String(u).includes('/api/discovery/search')),
+        fetchMock.mock.calls.filter(
+          ([u, init]) =>
+            String(u).includes('/api/discovery/search') &&
+            JSON.parse(String(init?.body)).mode === 'natural',
+        ),
       ).toHaveLength(2),
     );
     const secondAiCall = fetchMock.mock.calls
@@ -223,7 +299,7 @@ describe('Shared Explore AI + manual catalog controls (PR #71)', () => {
       resolveSlowAi = resolve;
     });
     let aiCount = 0;
-    const fetchMock = vi.fn(async (input: string) => {
+    const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
       if (input.includes('/v1/discovery/regions')) {
         return Response.json({ items: ['Hải Phòng', 'Đà Nẵng'] });
       }
@@ -240,6 +316,20 @@ describe('Shared Explore AI + manual catalog controls (PR #71)', () => {
         });
       }
       if (input.includes('/api/discovery/search')) {
+        if (JSON.parse(String(init?.body)).mode === 'manual')
+          return Response.json({
+            status: 'unverified',
+            interpretedFilters: {},
+            warnings: [],
+            blocks: [],
+            items: [
+              {
+                ...catalogPlace({ name: 'Bảo tàng Đà Nẵng (Manual)' }),
+                match: 'UNVERIFIED',
+                unknown: ['Ingredients and cross-contact'],
+              },
+            ],
+          });
         aiCount += 1;
         if (aiCount === 1) {
           return Response.json({
@@ -273,7 +363,7 @@ describe('Shared Explore AI + manual catalog controls (PR #71)', () => {
     });
     fireEvent.click(within(assistant).getByRole('button', { name: 'Ask' }));
     await within(panel).findByText('Which city or area should I search?');
-    expect(within(panel).getByRole('button', { name: 'shrimp' })).toHaveAttribute(
+    expect(within(panel).getByRole('button', { name: 'Shellfish allergy' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -312,7 +402,7 @@ describe('Shared Explore AI + manual catalog controls (PR #71)', () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(within(panel).getByLabelText('Region')).toHaveValue('Đà Nẵng');
-    expect(within(panel).getByRole('button', { name: 'shrimp' })).toHaveAttribute(
+    expect(within(panel).getByRole('button', { name: 'Shellfish allergy' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -322,7 +412,7 @@ describe('Shared Explore AI + manual catalog controls (PR #71)', () => {
 
   it('keeps editable filters and working manual search on AI failure without mislabeling stale results', async () => {
     let aiCount = 0;
-    const fetchMock = vi.fn(async (input: string) => {
+    const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
       if (input.includes('/v1/discovery/regions')) {
         return Response.json({ items: ['Đà Nẵng'] });
       }
@@ -333,6 +423,20 @@ describe('Shared Explore AI + manual catalog controls (PR #71)', () => {
         });
       }
       if (input.includes('/api/discovery/search')) {
+        if (JSON.parse(String(init?.body)).mode === 'manual')
+          return Response.json({
+            status: 'unverified',
+            interpretedFilters: {},
+            warnings: [],
+            blocks: [],
+            items: [
+              {
+                ...catalogPlace({ name: 'Manual Catalog Museum' }),
+                match: 'UNVERIFIED',
+                unknown: ['Ingredients and cross-contact'],
+              },
+            ],
+          });
         aiCount += 1;
         if (aiCount === 1) {
           return Response.json({

@@ -131,8 +131,8 @@ test('US009/US020 signed-in Explore filters, UTC source date, unknown states, an
   const panel = page.getByRole('region', { name: 'Explore filters' });
   await expect(panel).toBeVisible();
 
-  // US009-AC01 & AC02: 6 seeded records across 2 pages, UTC source date 22/01/2026
-  await expect(panel.getByText('Showing 4 of 6 places')).toBeVisible();
+  // US009-AC01 & AC02: 11 seeded records across 3 pages, UTC source date 22/01/2026
+  await expect(panel.getByText('Showing 4 of 11 places')).toBeVisible();
   await expect(panel.getByText(/danangfantasticity\.com.*22\/01\/2026/)).toBeVisible();
   const catalogButtons = panel.getByRole('button', { name: /^Details for / });
   await expect(catalogButtons).toHaveCount(4);
@@ -140,19 +140,31 @@ test('US009/US020 signed-in Explore filters, UTC source date, unknown states, an
     els.map((el) => el.getAttribute('aria-label')),
   );
   await panel.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(panel.getByText('Showing 2 of 6 places')).toBeVisible();
-  await expect(catalogButtons).toHaveCount(2);
+  await expect(panel.getByText('Showing 4 of 11 places')).toBeVisible();
+  await expect(catalogButtons).toHaveCount(4);
   const page2Labels = await catalogButtons.evaluateAll((els) =>
     els.map((el) => el.getAttribute('aria-label')),
   );
   expect(page2Labels.some((label) => page1Labels.includes(label))).toBe(false);
 
-  // Apply Đà Nẵng + Destination + max price 60000 -> 2 museums
+  await panel.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(panel.getByText('Showing 3 of 11 places')).toBeVisible();
+  await panel.getByRole('combobox', { name: 'Region' }).selectOption('Đà Nẵng');
+  await panel.getByRole('button', { name: 'Restaurant', exact: true }).click();
+  const beMan = panel.getByRole('heading', { name: 'Hải Sản Bé Mặn Đà Nẵng', exact: true });
+  await expect(beMan).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'La Maison 1888' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Shellfish allergy' }).click();
+  await expect(panel.getByText('Showing 1 of 1 places')).toBeVisible();
+  await expect(beMan).toHaveCount(0);
+  await expect(panel.getByText(/Unverified.*Ingredients and cross-contact/)).toBeVisible();
+  await panel.getByRole('button', { name: 'Clear filters' }).click();
+  // The unified search separates unknown prices from known matches.
   await panel.getByLabel('Region').selectOption('Đà Nẵng');
   await panel.getByRole('button', { name: 'Destination', exact: true }).click();
   await panel.getByLabel('Maximum price (VND)').fill('60000');
   await panel.getByRole('button', { name: 'Apply price', exact: true }).click();
-  await expect(panel.getByText('Showing 2 of 2 places')).toBeVisible();
+  await expect(panel.getByText(/Unverified.*Price/).first()).toBeVisible();
   await expect(
     panel.getByRole('heading', { name: 'Bảo tàng Mỹ thuật Đà Nẵng', exact: true }),
   ).toBeVisible();
@@ -173,14 +185,15 @@ test('US009/US020 signed-in Explore filters, UTC source date, unknown states, an
   await expect(detail.locator('a[href^="tel:"]')).toHaveCount(0);
   await detail.getByRole('button', { name: 'Back to results', exact: true }).click();
 
-  // Unknown dietary evidence must exclude matches explicitly
+  // Unknown evidence is labelled and never presented as verified.
   await panel.getByRole('button', { name: 'Peanut allergy', exact: true }).click();
-  await expect(panel.getByText(/No results with verified ingredient/)).toBeVisible();
+  await expect(panel.getByText(/Unverified.*Ingredients and cross-contact/).first()).toBeVisible();
 
   // Clear filters and inspect InterContinental Danang Sun Peninsula Resort (US009-AC03 & US020-AC01..03)
   await panel.getByRole('button', { name: 'Clear filters', exact: true }).click();
-  await expect(panel.getByText('Showing 4 of 6 places')).toBeVisible();
+  await expect(panel.getByText('Showing 4 of 11 places')).toBeVisible();
 
+  await panel.getByRole('button', { name: 'Next', exact: true }).click();
   const apiWrites: string[] = [];
   page.on('request', (request) => {
     if (request.url().includes('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method()))

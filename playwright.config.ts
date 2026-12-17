@@ -33,6 +33,7 @@ export default defineConfig({
         GOOGLE_CLIENT_ID: '',
         GOOGLE_CLIENT_SECRET: '',
         OPENAI_API_KEY: '',
+        GOONG_API_KEY: '',
         VIVU_DISCOVERY_GOOGLE_PLACES_KEY: '',
         NODE_ENV: 'test',
       },

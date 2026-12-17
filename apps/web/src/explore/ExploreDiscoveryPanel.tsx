@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../api';
 import type { SelectedPlace } from '../map/goong';
-import type { Kind, SearchResult } from '../../../api/src/discovery/types';
+import { MapSelection } from '../discovery/MapSelection';
+import type { Kind, SearchItem, SearchResult } from '../../../api/src/discovery/types';
 import danang from '../assets/planner/danang.png';
 import halong from '../assets/planner/halong.png';
 import hoian from '../assets/planner/hoian.png';
-import { demoPlaces, matchDemoPlaces } from './demoPlaces';
+import { demoPlaces } from './demoPlaces';
 import { DemoPlaceDetails } from './DemoPlaceDetails';
 import {
+  safeUrl,
   dedupeSearchItems,
   describeActiveFilters,
   emptySharedFilters,
@@ -26,6 +28,7 @@ export type CatalogPlace = {
   lat: number;
   lng: number;
   indicativePrice: string | null;
+  knownAllergens?: string[];
   rating: number | null;
   updatedAt: string | null;
   websiteUrl: string | null;
@@ -91,6 +94,10 @@ function useCatalogData<T>(path: string | null): [Remote<T>, () => void] {
   ];
 }
 
+function allergyControl(value: string) {
+  return value === 'crab' || value === 'shrimp' ? 'shellfish' : value;
+}
+
 function toggle<T>(items: T[], item: T) {
   return items.includes(item) ? items.filter((value) => value !== item) : [...items, item];
 }
@@ -110,9 +117,13 @@ type Props = {
   onAddPlace?: (place: { name: string }) => void;
   sharedFilters?: SharedDiscoveryFilters;
   onSharedFiltersChange?: (next: SharedDiscoveryFilters) => void;
-  activeSource?: 'catalog' | 'ai';
-  aiResult?: SearchResult | null;
-  aiFailedMessage?: string;
+  activeSource?: 'catalog' | 'search';
+  searchResult?: SearchResult | null;
+  fromChat?: boolean;
+  searchError?: string;
+  mapSelection?: SearchItem;
+  onMapSelection?: (place: SearchItem) => void;
+  onDraftChange?: () => void;
   onUseArea?: (region: string) => void;
 };
 
@@ -129,9 +140,13 @@ export function ExploreDiscoveryPanel({
   sharedFilters,
   onSharedFiltersChange,
   activeSource = 'catalog',
-  aiResult = null,
-  aiFailedMessage = '',
+  searchResult = null,
+  fromChat = false,
+  searchError = '',
   onUseArea,
+  mapSelection,
+  onMapSelection,
+  onDraftChange,
 }: Props) {
   const [language, setLanguage] = useState(0);
   const tx = (en: string, vi: string) => (language ? vi : en);
@@ -145,15 +160,21 @@ export function ExploreDiscoveryPanel({
   const excluded = filters.excludedAllergens;
   const region = filters.region;
   const price = filters.priceLimit;
-  const [input, setInput] = useState(query);
+  const activeAllergies = new Set(excluded.map(allergyControl));
+  const searchText = query || region;
+  const appliedChatResult = fromChat ? searchResult : undefined;
+  const [input, setInput] = useState(searchText);
   const [priceInput, setPriceInput] = useState(price);
   const [page, setPage] = useState(1);
   useEffect(() => {
-    setInput(query);
-  }, [query]);
+    setInput(searchText);
+  }, [searchText, appliedChatResult]);
   useEffect(() => {
     setPriceInput(price);
-  }, [price]);
+  }, [price, appliedChatResult]);
+  useEffect(() => {
+    setPage(1);
+  }, [searchResult]);
   const updateFilters = (next: SharedDiscoveryFilters) => {
     setPage(1);
     if (onSharedFiltersChange) onSharedFiltersChange(next);
@@ -173,24 +194,27 @@ export function ExploreDiscoveryPanel({
   const [results, retryResults] = useCatalogData<{ items: CatalogPlace[]; total: number }>(
     hidden || activeSource !== 'catalog' ? null : endpoint + '/records?' + params,
   );
-  const examples = useMemo(() => {
-    if (activeSource !== 'catalog' || excluded.length || price || page !== 1) return [];
-    return matchDemoPlaces(query).filter(
-      (place) =>
-        (!kind.length || kind.includes(place.kind)) && (!region || place.region === region),
-    );
-  }, [activeSource, excluded, kind, page, price, query, region]);
   const records = results.state === 'ready' ? results.data.items : emptyRecords;
-  const aiItems = useMemo(
+  const searchItems = useMemo(
     () =>
-      activeSource === 'ai' && aiResult && !aiFailedMessage
-        ? dedupeSearchItems(aiResult.items)
+      activeSource === 'search' && searchResult && !searchError
+        ? dedupeSearchItems(searchResult.items)
         : [],
-    [activeSource, aiFailedMessage, aiResult],
+    [activeSource, searchError, searchResult],
   );
+  const visibleItems = useMemo(
+    () => searchItems.slice((page - 1) * pageSize, page * pageSize),
+    [page, searchItems],
+  );
+  const total =
+    activeSource === 'search'
+      ? searchItems.length
+      : results.state === 'ready'
+        ? results.data.total
+        : 0;
   const pins = useMemo(() => {
-    if (activeSource === 'ai') {
-      return aiItems
+    if (activeSource === 'search') {
+      return visibleItems
         .filter((item) => Boolean(item.point))
         .map((item) => ({
           id: item.id,
@@ -212,19 +236,8 @@ export function ExploreDiscoveryPanel({
           })),
         }));
     }
-    return [
-      ...examples.map((place) => ({
-        ...place,
-        indicativePrice: null,
-        rating: null,
-        updatedAt: null,
-        websiteUrl: null,
-        phone: null,
-        evidence: [],
-      })),
-      ...records,
-    ];
-  }, [activeSource, aiItems, examples, records]);
+    return records;
+  }, [activeSource, visibleItems, records]);
   useEffect(() => onPlaces(pins), [pins, onPlaces]);
   const selectedExample = demoPlaces.find((place) => place.id === selectedId);
   const kindLabel = (place: CatalogPlace) => kinds[place.kind][language];
@@ -267,7 +280,7 @@ export function ExploreDiscoveryPanel({
             className="explore-nl-form"
             onSubmit={(event) => {
               event.preventDefault();
-              const nextQuery = input.trim();
+              const nextQuery = input.trim() === region ? '' : input.trim();
               updateFilters({
                 ...filters,
                 q: nextQuery,
@@ -285,7 +298,10 @@ export function ExploreDiscoveryPanel({
               aria-label={tx('Search places', 'Tìm địa điểm')}
               placeholder={tx('Search places…', 'Tìm địa điểm…')}
               value={input}
-              onChange={(event) => setInput(event.target.value)}
+              onChange={(event) => {
+                onDraftChange?.();
+                setInput(event.target.value);
+              }}
               maxLength={200}
             />
             <button className="explore-nl-submit" type="submit">
@@ -311,6 +327,7 @@ export function ExploreDiscoveryPanel({
                         updateFilters({
                           ...filters,
                           kinds: toggle(kind, key as Kind),
+                          placeTypes: [],
                         });
                       }}
                     >
@@ -326,16 +343,18 @@ export function ExploreDiscoveryPanel({
                     <button
                       type="button"
                       key={key}
-                      aria-pressed={excluded.includes(key)}
+                      aria-pressed={activeAllergies.has(key)}
                       className={
-                        excluded.includes(key)
+                        activeAllergies.has(key)
                           ? 'explore-chip explore-chip--allergy-active'
                           : 'explore-chip'
                       }
                       onClick={() => {
                         updateFilters({
                           ...filters,
-                          excludedAllergens: toggle(excluded, key),
+                          excludedAllergens: activeAllergies.has(key)
+                            ? excluded.filter((value) => allergyControl(value) !== key)
+                            : [...excluded, key],
                         });
                       }}
                     >
@@ -343,7 +362,7 @@ export function ExploreDiscoveryPanel({
                     </button>
                   ))}
                   {excluded
-                    .filter((key) => !(key in allergens))
+                    .filter((key) => !(allergyControl(key) in allergens))
                     .map((key) => (
                       <button
                         type="button"
@@ -399,7 +418,10 @@ export function ExploreDiscoveryPanel({
                     pattern="[0-9]+"
                     maxLength={15}
                     value={priceInput}
-                    onChange={(event) => setPriceInput(event.target.value)}
+                    onChange={(event) => {
+                      onDraftChange?.();
+                      setPriceInput(event.target.value);
+                    }}
                   />
                 </label>
                 <button className="explore-back-btn" type="submit">
@@ -427,9 +449,12 @@ export function ExploreDiscoveryPanel({
                   {describeActiveFilters(filters, language).join(' · ')}
                 </p>
               )}
-              {activeSource === 'ai' && aiFailedMessage && (
+              {activeSource === 'search' && !searchResult && !searchError && (
+                <p role="status">{tx('Loading places…', 'Đang tải địa điểm…')}</p>
+              )}
+              {activeSource === 'search' && searchError && (
                 <div className="explore-state-box explore-state-box--error" role="alert">
-                  <p>{aiFailedMessage}</p>
+                  <p>{searchError}</p>
                   <p>
                     {tx(
                       'Your filters remain editable. Submit a manual search to load catalog places.',
@@ -438,9 +463,9 @@ export function ExploreDiscoveryPanel({
                   </p>
                 </div>
               )}
-              {activeSource === 'ai' && !aiFailedMessage && aiResult && (
+              {activeSource === 'search' && !searchError && searchResult && (
                 <>
-                  {aiResult.blocks
+                  {searchResult.blocks
                     .filter(
                       (block) =>
                         block.type === 'question' ||
@@ -454,11 +479,11 @@ export function ExploreDiscoveryPanel({
                     ))}
                   <p className="explore-results-meta" role="status">
                     {tx(
-                      `Showing ${aiItems.length} search results`,
-                      `Hiển thị ${aiItems.length} kết quả tìm kiếm`,
+                      `Showing ${visibleItems.length} of ${searchItems.length} places`,
+                      `Hiển thị ${visibleItems.length}/${searchItems.length} địa điểm`,
                     )}
                   </p>
-                  {aiItems.length === 0 && !aiResult.requiresClarification && (
+                  {searchItems.length === 0 && !searchResult.requiresClarification && (
                     <p className="explore-state-box">
                       {excluded.length
                         ? tx(
@@ -472,7 +497,7 @@ export function ExploreDiscoveryPanel({
                     </p>
                   )}
                   <ul className="explore-card-list">
-                    {aiItems.map((place) => (
+                    {visibleItems.map((place) => (
                       <li className="explore-card" key={place.id}>
                         {regionalPhotos.has(place.region) ? (
                           <img
@@ -496,7 +521,11 @@ export function ExploreDiscoveryPanel({
                             </span>
                             <span>
                               {place.region}
-                              {place.provider === 'GOOGLE' ? ' · Google Maps (live)' : ''}
+                              {place.id.startsWith('goong:')
+                                ? ' · Goong (live)'
+                                : place.provider === 'GOOGLE'
+                                  ? ' · Google Maps (live)'
+                                  : ''}
                             </span>
                           </div>
                           <h4>{place.name}</h4>
@@ -508,8 +537,31 @@ export function ExploreDiscoveryPanel({
                           )}
                           {place.evidence.length > 0 && (
                             <p className="explore-card-warning">
-                              {tx('Source', 'Nguồn')}: {place.evidence[0].title}
+                              {tx('Source', 'Nguồn')}:{' '}
+                              {place.evidence.map((source) => (
+                                <a
+                                  key={source.sourceId}
+                                  href={safeUrl(source.url)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  {source.title}{' '}
+                                </a>
+                              ))}
                             </p>
+                          )}
+                          {place.mapsUrl && onMapSelection && (
+                            <button
+                              type="button"
+                              className="explore-back-btn"
+                              aria-pressed={mapSelection?.id === place.id}
+                              onClick={() => onMapSelection(place)}
+                            >
+                              {tx('Select on map', 'Chọn trên bản đồ')}
+                            </button>
+                          )}
+                          {mapSelection?.id === place.id && onUseArea && (
+                            <MapSelection selected={place} onUseArea={onUseArea} />
                           )}
                           <div className="explore-card-footer">
                             <strong className="explore-card-price">
@@ -535,7 +587,8 @@ export function ExploreDiscoveryPanel({
                                 {tx('Details', 'Chi tiết')}
                               </button>
                             ) : (
-                              onUseArea && (
+                              onUseArea &&
+                              mapSelection?.id !== place.id && (
                                 <button
                                   type="button"
                                   className="explore-details-btn"
@@ -550,53 +603,11 @@ export function ExploreDiscoveryPanel({
                       </li>
                     ))}
                   </ul>
-                  {aiResult.warnings.map((warning) => (
+                  {searchResult.warnings.map((warning) => (
                     <p key={warning} className="explore-card-warning">
                       {warning}
                     </p>
                   ))}
-                </>
-              )}
-              {examples.length > 0 && (
-                <>
-                  <p className="explore-results-meta">
-                    {tx('Demo places', 'Địa điểm mẫu')} · {examples.length}
-                  </p>
-                  <ul className="explore-card-list">
-                    {examples.map((place) => (
-                      <li className="explore-card" key={place.id}>
-                        <img
-                          className="explore-card-thumb"
-                          src={place.photoUrls[0]}
-                          alt=""
-                          loading="lazy"
-                        />
-                        <div className="explore-card-body">
-                          <div className="explore-card-top">
-                            <span className="explore-kind-badge">
-                              {kinds[place.kind][language]}
-                            </span>
-                            <span>{place.region}</span>
-                          </div>
-                          <h4>{place.name}</h4>
-                          <p className="explore-card-address">{place.address}</p>
-                          <div className="explore-card-footer">
-                            <strong className="explore-card-price">{place.indicativePrice}</strong>
-                            <button
-                              type="button"
-                              className="explore-details-btn"
-                              onClick={(event) => {
-                                detailsButton.current = event.currentTarget;
-                                onSelect(place.id);
-                              }}
-                            >
-                              {tx('Details', 'Chi tiết')}
-                            </button>
-                          </div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
                 </>
               )}
               {activeSource === 'catalog' && results.state === 'loading' && (
@@ -688,33 +699,33 @@ export function ExploreDiscoveryPanel({
                       </li>
                     ))}
                   </ul>
-                  {results.data.total > pageSize && (
-                    <nav
-                      className="explore-demo-toolbar"
-                      aria-label={tx('Result pages', 'Trang kết quả')}
-                    >
-                      <button
-                        className="explore-back-btn"
-                        type="button"
-                        disabled={page === 1}
-                        onClick={() => setPage(page - 1)}
-                      >
-                        {tx('Previous', 'Trang trước')}
-                      </button>
-                      <span>
-                        {page} / {Math.ceil(results.data.total / pageSize)}
-                      </span>
-                      <button
-                        className="explore-back-btn"
-                        type="button"
-                        disabled={page * pageSize >= results.data.total}
-                        onClick={() => setPage(page + 1)}
-                      >
-                        {tx('Next', 'Trang sau')}
-                      </button>
-                    </nav>
-                  )}
                 </>
+              )}
+              {total > pageSize && (
+                <nav
+                  className="explore-demo-toolbar"
+                  aria-label={tx('Result pages', 'Trang kết quả')}
+                >
+                  <button
+                    className="explore-back-btn"
+                    type="button"
+                    disabled={page === 1}
+                    onClick={() => setPage(page - 1)}
+                  >
+                    {tx('Previous', 'Trang trước')}
+                  </button>
+                  <span>
+                    {page} / {Math.ceil(total / pageSize)}
+                  </span>
+                  <button
+                    className="explore-back-btn"
+                    type="button"
+                    disabled={page * pageSize >= total}
+                    onClick={() => setPage(page + 1)}
+                  >
+                    {tx('Next', 'Trang sau')}
+                  </button>
+                </nav>
               )}
             </div>
           </div>
@@ -861,12 +872,26 @@ function CatalogDetails({
           </dl>
           <div className="explore-detail-section explore-safety-box">
             <h3>{tx('Ingredients & cross-contact', 'Thành phần & tiếp xúc chéo')}</h3>
-            <p>
-              {tx(
-                'No information available. Contact the establishment directly about dietary requirements.',
-                'Chưa có thông tin. Hãy liên hệ trực tiếp với cơ sở về yêu cầu ăn uống.',
-              )}
-            </p>
+            {place.knownAllergens?.length ? (
+              <p>
+                {tx('Reported allergens', 'Chất gây dị ứng đã ghi nhận')}:{' '}
+                {place.knownAllergens
+                  .map((key) => allergens[key as keyof typeof allergens]?.[language] ?? key)
+                  .join(', ')}
+                .{' '}
+                {tx(
+                  'Cross-contact is unknown. Confirm ingredients with the venue.',
+                  'Chưa rõ nguy cơ tiếp xúc chéo. Hãy xác nhận thành phần với cơ sở.',
+                )}
+              </p>
+            ) : (
+              <p>
+                {tx(
+                  'No information available. Contact the establishment directly about dietary requirements.',
+                  'Chưa có thông tin. Hãy liên hệ trực tiếp với cơ sở về yêu cầu ăn uống.',
+                )}
+              </p>
+            )}
           </div>
           <PlaceContact language={language} website={place.websiteUrl} phone={place.phone} />
           <div className="explore-detail-section">

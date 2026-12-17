@@ -5,17 +5,19 @@ import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
 import collapseArrow from '../assets/itinerary/IconCollapseArrow.svg';
-import { useCallback, useRef, useState } from 'react';
+import { api } from '../api';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
 import type { CatalogPlace } from '../explore/ExploreDiscoveryPanel';
-import type { DemoPlace } from '../explore/demoPlaces';
+
 import {
   emptySharedFilters,
+  hasActiveSharedFilters,
   fromNaturalFilters,
   toNaturalFilters,
   type SharedDiscoveryFilters,
 } from '../explore/sharedDiscoveryState';
-import type { SearchResult } from '../../../api/src/discovery/types';
+import type { SearchItem, SearchResult } from '../../../api/src/discovery/types';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
@@ -165,20 +167,59 @@ export function Explore({
     ...emptySharedFilters(),
     q: initialQuery,
   }));
-  const [activeSource, setActiveSource] = useState<'catalog' | 'ai'>('catalog');
-  const [aiResult, setAiResult] = useState<SearchResult | null>(null);
-  const [aiFailedMessage, setAiFailedMessage] = useState('');
+  const [activeSource, setActiveSource] = useState<'catalog' | 'ai' | 'manual'>(
+    initialQuery ? 'manual' : 'catalog',
+  );
+  const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
+  const [searchError, setSearchError] = useState('');
+  const [mapSelection, setMapSelection] = useState<SearchItem>();
   const stateRevisionRef = useRef(0);
   const bumpRevision = useCallback(() => {
     stateRevisionRef.current += 1;
     return stateRevisionRef.current;
   }, []);
-  function openSearchDetails(place: SelectedPlace | DemoPlace) {
+  useEffect(() => {
+    if (!catalogOpened || activeSource !== 'manual') return;
+    const controller = new AbortController();
+    const current = () => !controller.signal.aborted;
+    const timer = setTimeout(async () => {
+      try {
+        const filters = toNaturalFilters(sharedFilters);
+        // The search contract accepts one kind. Preserve the existing multi-select as a union.
+        const kinds = sharedFilters.kinds.length ? sharedFilters.kinds : [undefined];
+        const responses = await Promise.all(
+          kinds.map((kind) =>
+            api<SearchResult>('/discovery/search', {
+              method: 'POST',
+              signal: controller.signal,
+              body: JSON.stringify({ mode: 'manual', confirmedFilters: { ...filters, kind } }),
+            }),
+          ),
+        );
+        if (!current()) return;
+        const merged = {
+          ...responses[0],
+          items: responses.flatMap((r) => r.items),
+          warnings: [...new Set(responses.flatMap((r) => r.warnings))],
+        };
+        setSearchResult(merged);
+      } catch (error) {
+        if (current())
+          setSearchError(error instanceof Error ? error.message : 'Search unavailable.');
+      }
+    }, 180);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [catalogOpened, activeSource, sharedFilters]);
+
+  function openSearchDetails(place: SelectedPlace) {
     setFromSearch(true);
     setCatalogOpened(true);
     setMode('catalog');
-    setSelectedId('source' in place ? null : place.id);
-    setGoongDetails('source' in place ? place : null);
+    setSelectedId(null);
+    setGoongDetails(place);
   }
 
   function backToSearch() {
@@ -212,14 +253,18 @@ export function Explore({
         showSearch={mode === 'search'}
         hideSidebar={mode !== 'search'}
         onPlaceDetails={openSearchDetails}
-        onDemoDetails={openSearchDetails}
-        onAddDemoPlace={onAddPlace}
         discoveryPins={expanded ? places : undefined}
-        selectedPinId={expanded ? selectedId : null}
+        focusDiscovery={activeSource !== 'catalog'}
+        selectedPinId={expanded ? (selectedId ?? mapSelection?.id) : null}
         onSelectPin={(id) => {
           setGoongDetails(null);
           setFromSearch(false);
-          setSelectedId(id);
+          const result =
+            activeSource !== 'catalog'
+              ? searchResult?.items.find((item) => item.id === id)
+              : undefined;
+          if (result) setMapSelection(result);
+          else setSelectedId(id);
         }}
         onSelectPlace={onSelectPlace}
         onAddPlace={onAddPlace}
@@ -239,16 +284,22 @@ export function Explore({
           onAddPlace={onAddPlace}
           onPlaces={setPlaces}
           onClose={backToSearch}
+          mapSelection={mapSelection}
+          onMapSelection={setMapSelection}
+          onDraftChange={bumpRevision}
           sharedFilters={sharedFilters}
           onSharedFiltersChange={(next) => {
             bumpRevision();
+            setMapSelection(undefined);
             setSharedFilters(next);
-            setAiFailedMessage('');
-            setActiveSource('catalog');
+            setSearchError('');
+            setSearchResult(null);
+            setActiveSource(hasActiveSharedFilters(next) ? 'manual' : 'catalog');
           }}
-          activeSource={activeSource}
-          aiResult={aiResult}
-          aiFailedMessage={aiFailedMessage}
+          activeSource={activeSource === 'catalog' ? 'catalog' : 'search'}
+          fromChat={activeSource === 'ai'}
+          searchResult={searchResult}
+          searchError={searchError}
           onUseArea={onUseDiscoveryArea}
         />
       )}
@@ -273,29 +324,23 @@ export function Explore({
           key={discoveryAnchor}
           anchor={discoveryAnchor}
           initialQuestion={initialQuery}
-          onUseArea={(area) => onUseDiscoveryArea?.(area)}
           sharedFilters={naturalFilters}
-          onSharedFiltersChange={(next, options) => {
-            setSharedFilters(fromNaturalFilters(next));
-            if (!options?.fromAi) {
-              setAiFailedMessage('');
-            }
-          }}
-          onAiResult={(result, meta) => {
-            setSharedFilters(fromNaturalFilters(meta.filters));
-            if (meta.failed) {
-              setAiFailedMessage(meta.errorMessage || 'Discovery request failed.');
-              setAiResult(result);
-              setActiveSource('ai');
-            } else if (result) {
-              setAiFailedMessage('');
-              setAiResult(result);
-              setActiveSource('ai');
-            } else {
-              setAiFailedMessage('');
-              setAiResult(null);
-              setActiveSource('catalog');
-            }
+          referencePlaceId={
+            mapSelection && !mapSelection.provider && !mapSelection.id.startsWith('goong:')
+              ? mapSelection.id
+              : undefined
+          }
+          onAiResult={(result, error) => {
+            if (result) setSharedFilters(fromNaturalFilters(result.interpretedFilters));
+            setSearchError(error ?? '');
+            setSearchResult(result);
+            setActiveSource('ai');
+            setCatalogOpened(true);
+            setMode('catalog');
+            setMapSelection(undefined);
+            setSelectedId(null);
+            setGoongDetails(null);
+            setFromSearch(false);
           }}
           stateRevisionRef={stateRevisionRef}
           onBumpRevision={bumpRevision}

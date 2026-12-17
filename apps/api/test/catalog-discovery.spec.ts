@@ -565,9 +565,17 @@ databaseDescribe('Source-backed discovery HTTP (PostgreSQL)', () => {
     await importRecords(fixture.pool, catalogPlaces);
     await importRecords(fixture.pool, catalogPlaces);
     const list = await (await get('/records?pageSize=20')).json();
-    expect(list.total).toBe(6);
+    expect(list.total).toBe(11);
+    expect(list.items).toContainEqual(
+      expect.objectContaining({
+        name: 'Hải Sản Bé Mặn Đà Nẵng',
+        knownAllergens: expect.arrayContaining(['shellfish']),
+      }),
+    );
     expect(list.items.every((item: { id: string }) => isUuid(item.id))).toBe(true);
-    expect(await (await get('/regions')).json()).toEqual({ items: ['Hội An', 'Đà Nẵng'] });
+    expect(await (await get('/regions')).json()).toEqual({
+      items: ['Hạ Long', 'Hội An', 'Đà Nẵng'],
+    });
 
     const filtered = await (
       await get(

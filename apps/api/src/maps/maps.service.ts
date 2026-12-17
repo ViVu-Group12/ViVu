@@ -70,13 +70,31 @@ export class MapsService {
         invalid();
     }
     const location = `${Number(input.lat)},${Number(input.lng)}`;
-    const result = await this.request('autocomplete', {
+    return this.autocomplete({
       input: [selected === 'all' ? '' : keywords[String(selected)], q].filter(Boolean).join(' '),
       location,
       origin: location,
       radius: selected === 'all' ? '2000' : '10',
       limit: '5',
     });
+  }
+
+  async discover(query: string, center?: { lat: number; lng: number }) {
+    if (
+      !query.trim() ||
+      query.length > 120 ||
+      [...query].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)
+    )
+      throw new Error('Invalid lookup');
+    return this.autocomplete({
+      input: query,
+      limit: '5',
+      ...(center ? { location: [center.lat, center.lng].join(',') } : {}),
+    });
+  }
+
+  private async autocomplete(params: Record<string, string>) {
+    const result = await this.request('autocomplete', params);
     if (result.status === 'ZERO_RESULTS') return { items: [], source: 'Goong' };
     if (!Array.isArray(result.predictions)) this.badResponse();
     const seen = new Set<string>();

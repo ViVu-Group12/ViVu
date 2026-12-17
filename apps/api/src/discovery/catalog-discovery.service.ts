@@ -27,6 +27,18 @@ type Row = {
   source_updated_at: Date | string | null;
 };
 
+// Positive menu evidence only. Neither a missing entry nor a published menu establishes safety.
+function menuExclusions(row: Row) {
+  switch (row.provider_id) {
+    case 'curated:be-man':
+      return ['shellfish', 'seafood'];
+    case 'curated:mi-quang-ba-mua':
+      return ['shrimp', 'peanut', 'sesame'];
+    default:
+      return [];
+  }
+}
+
 function record(row: Row) {
   const sourceUrl = safeWebsite(row.source_url);
   const fetchedAt = toIsoTimestamp(row.fetched_at);
@@ -45,7 +57,7 @@ function record(row: Row) {
     ingredientKnowledge: 'UNKNOWN',
     crossContactKnowledge: 'UNKNOWN',
     knownIngredients: [],
-    knownAllergens: [],
+    knownAllergens: menuExclusions(row),
     updatedAt,
     fetchedAt,
     freshness: 'UNKNOWN',
@@ -203,6 +215,7 @@ export class CatalogDiscoveryService {
               : 'Catalog source',
           },
         ],
+        knownAllergens: menuExclusions(row),
         ingredientKnowledge: 'UNKNOWN',
         crossContactKnowledge: 'UNKNOWN',
       });

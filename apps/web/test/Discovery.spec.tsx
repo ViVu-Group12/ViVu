@@ -25,82 +25,80 @@ describe('US019 discovery surface', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
   }
 
-  const emptyResult = {
-    status: 'no_matches',
-    interpretedFilters: { excludedAllergens: ['shrimp'] },
-    requiresClarification: false,
-    items: [],
-    warnings: [],
-    blocks: [],
-  };
-
-  it.each([false, true])(
-    'keeps visible exclusions at the first Ask (manual search first: %s)',
-    async (manualFirst) => {
-      const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => ({
-        ok: true,
-        json: async (): Promise<unknown> => emptyResult,
-      }));
-      vi.stubGlobal('fetch', fetchMock);
-      render(<Discovery anchor="" onUseArea={vi.fn()} />);
-      fireEvent.change(screen.getByLabelText('Allergens to exclude'), {
-        target: { value: 'shrimp' },
-      });
-      const manual = screen.getByRole('button', { name: 'Search with these filters' });
-      if (manualFirst) {
-        fireEvent.click(manual);
-        await waitFor(() => expect(manual).toBeEnabled());
-      }
-      submitQuestion('Tìm đặc sản Hải Phòng');
-      await waitFor(() => expect(manual).toBeEnabled());
-      const payload = JSON.parse(String(fetchMock.mock.lastCall?.[1].body));
-      expect(payload).toMatchObject({
+  function setupChat() {
+    const requests = vi.fn(async (_url: string, _options: RequestInit) =>
+      Response.json({
+        status: 'no_matches',
+        interpretedFilters: { excludedAllergens: ['shrimp'] },
+        items: [],
+        blocks: [],
+        warnings: [],
+        requiresClarification: false,
+      }),
+    );
+    vi.stubGlobal('fetch', requests);
+    const onAiResult = vi.fn();
+    const revision = { current: 0 };
+    render(
+      <Discovery
+        anchor=""
+        sharedFilters={{ excludedAllergens: ['shrimp'] }}
+        stateRevisionRef={revision}
+        onBumpRevision={() => ++revision.current}
+        onAiResult={onAiResult}
+      />,
+    );
+    return { requests, onAiResult };
+  }
+  it('sends manual exclusions on the first question and keeps them when clearing chat history', async () => {
+    const { requests, onAiResult } = setupChat();
+    submitQuestion('Tìm đặc sản Hải Phòng');
+    await waitFor(() => expect(onAiResult).toHaveBeenCalledTimes(1));
+    expect(screen.getByText(/động vật có vỏ/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    expect(screen.queryByText('Tìm đặc sản Hải Phòng')).toBeNull();
+    submitQuestion('More options');
+    await waitFor(() => expect(requests).toHaveBeenCalledTimes(2));
+    for (const [, init] of requests.mock.calls) {
+      expect(JSON.parse(String(init.body))).toEqual({
         mode: 'natural',
+        query: expect.any(String),
         confirmedFilters: { excludedAllergens: ['shrimp'] },
       });
-      expect(payload).not.toHaveProperty('previousQuery');
-    },
-  );
-
-  it('retains filters from a 503 and requires a missing allergen before manual fallback', async () => {
-    const fetchMock = vi
-      .fn(async (_url: string, _init: RequestInit) => ({
-        ok: true,
-        status: 200,
-        json: async (): Promise<unknown> => emptyResult,
-      }))
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 503,
-        json: async () => ({
-          ...emptyResult,
+    }
+  });
+  it('keeps the allergy question visible on a 503 and sends the clarification with context', async () => {
+    const { requests, onAiResult } = setupChat();
+    requests.mockResolvedValueOnce(
+      Response.json(
+        {
           status: 'unavailable',
-          interpretedFilters: { region: 'Đà Nẵng', excludedAllergens: ['shrimp'] },
+          interpretedFilters: { excludedAllergens: ['shrimp'] },
+          items: [],
           requiresClarification: true,
+          warnings: [],
           blocks: [{ type: 'question', field: 'allergen', text: 'Which allergen is missing?' }],
-        }),
-      });
-    vi.stubGlobal('fetch', fetchMock);
-    render(<Discovery anchor="Đà Nẵng" onUseArea={vi.fn()} />);
+        },
+        { status: 503 },
+      ),
+    );
     submitQuestion('I have another allergy');
     await screen.findByText('Which allergen is missing?');
-    expect(screen.getByLabelText('Search area')).toHaveValue('Đà Nẵng');
-    const manual = screen.getByRole('button', { name: 'Search with these filters' });
-    fireEvent.click(manual);
-    expect(screen.getByText(/Enter the allergen to exclude/)).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    fireEvent.change(screen.getByLabelText('Allergens to exclude'), {
-      target: { value: 'shrimp, milk' },
-    });
-    fireEvent.click(manual);
-    await waitFor(() => expect(manual).toBeEnabled());
-    expect(JSON.parse(String(fetchMock.mock.lastCall?.[1].body))).toMatchObject({
-      mode: 'manual',
-      confirmedFilters: { region: 'Đà Nẵng', excludedAllergens: ['shrimp', 'milk'] },
+    expect(onAiResult).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'unavailable' }),
+      'Which allergen is missing?',
+    );
+    fireEvent.change(screen.getByLabelText('Reply to continue'), { target: { value: 'milk' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    await waitFor(() => expect(requests).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String(requests.mock.calls[1][1].body))).toMatchObject({
+      query: 'milk',
+      previousQuery: 'I have another allergy',
+      confirmedFilters: { excludedAllergens: ['shrimp'] },
     });
   });
 
-  it('hands a result from manual filters to the map and unsaved Trip form (AC06, AC09)', async () => {
+  it('hands a shared result to the map and unsaved Trip form (AC06, AC09)', async () => {
     const fetchMock = vi.fn(async (url: string) =>
       url.endsWith('/v1/me')
         ? {
@@ -112,7 +110,7 @@ describe('US019 discovery surface', () => {
               role: 'TRAVELER',
             }),
           }
-        : url.endsWith('/trips')
+        : url.endsWith('/trips') || url.endsWith('/regions')
           ? { ok: true, json: async () => ({ items: [] }) }
           : {
               ok: true,
@@ -130,11 +128,8 @@ describe('US019 discovery surface', () => {
     history.replaceState(null, '', '#explore');
     render(<App />);
 
-    const assistant = await screen.findByRole('complementary', { name: 'Trip Assistant' });
-    fireEvent.change(within(assistant).getByLabelText('Search area'), {
-      target: { value: 'Đà Nẵng' },
-    });
-    fireEvent.click(within(assistant).getByRole('button', { name: 'Search with these filters' }));
+    await screen.findByRole('complementary', { name: 'Trip Assistant' });
+    submitQuestion('Find museums in Da Nang');
     fireEvent.click(await screen.findByRole('button', { name: 'Select on map' }));
     const map = screen.getByRole('complementary', { name: 'Map selection' });
     expect(within(map).getByRole('link', { name: 'Open on Google Maps' })).toHaveAttribute(
@@ -152,32 +147,5 @@ describe('US019 discovery surface', () => {
     );
     expect(fetchMock.mock.calls.filter(([url]) => url === '/api/trips')).toHaveLength(1);
     history.replaceState(null, '', location.pathname);
-  });
-});
-
-it('uses AI-populated controls for the next manual search', async () => {
-  const response = {
-    status: 'results',
-    interpretedFilters: { region: 'Đà Nẵng', kind: 'DESTINATION' },
-    requiresClarification: false,
-    items: [],
-    warnings: [],
-    blocks: [],
-  };
-  const requests = vi.fn(async () => Response.json(response));
-  vi.stubGlobal('fetch', requests);
-  render(<Discovery anchor="" onUseArea={vi.fn()} />);
-  fireEvent.change(screen.getByLabelText('Natural-language search'), {
-    target: { value: 'Find places in Da Nang' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
-  await waitFor(() => expect(screen.getByLabelText('Search area')).toHaveValue('Đà Nẵng'));
-  fireEvent.change(screen.getByLabelText('Search area'), { target: { value: 'Hội An' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Search with these filters' }));
-  await waitFor(() => expect(requests).toHaveBeenCalledTimes(2));
-  const init = requests.mock.calls.at(-1) as unknown as [unknown, RequestInit];
-  expect(JSON.parse(String(init[1].body))).toMatchObject({
-    mode: 'manual',
-    confirmedFilters: { region: 'Hội An', kind: 'DESTINATION' },
   });
 });

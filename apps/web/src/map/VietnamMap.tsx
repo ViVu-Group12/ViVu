@@ -53,6 +53,7 @@ export function VietnamMap({
   onDemoDetails,
   onAddDemoPlace,
   discoveryPins,
+  focusDiscovery = false,
   selectedPinId = null,
   onSelectPin,
 }: {
@@ -72,6 +73,7 @@ export function VietnamMap({
   onDemoDetails?: (place: DemoPlace) => void;
   onAddDemoPlace?: (place: DemoPlace) => void;
   discoveryPins?: DiscoveryMapPin[];
+  focusDiscovery?: boolean;
   selectedPinId?: string | null;
   onSelectPin?: (id: string) => void;
 }) {
@@ -215,6 +217,38 @@ export function VietnamMap({
     leftPaddingRef.current = leftPadding;
     if (map.current) applyMapPadding(map.current, leftPadding);
   }, [leftPadding, applyMapPadding]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance || !focusDiscovery || !discoveryPins?.length) return;
+    // The catalog occupies the left padding. Keep the pin above the chat on the right.
+    const height = container.current?.clientHeight ?? 0;
+    const bottom = window.innerWidth > 760 ? Math.min(552, Math.max(0, height - 160)) : 0;
+    const pins = discoveryPins.filter((pin) => pin.id === selectedPinId);
+    if (pins.length || discoveryPins.length === 1) {
+      const point = pins[0] ?? discoveryPins[0];
+      instance.flyTo({
+        center: [point.lng, point.lat],
+        zoom: 14,
+        offset: [0, -bottom / 2],
+        duration: 0,
+      });
+    } else {
+      const lng = discoveryPins.map((pin) => pin.lng),
+        lat = discoveryPins.map((pin) => pin.lat);
+      instance.fitBounds(
+        [
+          [Math.min(...lng), Math.min(...lat)],
+          [Math.max(...lng), Math.max(...lat)],
+        ],
+        {
+          padding: { top: 32, right: 32, bottom: bottom + 32, left: 32 },
+          maxZoom: 14,
+          duration: 0,
+        },
+      );
+    }
+  }, [ready, focusDiscovery, discoveryPins, selectedPinId]);
 
   useEffect(() => {
     if (!ready || !map.current || !discoveryPins) return;

@@ -88,6 +88,17 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 describe('Goong Vietnam map', () => {
+  it('centers the map on the AI result when Explore opens and leaves manual panning alone', () => {
+    const pins = [{ id: 'restaurant', name: 'Restaurant', lat: 16.12, lng: 108.3 }];
+    const view = render(<VietnamMap showSearch={false} discoveryPins={pins} />);
+    act(() => sdk.events.load());
+    expect(sdk.flyTo).not.toHaveBeenCalled();
+    view.rerender(<VietnamMap showSearch={false} discoveryPins={pins} focusDiscovery />);
+    expect(sdk.flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [108.3, 16.12] }));
+    view.rerender(<VietnamMap showSearch={false} discoveryPins={pins} focusDiscovery />);
+    expect(sdk.flyTo).toHaveBeenCalledTimes(1);
+  });
+
   it('explains an expired session and sends same-origin credentials for live search', async () => {
     const upstream = vi.fn(async () => new Response('{}', { status: 401 }));
     vi.stubGlobal('fetch', upstream);

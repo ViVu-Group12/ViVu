@@ -2,6 +2,8 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { DiscoveryController } from '../src/discovery/discovery.controller.js';
 import { DiscoveryService } from '../src/discovery/discovery.service.js';
 import { DiscoveryProviders, matchesRegion } from '../src/discovery/providers.js';
+import { MapsService } from '../src/maps/maps.service.js';
+import type { CatalogDiscoveryService } from '../src/discovery/catalog-discovery.service.js';
 import type { Interpretation } from '../src/discovery/types.js';
 import { parseInterpretation, parseRequest } from '../src/discovery/validation.js';
 
@@ -15,6 +17,112 @@ function setup(interpretation: Interpretation) {
 }
 
 describe('US019 discovery', () => {
+  it('shares ordered Goong and curated results, excludes Bé Mặn aliases before filtering and falls back on outage', async () => {
+    const env = jest.replaceProperty(process, 'env', { ...process.env, GOONG_API_KEY: 'fixture' });
+    try {
+      const maps = new MapsService();
+      const address = 'Võ Nguyên Giáp, Sơn Trà, Đà Nẵng';
+      const rows = ['Quán Bé Mặn - Hải sản Tươi sống Đà Nẵng', 'Nhà hàng Umi', 'Outside'].map(
+        (name, i) => ({
+          id: String(i),
+          name,
+          address: i === 2 ? 'Huế' : address,
+          category: 'restaurant',
+        }),
+      );
+      const lookup = jest
+        .spyOn(maps, 'discover')
+        .mockResolvedValue({ items: rows, source: 'Goong' });
+      const detail = jest.spyOn(maps, 'detail').mockImplementation(async (id) => ({
+        ...rows[Number(id)],
+        source: 'Goong',
+        lat: 16.08,
+        lng: 108.24,
+      }));
+      const catalog = {
+        listEligibleForSearch: async () => [
+          {
+            id: 'curated',
+            kind: 'RESTAURANT',
+            name: 'Hải Sản Bé Mặn Đà Nẵng',
+            region: 'Đà Nẵng',
+            address,
+            knownAllergens: ['shellfish'],
+            evidence: [],
+            point: { lat: 16.08, lng: 108.24 },
+          },
+        ],
+      } as unknown as CatalogDiscoveryService;
+      const filters = { kind: 'RESTAURANT', region: 'Đà Nẵng' } as const;
+      const { providers, interpret } = setup({
+        intent: 'discover',
+        filters: { ...filters, placeTypes: ['restaurant'], interests: ['FOOD'] },
+      });
+      const service = new DiscoveryService(providers, catalog, maps);
+      const manual = await service.search({ mode: 'manual', confirmedFilters: filters });
+      expect(interpret).not.toHaveBeenCalled();
+      const chat = await service.search({ mode: 'natural', query: 'Find restaurants in Da Nang' });
+      expect(chat.items).toEqual(manual.items);
+      expect(chat.items.map((x) => x.id)).toEqual(['curated', 'goong:1']);
+      expect(detail).not.toHaveBeenCalledWith('2');
+      expect(lookup).toHaveBeenCalledWith('nhà hàng Đà Nẵng', { lat: 16.08, lng: 108.24 });
+      const excluded = await service.search({
+        mode: 'manual',
+        confirmedFilters: { ...filters, excludedAllergens: ['shellfish'] },
+      });
+      const crab = await service.search({
+        mode: 'natural',
+        query: 'Restaurants in Da Nang. I am allergic to crab.',
+      });
+      expect(crab.items).toEqual(excluded.items);
+      expect(crab.items).toMatchObject([{ id: 'goong:1', match: 'UNVERIFIED' }]);
+      lookup.mockRejectedValueOnce(new Error('offline'));
+      const fallback = await service.search({ mode: 'manual', confirmedFilters: filters });
+      expect(fallback.items.map((x) => x.id)).toEqual(['curated']);
+      expect(fallback.warnings.join(' ')).toContain('Goong');
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('maps an unaccented city and a restaurant type while protecting crab on follow-up', async () => {
+    const { service, interpret } = setup({
+      intent: 'discover',
+      filters: { region: 'Da Nang, Vietnam', placeTypes: ['restaurant'] },
+    });
+    const first = await service.search({
+      mode: 'natural',
+      query: 'I want to find a restaurant in Da Nang for people who allergy to crab',
+    });
+    expect(first.interpretedFilters).toMatchObject({
+      region: 'Đà Nẵng',
+      kind: 'RESTAURANT',
+      excludedAllergens: ['crab'],
+    });
+    interpret.mockResolvedValue({ intent: 'discover', filters: { priceLimit: 200000 } });
+    const second = await service.search({
+      mode: 'natural',
+      query: 'Under 200k',
+      confirmedFilters: first.interpretedFilters,
+    });
+    expect(second.interpretedFilters).toMatchObject({
+      ...first.interpretedFilters,
+      priceLimit: 200000,
+    });
+  });
+
+  it('treats a failed public lookup as a chat answer without inventing evidence', async () => {
+    const { service, providers } = setup({
+      intent: 'knowledge',
+      filters: { region: 'Paris' },
+      topic: 'Louvre hours',
+    });
+    jest.spyOn(providers, 'knowledge').mockRejectedValue(new Error('offline'));
+    const response = await service.search({ mode: 'natural', query: 'When is the Louvre open?' });
+    expect(response.status).toBe('unavailable');
+    expect(response.blocks).toEqual([expect.objectContaining({ type: 'answer' })]);
+  });
+
   it('keeps explicit allergy exclusions and labels unknown evidence (AC01, AC02)', async () => {
     const { service } = setup({ intent: 'discover', filters: food });
     const reply = await service.search({

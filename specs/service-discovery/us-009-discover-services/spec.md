@@ -47,3 +47,5 @@ implementation, approved estimate or passing application test is claimed.
 ## Shared natural-language search controls
 
 The manual Explore controls and active results list are shared with [US019](../../discovery-and-external-contact/us-019-natural-language-discovery/spec.md). AI interpretation populates these controls; user edits and manual search use the same current filter values, eligibility rules and source disclosures. Destinations retains its existing interface. Verify the integrated transitions before recording application acceptance.
+
+Keep the current Explore layout and manual controls. For [US019](../../discovery-and-external-contact/us-019-natural-language-discovery/spec.md) conversational searches, select the matching existing category, region, allergy and price controls. Show the interpreted location in the search input for area searches. Represent crab and shrimp through the existing Shellfish allergy control while retaining the specific exclusions. Removing that selection manually removes its associated exclusions. Do not duplicate the filter editor or results list in chat.

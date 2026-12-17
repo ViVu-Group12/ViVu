@@ -152,3 +152,15 @@ export function describeActiveFilters(filters: SharedDiscoveryFilters, language 
     parts.push(`${tx('Requirements', 'Yêu cầu')}: ${filters.requirements.join(', ')}`);
   return parts;
 }
+
+export function safeUrl(value: string | undefined) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password
+      ? url.href
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
