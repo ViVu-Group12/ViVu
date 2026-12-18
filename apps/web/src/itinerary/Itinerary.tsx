@@ -2,7 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { api, ApiFailure } from '../api';
 import { localTime, zonedInstant } from './time';
-import type { Activity, ItineraryData, TripDay } from './types';
+import type {
+  Activity,
+  ActivityOrderResult,
+  ItineraryData,
+  OrderingPreview,
+  TripDay,
+} from './types';
 import rail from '../assets/itinerary/DashedRail.svg';
 import groupIcon from '../assets/explore/group.svg';
 import './itinerary.css';
@@ -61,11 +67,24 @@ export function Itinerary({
   const [stale, setStale] = useState(false),
     [overlap, setOverlap] = useState(''),
     [notice, setNotice] = useState('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]),
+    [transportPreference, setTransportPreference] = useState(''),
+    [suggesting, setSuggesting] = useState(false),
+    [orderError, setOrderError] = useState(''),
+    [orderPreview, setOrderPreview] = useState<{
+      dayId: string;
+      selectedActivityIds: string[];
+      result: OrderingPreview;
+    } | null>(null);
   const [findingPlace, setFindingPlace] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null),
     savingRef = useRef(false),
+    activeDayRef = useRef(''),
     generation = useRef(0);
   const day = data?.days.find((d) => d.id === dayId);
+  useEffect(() => {
+    activeDayRef.current = dayId;
+  }, [dayId]);
   const canEdit = !!data && data.role !== 'VIEWER';
   const canLeave = useCallback(() => {
     if (saving) return false;
@@ -96,7 +115,15 @@ export function Itinerary({
       const result = await request<ItineraryData>(`/trips/${tripId}/itinerary`);
       if (current === generation.current) {
         setData(result);
-        setDayId((id) => (result.days.some((d) => d.id === id) ? id : (result.days[0]?.id ?? '')));
+        const resolvedDayId = result.days.some((d) => d.id === activeDayRef.current)
+          ? activeDayRef.current
+          : (result.days[0]?.id ?? '');
+        activeDayRef.current = resolvedDayId;
+        setDayId(resolvedDayId);
+        const validIds = new Set(
+          result.days.find((d) => d.id === resolvedDayId)?.activities.map((a) => a.id) ?? [],
+        );
+        setSelectedIds((prev) => prev.filter((id) => validIds.has(id)));
       }
       return result;
     } finally {
@@ -179,6 +206,8 @@ export function Itinerary({
       );
       setDraft(null);
       setOverlap('');
+      setOrderPreview(null);
+      setOrderError('');
       setSelected(result.id);
       setNotice('Activity saved.');
       await load();
@@ -212,6 +241,9 @@ export function Itinerary({
       setSelected(null);
       setDraft(null);
       setOverlap('');
+      setOrderPreview(null);
+      setOrderError('');
+      setSelectedIds((prev) => prev.filter((id) => id !== item.id));
       setNotice('Activity removed.');
       await load();
     } catch (e) {
@@ -223,6 +255,7 @@ export function Itinerary({
   }
   async function reload() {
     setError('');
+    setOrderError('');
     setOverlap('');
     try {
       const latest = await load();
@@ -230,6 +263,7 @@ export function Itinerary({
       setDraft((value) =>
         value && latestDay ? { ...value, expectedVersion: latestDay.itineraryVersion } : null,
       );
+      setOrderPreview(null);
       setStale(false);
       setNotice('Latest itinerary loaded. Review your draft before saving.');
     } catch (e) {
@@ -237,15 +271,104 @@ export function Itinerary({
     }
   }
   function changeDay(next: TripDay) {
-    if (saving) return;
+    if (saving || suggesting) return;
     if (draft && !window.confirm('Discard the unsaved activity and switch days?')) return;
+    activeDayRef.current = next.id;
     setDayId(next.id);
     setStale(false);
     setDraft(null);
     setSelected(null);
+    setSelectedIds([]);
+    setOrderPreview(null);
+    setOrderError('');
     setOverlap('');
     setError('');
     setNotice('');
+  }
+  function toggleSelection(id: string) {
+    setOrderError('');
+    setOrderPreview(null);
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  }
+  async function requestOrderPreview() {
+    if (!day || !canEdit || stale || savingRef.current || suggesting || selectedIds.length < 2)
+      return;
+    const targetDayId = day.id;
+    const orderedSelection = day.activities
+      .filter((item) => selectedIds.includes(item.id))
+      .map((item) => item.id);
+    if (orderedSelection.length < 2) return;
+    setSuggesting(true);
+    setOrderError('');
+    setError('');
+    setNotice('');
+    try {
+      const result = await request<OrderingPreview>(
+        `/trips/${tripId}/days/${targetDayId}/ordering-suggestions`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            selectedActivityIds: orderedSelection,
+            expectedVersion: day.itineraryVersion,
+            ...(transportPreference ? { transportPreference } : {}),
+          }),
+        },
+      );
+      if (activeDayRef.current === targetDayId) {
+        setOrderPreview({
+          dayId: targetDayId,
+          selectedActivityIds: orderedSelection,
+          result,
+        });
+      }
+    } catch (e) {
+      if (e instanceof ApiFailure && e.code === 'STALE_ITINERARY') {
+        setOrderPreview(null);
+        failure(e);
+      } else {
+        setOrderError((e as Error).message);
+      }
+    } finally {
+      setSuggesting(false);
+    }
+  }
+  async function applyOrderWrite(
+    targetDay: TripDay,
+    selectedActivityIds: string[],
+    orderedActivityIds: string[],
+    expectedVersion: number,
+  ) {
+    if (savingRef.current || stale || !canEdit) return;
+    savingRef.current = true;
+    setSaving(true);
+    setError('');
+    setOrderError('');
+    setNotice('');
+    try {
+      await request<ActivityOrderResult>(`/trips/${tripId}/days/${targetDay.id}/activity-order`, {
+        method: 'PATCH',
+        body: JSON.stringify({ selectedActivityIds, orderedActivityIds, expectedVersion }),
+      });
+      setOrderPreview(null);
+      setSelectedIds([]);
+      setNotice('Activity order updated.');
+      await load();
+    } catch (e) {
+      if (e instanceof ApiFailure && e.code === 'STALE_ITINERARY') setOrderPreview(null);
+      failure(e);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+  async function moveActivity(index: number, delta: -1 | 1) {
+    if (!day || !canEdit || savingRef.current || suggesting || stale) return;
+    const neighbor = day.activities[index + delta];
+    const current = day.activities[index];
+    if (!current || !neighbor) return;
+    const pair = delta < 0 ? [neighbor.id, current.id] : [current.id, neighbor.id];
+    const reordered = delta < 0 ? [current.id, neighbor.id] : [neighbor.id, current.id];
+    await applyOrderWrite(day, pair, reordered, day.itineraryVersion);
   }
   function back() {
     if (!canLeave()) return false;
@@ -365,6 +488,123 @@ export function Itinerary({
                   stops
                 </span>
               </div>
+              {canEdit && day && day.activities.length >= 2 && (
+                <div className="itinerary-ordering-bar" aria-label="Order selected activities">
+                  <div className="itinerary-ordering-row">
+                    <span>{selectedIds.length} selected for ordering</span>
+                    {selectedIds.length > 0 && (
+                      <button
+                        type="button"
+                        className="itinerary-ordering-clear"
+                        onClick={() => {
+                          setSelectedIds([]);
+                          setOrderPreview(null);
+                          setOrderError('');
+                        }}
+                        disabled={saving || suggesting}
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <div className="itinerary-ordering-row">
+                    <label className="itinerary-ordering-pref">
+                      <span>Travel mode</span>
+                      <select
+                        value={transportPreference}
+                        onChange={(e) => setTransportPreference(e.target.value)}
+                        disabled={saving || suggesting || stale}
+                      >
+                        <option value="">Any</option>
+                        <option value="Walking">Walking</option>
+                        <option value="Driving">Driving</option>
+                        <option value="Public transit">Public transit</option>
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      className="itinerary-ordering-suggest"
+                      onClick={() => void requestOrderPreview()}
+                      disabled={selectedIds.length < 2 || saving || suggesting || stale || !!draft}
+                    >
+                      {suggesting ? 'Suggesting…' : 'Suggest Order'}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {orderError && (
+                <div className="itinerary-banner itinerary-banner--error" role="alert">
+                  <p>{orderError}</p>
+                </div>
+              )}
+              {orderPreview && day && orderPreview.dayId === day.id && (
+                <section
+                  className="itinerary-order-preview"
+                  aria-label="Suggested activity order"
+                >
+                  <div className="itinerary-order-preview-head">
+                    <strong>Suggested order preview</strong>
+                    <span>Preview only — nothing is saved until you confirm.</span>
+                  </div>
+                  <ol className="itinerary-order-preview-list">
+                    {orderPreview.result.orderedActivityIds.map((id) => {
+                      const item = day.activities.find((a) => a.id === id);
+                      if (!item) return null;
+                      return (
+                        <li key={id}>
+                          <strong>{item.title}</strong>
+                          <span>
+                            {data && shortTime(item.startAt, data.timezone)} –{' '}
+                            {data && shortTime(item.endAt, data.timezone)}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <p className="itinerary-order-rationale">{orderPreview.result.rationale}</p>
+                  {orderPreview.result.warnings.length > 0 && (
+                    <ul className="itinerary-order-notes">
+                      {orderPreview.result.warnings.map((warning, i) => (
+                        <li key={i}>{warning}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {orderPreview.result.routeHints && orderPreview.result.routeHints.length > 0 && (
+                    <ul className="itinerary-order-notes itinerary-order-notes--hints">
+                      {orderPreview.result.routeHints.map((hint, i) => (
+                        <li key={i}>{hint}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="itinerary-order-preserve">
+                    Times, dates, and unselected activities remain unchanged.
+                  </p>
+                  <div className="itinerary-form-actions">
+                    <button
+                      type="button"
+                      className="itinerary-primary"
+                      onClick={() =>
+                        void applyOrderWrite(
+                          day,
+                          orderPreview.selectedActivityIds,
+                          orderPreview.result.orderedActivityIds,
+                          orderPreview.result.baseVersion,
+                        )
+                      }
+                      disabled={saving || suggesting || stale}
+                    >
+                      {saving ? 'Applying…' : 'Confirm & Apply Order'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOrderPreview(null)}
+                      disabled={saving}
+                    >
+                      Dismiss Preview
+                    </button>
+                  </div>
+                </section>
+              )}
             </>
           )}
           <div className="itinerary-timeline" aria-busy={loading}>
@@ -406,6 +646,44 @@ export function Itinerary({
                       {item.note || 'Your own little stop along the way.'}
                     </span>
                   </button>
+                  {canEdit && day && day.activities.length >= 2 && (
+                    <div className="itinerary-activity-tools">
+                      <label className="itinerary-order-check">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(item.id)}
+                          disabled={saving || suggesting || stale || !!draft}
+                          onChange={() => toggleSelection(item.id)}
+                          aria-label={`Select ${item.title} for reordering`}
+                        />
+                        <span>Include</span>
+                      </label>
+                      <div className="itinerary-move-buttons">
+                        <button
+                          type="button"
+                          onClick={() => void moveActivity(index, -1)}
+                          disabled={index === 0 || saving || suggesting || stale || !!draft}
+                          aria-label={`Move ${item.title} up`}
+                        >
+                          Move up
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void moveActivity(index, 1)}
+                          disabled={
+                            index === day.activities.length - 1 ||
+                            saving ||
+                            suggesting ||
+                            stale ||
+                            !!draft
+                          }
+                          aria-label={`Move ${item.title} down`}
+                        >
+                          Move down
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </article>
               </div>
             ))}

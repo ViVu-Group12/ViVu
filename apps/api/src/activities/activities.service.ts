@@ -2,14 +2,23 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  Inject,
   Injectable,
   NotFoundException,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { Database } from '../database.js';
 import type { OrmTransaction } from '../database.js';
 import { activities, tripDays, tripMembers, trips } from '../db/index.js';
-import { ActivityWriteDto } from './dto.js';
+import { ActivityOrderWriteDto, ActivityWriteDto, OrderingSelectionDto } from './dto.js';
+import {
+  ORDERING_SUGGESTION_PROVIDER,
+  type OrderingSuggestionProvider,
+  validateOrderingPreviewOutput,
+} from './ordering-suggestion.provider.js';
 
 function activityResult(activity: typeof activities.$inferSelect) {
   return {
@@ -22,17 +31,25 @@ function activityResult(activity: typeof activities.$inferSelect) {
 
 @Injectable()
 export class ActivitiesService {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    @Optional()
+    @Inject(ORDERING_SUGGESTION_PROVIDER)
+    private readonly orderingProvider?: OrderingSuggestionProvider,
+  ) {}
 
   // Trip-first locking matches Trip date changes/deletion; membership and day follow.
-  private async authorize(tx: OrmTransaction, userId: string, tripId: string, write: boolean) {
-    const [trip] = await tx
-      .select()
-      .from(trips)
-      .where(eq(trips.id, tripId))
-      .for(write ? 'update' : 'share');
+  private async authorize(
+    tx: OrmTransaction,
+    userId: string,
+    tripId: string,
+    write: boolean,
+    lockForUpdate = write,
+  ) {
+    const tripQuery = tx.select().from(trips).where(eq(trips.id, tripId));
+    const [trip] = await (lockForUpdate ? tripQuery.for('update') : tripQuery);
     if (!trip) throw new NotFoundException('Trip not found');
-    const [membership] = await tx
+    const memberQuery = tx
       .select()
       .from(tripMembers)
       .where(
@@ -41,8 +58,8 @@ export class ActivitiesService {
           eq(tripMembers.userId, userId),
           eq(tripMembers.active, true),
         ),
-      )
-      .for(write ? 'update' : 'share');
+      );
+    const [membership] = await (lockForUpdate ? memberQuery.for('update') : memberQuery);
     if (!membership) throw new NotFoundException('Trip not found');
     if (
       write &&
@@ -83,12 +100,13 @@ export class ActivitiesService {
     tripId: string,
     dayId: string,
     expectedVersion: number,
+    lockForUpdate = true,
   ) {
-    const [day] = await tx
+    const dayQuery = tx
       .select()
       .from(tripDays)
-      .where(and(eq(tripDays.id, dayId), eq(tripDays.tripId, tripId)))
-      .for('update');
+      .where(and(eq(tripDays.id, dayId), eq(tripDays.tripId, tripId)));
+    const [day] = await (lockForUpdate ? dayQuery.for('update') : dayQuery);
     if (!day) throw new NotFoundException('Trip day not found');
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0)
       throw new BadRequestException('A current day version is required');
@@ -212,6 +230,162 @@ export class ActivitiesService {
       await this.lockDay(tx, tripId, activity.tripDayId, expectedVersion);
       await tx.delete(activities).where(eq(activities.id, activity.id));
       await this.bump(tx, activity.tripDayId);
+    });
+  }
+
+  async suggestOrder(userId: string, tripId: string, dayId: string, input: OrderingSelectionDto) {
+    const selectedIds = input.selectedActivityIds;
+    if (!Array.isArray(selectedIds) || selectedIds.length < 2 || new Set(selectedIds).size !== selectedIds.length) {
+      throw new BadRequestException({
+        code: 'INVALID_ACTIVITY_SELECTION',
+        message: 'Select at least two distinct activities from this day.',
+      });
+    }
+
+    const snapshot = await this.db.ormTransaction(async (tx) => {
+      await tx.execute(sql`set transaction isolation level repeatable read read only`);
+      const trip = await this.authorize(tx, userId, tripId, true, false);
+      const day = await this.lockDay(tx, tripId, dayId, input.expectedVersion, false);
+      const dayActivities = await tx
+        .select()
+        .from(activities)
+        .where(eq(activities.tripDayId, dayId))
+        .orderBy(asc(activities.position), asc(activities.id));
+      const byId = new Map(dayActivities.map((item) => [item.id, item]));
+      for (const id of selectedIds) {
+        if (!byId.has(id)) {
+          throw new BadRequestException({
+            code: 'INVALID_ACTIVITY_SELECTION',
+            message: 'Every selected activity must belong to this trip day.',
+          });
+        }
+      }
+      const selectedSet = new Set(selectedIds);
+      const selectedActivities = dayActivities
+        .filter((item) => selectedSet.has(item.id))
+        .map((item) => ({
+          id: item.id,
+          title: item.title,
+          startAt: new Date(item.startAt).toISOString(),
+          endAt: new Date(item.endAt).toISOString(),
+          note: item.note ?? '',
+          position: item.position,
+        }));
+      return {
+        destination: trip.destination,
+        date: day.date,
+        timezone: trip.timezone,
+        version: day.itineraryVersion,
+        activities: selectedActivities,
+      };
+    });
+
+    if (!this.orderingProvider) {
+      throw new ServiceUnavailableException({
+        code: 'ORDERING_ASSISTANCE_UNAVAILABLE',
+        message: 'Ordering assistance is unavailable. You can still reorder activities manually.',
+      });
+    }
+
+    const preference = input.transportPreference?.trim();
+    let raw: unknown;
+    try {
+      raw = await this.orderingProvider.suggest({
+        destination: snapshot.destination,
+        date: snapshot.date,
+        timezone: snapshot.timezone,
+        ...(preference ? { transportPreference: preference } : {}),
+        activities: snapshot.activities,
+      });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException({
+        code: 'ORDERING_ASSISTANCE_UNAVAILABLE',
+        message: 'Ordering assistance is unavailable. You can still reorder activities manually.',
+      });
+    }
+    const validated = validateOrderingPreviewOutput(selectedIds, raw);
+    return {
+      orderedActivityIds: validated.orderedActivityIds,
+      baseVersion: snapshot.version,
+      rationale: validated.rationale,
+      warnings: validated.warnings,
+      ...(validated.routeHints.length ? { routeHints: validated.routeHints } : {}),
+    };
+  }
+
+  async applyOrder(userId: string, tripId: string, dayId: string, input: ActivityOrderWriteDto) {
+    const { selectedActivityIds, orderedActivityIds } = input;
+    const selectedSet = new Set(selectedActivityIds);
+    const orderedSet = new Set(orderedActivityIds);
+    if (
+      selectedActivityIds.length < 2 ||
+      selectedSet.size !== selectedActivityIds.length ||
+      orderedActivityIds.length !== selectedActivityIds.length ||
+      orderedSet.size !== orderedActivityIds.length ||
+      orderedActivityIds.some((id) => !selectedSet.has(id))
+    ) {
+      throw new BadRequestException({
+        code: 'INVALID_ACTIVITY_ORDER',
+        message: 'Ordered activities must contain the exact selected activities once each.',
+      });
+    }
+
+    return this.db.ormTransaction(async (tx) => {
+      await this.authorize(tx, userId, tripId, true, true);
+      const day = await this.lockDay(tx, tripId, dayId, input.expectedVersion, true);
+      const dayActivities = await tx
+        .select()
+        .from(activities)
+        .where(eq(activities.tripDayId, dayId))
+        .orderBy(asc(activities.position), asc(activities.id));
+      const byId = new Map(dayActivities.map((item) => [item.id, item]));
+      for (const id of selectedActivityIds) {
+        if (!byId.has(id)) {
+          throw new BadRequestException({
+            code: 'INVALID_ACTIVITY_SELECTION',
+            message: 'Every selected activity must belong to this trip day.',
+          });
+        }
+      }
+
+      const distinctPositions =
+        new Set(dayActivities.map((item) => item.position)).size === dayActivities.length;
+      if (distinctPositions) {
+        const slotPositions = dayActivities
+          .filter((item) => selectedSet.has(item.id))
+          .map((item) => item.position);
+        for (let i = 0; i < orderedActivityIds.length; i++) {
+          const id = orderedActivityIds[i];
+          await tx
+            .update(activities)
+            .set({ position: slotPositions[i], version: sql`${activities.version}+1` })
+            .where(eq(activities.id, id));
+        }
+      } else {
+        let cursor = 0;
+        const normalizedOrder = dayActivities.map((item) =>
+          selectedSet.has(item.id) ? orderedActivityIds[cursor++] : item.id,
+        );
+        for (let pos = 0; pos < normalizedOrder.length; pos++) {
+          const id = normalizedOrder[pos];
+          const isSelected = selectedSet.has(id);
+          await tx
+            .update(activities)
+            .set(
+              isSelected
+                ? { position: pos, version: sql`${activities.version}+1` }
+                : { position: pos },
+            )
+            .where(eq(activities.id, id));
+        }
+      }
+
+      await this.bump(tx, dayId);
+      return {
+        orderedActivityIds: [...orderedActivityIds],
+        itineraryVersion: day.itineraryVersion + 1,
+      };
     });
   }
 
