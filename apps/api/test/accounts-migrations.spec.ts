@@ -49,6 +49,8 @@ databaseDescribe('PostgreSQL integration', () => {
           'activities',
           'auth_rate_limits',
           'discovery_records',
+          'expense_shares',
+          'expenses',
           'google_auth_flows',
           'google_identities',
           'sessions',

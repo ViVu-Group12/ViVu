@@ -14,6 +14,8 @@ import { DiscoveryService } from './discovery/discovery.service.js';
 import { DiscoveryProviders } from './discovery/providers.js';
 import { CatalogDiscoveryController } from './discovery/catalog-discovery.controller.js';
 import { CatalogDiscoveryService } from './discovery/catalog-discovery.service.js';
+import { ExpensesController } from './expenses/expenses.controller.js';
+import { ExpensesService } from './expenses/expenses.service.js';
 @Module({
   imports: [AccountsModule],
   controllers: [
@@ -22,6 +24,7 @@ import { CatalogDiscoveryService } from './discovery/catalog-discovery.service.j
     MapsController,
     DiscoveryController,
     CatalogDiscoveryController,
+    ExpensesController,
   ],
   providers: [
     SessionGuard,
@@ -33,6 +36,7 @@ import { CatalogDiscoveryService } from './discovery/catalog-discovery.service.j
     DiscoveryService,
     DiscoveryProviders,
     CatalogDiscoveryService,
+    ExpensesService,
   ],
 })
 export class AppModule {}

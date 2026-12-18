@@ -13,6 +13,7 @@ import {
   index,
   bigint,
   doublePrecision,
+  primaryKey,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -106,6 +107,7 @@ export const trips = pgTable(
     startDate: date('start_date').notNull(),
     endDate: date('end_date').notNull(),
     timezone: text().notNull(),
+    budgetVnd: bigint('budget_vnd', { mode: 'bigint' }),
     version: integer().default(0).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .defaultNow()
@@ -123,6 +125,7 @@ export const trips = pgTable(
     check('trips_title_check', sql`length(TRIM(BOTH FROM title)) > 0`),
     check('trips_destination_check', sql`length(TRIM(BOTH FROM destination)) > 0`),
     check('trips_version_check', sql`version >= 0`),
+    check('trips_budget_vnd_check', sql`budget_vnd is null or budget_vnd >= 0`),
     check('trips_check', sql`start_date <= end_date`),
   ],
 );
@@ -306,5 +309,67 @@ export const signupProofs = pgTable(
     }),
     check('signup_proofs_token_hash_check', sql`${t.tokenHash} ~ '^[a-f0-9]{64}$'`),
     index('signup_proofs_email').on(t.email),
+  ],
+);
+
+export const expenses = pgTable(
+  'expenses',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    tripId: uuid('trip_id').notNull(),
+    payerMemberId: uuid('payer_member_id').notNull(),
+    amountVnd: bigint('amount_vnd', { mode: 'bigint' }).notNull(),
+    description: text().notNull(),
+    incurredOn: date('incurred_on').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.tripId],
+      foreignColumns: [trips.id],
+      name: 'expenses_trip_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.payerMemberId],
+      foreignColumns: [tripMembers.id],
+      name: 'expenses_payer_member_id_fkey',
+    }).onDelete('cascade'),
+    check('expenses_amount_vnd_check', sql`amount_vnd > 0`),
+    check('expenses_description_check', sql`length(btrim(description)) > 0`),
+    index('expenses_trip_order_idx').on(
+      table.tripId,
+      table.incurredOn,
+      table.createdAt,
+      table.id,
+    ),
+  ],
+);
+
+export const expenseShares = pgTable(
+  'expense_shares',
+  {
+    expenseId: uuid('expense_id').notNull(),
+    memberId: uuid('member_id').notNull(),
+    amountVnd: bigint('amount_vnd', { mode: 'bigint' }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.expenseId, table.memberId], name: 'expense_shares_pkey' }),
+    foreignKey({
+      columns: [table.expenseId],
+      foreignColumns: [expenses.id],
+      name: 'expense_shares_expense_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.memberId],
+      foreignColumns: [tripMembers.id],
+      name: 'expense_shares_member_id_fkey',
+    }).onDelete('cascade'),
+    check('expense_shares_amount_vnd_check', sql`amount_vnd >= 0`),
+    index('expense_shares_member_idx').on(table.memberId),
   ],
 );

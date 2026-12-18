@@ -1,5 +1,14 @@
 import { relations } from 'drizzle-orm/relations';
-import { users, sessions, trips, tripMembers, tripDays, activities } from './schema.js';
+import {
+  users,
+  sessions,
+  trips,
+  tripMembers,
+  tripDays,
+  activities,
+  expenses,
+  expenseShares,
+} from './schema.js';
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
   user: one(users, {
@@ -21,9 +30,10 @@ export const tripsRelations = relations(trips, ({ one, many }) => ({
   }),
   tripMembers: many(tripMembers),
   tripDays: many(tripDays),
+  expenses: many(expenses),
 }));
 
-export const tripMembersRelations = relations(tripMembers, ({ one }) => ({
+export const tripMembersRelations = relations(tripMembers, ({ one, many }) => ({
   trip: one(trips, {
     fields: [tripMembers.tripId],
     references: [trips.id],
@@ -31,6 +41,31 @@ export const tripMembersRelations = relations(tripMembers, ({ one }) => ({
   user: one(users, {
     fields: [tripMembers.userId],
     references: [users.id],
+  }),
+  paidExpenses: many(expenses),
+  expenseShares: many(expenseShares),
+}));
+
+export const expensesRelations = relations(expenses, ({ one, many }) => ({
+  trip: one(trips, {
+    fields: [expenses.tripId],
+    references: [trips.id],
+  }),
+  payerMember: one(tripMembers, {
+    fields: [expenses.payerMemberId],
+    references: [tripMembers.id],
+  }),
+  shares: many(expenseShares),
+}));
+
+export const expenseSharesRelations = relations(expenseShares, ({ one }) => ({
+  expense: one(expenses, {
+    fields: [expenseShares.expenseId],
+    references: [expenses.id],
+  }),
+  member: one(tripMembers, {
+    fields: [expenseShares.memberId],
+    references: [tripMembers.id],
   }),
 }));
 

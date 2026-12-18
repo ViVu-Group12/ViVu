@@ -11,6 +11,7 @@ import { TripAssistant } from '../trips/TripAssistant';
 import { TripMapHeader } from '../trips/TripMapHeader';
 import type { TripMapSummary } from '../trips/TripMapHeader';
 import { useFeatureNotice } from '../trips/futureFeature';
+import { TripExpensesPanel } from '../expenses/TripExpensesPanel';
 
 type Draft = {
   id?: string;
@@ -62,6 +63,7 @@ export function Itinerary({
     [overlap, setOverlap] = useState(''),
     [notice, setNotice] = useState('');
   const [findingPlace, setFindingPlace] = useState(false);
+  const [showExpenses, setShowExpenses] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null),
     savingRef = useRef(false),
     generation = useRef(0);
@@ -433,6 +435,16 @@ export function Itinerary({
             >
               + Add Activity
             </button>
+            <button
+              type="button"
+              className="itinerary-group"
+              onClick={() => {
+                setSelected(null);
+                setShowExpenses((prev) => !prev);
+              }}
+            >
+              Expenses
+            </button>
             <button className="itinerary-group" onClick={() => showFeature('group')}>
               <img src={groupIcon} alt="" /> Group
             </button>
@@ -584,6 +596,14 @@ export function Itinerary({
               </div>
             )}
           </aside>
+        ) : showExpenses && data ? (
+          <TripExpensesPanel
+            tripId={tripId}
+            role={data.role}
+            defaultDate={day?.date ?? data.days[0]?.date ?? ''}
+            onExpired={onExpired}
+            onClose={() => setShowExpenses(false)}
+          />
         ) : null}
         <span className="itinerary-backdrop-label">
           Goong map · {data?.destination ?? 'Your journey'}
