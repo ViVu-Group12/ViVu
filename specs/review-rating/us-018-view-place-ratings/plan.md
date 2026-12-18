@@ -12,3 +12,7 @@ For reads, filter by publication/access policy before calculating distinct count
 ## Validation
 
 Run all US018-AC scenarios, including negative permissions and failure paths. Record build, environment, actual outcomes and evidence. No implementation or passing application test is claimed.
+
+## Sprint 3 Provider/Admin integration
+
+Implement US018-AC06 through US018-AC08 under BR43-BR45 and the [Admin contract](../../admin-moderation/contracts/openapi.json). Use the current publication/visibility predicate, invalidate affected derivatives in the same transaction and recheck versions before serving cached or in-flight output. Record cross-role denial, changed eligibility and rollback evidence; application results are Not Run.

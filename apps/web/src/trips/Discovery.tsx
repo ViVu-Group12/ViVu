@@ -1,5 +1,6 @@
 import { VietnamMapSlot as VietnamMap } from '../map/PersistentVietnamMap';
 import { TripAssistant } from './TripAssistant';
+import { Discovery as NaturalDiscovery } from '../discovery/Discovery';
 import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
@@ -129,7 +130,12 @@ export function Explore({
   queryContext,
   onSelectPlace,
   onAddPlace,
-}: Props) {
+  discoveryAnchor = '',
+  onUseDiscoveryArea,
+}: Props & {
+  discoveryAnchor?: string;
+  onUseDiscoveryArea: (area: string) => void;
+}) {
   return (
     <main className="discovery-map" aria-label="Explore map">
       <VietnamMap
@@ -153,7 +159,14 @@ export function Explore({
           />
         }
       />
-      <TripAssistant context={tripDays ? `${tripTitle} · ${tripDays} Days` : tripTitle} />
+      <TripAssistant context={tripDays ? `${tripTitle} · ${tripDays} Days` : tripTitle}>
+        <NaturalDiscovery
+          key={discoveryAnchor}
+          anchor={discoveryAnchor}
+          initialQuestion={initialQuery}
+          onUseArea={onUseDiscoveryArea}
+        />
+      </TripAssistant>
     </main>
   );
 }
