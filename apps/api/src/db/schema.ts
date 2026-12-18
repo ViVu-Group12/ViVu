@@ -274,3 +274,38 @@ export const signupProofs = pgTable(
     index('signup_proofs_email').on(t.email),
   ],
 );
+
+export const providerProfiles = pgTable(
+  'provider_profiles',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    ownerUserId: uuid('owner_user_id')
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    businessName: text('business_name').notNull(),
+    address: text().notNull(),
+    contactEmail: text('contact_email').notNull(),
+    websiteUrl: text('website_url'),
+    phone: text(),
+    photoUrls: text('photo_urls')
+      .array()
+      .default(sql`ARRAY[]::text[]`)
+      .notNull(),
+    status: text({ enum: ['DRAFT', 'PENDING', 'APPROVED', 'REJECTED'] })
+      .default('DRAFT')
+      .notNull(),
+    version: integer().default(1).notNull(),
+    lastDecisionReason: text('last_decision_reason'),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      'provider_profiles_status_check',
+      sql`${table.status} in ('DRAFT', 'PENDING', 'APPROVED', 'REJECTED')`,
+    ),
+    check('provider_profiles_version_check', sql`${table.version} >= 1`),
+  ],
+);

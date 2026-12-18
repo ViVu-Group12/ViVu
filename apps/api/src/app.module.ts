@@ -12,9 +12,17 @@ import { DiscoveryController } from './discovery/discovery.controller.js';
 import { DiscoveryService } from './discovery/discovery.service.js';
 import { DiscoveryProviders } from './discovery/providers.js';
 import { DiscoveryRequestGuard } from './discovery/discovery-request.guard.js';
+import { ProviderProfileController } from './providers/provider-profile.controller.js';
+import { ProviderProfileService } from './providers/provider-profile.service.js';
 @Module({
   imports: [AccountsModule],
-  controllers: [TripsController, ActivitiesController, MapsController, DiscoveryController],
+  controllers: [
+    TripsController,
+    ActivitiesController,
+    MapsController,
+    DiscoveryController,
+    ProviderProfileController,
+  ],
   providers: [
     SessionGuard,
     TripsService,
@@ -24,6 +32,7 @@ import { DiscoveryRequestGuard } from './discovery/discovery-request.guard.js';
     DiscoveryService,
     DiscoveryProviders,
     DiscoveryRequestGuard,
+    ProviderProfileService,
   ],
 })
 export class AppModule {}
