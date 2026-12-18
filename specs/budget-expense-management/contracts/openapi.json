@@ -18,6 +18,54 @@
   ],
   "paths": {
     "/trips/{tripId}/budget": {
+      "get": {
+        "summary": "Read Trip budget summary and server total spent",
+        "description": "Active Trip members only; nonmembers and inactive members receive 404.",
+        "operationId": "003_collaboration_expenses_get_trips_tripId_budget",
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current budget limit, server totalSpent across all expenses, and Trip version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing resource or hidden by resource access policy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "patch": {
         "summary": "Update budget",
         "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
@@ -101,6 +149,68 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BudgetUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trips/{tripId}/participants": {
+      "get": {
+        "summary": "List Trip members eligible or recorded in expense shares",
+        "description": "Active Trip members only; returns current active status and display names including deactivated historical participants.",
+        "operationId": "003_collaboration_expenses_get_trips_tripId_participants",
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trip participant roster for resolving payer and historical share names.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TripParticipant"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing resource or hidden by resource access policy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -664,6 +774,65 @@
           "paid",
           "allocated",
           "balance"
+        ]
+      },
+      "BudgetSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "budget": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[0-9]+$"
+          },
+          "totalSpent": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "budget",
+          "totalSpent",
+          "version"
+        ]
+      },
+      "TripParticipant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "memberId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "EDITOR",
+              "VIEWER"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "memberId",
+          "role",
+          "active",
+          "displayName"
         ]
       },
       "BudgetUpdate": {

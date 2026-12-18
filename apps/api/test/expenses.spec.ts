@@ -359,8 +359,26 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
     );
     expect(sum2).toBe(0n);
 
-    // Deleting the Trip cascades cleanly without FK errors
-    await fixture.pool.query('delete from trips where id = $1', [trip]);
+    // Verify server-computed totalSpent on GET /budget across all expenses
+    const budgetSummary = await (await call('/budget')).json();
+    expect(budgetSummary.totalSpent).toBe('60002');
+
+    // Direct deletion of a trip_member referenced by historical expenses/shares fails with PostgreSQL restrict_violation (23001)
+    await expect(
+      fixture.pool.query('delete from trip_members where id = $1', [mViewer]),
+    ).rejects.toMatchObject({ code: '23001' });
+
+    // Deleting the Trip via HTTP DELETE /api/trips/:tripId deletes expenses first and cascades cleanly
+    const delTrip = await fetch(`${base}/api/trips/${trip}`, {
+      method: 'DELETE',
+      headers: {
+        Origin: 'http://127.0.0.1:5173',
+        'X-ViVu-Request': '1',
+        'X-Confirm-Delete': trip,
+      },
+    });
+    expect(delTrip.status).toBe(204);
     expect((await fixture.pool.query('select count(*)::int as n from expenses')).rows[0].n).toBe(0);
+    expect((await fixture.pool.query('select count(*)::int as n from expense_shares')).rows[0].n).toBe(0);
   });
 });

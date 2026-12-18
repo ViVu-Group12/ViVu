@@ -1,5 +1,5 @@
 {
-  "id": "e31ae030-cc8d-4827-bdad-faaab996f026",
+  "id": "1ac53476-a48a-4309-a56f-62653210c811",
   "prevId": "6f698233-0146-4915-b52a-10960fe26074",
   "version": "7",
   "dialect": "postgresql",
@@ -391,7 +391,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "restrict",
           "onUpdate": "no action"
         }
       },
@@ -529,7 +529,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "restrict",
           "onUpdate": "no action"
         }
       },

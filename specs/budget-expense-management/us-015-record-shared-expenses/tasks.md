@@ -1,7 +1,7 @@
 # Tasks for US015 Record budget and shared expenses
 
-All tasks are planned and unchecked. Task IDs are preserved from the earlier
-bundle; their scope is this story folder. The story tag now uses US015.
+Local API and UI verification passed for issue #54 on `feat/54-trip-budgets-expenses`.
+See [acceptance evidence](../acceptance-evidence.md) and `docs/issue-54-acceptance-evidence.md`.
 
 ## Prerequisites
 
@@ -10,12 +10,14 @@ bundle; their scope is this story folder. The story tag now uses US015.
 
 ## Story Tasks
 
-- [ ] T009 [US015] Implement server behavior and resource authorization for FR19, FR22.
-- [ ] T010 [US015] Implement UI loading, empty, success and error paths for record budget and shared expenses.
-- [ ] T011 [US015] Verify all US015-AC scenarios and record build, actual result and evidence.
+- [x] T009 [US015] Implement server behavior and resource authorization for FR19, FR22.
+- [x] T010 [US015] Implement UI loading, empty, success and error paths for record budget and shared expenses.
+- [x] T011 [US015] Verify all US015-AC scenarios and record build, actual result and evidence.
 
 ## Verification and Handover
 
 Run every US015-AC scenario from [spec.md](spec.md), record commit/build,
 environment, actual result and evidence, and review migration/regression effects.
 Do not mark work complete without the project Definition of Done.
+
+Acceptance evidence: [local results](../acceptance-evidence.md).

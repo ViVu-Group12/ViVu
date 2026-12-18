@@ -338,7 +338,7 @@ export const expenses = pgTable(
       columns: [table.payerMemberId],
       foreignColumns: [tripMembers.id],
       name: 'expenses_payer_member_id_fkey',
-    }).onDelete('cascade'),
+    }).onDelete('restrict'),
     check('expenses_amount_vnd_check', sql`amount_vnd > 0`),
     check('expenses_description_check', sql`length(btrim(description)) > 0`),
     index('expenses_trip_order_idx').on(
@@ -368,7 +368,7 @@ export const expenseShares = pgTable(
       columns: [table.memberId],
       foreignColumns: [tripMembers.id],
       name: 'expense_shares_member_id_fkey',
-    }).onDelete('cascade'),
+    }).onDelete('restrict'),
     check('expense_shares_amount_vnd_check', sql`amount_vnd >= 0`),
     index('expense_shares_member_idx').on(table.memberId),
   ],

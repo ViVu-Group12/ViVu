@@ -67,6 +67,7 @@ export class ExpensesService {
       .select({ id: tripMembers.id, active: tripMembers.active })
       .from(tripMembers)
       .where(eq(tripMembers.tripId, tripId))
+      .orderBy(asc(tripMembers.id))
       .for('update');
     const activeIds = new Set(memberRows.filter((m) => m.active).map((m) => m.id));
     if (
@@ -85,9 +86,16 @@ export class ExpensesService {
     return this.db.ormTransaction(async (tx) => {
       await tx.execute(sql`set transaction isolation level repeatable read read only`);
       const { trip } = await this.authorize(tx, userId, tripId, false, false);
+      const [{ totalSpent }] = await tx
+        .select({
+          totalSpent: sql<string>`coalesce(sum(${expenses.amountVnd}), 0)::numeric(38, 0)::text`,
+        })
+        .from(expenses)
+        .where(eq(expenses.tripId, tripId));
       return {
         id: trip.id,
         budget: trip.budgetVnd === null ? null : trip.budgetVnd.toString(),
+        totalSpent: totalSpent ?? '0',
         version: trip.version,
       };
     });

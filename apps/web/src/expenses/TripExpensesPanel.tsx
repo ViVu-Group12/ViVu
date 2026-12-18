@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiFailure } from '../api';
 import './expenses.css';
@@ -60,15 +60,22 @@ export function TripExpensesPanel({
   onClose: () => void;
 }) {
   const isOwner = role === 'OWNER';
+  const PAGE_SIZE = 20;
   const [budget, setBudget] = useState<string | null>(null);
+  const [totalSpentServer, setTotalSpentServer] = useState<string | null>(null);
   const [budgetInput, setBudgetInput] = useState('');
   const [participants, setParticipants] = useState<TripParticipant[]>([]);
   const [expenses, setExpenses] = useState<TripExpense[]>([]);
+  const [expensePage, setExpensePage] = useState(1);
+  const [expenseTotal, setExpenseTotal] = useState(0);
   const [balances, setBalances] = useState<MemberBalance[]>([]);
+  const [balancePage, setBalancePage] = useState(1);
+  const [balanceTotal, setBalanceTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const loadGenRef = useRef(0);
 
   // Expense form state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -90,20 +97,31 @@ export function TripExpensesPanel({
   );
 
   const loadAll = useCallback(async () => {
+    const gen = ++loadGenRef.current;
     setLoading(true);
     setError('');
     try {
       const [budgetRes, participantsRes, expensesRes, balancesRes] = await Promise.all([
-        api<{ id: string; budget: string | null; version: number }>(`/v1/trips/${tripId}/budget`),
+        api<{ id: string; budget: string | null; totalSpent?: string; version: number }>(
+          `/v1/trips/${tripId}/budget`,
+        ),
         api<{ items: TripParticipant[] }>(`/v1/trips/${tripId}/participants`),
-        api<PageResponse<TripExpense>>(`/v1/trips/${tripId}/expenses?page=1&pageSize=100`),
-        api<PageResponse<MemberBalance>>(`/v1/trips/${tripId}/balances?page=1&pageSize=100`),
+        api<PageResponse<TripExpense>>(
+          `/v1/trips/${tripId}/expenses?page=${expensePage}&pageSize=${PAGE_SIZE}`,
+        ),
+        api<PageResponse<MemberBalance>>(
+          `/v1/trips/${tripId}/balances?page=${balancePage}&pageSize=${PAGE_SIZE}`,
+        ),
       ]);
+      if (gen !== loadGenRef.current) return;
       setBudget(budgetRes.budget);
+      setTotalSpentServer(budgetRes.totalSpent ?? null);
       setBudgetInput(budgetRes.budget ?? '');
       setParticipants(participantsRes.items);
       setExpenses(expensesRes.items);
+      setExpenseTotal(expensesRes.total);
       setBalances(balancesRes.items);
+      setBalanceTotal(balancesRes.total);
 
       const activeMembers = participantsRes.items.filter((m) => m.active);
       setPayerMemberId((prev) =>
@@ -117,11 +135,17 @@ export function TripExpensesPanel({
         return kept.length > 0 ? kept : activeMembers.map((m) => m.memberId);
       });
     } catch (err) {
-      handleFailure(err);
+      if (gen === loadGenRef.current) handleFailure(err);
     } finally {
-      setLoading(false);
+      if (gen === loadGenRef.current) setLoading(false);
     }
-  }, [tripId, handleFailure]);
+  }, [tripId, expensePage, balancePage, handleFailure]);
+
+  useEffect(() => {
+    setExpensePage(1);
+    setBalancePage(1);
+    setEditingId(null);
+  }, [tripId]);
 
   useEffect(() => {
     void loadAll();
@@ -134,7 +158,10 @@ export function TripExpensesPanel({
   };
 
   const activeParticipants = participants.filter((m) => m.active);
-  const totalSpent = balances.reduce((sum, item) => sum + BigInt(item.paid), 0n);
+  const totalSpent =
+    totalSpentServer !== null
+      ? BigInt(totalSpentServer)
+      : balances.reduce((sum, item) => sum + BigInt(item.paid), 0n);
   const groupNetBalance = balances.reduce((sum, item) => sum + BigInt(item.balance), 0n);
   const budgetValue = budget !== null ? BigInt(budget) : null;
   const overBudgetBy =
@@ -258,6 +285,7 @@ export function TripExpensesPanel({
 
   async function removeExpense(expense: TripExpense) {
     if (!isOwner || busy) return;
+    if (!window.confirm(`Delete expense "${expense.description}"?`)) return;
     setError('');
     setStatus('');
     setBusy(true);
@@ -385,6 +413,29 @@ export function TripExpensesPanel({
                 })}
               </ul>
             )}
+            {balanceTotal > PAGE_SIZE && (
+              <div className="expenses-inline-row" aria-label="Balances pagination">
+                <button
+                  type="button"
+                  onClick={() => setBalancePage((p) => Math.max(1, p - 1))}
+                  disabled={busy || balancePage <= 1}
+                >
+                  Previous balances
+                </button>
+                <span>
+                  Page {balancePage} of {Math.ceil(balanceTotal / PAGE_SIZE)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBalancePage((p) => Math.min(Math.ceil(balanceTotal / PAGE_SIZE), p + 1))
+                  }
+                  disabled={busy || balancePage >= Math.ceil(balanceTotal / PAGE_SIZE)}
+                >
+                  Next balances
+                </button>
+              </div>
+            )}
           </section>
 
           {isOwner && (
@@ -465,7 +516,7 @@ export function TripExpensesPanel({
           )}
 
           <section className="expenses-card" aria-label="Expense history">
-            <h3>Expense history ({expenses.length})</h3>
+            <h3>Expense history ({expenseTotal})</h3>
             {expenses.length === 0 ? (
               <p className="expenses-muted">No expenses recorded yet.</p>
             ) : (
@@ -511,6 +562,29 @@ export function TripExpensesPanel({
                   </li>
                 ))}
               </ul>
+            )}
+            {expenseTotal > PAGE_SIZE && (
+              <div className="expenses-inline-row" aria-label="Expense pagination">
+                <button
+                  type="button"
+                  onClick={() => setExpensePage((p) => Math.max(1, p - 1))}
+                  disabled={busy || expensePage <= 1}
+                >
+                  Previous expenses
+                </button>
+                <span>
+                  Page {expensePage} of {Math.ceil(expenseTotal / PAGE_SIZE)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpensePage((p) => Math.min(Math.ceil(expenseTotal / PAGE_SIZE), p + 1))
+                  }
+                  disabled={busy || expensePage >= Math.ceil(expenseTotal / PAGE_SIZE)}
+                >
+                  Next expenses
+                </button>
+              </div>
             )}
           </section>
         </>

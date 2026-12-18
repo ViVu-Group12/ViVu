@@ -9,9 +9,9 @@ All checks below ran in `C:\Users\Lan\Documents\Github\ViVu-tasks\feat-54-trip-b
 - `python tools/validate_docs.py`: **PASS** (`155` Markdown files, `10` features, `23` user stories, `169` acceptance scenarios, `10` JSON API contracts)
 - `npm run lint`: **PASS** (`0` errors; `2` pre-existing warnings in unrelated `VietnamMap.tsx` and `maps-review/main.tsx`)
 - `npm run typecheck`: **PASS** (`@vivu/api` and `@vivu/web`)
-- `npm exec -w @vivu/api -- drizzle-kit check`: **PASS** (`0004_budget_expenses.sql` verified against Drizzle snapshot/schema)
-- `npm test -w @vivu/api`: **PASS** (`20/20` suites passed, `228/228` tests passed, `0` skipped; includes `apps/api/test/expenses.spec.ts`, `accounts-migrations.spec.ts`, `drizzle-migrations.spec.ts`, and `catalog-discovery.spec.ts`)
-- `@vivu/web` Vitest (`happy-dom`): **PASS** (`10/10` files passed, `53/53` tests passed; includes `apps/web/test/TripExpensesPanel.spec.tsx` `2/2`)
+- `npm exec -w @vivu/api -- drizzle-kit check`: **PASS** (`0004_budget_expenses.sql` verified with `ON DELETE RESTRICT` on member FKs)
+- `npm test -w @vivu/api`: **PASS** (`20/20` suites passed, `228/228` tests passed, `0` skipped; includes `apps/api/test/expenses.spec.ts`, `trips.service.spec.ts`, `accounts-migrations.spec.ts`, `drizzle-migrations.spec.ts`, and `catalog-discovery.spec.ts`)
+- `@vivu/web` Vitest (`happy-dom`): **PASS** (`10/10` files passed, `54/54` tests passed; includes `apps/web/test/TripExpensesPanel.spec.tsx` `3/3`)
 - `npm run build`: **PASS** (`nest build` and `tsc -b && vite build`)
 
 ## US015 & US016 Acceptance Criteria Outcomes

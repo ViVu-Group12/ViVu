@@ -64,6 +64,9 @@ export function Itinerary({
     [notice, setNotice] = useState('');
   const [findingPlace, setFindingPlace] = useState(false);
   const [showExpenses, setShowExpenses] = useState(false);
+  useEffect(() => {
+    setShowExpenses(false);
+  }, [tripId]);
   const titleInput = useRef<HTMLInputElement>(null),
     savingRef = useRef(false),
     generation = useRef(0);
@@ -150,6 +153,7 @@ export function Itinerary({
       note: item?.note ?? '',
       expectedVersion: day.itineraryVersion,
     });
+    setShowExpenses(false);
     setSelected(item?.id ?? null);
     setError('');
     setOverlap('');
@@ -394,6 +398,7 @@ export function Itinerary({
                     className="itinerary-select"
                     onClick={() => {
                       if (draft && draft.id !== item.id) return;
+                      setShowExpenses(false);
                       setSelected(item.id);
                     }}
                     aria-pressed={selected === item.id}
@@ -438,6 +443,8 @@ export function Itinerary({
             <button
               type="button"
               className="itinerary-group"
+              aria-pressed={showExpenses}
+              disabled={saving || !!draft}
               onClick={() => {
                 setSelected(null);
                 setShowExpenses((prev) => !prev);
