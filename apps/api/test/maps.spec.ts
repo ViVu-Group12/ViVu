@@ -63,6 +63,15 @@ describe('Goong map boundary supporting explicit itinerary drafts', () => {
     expect(url.searchParams.get('api_key')).toBe('server-secret');
     expect(url.searchParams.get('limit')).toBe('5');
   });
+  it('queries Goong for local specialties when Local food is selected', async () => {
+    const upstream = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify(predictions)));
+    await service.search({ lat: '21.03', lng: '105.85', category: 'local-food' });
+    const url = new URL(String(upstream.mock.calls[0][0]));
+    expect(url.searchParams.get('input')).toBe('đặc sản');
+    expect(url.searchParams.get('radius')).toBe('10');
+  });
   it('allows category-only searches and returns an explicit empty result', async () => {
     jest
       .spyOn(globalThis, 'fetch')

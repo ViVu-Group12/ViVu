@@ -1,6 +1,8 @@
 # US020 Contact a hotel or restaurant externally
 
-Status: Draft; application tests Not Run. Delivery and estimates pending.
+Status: Active scope; application acceptance Partial. US020-AC01, AC02 and AC04 Local Pass; AC03 has browser-boundary coverage only. Delivery and estimates pending.
+
+Actual outcomes and the remaining device-handler check are recorded in [acceptance evidence](../acceptance-evidence.md).
 
 ## User Story and Acceptance Scenarios
 

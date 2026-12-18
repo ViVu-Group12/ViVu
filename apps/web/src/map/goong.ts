@@ -1,13 +1,12 @@
 export type PlaceSuggestion = { id: string; name: string; address: string; category: string };
 export type SelectedPlace = PlaceSuggestion & { lat: number; lng: number; source: 'Goong' };
 export const categories = [
-  ['all', 'All places'],
-  ['restaurants', 'Restaurants'],
-  ['cafes', 'Cafes'],
-  ['hotels', 'Hotels'],
-  ['attractions', 'Attractions'],
+  ['attractions', 'Destination', 'DESTINATION'],
+  ['local-food', 'Local food', 'FOOD'],
+  ['restaurants', 'Restaurant', 'RESTAURANT'],
+  ['hotels', 'Hotel', 'HOTEL'],
 ] as const;
-export type PlaceCategory = (typeof categories)[number][0];
+export type PlaceCategory = 'all' | (typeof categories)[number][0];
 
 function suggestion(value: unknown): value is PlaceSuggestion {
   if (!value || typeof value !== 'object') return false;

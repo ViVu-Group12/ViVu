@@ -549,6 +549,60 @@ describe('US019 discovery', () => {
       else process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY = previous;
     }
   });
+
+  it('merges shared eligible PostgreSQL catalog records and deduplicates identical places across catalog and live providers', async () => {
+    const providers = new DiscoveryProviders();
+    jest.spyOn(providers, 'interpret').mockResolvedValue({
+      intent: 'discover',
+      filters: { region: 'Đà Nẵng' },
+    });
+    jest.spyOn(providers, 'places').mockResolvedValue([
+      {
+        id: 'google:dup-cham',
+        kind: 'DESTINATION',
+        name: 'Bảo tàng Điêu khắc Chăm',
+        region: 'Đà Nẵng',
+        provider: 'GOOGLE',
+        evidence: [
+          { sourceId: 'google', title: 'Google Maps', url: 'https://maps.google.com/?q=1' },
+        ],
+      },
+    ]);
+    const previous = process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY;
+    process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY = 'mock-key';
+    const fakeCatalog = {
+      listEligibleForSearch: async () => [
+        {
+          id: 'c33a0000-0000-4000-8000-000000000002',
+          kind: 'DESTINATION' as const,
+          name: 'Bảo tàng Mỹ thuật Đà Nẵng',
+          region: 'Đà Nẵng',
+          address: '78 Lê Duẩn, Đà Nẵng',
+          point: { lat: 16.0711, lng: 108.2177 },
+          priceVnd: 20000,
+          evidence: [
+            {
+              sourceId: 'curated:da-nang-fine-arts-museum',
+              title: 'Official catalog source',
+              url: 'https://danangfantasticity.com/museum',
+            },
+          ],
+          ingredientKnowledge: 'UNKNOWN' as const,
+          crossContactKnowledge: 'UNKNOWN' as const,
+        },
+      ],
+    };
+    try {
+      const service = new DiscoveryService(providers, fakeCatalog as never);
+      const reply = await service.search({ mode: 'natural', query: 'Find places in Đà Nẵng' });
+      expect(reply.items.map((item) => item.id)).toContain('c33a0000-0000-4000-8000-000000000002');
+      // Identical normalized name+region ("Bảo tàng Điêu khắc Chăm" + "Đà Nẵng") is deduplicated.
+      expect(reply.items.filter((item) => item.name === 'Bảo tàng Điêu khắc Chăm')).toHaveLength(1);
+    } finally {
+      if (previous === undefined) delete process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY;
+      else process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY = previous;
+    }
+  });
 });
 
 describe('OpenAI adapter', () => {
