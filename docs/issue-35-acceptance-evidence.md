@@ -10,7 +10,7 @@ All checks below ran in `C:\Users\Lan\Documents\Github\ViVu-tasks\feat-35-itiner
 - `npm run lint`: **PASS** (`0` errors; `2` pre-existing warnings in unrelated `VietnamMap.tsx` and `maps-review/main.tsx`)
 - `npm run typecheck`: **PASS** (`@vivu/api` and `@vivu/web`)
 - `npm test -w @vivu/api`: **PASS** (`20/20` suites passed, `230/230` tests passed, `0` skipped; includes `apps/api/test/activity-ordering.spec.ts` and `apps/api/test/activities.spec.ts`)
-- `@vivu/web` Vitest (`happy-dom`): **PASS** (`10/10` files passed, `54/54` tests passed; includes `apps/web/test/ItineraryOrdering.spec.tsx` `3/3`, `apps/web/test/ItineraryMap.spec.tsx` `4/4`)
+- `@vivu/web` Vitest (`happy-dom`): **PASS** (`10/10` files passed, `55/55` tests passed; includes `apps/web/test/ItineraryOrdering.spec.tsx` `4/4`, `apps/web/test/ItineraryMap.spec.tsx` `4/4`)
 - `npm run build`: **PASS** (`nest build` and `tsc -b && vite build`)
 
 ## US007 Acceptance Criteria Outcomes

@@ -108,3 +108,30 @@ Goong requests. Run `npm run test:maps` and `npm run test:maps:browser` for its
 automated checks. The browser command starts its own fixture server. This harness
 checks UI behavior and cannot establish live provider or persisted scheduling
 success. Full application browser checks still require isolated databases.
+
+## Issue #35 — US007 local acceptance evidence
+
+Branch: `feat/35-itinerary-order-preview`.
+Source build SHA-256: `68ac535c85debfc669139d4755496068f6351de6e152e94b32f7bdab0dbb437f`.
+Environment: Windows, isolated PostgreSQL 18 cluster (`MAIL_MODE=preview`), mocked `OrderingSuggestionProvider` / mocked `fetch` for OpenAI unit boundary. Live `api.openai.com` calls and remote CI were not run.
+
+| Check | Actual outcome |
+|---|---|
+| `python tools/validate_docs.py` | Exit0: 155 Markdown files, 10 features, 23 user stories, 169 acceptance scenarios, 10 contracts passed. |
+| `npm run lint` | Exit0: 0 errors, 2 pre-existing warnings (`VietnamMap.tsx`, `maps-review/main.tsx`). |
+| `npm run typecheck` | Exit0 across `@vivu/api` and `@vivu/web`. |
+| `npm test -w @vivu/api` | Exit0: 20/20 suites passed, 230/230 tests passed, 0 skipped on isolated PostgreSQL 18. |
+| `@vivu/web` Vitest (`happy-dom`) | Exit0: 10/10 files passed, 55/55 tests passed (`ItineraryOrdering.spec.tsx` 4/4). |
+| `npm run build` | Exit0: `@vivu/api` and `@vivu/web` built cleanly. |
+
+## US007 scenario mapping
+
+| Scenario | Verification and actual result |
+|---|---|
+| US007-AC01 | Pass. `activity-ordering.spec.ts` verified empty, single, duplicate, unknown IDs, and extra properties return `400` without calling the provider or mutating DB rows. |
+| US007-AC02 | Pass. `activity-ordering.spec.ts` and `ItineraryOrdering.spec.tsx` verified valid selected IDs return a read-only `OrderingPreview` with exact IDs, `baseVersion`, rationale, warnings, and optional `routeHints` with unchanged `itineraryVersion`. |
+| US007-AC03 | Pass. `activity-ordering.spec.ts` verified unknown, omitted, duplicate, blank-rationale, and unexpected-property outputs return `400 INVALID_ORDERING_OUTPUT` without modifying the day. |
+| US007-AC04 | Pass. `activity-ordering.spec.ts` and `ItineraryOrdering.spec.tsx` verified preview dismissal triggers zero `PATCH` writes, and `503 ORDERING_ASSISTANCE_UNAVAILABLE` leaves manual **Move up / Move down** and `PATCH /activity-order` functional. |
+| US007-AC05 | Pass. `activity-ordering.spec.ts` and `ItineraryOrdering.spec.tsx` verified Editor/Owner explicit confirmation atomically reorders selected slots, increments `itineraryVersion` and selected `Activity.version`, and preserves unselected positions/versions/dates/times. |
+| US007-AC06 | Pass. `activity-ordering.spec.ts` verified Viewer (`403`), outsider (`404`), foreign day (`404`), mismatched permutation (`400`), stale version (`409 STALE_ITINERARY`), untrusted CSRF `Origin` (`403`), concurrent same-version `PATCH` (`[200, 409]`), and rate limit (`429`). |
+| US007-AC07 | Pass. `activity-ordering.spec.ts` and `ItineraryOrdering.spec.tsx` verified manual ordering via `PATCH /activity-order` succeeds when `ORDERING_SUGGESTION_PROVIDER` is omitted (`OPENAI_API_KEY` / model unset). |

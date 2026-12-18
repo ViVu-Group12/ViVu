@@ -2,8 +2,8 @@
 
 Feature: [Trip and Itinerary Management](../README.md)
 Story ID: US007
-Status: Draft, implementation and acceptance tests not run
-Delivery: Pending OP13 refinement; no sprint or estimate assigned
+Status: Active scope; local API and UI verification passed (open OP13 live deployment vendor config remains open)
+Delivery: Local implementation verified on `feat/35-itinerary-order-preview`
 
 ## User Story and Acceptance Scenarios
 

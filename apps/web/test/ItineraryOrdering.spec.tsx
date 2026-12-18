@@ -219,4 +219,41 @@ describe('US007 itinerary ordering preview, confirmation, and manual reorder UI'
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Move / })).not.toBeInTheDocument();
   });
+
+  it('clears an open ordering preview when opening the activity form', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, options: RequestInit = {}) => {
+        const url = String(input);
+        const method = options.method || 'GET';
+        if (url.endsWith('/itinerary')) {
+          return new Response(JSON.stringify(tripPayload('OWNER', [actA, actU], 3)));
+        }
+        if (url.endsWith('/ordering-suggestions') && method === 'POST') {
+          return new Response(
+            JSON.stringify({
+              orderedActivityIds: [actU.id, actA.id],
+              baseVersion: 3,
+              rationale: 'Swap stops.',
+              warnings: [],
+              routeHints: [],
+            }),
+          );
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+
+    render(<Itinerary tripId="trip-1" onBack={vi.fn()} onExpired={vi.fn()} />);
+    await screen.findByText('Han Market');
+
+    fireEvent.click(screen.getByLabelText('Select Han Market for reordering'));
+    fireEvent.click(screen.getByLabelText('Select Lunch Break for reordering'));
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest Order' }));
+    expect(await screen.findByRole('region', { name: 'Suggested activity order' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Add Activity' }));
+    expect(screen.queryByRole('region', { name: 'Suggested activity order' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Make time for something good' })).toBeInTheDocument();
+  });
 });

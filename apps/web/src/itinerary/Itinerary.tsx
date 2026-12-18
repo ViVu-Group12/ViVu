@@ -85,6 +85,12 @@ export function Itinerary({
   useEffect(() => {
     activeDayRef.current = dayId;
   }, [dayId]);
+  useEffect(() => {
+    setSelectedIds([]);
+    setTransportPreference('');
+    setOrderPreview(null);
+    setOrderError('');
+  }, [tripId]);
   const canEdit = !!data && data.role !== 'VIEWER';
   const canLeave = useCallback(() => {
     if (saving) return false;
@@ -175,6 +181,8 @@ export function Itinerary({
       note: item?.note ?? '',
       expectedVersion: day.itineraryVersion,
     });
+    setOrderPreview(null);
+    setOrderError('');
     setSelected(item?.id ?? null);
     setError('');
     setOverlap('');
@@ -591,7 +599,7 @@ export function Itinerary({
                           orderPreview.result.baseVersion,
                         )
                       }
-                      disabled={saving || suggesting || stale}
+                      disabled={saving || suggesting || stale || !!draft}
                     >
                       {saving ? 'Applying…' : 'Confirm & Apply Order'}
                     </button>
