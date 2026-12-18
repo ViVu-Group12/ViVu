@@ -979,6 +979,169 @@
           }
         }
       }
+    },
+    "/providers/services/{serviceId}/place-candidates": {
+      "get": {
+        "operationId": "lookupServicePlaceCandidates",
+        "tags": [
+          "US023"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "serviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Private owner endpoint. Searches live Goong candidates using the listing's stored address without automatically linking or mutating records.",
+        "responses": {
+          "200": {
+            "description": "Matching candidates and current Goong match choice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceCandidatesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Target missing or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Goong lookup temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/providers/services/{serviceId}/place-match": {
+      "patch": {
+        "operationId": "confirmServicePlaceMatch",
+        "tags": [
+          "US023"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "serviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-ViVu-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "description": "Private owner endpoint. Explicitly confirms linking the listing version to a Goong place ID or creating a new independent listing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceMatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated match choice and listing state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceMatchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid place match input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Target missing or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version or archived listing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1310,6 +1473,18 @@
             "type": "string",
             "nullable": true
           },
+          "goongMatchChoice": {
+            "type": "string",
+            "enum": [
+              "UNDECIDED",
+              "LINK_GOONG",
+              "NEW_PLACE"
+            ]
+          },
+          "linkedGoongPlaceId": {
+            "type": "string",
+            "nullable": true
+          },
           "updatedAt": {
             "type": "string",
             "format": "date-time"
@@ -1410,6 +1585,18 @@
             "type": "string",
             "nullable": true
           },
+          "goongMatchChoice": {
+            "type": "string",
+            "enum": [
+              "UNDECIDED",
+              "LINK_GOONG",
+              "NEW_PLACE"
+            ]
+          },
+          "linkedGoongPlaceId": {
+            "type": "string",
+            "nullable": true
+          },
           "updatedAt": {
             "type": "string",
             "format": "date-time"
@@ -1492,6 +1679,112 @@
           "items",
           "page",
           "total"
+        ]
+      },
+      "PlaceCandidatesResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "placeId",
+                "name",
+                "address",
+                "lat",
+                "lng"
+              ],
+              "properties": {
+                "placeId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "address": {
+                  "type": "string"
+                },
+                "lat": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "lng": {
+                  "type": "number",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "currentChoice": {
+            "type": "string",
+            "enum": [
+              "UNDECIDED",
+              "LINK_GOONG",
+              "NEW_PLACE"
+            ]
+          },
+          "linkedGoongPlaceId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "candidates",
+          "currentChoice",
+          "linkedGoongPlaceId"
+        ]
+      },
+      "PlaceMatchRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "choice": {
+            "type": "string",
+            "enum": [
+              "LINK_GOONG",
+              "NEW_PLACE"
+            ]
+          },
+          "goongPlaceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "choice"
+        ]
+      },
+      "PlaceMatchResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "listing": {
+            "$ref": "#/components/schemas/ServiceListing"
+          },
+          "goongMatchChoice": {
+            "type": "string",
+            "enum": [
+              "UNDECIDED",
+              "LINK_GOONG",
+              "NEW_PLACE"
+            ]
+          },
+          "linkedGoongPlaceId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "listing",
+          "goongMatchChoice",
+          "linkedGoongPlaceId"
         ]
       },
       "Error": {

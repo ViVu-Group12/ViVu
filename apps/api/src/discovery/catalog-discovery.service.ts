@@ -25,12 +25,101 @@ type Row = {
   source_url: string;
   fetched_at: Date | string;
   source_updated_at: Date | string | null;
+  provider_override?: boolean;
+  service_listing_id?: string | null;
+  menu_items?: unknown;
+  photo_urls?: string[] | null;
 };
+
+const RESOLVED_CATALOG_CTE = `
+with resolved_catalog as (
+  select
+    dr.id,
+    dr.provider_id,
+    case when sl.id is not null and pp.id is not null then sl.name else dr.name end as name,
+    case when sl.id is not null and pp.id is not null then sl.kind else dr.kind end as kind,
+    case when sl.id is not null and pp.id is not null then sl.region else dr.region end as region,
+    case when sl.id is not null and pp.id is not null then sl.address else dr.address end as address,
+    dr.lat,
+    dr.lng,
+    dr.categories,
+    case
+      when sl.id is not null and pp.id is not null then coalesce(
+        case
+          when sl.kind = 'HOTEL' then sl.indicative_nightly_price_vnd::bigint
+          else (
+            select min((elem->>'priceVnd')::bigint)
+            from jsonb_array_elements(coalesce(sl.menu_items, '[]'::jsonb)) elem
+          )
+        end,
+        dr.indicative_price
+      )
+      else dr.indicative_price
+    end as indicative_price,
+    case
+      when sl.id is not null and pp.id is not null and sl.website_url is not null then sl.website_url
+      else dr.website_url
+    end as website_url,
+    case
+      when sl.id is not null and pp.id is not null and sl.phone is not null then sl.phone
+      else dr.phone
+    end as phone,
+    dr.source_url,
+    dr.fetched_at,
+    case
+      when sl.id is not null and pp.id is not null then sl.updated_at
+      else dr.source_updated_at
+    end as source_updated_at,
+    dr.search_text,
+    (sl.id is not null and pp.id is not null) as provider_override,
+    sl.id as service_listing_id,
+    sl.menu_items as menu_items,
+    sl.photo_urls as photo_urls
+  from discovery_records dr
+  left join service_listings sl
+    on sl.discovery_record_id = dr.id
+   and sl.status = 'APPROVED'
+   and sl.visibility = 'VISIBLE'
+  left join provider_profiles pp
+    on pp.id = sl.provider_profile_id
+   and pp.status = 'APPROVED'
+  where dr.eligible = true
+    and (dr.provider_id not like 'provider:%' or (sl.id is not null and pp.id is not null))
+)`;
 
 function record(row: Row) {
   const sourceUrl = safeWebsite(row.source_url);
   const fetchedAt = toIsoTimestamp(row.fetched_at);
   const updatedAt = toIsoTimestamp(row.source_updated_at);
+  const evidence = sourceUrl
+    ? [
+        {
+          sourceId: row.provider_id,
+          url: sourceUrl,
+          observedAt: fetchedAt,
+        },
+      ]
+    : [];
+  if (
+    row.provider_override &&
+    row.service_listing_id &&
+    !row.provider_id.startsWith('provider:')
+  ) {
+    const providerUrl = safeWebsite(row.website_url) ?? sourceUrl;
+    if (providerUrl) {
+      evidence.push({
+        sourceId: `provider:${row.service_listing_id}`,
+        url: providerUrl,
+        observedAt: updatedAt ?? fetchedAt,
+      });
+    }
+  }
+  const cleanPhotos =
+    row.provider_override && Array.isArray(row.photo_urls)
+      ? row.photo_urls
+          .map((u) => safeWebsite(u))
+          .filter((u): u is string => u !== null && u.startsWith('https://'))
+      : [];
   return {
     id: row.id,
     kind: row.kind,
@@ -49,17 +138,17 @@ function record(row: Row) {
     updatedAt,
     fetchedAt,
     freshness: 'UNKNOWN',
-    evidence: sourceUrl
-      ? [
-          {
-            sourceId: row.provider_id,
-            url: sourceUrl,
-            observedAt: fetchedAt,
-          },
-        ]
-      : [],
+    evidence,
     websiteUrl: safeWebsite(row.website_url),
     phone: safePhone(row.phone),
+    ...(row.provider_override
+      ? {
+          photoUrls: cleanPhotos,
+          ...(row.kind === 'RESTAURANT'
+            ? { menuItems: Array.isArray(row.menu_items) ? row.menu_items : [] }
+            : {}),
+        }
+      : {}),
   };
 }
 
@@ -83,7 +172,7 @@ export class CatalogDiscoveryService {
     };
     const page = integer('page', 1, 1000000),
       pageSize = integer('pageSize', 12, 100);
-    const conditions = ['eligible=true'],
+    const conditions = ['true'],
       values: unknown[] = [];
     const add = (sql: string, value: unknown) => {
       values.push(value);
@@ -96,10 +185,7 @@ export class CatalogDiscoveryService {
       add('kind=any(?::text[])', kinds);
     }
     if (query.region) add('region=?', query.region);
-    if (query.q) {
-      const search = fold(String(query.q).trim());
-      if (search) add('position(? in search_text)>0', search);
-    }
+    const search = query.q ? fold(String(query.q).trim()) : '';
     if (query.priceLimit !== undefined) {
       if (
         !/^\d+$/.test(String(query.priceLimit)) ||
@@ -122,18 +208,36 @@ export class CatalogDiscoveryService {
     // between them change eligibility, filter fields or provenance of the page rows.
     return this.db.transaction(async (client) => {
       await client.query('set transaction isolation level repeatable read, read only');
-      const candidates = await client.query<{ id: string; source_url: string }>(
-        `select id, source_url from discovery_records where ${where} order by name collate "C", id`,
+      const candidates = await client.query<{
+        id: string;
+        source_url: string;
+        search_text: string;
+        provider_override: boolean;
+        name: string;
+        region: string;
+        address: string;
+      }>(
+        `${RESOLVED_CATALOG_CTE}
+         select id, source_url, search_text, provider_override, name, region, address
+         from resolved_catalog
+         where ${where}
+         order by name collate "C", id`,
         values,
       );
       const validIds = candidates.rows
-        .filter((row) => safeWebsite(row.source_url) !== null)
+        .filter((row) => {
+          if (safeWebsite(row.source_url) === null) return false;
+          if (!search) return true;
+          if (!row.provider_override) return row.search_text.includes(search);
+          return fold(`${row.name} ${row.region} ${row.address}`).includes(search);
+        })
         .map((row) => row.id);
       const total = validIds.length;
       const pageIds = validIds.slice((page - 1) * pageSize, page * pageSize);
       if (pageIds.length === 0) return { items: [], total, page, pageSize };
       const rows = await client.query<Row>(
-        'select * from discovery_records where id = any($1::uuid[]) order by name collate "C", id',
+        `${RESOLVED_CATALOG_CTE}
+         select * from resolved_catalog where id = any($1::uuid[]) order by name collate "C", id`,
         [pageIds],
       );
       return { items: rows.rows.map(record), total, page, pageSize };
@@ -141,7 +245,8 @@ export class CatalogDiscoveryService {
   }
   async regions() {
     const rows = await this.db.pool.query<{ region: string; source_url: string }>(
-      'select region, source_url from discovery_records where eligible=true group by region, source_url order by region collate "C"',
+      `${RESOLVED_CATALOG_CTE}
+       select region, source_url from resolved_catalog group by region, source_url order by region collate "C"`,
     );
     const seen = new Set<string>();
     const items: string[] = [];
@@ -156,7 +261,8 @@ export class CatalogDiscoveryService {
   async detail(id: string) {
     if (!isUuid(id)) throw new NotFoundException('Place not found.');
     const result = await this.db.pool.query<Row>(
-      'select * from discovery_records where id=$1 and eligible=true',
+      `${RESOLVED_CATALOG_CTE}
+       select * from resolved_catalog where id=$1`,
       [id],
     );
     const row = result.rows[0];
@@ -169,7 +275,8 @@ export class CatalogDiscoveryService {
   }
   async listEligibleForSearch(): Promise<NaturalDiscoveryRecord[]> {
     const result = await this.db.pool.query<Row>(
-      'select * from discovery_records where eligible=true order by name collate "C", id',
+      `${RESOLVED_CATALOG_CTE}
+       select * from resolved_catalog order by name collate "C", id`,
     );
     const items: NaturalDiscoveryRecord[] = [];
     for (const row of result.rows) {
@@ -200,7 +307,9 @@ export class CatalogDiscoveryService {
             url: sourceUrl,
             title: row.provider_id.startsWith('curated:')
               ? 'Official catalog source'
-              : 'Catalog source',
+              : row.provider_id.startsWith('provider:')
+                ? 'Provider submitted listing'
+                : 'Catalog source',
           },
         ],
         ingredientKnowledge: 'UNKNOWN',

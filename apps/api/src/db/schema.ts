@@ -13,6 +13,7 @@ import {
   index,
   bigint,
   doublePrecision,
+  jsonb,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -306,5 +307,107 @@ export const signupProofs = pgTable(
     }),
     check('signup_proofs_token_hash_check', sql`${t.tokenHash} ~ '^[a-f0-9]{64}$'`),
     index('signup_proofs_email').on(t.email),
+  ],
+);
+
+export const providerProfiles = pgTable(
+  'provider_profiles',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    ownerUserId: uuid('owner_user_id')
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    businessName: text('business_name').notNull(),
+    address: text().notNull(),
+    contactEmail: text('contact_email').notNull(),
+    websiteUrl: text('website_url'),
+    phone: text(),
+    photoUrls: text('photo_urls')
+      .array()
+      .default(sql`ARRAY[]::text[]`)
+      .notNull(),
+    status: text({ enum: ['DRAFT', 'PENDING', 'APPROVED', 'REJECTED'] })
+      .default('DRAFT')
+      .notNull(),
+    version: integer().default(1).notNull(),
+    lastDecisionReason: text('last_decision_reason'),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      'provider_profiles_status_check',
+      sql`${table.status} in ('DRAFT', 'PENDING', 'APPROVED', 'REJECTED')`,
+    ),
+    check('provider_profiles_version_check', sql`${table.version} >= 1`),
+  ],
+);
+
+export type ListingMenuItem = {
+  name: string;
+  priceVnd: number;
+};
+
+export const serviceListings = pgTable(
+  'service_listings',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    providerProfileId: uuid('provider_profile_id')
+      .notNull()
+      .references(() => providerProfiles.id, { onDelete: 'cascade' }),
+    discoveryRecordId: uuid('discovery_record_id')
+      .unique()
+      .references(() => discoveryRecords.id, { onDelete: 'set null' }),
+    name: text().notNull(),
+    kind: text({ enum: ['RESTAURANT', 'HOTEL'] }).notNull(),
+    region: text().notNull(),
+    address: text().notNull(),
+    description: text().notNull(),
+    websiteUrl: text('website_url'),
+    phone: text(),
+    menuItems: jsonb('menu_items').$type<ListingMenuItem[]>(),
+    indicativeNightlyPriceVnd: integer('indicative_nightly_price_vnd'),
+    photoUrls: text('photo_urls')
+      .array()
+      .default(sql`ARRAY[]::text[]`)
+      .notNull(),
+    status: text({ enum: ['DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'ARCHIVED'] })
+      .default('DRAFT')
+      .notNull(),
+    visibility: text({ enum: ['VISIBLE', 'HIDDEN'] })
+      .default('VISIBLE')
+      .notNull(),
+    version: integer().default(1).notNull(),
+    lastDecisionReason: text('last_decision_reason'),
+    goongMatchChoice: text('goong_match_choice', {
+      enum: ['UNDECIDED', 'LINK_GOONG', 'NEW_PLACE'],
+    })
+      .default('UNDECIDED')
+      .notNull(),
+    linkedGoongPlaceId: text('linked_goong_place_id'),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('service_listings_profile_idx').on(table.providerProfileId),
+    index('service_listings_status_idx').on(table.status, table.visibility),
+    check('service_listings_kind_check', sql`${table.kind} in ('RESTAURANT', 'HOTEL')`),
+    check(
+      'service_listings_status_check',
+      sql`${table.status} in ('DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'ARCHIVED')`,
+    ),
+    check('service_listings_visibility_check', sql`${table.visibility} in ('VISIBLE', 'HIDDEN')`),
+    check('service_listings_version_check', sql`${table.version} >= 1`),
+    check(
+      'service_listings_price_check',
+      sql`${table.indicativeNightlyPriceVnd} is null or ${table.indicativeNightlyPriceVnd} >= 0`,
+    ),
+    check(
+      'service_listings_goong_choice_check',
+      sql`(${table.goongMatchChoice} = 'LINK_GOONG' and ${table.linkedGoongPlaceId} is not null and length(btrim(${table.linkedGoongPlaceId})) > 0) or (${table.goongMatchChoice} in ('UNDECIDED', 'NEW_PLACE') and ${table.linkedGoongPlaceId} is null)`,
+    ),
   ],
 );
