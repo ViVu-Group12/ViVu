@@ -308,3 +308,28 @@ export const signupProofs = pgTable(
     index('signup_proofs_email').on(t.email),
   ],
 );
+
+export const tripInvitations = pgTable(
+  'trip_invitations',
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    email: text().notNull(),
+    role: text().notNull(),
+    codeHash: text('code_hash').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('trip_invitations_trip_email').on(t.tripId, t.email),
+    check('trip_invitations_role', sql`role in ('EDITOR','VIEWER')`),
+    check(
+      'trip_invitations_email',
+      sql`email=lower(btrim(email)) and length(email) between 1 and 254`,
+    ),
+    check('trip_invitations_state', sql`consumed_at is null or revoked_at is null`),
+  ],
+);

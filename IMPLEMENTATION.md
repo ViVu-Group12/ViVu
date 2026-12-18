@@ -25,9 +25,18 @@ Cookie header retains the browser CSRF checks, even when Bearer credentials are 
 Migrations are additive, transactional and replay/checksum protected. Existing Trip
 migration `001_trip_crud.sql` and Drizzle `0000_broken_ironclad.sql` are unchanged.
 The single account migration preserves users and Trip ownership, normalizes emails,
-and revokes old unproved sessions. The schema has 13 active tables and four Drizzle
+and revokes old unproved sessions. The schema has 14 active tables and five Drizzle
 journal entries: the baseline, `0001_accounts.sql`,
-`0002_daily_activity_scheduling.sql` and `0003_discovery_catalog.sql`.
+`0002_daily_activity_scheduling.sql`, `0003_discovery_catalog.sql` and
+`0004_trip_invitations.sql`.
+The collaboration API (#53) returns a six-character code to the Owner once.
+It stores a keyed hash bound to the invited email. The recipient signs in with
+the matching verified email and submits `{"code":"A1B2C3"}` to
+`POST /api/v1/invitations/accept` within seven days. The API limits acceptance
+to ten attempts per account per minute. UI integration belongs to #62.
+Deactivation preserves member IDs and revokes outstanding invitations for
+that email on the same Trip.
+
 The catalog migration adds UUID records with unique provider IDs and source/region constraints. The scheduling migration preserves existing
 activities and adds note/version fields and integrity checks. There are no migration
 hash-transition overrides; older private account histories require owner-controlled reconciliation.

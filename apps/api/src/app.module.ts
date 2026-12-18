@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { SessionGuard } from './auth.js';
 import { AccountsModule } from './accounts/accounts.module.js';
 import { TripsController } from './trips/trips.controller.js';
+import { CollaborationController } from './trips/collaboration.controller.js';
+import { CollaborationService } from './trips/collaboration.service.js';
 import { TripsService } from './trips/trips.service.js';
 import { ActivitiesController } from './activities/activities.controller.js';
 import { ActivitiesService } from './activities/activities.service.js';
@@ -18,6 +20,7 @@ import { CatalogDiscoveryService } from './discovery/catalog-discovery.service.j
   imports: [AccountsModule],
   controllers: [
     TripsController,
+    CollaborationController,
     ActivitiesController,
     MapsController,
     DiscoveryController,
@@ -26,6 +29,7 @@ import { CatalogDiscoveryService } from './discovery/catalog-discovery.service.j
   providers: [
     SessionGuard,
     TripsService,
+    CollaborationService,
     ActivitiesService,
     MapsService,
     MapsRequestGuard,

@@ -616,7 +616,7 @@ databaseDescribe('Source-backed discovery HTTP (PostgreSQL)', () => {
       expect(
         (await db.pool.query('select count(*)::int as n from drizzle.__drizzle_migrations')).rows[0]
           .n,
-      ).toBe(4);
+      ).toBe(journal.entries.length);
       const idType = (
         await db.pool.query(
           "select data_type from information_schema.columns where table_schema='public' and table_name='discovery_records' and column_name='id'",

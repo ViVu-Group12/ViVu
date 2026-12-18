@@ -245,6 +245,19 @@
               }
             }
           },
+          "429": {
+            "description": "Too many code attempts for this account. Retry after the delay in the Retry-After header.",
+            "headers": {
+              "Retry-After": {
+                "schema": { "type": "integer", "minimum": 1 }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
           "409": {
             "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
             "content": {
@@ -510,9 +523,10 @@
             "type": "string",
             "format": "date-time"
           },
-          "invitationUrl": {
+          "code": {
             "type": "string",
-            "description": "Returned only when created; do not log the raw token"
+            "pattern": "^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}$",
+            "description": "Single-use invitation code returned only on creation. Do not log the code."
           }
         },
         "required": [
@@ -520,20 +534,22 @@
           "tripId",
           "email",
           "role",
-          "expiresAt"
+          "expiresAt",
+          "code"
         ]
       },
       "InvitationAccept": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "token": {
+          "code": {
             "type": "string",
-            "minLength": 1
+            "pattern": "^(?=.*[a-zA-Z])(?=.*[0-9])[a-zA-Z0-9]{6}$",
+            "description": "Six-character invitation code. Letters are case-insensitive."
           }
         },
         "required": [
-          "token"
+          "code"
         ]
       },
       "InvitationCreate": {
