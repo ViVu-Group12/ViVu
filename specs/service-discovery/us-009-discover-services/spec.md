@@ -40,9 +40,12 @@ Discovery and external-contact records share a source-backed data model with
 
 ## Success Criteria
 
-All US009 scenarios have recorded actual outcomes. Catalog source, ownership,
-freshness policy and any rating display redesign remain open decisions. No
-implementation, approved estimate or passing application test is claimed.
+Record the actual outcome of each US009 scenario. US009-AC01–AC03 and shared
+Explore controls have passed local verification. US009-AC04–AC08 remain pending,
+so application acceptance remains Partial. No estimate has been approved.
+
+Catalog source, ownership, freshness policy and any rating display redesign
+remain open decisions.
 
 ## Shared natural-language search controls
 

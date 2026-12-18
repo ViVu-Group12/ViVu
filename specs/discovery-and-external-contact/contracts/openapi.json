@@ -114,6 +114,9 @@
           },
           "401": {
             "description": "Valid signed-in session required."
+          },
+          "429": {
+            "description": "Discovery request budget exhausted. Retry after the delay in the Retry-After header."
           }
         },
         "security": [

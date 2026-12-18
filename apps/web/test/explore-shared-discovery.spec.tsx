@@ -163,8 +163,8 @@ describe('Shared Explore AI + manual catalog controls (PR #71)', () => {
 
     await waitFor(() => {
       expect(within(panel).getByLabelText('Region')).toHaveValue('Đà Nẵng');
+      expect(within(panel).getByLabelText('Maximum price (VND)')).toHaveValue('60000');
     });
-    expect(within(panel).getByLabelText('Maximum price (VND)')).toHaveValue('60000');
     expect(within(panel).getByRole('button', { name: 'Destination' })).toHaveAttribute(
       'aria-pressed',
       'true',

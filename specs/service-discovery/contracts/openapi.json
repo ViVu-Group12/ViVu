@@ -128,6 +128,9 @@
           },
           "401": {
             "description": "Valid signed-in session required."
+          },
+          "429": {
+            "description": "Discovery request budget exhausted. Retry after the delay in the Retry-After header."
           }
         },
         "security": [
@@ -174,6 +177,9 @@
           },
           "401": {
             "description": "Valid signed-in session required."
+          },
+          "429": {
+            "description": "Discovery request budget exhausted. Retry after the delay in the Retry-After header."
           }
         },
         "security": [
@@ -212,6 +218,9 @@
           },
           "401": {
             "description": "Valid signed-in session required."
+          },
+          "429": {
+            "description": "Discovery request budget exhausted. Retry after the delay in the Retry-After header."
           }
         },
         "security": [
@@ -392,42 +401,6 @@
             "type": "string",
             "nullable": true,
             "pattern": "^\\+?[0-9]{7,15}$"
-          },
-          "photo": {
-            "type": "object",
-            "nullable": true,
-            "additionalProperties": false,
-            "properties": {
-              "url": {
-                "type": "string"
-              },
-              "caption": {
-                "type": "string"
-              },
-              "author": {
-                "type": "string"
-              },
-              "license": {
-                "type": "string"
-              },
-              "licenseUrl": {
-                "type": "string",
-                "format": "uri"
-              },
-              "sourceUrl": {
-                "type": "string",
-                "format": "uri"
-              }
-            },
-            "required": [
-              "url",
-              "caption",
-              "author",
-              "license",
-              "licenseUrl",
-              "sourceUrl"
-            ],
-            "description": "Verified place-specific image with source and reuse attribution; null when unavailable."
           }
         },
         "required": [
