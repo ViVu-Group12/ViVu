@@ -7,7 +7,7 @@ export type UserRow = {
   id: string;
   email: string;
   display_name: string;
-  role: 'TRAVELER' | 'ADMIN';
+  role: 'TRAVELER' | 'PROVIDER' | 'ADMIN';
   password_hash: string | null;
   email_verified_at: Date | null;
   auth_method: 'legacy' | 'password' | 'google';
@@ -16,7 +16,7 @@ export type PublicUser = {
   id: string;
   email: string;
   displayName: string;
-  role: 'TRAVELER' | 'ADMIN';
+  role: 'TRAVELER' | 'PROVIDER' | 'ADMIN';
 };
 export const publicUser = (user: UserRow): PublicUser => ({
   id: user.id,

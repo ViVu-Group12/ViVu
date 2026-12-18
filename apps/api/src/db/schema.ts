@@ -13,6 +13,7 @@ import {
   index,
   bigint,
   doublePrecision,
+  jsonb,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -68,7 +69,10 @@ export const users = pgTable(
       'users_credential_kind',
       sql`(auth_method='password' and password_hash is not null) or (auth_method in ('google','legacy') and password_hash is null)`,
     ),
-    check('users_role_check', sql`role = ANY (ARRAY['TRAVELER'::text, 'ADMIN'::text])`),
+    check(
+      'users_role_check',
+      sql`role = ANY (ARRAY['TRAVELER'::text, 'PROVIDER'::text, 'ADMIN'::text])`,
+    ),
   ],
 );
 
@@ -306,5 +310,132 @@ export const signupProofs = pgTable(
     }),
     check('signup_proofs_token_hash_check', sql`${t.tokenHash} ~ '^[a-f0-9]{64}$'`),
     index('signup_proofs_email').on(t.email),
+  ],
+);
+
+export const providerProfiles = pgTable(
+  'provider_profiles',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    ownerUserId: uuid('owner_user_id')
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    businessName: text('business_name').notNull(),
+    address: text().notNull(),
+    contactEmail: text('contact_email').notNull(),
+    websiteUrl: text('website_url'),
+    phone: text(),
+    photoUrls: text('photo_urls')
+      .array()
+      .default(sql`ARRAY[]::text[]`)
+      .notNull(),
+    status: text({ enum: ['DRAFT', 'PENDING', 'APPROVED', 'REJECTED'] })
+      .default('DRAFT')
+      .notNull(),
+    version: integer().default(1).notNull(),
+    lastDecisionReason: text('last_decision_reason'),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      'provider_profiles_status_check',
+      sql`${table.status} in ('DRAFT', 'PENDING', 'APPROVED', 'REJECTED')`,
+    ),
+    check('provider_profiles_version_check', sql`${table.version} >= 1`),
+  ],
+);
+
+export type ListingMenuItem = {
+  name: string;
+  priceVnd: number;
+};
+
+export const serviceListings = pgTable(
+  'service_listings',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    providerProfileId: uuid('provider_profile_id')
+      .notNull()
+      .references(() => providerProfiles.id, { onDelete: 'cascade' }),
+    discoveryRecordId: uuid('discovery_record_id')
+      .unique()
+      .references(() => discoveryRecords.id, { onDelete: 'set null' }),
+    name: text().notNull(),
+    kind: text({ enum: ['RESTAURANT', 'HOTEL'] }).notNull(),
+    region: text().notNull(),
+    address: text().notNull(),
+    description: text().notNull(),
+    websiteUrl: text('website_url'),
+    phone: text(),
+    menuItems: jsonb('menu_items').$type<ListingMenuItem[]>(),
+    indicativeNightlyPriceVnd: integer('indicative_nightly_price_vnd'),
+    photoUrls: text('photo_urls')
+      .array()
+      .default(sql`ARRAY[]::text[]`)
+      .notNull(),
+    status: text({ enum: ['DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'ARCHIVED'] })
+      .default('DRAFT')
+      .notNull(),
+    visibility: text({ enum: ['VISIBLE', 'HIDDEN'] })
+      .default('VISIBLE')
+      .notNull(),
+    version: integer().default(1).notNull(),
+    lastDecisionReason: text('last_decision_reason'),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('service_listings_profile_idx').on(table.providerProfileId),
+    index('service_listings_status_idx').on(table.status, table.visibility),
+    check('service_listings_kind_check', sql`${table.kind} in ('RESTAURANT', 'HOTEL')`),
+    check(
+      'service_listings_status_check',
+      sql`${table.status} in ('DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'ARCHIVED')`,
+    ),
+    check('service_listings_visibility_check', sql`${table.visibility} in ('VISIBLE', 'HIDDEN')`),
+    check('service_listings_version_check', sql`${table.version} >= 1`),
+    check(
+      'service_listings_price_check',
+      sql`${table.indicativeNightlyPriceVnd} is null or ${table.indicativeNightlyPriceVnd} >= 0`,
+    ),
+  ],
+);
+
+export const decisionAudit = pgTable(
+  'decision_audit',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    actorUserId: uuid('actor_user_id').notNull(),
+    targetType: text('target_type', { enum: ['PROFILE', 'LISTING', 'REVIEW'] }).notNull(),
+    targetId: text('target_id').notNull(),
+    targetVersion: integer('target_version').notNull(),
+    action: text({ enum: ['APPROVE', 'REJECT', 'HIDE', 'RESTORE'] }).notNull(),
+    reason: text(),
+    decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    previousState: text('previous_state').notNull(),
+    resultingState: text('resulting_state').notNull(),
+  },
+  (table) => [
+    unique('decision_audit_target_version_key').on(
+      table.targetType,
+      table.targetId,
+      table.targetVersion,
+    ),
+    check('decision_audit_version_positive', sql`${table.targetVersion} > 0`),
+    check(
+      'decision_audit_action_matches_target',
+      sql`(${table.targetType} in ('PROFILE','LISTING') and ${table.action} in ('APPROVE','REJECT'))
+        or (${table.targetType} in ('LISTING','REVIEW') and ${table.action} in ('HIDE','RESTORE'))`,
+    ),
+    check(
+      'decision_audit_reason_required',
+      sql`${table.action} = 'APPROVE' or (${table.reason} is not null and length(btrim(${table.reason})) > 0)`,
+    ),
   ],
 );

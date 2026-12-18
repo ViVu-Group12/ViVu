@@ -3,7 +3,7 @@ import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import { SessionService } from './accounts/sessions.js';
 import { requestToken } from './accounts/http.js';
 
-export type Principal = { id: string; role: 'TRAVELER' | 'ADMIN' };
+export type Principal = { id: string; role: 'TRAVELER' | 'PROVIDER' | 'ADMIN' };
 @Injectable()
 export class SessionGuard implements CanActivate {
   constructor(@Inject(SessionService) private readonly sessions: SessionService) {}
