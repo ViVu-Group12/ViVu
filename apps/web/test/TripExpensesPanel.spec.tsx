@@ -54,7 +54,12 @@ describe('TripExpensesPanel (US015 & US016)', () => {
         }
         if (url.includes('/expenses?') && method === 'GET') {
           return new Response(
-            JSON.stringify({ page: 1, pageSize: 100, total: expensesList.length, items: expensesList }),
+            JSON.stringify({
+              page: 1,
+              pageSize: 100,
+              total: expensesList.length,
+              items: expensesList,
+            }),
           );
         }
         if (url.endsWith('/expenses') && method === 'POST') {
@@ -82,12 +87,22 @@ describe('TripExpensesPanel (US015 & US016)', () => {
         }
         if (url.endsWith('/expenses/exp-1') && method === 'DELETE') {
           expensesList = [];
-          balancesList = balancesList.map((b) => ({ ...b, paid: '0', allocated: '0', balance: '0' }));
+          balancesList = balancesList.map((b) => ({
+            ...b,
+            paid: '0',
+            allocated: '0',
+            balance: '0',
+          }));
           return new Response(null, { status: 204 });
         }
         if (url.includes('/balances?')) {
           return new Response(
-            JSON.stringify({ page: 1, pageSize: 100, total: balancesList.length, items: balancesList }),
+            JSON.stringify({
+              page: 1,
+              pageSize: 100,
+              total: balancesList.length,
+              items: balancesList,
+            }),
           );
         }
         return new Response('{}', { status: 404 });
@@ -96,7 +111,11 @@ describe('TripExpensesPanel (US015 & US016)', () => {
 
     const confirmSpy = vi.fn(() => true);
     vi.stubGlobal('confirm', confirmSpy);
-    Object.defineProperty(window, 'confirm', { value: confirmSpy, configurable: true, writable: true });
+    Object.defineProperty(window, 'confirm', {
+      value: confirmSpy,
+      configurable: true,
+      writable: true,
+    });
 
     render(
       <TripExpensesPanel
@@ -171,7 +190,9 @@ describe('TripExpensesPanel (US015 & US016)', () => {
         const method = options.method || 'GET';
         seenUrls.push(`${method} ${url}`);
         if (url.endsWith('/budget')) {
-          return new Response(JSON.stringify({ id: 't1', budget: '90000', totalSpent: '100000', version: 1 }));
+          return new Response(
+            JSON.stringify({ id: 't1', budget: '90000', totalSpent: '100000', version: 1 }),
+          );
         }
         if (url.endsWith('/participants')) {
           return new Response(JSON.stringify(participantsPayload));
@@ -237,7 +258,8 @@ describe('TripExpensesPanel (US015 & US016)', () => {
       'fetch',
       vi.fn(async (input: unknown) => {
         const url = String(input);
-        if (url.endsWith('/budget')) return new Response(JSON.stringify({ id: 't1', budget: null, version: 0 }));
+        if (url.endsWith('/budget'))
+          return new Response(JSON.stringify({ id: 't1', budget: null, version: 0 }));
         if (url.endsWith('/participants')) return new Response(JSON.stringify(participantsPayload));
         if (url.includes('/expenses?'))
           return new Response(JSON.stringify({ page: 1, pageSize: 100, total: 0, items: [] }));
@@ -261,7 +283,10 @@ describe('TripExpensesPanel (US015 & US016)', () => {
     expect(screen.queryByRole('button', { name: 'Add expense' })).not.toBeInTheDocument();
 
     const onExpired = vi.fn();
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 401 })),
+    );
     rerender(
       <TripExpensesPanel
         tripId="t2"

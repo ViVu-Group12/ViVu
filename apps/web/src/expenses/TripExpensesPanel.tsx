@@ -125,9 +125,7 @@ export function TripExpensesPanel({
 
       const activeMembers = participantsRes.items.filter((m) => m.active);
       setPayerMemberId((prev) =>
-        activeMembers.some((m) => m.memberId === prev)
-          ? prev
-          : (activeMembers[0]?.memberId ?? ''),
+        activeMembers.some((m) => m.memberId === prev) ? prev : (activeMembers[0]?.memberId ?? ''),
       );
       setParticipantIds((prev) => {
         const activeSet = new Set(activeMembers.map((m) => m.memberId));
@@ -206,9 +204,7 @@ export function TripExpensesPanel({
         ? expense.payerMemberId
         : (activeParticipants[0]?.memberId ?? ''),
     );
-    const activeShares = expense.shares
-      .map((s) => s.memberId)
-      .filter((id) => activeSet.has(id));
+    const activeShares = expense.shares.map((s) => s.memberId).filter((id) => activeSet.has(id));
     setParticipantIds(
       activeShares.length > 0 ? activeShares : activeParticipants.map((p) => p.memberId),
     );

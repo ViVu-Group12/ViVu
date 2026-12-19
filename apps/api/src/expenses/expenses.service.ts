@@ -9,12 +9,7 @@ import { Database } from '../database.js';
 import type { OrmTransaction } from '../database.js';
 import { expenseShares, expenses, tripMembers, trips, users } from '../db/index.js';
 import { BudgetUpdateDto, ExpenseWriteDto } from './dto.js';
-import {
-  parseCalendarDate,
-  parseNonNegativeVnd,
-  parsePositiveVnd,
-  splitEqualVnd,
-} from './vnd.js';
+import { parseCalendarDate, parseNonNegativeVnd, parsePositiveVnd, splitEqualVnd } from './vnd.js';
 
 function formatDate(value: string | Date): string {
   return typeof value === 'string' ? value.slice(0, 10) : value.toISOString().slice(0, 10);

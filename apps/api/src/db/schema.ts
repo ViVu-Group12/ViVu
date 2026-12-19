@@ -341,12 +341,7 @@ export const expenses = pgTable(
     }).onDelete('restrict'),
     check('expenses_amount_vnd_check', sql`amount_vnd > 0`),
     check('expenses_description_check', sql`length(btrim(description)) > 0`),
-    index('expenses_trip_order_idx').on(
-      table.tripId,
-      table.incurredOn,
-      table.createdAt,
-      table.id,
-    ),
+    index('expenses_trip_order_idx').on(table.tripId, table.incurredOn, table.createdAt, table.id),
   ],
 );
 

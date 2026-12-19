@@ -154,9 +154,9 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
         { memberId: mViewer, amount: '33333' },
       ],
     });
-    expect(created.shares.reduce((s: bigint, x: { amount: string }) => s + BigInt(x.amount), 0n)).toBe(
-      100000n,
-    );
+    expect(
+      created.shares.reduce((s: bigint, x: { amount: string }) => s + BigInt(x.amount), 0n),
+    ).toBe(100000n);
 
     const historyRes = await call('/expenses');
     expect(historyRes.status).toBe(200);
@@ -227,9 +227,9 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
       expect(res.status).toBe(400);
     }
     expect((await fixture.pool.query('select count(*)::int as n from expenses')).rows[0].n).toBe(0);
-    expect((await fixture.pool.query('select count(*)::int as n from expense_shares')).rows[0].n).toBe(
-      0,
-    );
+    expect(
+      (await fixture.pool.query('select count(*)::int as n from expense_shares')).rows[0].n,
+    ).toBe(0);
   });
 
   it('US015-AC04: denies Editor and Viewer financial writes (403), denies outsiders (404), and enforces CSRF', async () => {
@@ -379,6 +379,8 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
     });
     expect(delTrip.status).toBe(204);
     expect((await fixture.pool.query('select count(*)::int as n from expenses')).rows[0].n).toBe(0);
-    expect((await fixture.pool.query('select count(*)::int as n from expense_shares')).rows[0].n).toBe(0);
+    expect(
+      (await fixture.pool.query('select count(*)::int as n from expense_shares')).rows[0].n,
+    ).toBe(0);
   });
 });

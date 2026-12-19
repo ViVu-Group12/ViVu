@@ -45,11 +45,7 @@ export function parseCalendarDate(raw: string): string {
   }
   const [y, m, d] = raw.split('-').map(Number);
   const check = new Date(Date.UTC(y, m - 1, d));
-  if (
-    check.getUTCFullYear() !== y ||
-    check.getUTCMonth() !== m - 1 ||
-    check.getUTCDate() !== d
-  ) {
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) {
     throw new BadRequestException({
       code: 'INVALID_EXPENSE_DATE',
       message: 'incurredOn must be a valid calendar date.',
