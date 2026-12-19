@@ -86,6 +86,14 @@ export function PlannerHeader({
         <button aria-current={activePage === 'trips' ? 'page' : undefined} onClick={onPlanner}>
           Travel Planner
         </button>
+        {user?.role === 'ADMIN' && (
+          <button
+            aria-current={activePage === 'admin' ? 'page' : undefined}
+            onClick={() => navigate('admin')}
+          >
+            Management
+          </button>
+        )}
       </nav>
       <div className="planner-user-controls">
         <button
