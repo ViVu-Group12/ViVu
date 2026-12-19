@@ -63,6 +63,8 @@ function record(row: Row) {
   };
 }
 
+const LIVE_ELIGIBILITY_PREDICATE = `(discovery_records.eligible = true and (discovery_records.provider_id not like 'provider:%' or exists (select 1 from service_listings sl join provider_profiles pp on pp.id = sl.provider_profile_id where sl.discovery_record_id = discovery_records.id and pp.status = 'APPROVED' and sl.status = 'APPROVED' and sl.visibility = 'VISIBLE')))`;
+
 @Injectable()
 export class CatalogDiscoveryService {
   constructor(@Inject(Database) private readonly db: Database) {}
@@ -83,7 +85,7 @@ export class CatalogDiscoveryService {
     };
     const page = integer('page', 1, 1000000),
       pageSize = integer('pageSize', 12, 100);
-    const conditions = ['eligible=true'],
+    const conditions = [LIVE_ELIGIBILITY_PREDICATE],
       values: unknown[] = [];
     const add = (sql: string, value: unknown) => {
       values.push(value);
@@ -141,7 +143,7 @@ export class CatalogDiscoveryService {
   }
   async regions() {
     const rows = await this.db.pool.query<{ region: string; source_url: string }>(
-      'select region, source_url from discovery_records where eligible=true group by region, source_url order by region collate "C"',
+      `select region, source_url from discovery_records where ${LIVE_ELIGIBILITY_PREDICATE} group by region, source_url order by region collate "C"`,
     );
     const seen = new Set<string>();
     const items: string[] = [];
@@ -156,7 +158,7 @@ export class CatalogDiscoveryService {
   async detail(id: string) {
     if (!isUuid(id)) throw new NotFoundException('Place not found.');
     const result = await this.db.pool.query<Row>(
-      'select * from discovery_records where id=$1 and eligible=true',
+      `select * from discovery_records where id=$1 and ${LIVE_ELIGIBILITY_PREDICATE}`,
       [id],
     );
     const row = result.rows[0];
@@ -169,7 +171,7 @@ export class CatalogDiscoveryService {
   }
   async listEligibleForSearch(): Promise<NaturalDiscoveryRecord[]> {
     const result = await this.db.pool.query<Row>(
-      'select * from discovery_records where eligible=true order by name collate "C", id',
+      `select * from discovery_records where ${LIVE_ELIGIBILITY_PREDICATE} order by name collate "C", id`,
     );
     const items: NaturalDiscoveryRecord[] = [];
     for (const row of result.rows) {
@@ -200,7 +202,9 @@ export class CatalogDiscoveryService {
             url: sourceUrl,
             title: row.provider_id.startsWith('curated:')
               ? 'Official catalog source'
-              : 'Catalog source',
+              : row.provider_id.startsWith('provider:')
+                ? 'Provider submitted listing'
+                : 'Catalog source',
           },
         ],
         ingredientKnowledge: 'UNKNOWN',
