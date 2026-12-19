@@ -363,10 +363,16 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
     const budgetSummary = await (await call('/budget')).json();
     expect(budgetSummary.totalSpent).toBe('60002');
 
-    // Direct deletion of a trip_member referenced by historical expenses/shares fails with PostgreSQL restrict_violation (23001)
+    // PostgreSQL 16 reports a foreign key violation, while 18 reports a restrict violation.
     await expect(
       fixture.pool.query('delete from trip_members where id = $1', [mViewer]),
-    ).rejects.toMatchObject({ code: '23001' });
+    ).rejects.toMatchObject({
+      code: expect.stringMatching(/^(23001|23503)$/),
+      constraint: expect.stringMatching(
+        /^(expense_shares_member_id_fkey|expenses_payer_member_id_fkey)$/,
+      ),
+    });
+    expect((await (await call('/balances')).json()).items).toEqual(bal2.items);
 
     // Deleting the Trip via HTTP DELETE /api/trips/:tripId deletes expenses first and cascades cleanly
     const delTrip = await fetch(`${base}/api/trips/${trip}`, {
