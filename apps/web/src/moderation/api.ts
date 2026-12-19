@@ -1,5 +1,6 @@
 import { api, post } from '../api';
 
+export type ProviderProfileStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED';
 export type ListingStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'ARCHIVED';
 export type ListingQueueFilterStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ARCHIVED';
 export type ModerationVisibility = 'VISIBLE' | 'HIDDEN';
@@ -13,6 +14,8 @@ export type ModerationMenuItem = {
 export type ModerationListing = {
   id: string;
   providerProfileId: string;
+  providerProfileStatus?: ProviderProfileStatus;
+  parentApproved?: boolean;
   discoveryRecordId: string | null;
   name: string;
   kind: 'RESTAURANT' | 'HOTEL';
@@ -91,21 +94,25 @@ export function formatVnd(amount: number): string {
 }
 
 export const moderationApi = {
-  listServices: (params: { page?: number; pageSize?: number; status?: ListingQueueFilterStatus }) =>
-    api<ListingQueuePage>(`/v1/admin/services${buildQuery(params)}`),
+  listServices: (
+    params: { page?: number; pageSize?: number; status?: ListingQueueFilterStatus },
+    options?: { signal?: AbortSignal },
+  ) => api<ListingQueuePage>(`/admin/services${buildQuery(params)}`, options),
 
-  listReviews: (params: { page?: number; pageSize?: number; status?: ModerationVisibility }) =>
-    api<ReviewQueuePage>(`/v1/admin/reviews${buildQuery(params)}`),
+  listReviews: (
+    params: { page?: number; pageSize?: number; status?: ModerationVisibility },
+    options?: { signal?: AbortSignal },
+  ) => api<ReviewQueuePage>(`/admin/reviews${buildQuery(params)}`, options),
 
   moderateService: (serviceId: string, body: ModerationDecisionInput) =>
     post<ModerationDecisionResult>(
-      `/v1/admin/services/${encodeURIComponent(serviceId)}/moderation`,
+      `/admin/services/${encodeURIComponent(serviceId)}/moderation`,
       body,
     ),
 
   moderateReview: (reviewId: string, body: ModerationDecisionInput) =>
     post<ModerationDecisionResult>(
-      `/v1/admin/reviews/${encodeURIComponent(reviewId)}/moderation`,
+      `/admin/reviews/${encodeURIComponent(reviewId)}/moderation`,
       body,
     ),
 };

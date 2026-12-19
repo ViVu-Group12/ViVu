@@ -1,9 +1,7 @@
-export type TravelerPage =
-  'trips' | 'home' | 'explore' | 'destinations' | 'place' | 'profile' | 'admin';
-
+export type TravelerPage = 'trips' | 'home' | 'explore' | 'destinations' | 'place' | 'profile';
 export function pageFromHash(hash: string): TravelerPage {
   const value = hash.replace(/^#/, '').split('/')[0];
-  return ['home', 'explore', 'destinations', 'place', 'profile', 'admin'].includes(value)
+  return ['home', 'explore', 'destinations', 'place', 'profile'].includes(value)
     ? (value as TravelerPage)
     : 'trips';
 }
