@@ -210,17 +210,12 @@ export function MyTrips({
         <div>
           <strong>Planning with friends or family?</strong>
           <p>
-            Invite group members with a 6-character code to co-edit your map schedule, or join a
-            shared trip with your code.
+            Invite group members with a 6-character code to co-edit your map schedule and split
+            expenses automatically in VND.
           </p>
         </div>
-        <button
-          type="button"
-          className="planner-primary"
-          onClick={() => setJoinOpen(true)}
-          disabled={saving}
-        >
-          Join with Code
+        <button className="planner-primary" onClick={() => showFeature('group')}>
+          Manage Group
           <img src={arrow} alt="" />
         </button>
       </div>
