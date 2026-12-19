@@ -437,9 +437,9 @@ databaseDescribe('US023 and US024 provider service listings and catalog integrat
       menuItems: [{ name: 'Cao Lau', priceVnd: 55000 }],
       photoUrls: ['https://cdn.example.com/bistro.jpg'],
     });
-    expect(detail.evidence.some((e: { sourceId: string }) => e.sourceId === `provider:${created.id}`)).toBe(
-      true,
-    );
+    expect(
+      detail.evidence.some((e: { sourceId: string }) => e.sourceId === `provider:${created.id}`),
+    ).toBe(true);
     const searchItems = await catalog.listEligibleForSearch();
     expect(searchItems.find((x) => x.id === goongRecordId)?.name).toBe('Provider Updated Bistro');
 
@@ -459,7 +459,9 @@ databaseDescribe('US023 and US024 provider service listings and catalog integrat
     expect(edited.goongMatchChoice).toBe('UNDECIDED');
     expect(edited.linkedGoongPlaceId).toBeNull();
     expect(edited.discoveryRecordId).toBeNull();
-    const afterReset = await (await call(`/providers/services/${created.id}/place-candidates`)).json();
+    const afterReset = await (
+      await call(`/providers/services/${created.id}/place-candidates`)
+    ).json();
     expect(afterReset.currentChoice).toBe('UNDECIDED');
     expect(afterReset.linkedGoongPlaceId).toBeNull();
 
@@ -505,8 +507,11 @@ databaseDescribe('US023 and US024 provider service listings and catalog integrat
     expect((await archived.json()).status).toBe('ARCHIVED');
     expect((await call(`/v1/discovery/${providerCatalogId}`)).status).toBe(404);
     expect(
-      (await fixture.pool.query('select eligible from discovery_records where id = $1', [providerCatalogId]))
-        .rows[0].eligible,
+      (
+        await fixture.pool.query('select eligible from discovery_records where id = $1', [
+          providerCatalogId,
+        ])
+      ).rows[0].eligible,
     ).toBe(false);
   });
 });

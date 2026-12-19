@@ -15,7 +15,10 @@ import { DiscoveryProviders } from './discovery/providers.js';
 import { CatalogDiscoveryController } from './discovery/catalog-discovery.controller.js';
 import { CatalogDiscoveryService } from './discovery/catalog-discovery.service.js';
 import { ProviderServicesController } from './providers/provider-services.controller.js';
-import { PLACE_MATCH_LOOKUP, ProviderServicesService } from './providers/provider-services.service.js';
+import {
+  PLACE_MATCH_LOOKUP,
+  ProviderServicesService,
+} from './providers/provider-services.service.js';
 @Module({
   imports: [AccountsModule],
   controllers: [

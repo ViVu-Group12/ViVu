@@ -256,9 +256,7 @@ export function ProviderServicesPanel({ onExpired }: { onExpired?: () => void })
   async function archiveListing(item: ProviderServiceListing) {
     if (busy) return;
     if (
-      !window.confirm(
-        `Archive "${item.name}"? Archived listings cannot be edited or republished.`,
-      )
+      !window.confirm(`Archive "${item.name}"? Archived listings cannot be edited or republished.`)
     ) {
       return;
     }
@@ -367,7 +365,12 @@ export function ProviderServicesPanel({ onExpired }: { onExpired?: () => void })
         <div className="provider-grid-2">
           <label>
             Listing name
-            <input value={name} onChange={(e) => setName(e.target.value)} required disabled={busy} />
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              disabled={busy}
+            />
           </label>
           <label>
             Category
@@ -630,9 +633,7 @@ export function ProviderServicesPanel({ onExpired }: { onExpired?: () => void })
                               </span>
                               <button
                                 type="button"
-                                onClick={() =>
-                                  void confirmMatch(item, 'LINK_GOONG', cand.placeId)
-                                }
+                                onClick={() => void confirmMatch(item, 'LINK_GOONG', cand.placeId)}
                                 disabled={busy}
                               >
                                 Confirm same place

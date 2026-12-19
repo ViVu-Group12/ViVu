@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProviderServicesPanel, type ProviderServiceListing } from '../src/provider/ProviderServicesPanel';
+import {
+  ProviderServicesPanel,
+  type ProviderServiceListing,
+} from '../src/provider/ProviderServicesPanel';
 
 const baseListing: ProviderServiceListing = {
   id: 'svc-1',
@@ -135,15 +138,21 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
 
     // Create a new restaurant draft with a menu item
     fireEvent.change(screen.getByLabelText('Listing name'), { target: { value: 'Seaview Grill' } });
-    fireEvent.change(screen.getByLabelText('Service address'), { target: { value: '88 Beach Rd' } });
+    fireEvent.change(screen.getByLabelText('Service address'), {
+      target: { value: '88 Beach Rd' },
+    });
     fireEvent.change(screen.getByLabelText('Description'), {
       target: { value: 'Fresh grilled fish' },
     });
     fireEvent.change(screen.getByLabelText('Phone (optional)'), {
       target: { value: '+842363888111' },
     });
-    fireEvent.change(screen.getByLabelText('Menu item 1 name'), { target: { value: 'Grilled Fish' } });
-    fireEvent.change(screen.getByLabelText('Menu item 1 price VND'), { target: { value: '180000' } });
+    fireEvent.change(screen.getByLabelText('Menu item 1 name'), {
+      target: { value: 'Grilled Fish' },
+    });
+    fireEvent.change(screen.getByLabelText('Menu item 1 price VND'), {
+      target: { value: '180000' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Save listing draft' }));
 
     expect(await screen.findByText('Draft service listing created.')).toBeInTheDocument();
@@ -155,11 +164,15 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry lookup' }));
     expect(await screen.findByRole('button', { name: 'Confirm same place' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm same place' }));
-    expect(await screen.findByText('Linked "Seaview Grill" to Goong place goong-123.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Linked "Seaview Grill" to Goong place goong-123.'),
+    ).toBeInTheDocument();
 
     // Submit svc-2 for Admin review
     fireEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
-    expect(await screen.findByText('Submitted "Seaview Grill" for Admin review.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Submitted "Seaview Grill" for Admin review.'),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Linked Goong: goong-123/)).toBeInTheDocument();
 
     // Cancelled archive leaves svc-1 intact; confirmed archive executes
@@ -204,7 +217,10 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
 
   it('calls onExpired when API returns 401', async () => {
     const onExpired = vi.fn();
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 401 })),
+    );
     render(<ProviderServicesPanel onExpired={onExpired} />);
     await waitFor(() => expect(onExpired).toHaveBeenCalled());
   });

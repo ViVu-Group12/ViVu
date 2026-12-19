@@ -31,7 +31,11 @@ export type PlaceCandidate = {
 };
 
 export interface PlaceMatchLookup {
-  searchCandidates(input: { name: string; address: string; region: string }): Promise<PlaceCandidate[]>;
+  searchCandidates(input: {
+    name: string;
+    address: string;
+    region: string;
+  }): Promise<PlaceCandidate[]>;
 }
 
 const REGION_COORDS: Array<{ match: RegExp; lat: string; lng: string }> = [
@@ -224,10 +228,7 @@ export class ProviderServicesService {
       .select()
       .from(serviceListings)
       .where(
-        and(
-          eq(serviceListings.id, serviceId),
-          eq(serviceListings.providerProfileId, profile.id),
-        ),
+        and(eq(serviceListings.id, serviceId), eq(serviceListings.providerProfileId, profile.id)),
       );
     const [listing] = await (lock ? listingQuery.for('update') : listingQuery);
     if (!listing) throw new NotFoundException('Service listing not found');
@@ -583,7 +584,10 @@ export class ProviderServicesService {
           goongMatchChoice: dto.choice,
           linkedGoongPlaceId: placeId,
           ...(shouldDetachLinkedRecord ? { discoveryRecordId: null } : {}),
-          status: listing.status === 'APPROVED' || listing.status === 'PENDING' ? 'DRAFT' : listing.status,
+          status:
+            listing.status === 'APPROVED' || listing.status === 'PENDING'
+              ? 'DRAFT'
+              : listing.status,
           version: sql`${serviceListings.version} + 1`,
           updatedAt: sql`now()`,
         })

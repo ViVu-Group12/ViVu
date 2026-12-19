@@ -100,11 +100,7 @@ function record(row: Row) {
         },
       ]
     : [];
-  if (
-    row.provider_override &&
-    row.service_listing_id &&
-    !row.provider_id.startsWith('provider:')
-  ) {
+  if (row.provider_override && row.service_listing_id && !row.provider_id.startsWith('provider:')) {
     const providerUrl = safeWebsite(row.website_url) ?? sourceUrl;
     if (providerUrl) {
       evidence.push({
