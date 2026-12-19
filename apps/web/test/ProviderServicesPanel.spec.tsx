@@ -1,0 +1,227 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ProviderServicesPanel,
+  type ProviderServiceListing,
+} from '../src/provider/ProviderServicesPanel';
+
+const baseListing: ProviderServiceListing = {
+  id: 'svc-1',
+  providerProfileId: 'prof-1',
+  discoveryRecordId: null,
+  name: 'Hoi An Kitchen',
+  kind: 'RESTAURANT',
+  region: 'Quang Nam',
+  address: '45 Tran Phu',
+  description: 'Local noodles',
+  websiteUrl: 'https://kitchen.example.com',
+  phone: '+842353888999',
+  status: 'REJECTED',
+  visibility: 'VISIBLE',
+  version: 2,
+  lastDecisionReason: 'Add clear menu item VND price',
+  goongMatchChoice: 'UNDECIDED',
+  linkedGoongPlaceId: null,
+  updatedAt: '2026-12-10T10:00:00.000Z',
+  menuItems: [{ name: 'Cao Lau', priceVnd: 55000 }],
+  photoUrls: ['https://cdn.example.com/a.jpg'],
+};
+
+describe('ProviderServicesPanel (US023 & US024)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('loads owned listings with decision reasons, creates draft, looks up Goong candidates with 503 retry, submits, and archives', async () => {
+    let items: ProviderServiceListing[] = [baseListing];
+    let failLookupOnce = true;
+
+    const fetcher = vi.fn(async (input: unknown, options: RequestInit = {}) => {
+      const url = String(input);
+      const method = options.method || 'GET';
+
+      if (url.startsWith('/api/providers/services?')) {
+        return new Response(JSON.stringify({ items, page: 1, total: items.length }));
+      }
+      if (url === '/api/providers/services' && method === 'POST') {
+        const body = JSON.parse(String(options.body));
+        const created: ProviderServiceListing = {
+          id: 'svc-2',
+          providerProfileId: 'prof-1',
+          discoveryRecordId: null,
+          name: body.name,
+          kind: body.kind,
+          region: body.region,
+          address: body.address,
+          description: body.description,
+          websiteUrl: body.websiteUrl ?? null,
+          phone: body.phone ?? null,
+          status: 'DRAFT',
+          visibility: 'VISIBLE',
+          version: 1,
+          lastDecisionReason: null,
+          goongMatchChoice: 'UNDECIDED',
+          linkedGoongPlaceId: null,
+          updatedAt: '2026-12-11T00:00:00.000Z',
+          menuItems: body.menuItems ?? [],
+          photoUrls: body.photoUrls ?? [],
+        };
+        items = [created, ...items];
+        return new Response(JSON.stringify(created), { status: 201 });
+      }
+      if (url === '/api/providers/services/svc-2/place-candidates') {
+        if (failLookupOnce) {
+          failLookupOnce = false;
+          return new Response(
+            JSON.stringify({
+              code: 'PLACE_LOOKUP_UNAVAILABLE',
+              message: 'Goong place lookup is temporarily unavailable. Retry shortly.',
+            }),
+            { status: 503 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                placeId: 'goong-123',
+                name: 'Seaview Grill',
+                address: '88 Beach Rd',
+                lat: 16.05,
+                lng: 108.24,
+              },
+            ],
+            currentChoice: 'UNDECIDED',
+            linkedGoongPlaceId: null,
+          }),
+        );
+      }
+      if (url === '/api/providers/services/svc-2/place-match' && method === 'PATCH') {
+        items = items.map((x) =>
+          x.id === 'svc-2'
+            ? { ...x, version: 2, goongMatchChoice: 'LINK_GOONG', linkedGoongPlaceId: 'goong-123' }
+            : x,
+        );
+        return new Response(
+          JSON.stringify({
+            listing: items.find((x) => x.id === 'svc-2'),
+            goongMatchChoice: 'LINK_GOONG',
+            linkedGoongPlaceId: 'goong-123',
+          }),
+        );
+      }
+      if (url === '/api/providers/services/svc-2/submission' && method === 'POST') {
+        items = items.map((x) => (x.id === 'svc-2' ? { ...x, status: 'PENDING', version: 3 } : x));
+        return new Response(JSON.stringify(items.find((x) => x.id === 'svc-2')));
+      }
+      if (url === '/api/providers/services/svc-1/archive' && method === 'POST') {
+        items = items.map((x) => (x.id === 'svc-1' ? { ...x, status: 'ARCHIVED', version: 3 } : x));
+        return new Response(JSON.stringify(items.find((x) => x.id === 'svc-1')));
+      }
+      return new Response('{}', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const confirmSpy = vi.fn(() => true);
+    vi.stubGlobal('confirm', confirmSpy);
+    Object.defineProperty(window, 'confirm', {
+      value: confirmSpy,
+      configurable: true,
+      writable: true,
+    });
+
+    render(<ProviderServicesPanel />);
+
+    expect(await screen.findByText('Hoi An Kitchen')).toBeInTheDocument();
+    expect(screen.getByText(/Add clear menu item VND price/)).toBeInTheDocument();
+    expect(screen.getByText(/Goong place match pending confirmation/)).toBeInTheDocument();
+
+    // Create a new restaurant draft with a menu item
+    fireEvent.change(screen.getByLabelText('Listing name'), { target: { value: 'Seaview Grill' } });
+    fireEvent.change(screen.getByLabelText('Service address'), {
+      target: { value: '88 Beach Rd' },
+    });
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: 'Fresh grilled fish' },
+    });
+    fireEvent.change(screen.getByLabelText('Phone (optional)'), {
+      target: { value: '+842363888111' },
+    });
+    fireEvent.change(screen.getByLabelText('Menu item 1 name'), {
+      target: { value: 'Grilled Fish' },
+    });
+    fireEvent.change(screen.getByLabelText('Menu item 1 price VND'), {
+      target: { value: '180000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save listing draft' }));
+
+    expect(await screen.findByText('Draft service listing created.')).toBeInTheDocument();
+    expect(screen.getByText('Seaview Grill')).toBeInTheDocument();
+
+    // Trigger Goong candidate lookup -> hits 503 then retry succeeds and confirms link
+    fireEvent.click(screen.getAllByRole('button', { name: 'Check matching Goong places' })[0]);
+    expect(await screen.findByRole('button', { name: 'Retry lookup' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry lookup' }));
+    expect(await screen.findByRole('button', { name: 'Confirm same place' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm same place' }));
+    expect(
+      await screen.findByText('Linked "Seaview Grill" to Goong place goong-123.'),
+    ).toBeInTheDocument();
+
+    // Submit svc-2 for Admin review
+    fireEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
+    expect(
+      await screen.findByText('Submitted "Seaview Grill" for Admin review.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Linked Goong: goong-123/)).toBeInTheDocument();
+
+    // Cancelled archive leaves svc-1 intact; confirmed archive executes
+    confirmSpy.mockReturnValueOnce(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Archive Hoi An Kitchen' }));
+    expect(screen.queryByText('Archived "Hoi An Kitchen".')).not.toBeInTheDocument();
+
+    confirmSpy.mockReturnValueOnce(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Archive Hoi An Kitchen' }));
+    expect(await screen.findByText('Archived "Hoi An Kitchen".')).toBeInTheDocument();
+  });
+
+  it('paginates when provider owns more than PAGE_SIZE listings', async () => {
+    const p2Listing: ProviderServiceListing = {
+      ...baseListing,
+      id: 'svc-21',
+      name: 'Page 2 Cafe',
+      status: 'APPROVED',
+      goongMatchChoice: 'NEW_PLACE',
+      linkedGoongPlaceId: null,
+    };
+    const seenUrls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        seenUrls.push(url);
+        if (url.includes('page=2')) {
+          return new Response(JSON.stringify({ items: [p2Listing], page: 2, total: 21 }));
+        }
+        return new Response(JSON.stringify({ items: [baseListing], page: 1, total: 21 }));
+      }),
+    );
+
+    render(<ProviderServicesPanel />);
+    expect(await screen.findByText('Service Listings (21)')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next listings' }));
+    expect(await screen.findByText('Page 2 Cafe')).toBeInTheDocument();
+    expect(screen.getByText(/Independent new listing/)).toBeInTheDocument();
+    expect(seenUrls.some((u) => u.includes('/providers/services?page=2&pageSize=20'))).toBe(true);
+  });
+
+  it('calls onExpired when API returns 401', async () => {
+    const onExpired = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 401 })),
+    );
+    render(<ProviderServicesPanel onExpired={onExpired} />);
+    await waitFor(() => expect(onExpired).toHaveBeenCalled());
+  });
+});

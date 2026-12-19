@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { User } from '../api';
 import { useFeatureNotice } from './futureFeature';
+import { ProviderServicesPanel } from '../provider/ProviderServicesPanel';
 export function Profile({
   user,
   tripCount,
@@ -18,7 +19,8 @@ export function Profile({
 }) {
   const showFeature = useFeatureNotice();
   const [currency, setCurrency] = useState('VND (₫)'),
-    [language, setLanguage] = useState('English');
+    [language, setLanguage] = useState('English'),
+    [showListings, setShowListings] = useState(false);
   const initials = (user?.displayName ?? 'Traveler')
     .split(/\s+/)
     .slice(0, 2)
@@ -41,7 +43,9 @@ export function Profile({
           <span className="profile-avatar">{initials}</span>
           <h2>{user?.displayName ?? 'Traveler'}</h2>
           <p>{user?.email}</p>
-          <span className="planner-chip">{user?.role === 'ADMIN' ? 'Admin' : 'Traveler'}</span>
+          <span className="planner-chip">
+            {user?.role === 'ADMIN' ? 'Admin' : user?.role === 'PROVIDER' ? 'Provider' : 'Traveler'}
+          </span>
           <div className="profile-counts">
             <div>
               <strong>{tripCount}</strong>
@@ -155,7 +159,11 @@ export function Profile({
             <button className="planner-primary" onClick={() => showFeature('preferences')}>
               Save Preferences
             </button>
+            <button type="button" onClick={() => setShowListings((prev) => !prev)}>
+              {showListings ? 'Hide Service Listings' : 'Manage Service Listings'}
+            </button>
           </div>
+          {showListings && <ProviderServicesPanel />}
         </section>
       </div>
     </main>
