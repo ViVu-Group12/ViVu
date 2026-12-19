@@ -20,6 +20,7 @@ import { Profile } from './trips/Profile';
 import { designPlaces } from './trips/destinations';
 import type { DesignPlace } from './trips/destinations';
 import { readTripDraft, saveTripDraft, clearTripDraft } from './trips/draft';
+import type { TripMemberRecord, TripMemberRole } from './collaboration/api';
 import './trips/navigation.css';
 import './trips/explore-figma.css';
 
@@ -114,6 +115,7 @@ function TripsContent({
   );
 
   const [trips, setTrips] = useState<Trip[]>([]),
+    [joinedRoles, setJoinedRoles] = useState<Record<string, TripMemberRole>>({}),
     [draft, setDraft] = useState<Draft>(empty),
     [editing, setEditing] = useState<Trip | null>(null),
     [busy, setBusy] = useState(true),
@@ -491,7 +493,9 @@ function TripsContent({
       ) : (
         <MyTrips
           user={user}
-          trips={trips}
+          trips={trips.map((trip) =>
+            trip.role || !joinedRoles[trip.id] ? trip : { ...trip, role: joinedRoles[trip.id] },
+          )}
           busy={busy}
           saving={saving}
           error={error}
@@ -501,6 +505,11 @@ function TripsContent({
           onEdit={edit}
           onDelete={(trip) => void remove(trip)}
           onRefresh={() => void load()}
+          onJoined={async (member: TripMemberRecord) => {
+            setJoinedRoles((prev) => ({ ...prev, [member.tripId]: member.role }));
+            await load();
+          }}
+          onExpired={onExpired}
         />
       )}
     </>
