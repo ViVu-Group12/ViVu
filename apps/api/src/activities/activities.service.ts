@@ -235,7 +235,11 @@ export class ActivitiesService {
 
   async suggestOrder(userId: string, tripId: string, dayId: string, input: OrderingSelectionDto) {
     const selectedIds = input.selectedActivityIds;
-    if (!Array.isArray(selectedIds) || selectedIds.length < 2 || new Set(selectedIds).size !== selectedIds.length) {
+    if (
+      !Array.isArray(selectedIds) ||
+      selectedIds.length < 2 ||
+      new Set(selectedIds).size !== selectedIds.length
+    ) {
       throw new BadRequestException({
         code: 'INVALID_ACTIVITY_SELECTION',
         message: 'Select at least two distinct activities from this day.',

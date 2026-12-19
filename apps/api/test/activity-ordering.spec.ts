@@ -94,10 +94,11 @@ databaseDescribe('US007 itinerary ordering preview and confirmation', () => {
       [editor, 'EDITOR'],
       [viewer, 'VIEWER'],
     ]) {
-      await fixture.pool.query(
-        'insert into trip_members(trip_id,user_id,role) values($1,$2,$3)',
-        [trip, uid, role],
-      );
+      await fixture.pool.query('insert into trip_members(trip_id,user_id,role) values($1,$2,$3)', [
+        trip,
+        uid,
+        role,
+      ]);
     }
 
     const createAct = async (title: string, h1: string, h2: string) =>
@@ -279,7 +280,9 @@ databaseDescribe('US007 itinerary ordering preview and confirmation', () => {
   it('US007-AC06: rejects stale versions, Viewers, outsiders, foreign days, mismatched permutations, CSRF, and concurrent writes', async () => {
     // Viewer 403
     principal = viewer;
-    expect((await postSuggest({ selectedActivityIds: [a, b], expectedVersion: 4 })).status).toBe(403);
+    expect((await postSuggest({ selectedActivityIds: [a, b], expectedVersion: 4 })).status).toBe(
+      403,
+    );
     expect(
       (
         await patchOrder({
@@ -292,7 +295,9 @@ databaseDescribe('US007 itinerary ordering preview and confirmation', () => {
 
     // Outsider 404
     principal = outsider;
-    expect((await postSuggest({ selectedActivityIds: [a, b], expectedVersion: 4 })).status).toBe(404);
+    expect((await postSuggest({ selectedActivityIds: [a, b], expectedVersion: 4 })).status).toBe(
+      404,
+    );
     expect(
       (
         await patchOrder({
@@ -306,7 +311,8 @@ databaseDescribe('US007 itinerary ordering preview and confirmation', () => {
     // Foreign day / cross-trip activity 404 or 400
     principal = owner;
     expect(
-      (await postSuggest({ selectedActivityIds: [a, b], expectedVersion: 4 }, otherDay, trip)).status,
+      (await postSuggest({ selectedActivityIds: [a, b], expectedVersion: 4 }, otherDay, trip))
+        .status,
     ).toBe(404);
     expect(
       (
@@ -330,7 +336,9 @@ databaseDescribe('US007 itinerary ordering preview and confirmation', () => {
     ).toBe(400);
 
     // Stale version 409
-    expect((await postSuggest({ selectedActivityIds: [a, b], expectedVersion: 3 })).status).toBe(409);
+    expect((await postSuggest({ selectedActivityIds: [a, b], expectedVersion: 3 })).status).toBe(
+      409,
+    );
     expect(
       (
         await patchOrder({

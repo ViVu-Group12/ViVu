@@ -296,7 +296,9 @@ export function Itinerary({
   function toggleSelection(id: string) {
     setOrderError('');
     setOrderPreview(null);
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
   }
   async function requestOrderPreview() {
     if (!day || !canEdit || stale || savingRef.current || suggesting || selectedIds.length < 2)
@@ -546,10 +548,7 @@ export function Itinerary({
                 </div>
               )}
               {orderPreview && day && orderPreview.dayId === day.id && (
-                <section
-                  className="itinerary-order-preview"
-                  aria-label="Suggested activity order"
-                >
+                <section className="itinerary-order-preview" aria-label="Suggested activity order">
                   <div className="itinerary-order-preview-head">
                     <strong>Suggested order preview</strong>
                     <span>Preview only — nothing is saved until you confirm.</span>
@@ -603,11 +602,7 @@ export function Itinerary({
                     >
                       {saving ? 'Applying…' : 'Confirm & Apply Order'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setOrderPreview(null)}
-                      disabled={saving}
-                    >
+                    <button type="button" onClick={() => setOrderPreview(null)} disabled={saving}>
                       Dismiss Preview
                     </button>
                   </div>

@@ -41,7 +41,11 @@ const actB = {
   version: 0,
 };
 
-function tripPayload(role: 'OWNER' | 'EDITOR' | 'VIEWER' = 'OWNER', list = [actA, actU, actB], ver = 3) {
+function tripPayload(
+  role: 'OWNER' | 'EDITOR' | 'VIEWER' = 'OWNER',
+  list = [actA, actU, actB],
+  ver = 3,
+) {
   return {
     id: 'trip-1',
     title: 'Da Nang Escape',
@@ -68,7 +72,9 @@ describe('US007 itinerary ordering preview, confirmation, and manual reorder UI'
       methods.push(`${method} ${url}`);
 
       if (url.endsWith('/itinerary')) {
-        return new Response(JSON.stringify(tripPayload('OWNER', currentActivities, currentVersion)));
+        return new Response(
+          JSON.stringify(tripPayload('OWNER', currentActivities, currentVersion)),
+        );
       }
       if (url.endsWith('/ordering-suggestions') && method === 'POST') {
         return new Response(
@@ -89,11 +95,7 @@ describe('US007 itinerary ordering preview, confirmation, and manual reorder UI'
           expectedVersion: 3,
         });
         currentVersion = 4;
-        currentActivities = [
-          { ...actB, position: 0 },
-          actU,
-          { ...actA, position: 2 },
-        ];
+        currentActivities = [{ ...actB, position: 0 }, actU, { ...actA, position: 2 }];
         return new Response(
           JSON.stringify({ orderedActivityIds: [actB.id, actA.id], itineraryVersion: 4 }),
         );
@@ -125,7 +127,9 @@ describe('US007 itinerary ordering preview, confirmation, and manual reorder UI'
 
     // Dismiss leaves data unsaved
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss Preview' }));
-    expect(screen.queryByRole('region', { name: 'Suggested activity order' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Suggested activity order' }),
+    ).not.toBeInTheDocument();
     expect(methods.filter((m) => m.startsWith('PATCH'))).toHaveLength(0);
 
     // Request again and confirm
@@ -135,9 +139,9 @@ describe('US007 itinerary ordering preview, confirmation, and manual reorder UI'
 
     expect(await screen.findByText('Activity order updated.')).toBeInTheDocument();
     await waitFor(() =>
-      expect(methods.some((m) => m.includes('PATCH /api/trips/trip-1/days/day-1/activity-order'))).toBe(
-        true,
-      ),
+      expect(
+        methods.some((m) => m.includes('PATCH /api/trips/trip-1/days/day-1/activity-order')),
+      ).toBe(true),
     );
   });
 
@@ -157,7 +161,8 @@ describe('US007 itinerary ordering preview, confirmation, and manual reorder UI'
           return new Response(
             JSON.stringify({
               code: 'ORDERING_ASSISTANCE_UNAVAILABLE',
-              message: 'Ordering assistance is unavailable. You can still reorder activities manually.',
+              message:
+                'Ordering assistance is unavailable. You can still reorder activities manually.',
             }),
             { status: 503 },
           );
@@ -250,10 +255,16 @@ describe('US007 itinerary ordering preview, confirmation, and manual reorder UI'
     fireEvent.click(screen.getByLabelText('Select Han Market for reordering'));
     fireEvent.click(screen.getByLabelText('Select Lunch Break for reordering'));
     fireEvent.click(screen.getByRole('button', { name: 'Suggest Order' }));
-    expect(await screen.findByRole('region', { name: 'Suggested activity order' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('region', { name: 'Suggested activity order' }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '+ Add Activity' }));
-    expect(screen.queryByRole('region', { name: 'Suggested activity order' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Make time for something good' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Suggested activity order' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Make time for something good' }),
+    ).toBeInTheDocument();
   });
 });

@@ -99,7 +99,8 @@ export function validateOrderingPreviewOutput(selectedIds: readonly string[], ra
     if (typeof item !== 'string' || !allowed.has(item) || seen.has(item)) {
       throw new BadRequestException({
         code: 'INVALID_ORDERING_OUTPUT',
-        message: 'Ordering assistance returned an unknown or duplicate activity ID and was rejected.',
+        message:
+          'Ordering assistance returned an unknown or duplicate activity ID and was rejected.',
       });
     }
     seen.add(item);
