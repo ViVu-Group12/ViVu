@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { CatalogReviews } from '../src/reviews/CatalogReviews';
 import { ReviewSummaryPanel } from '../src/reviews/ReviewSummaryPanel';
 
 afterEach(() => {
@@ -56,4 +57,29 @@ test.each([
   expect(screen.getByRole('link', { name: 'Read original reviews' }).getAttribute('href')).toBe(
     '#originals',
   );
+});
+
+test('aborts an in-flight summary when the selected record changes', () => {
+  const fetch = vi.fn<typeof globalThis.fetch>(() => new Promise<Response>(() => {}));
+  vi.stubGlobal('fetch', fetch);
+  const view = render(<ReviewSummaryPanel recordId="first" originalsId="reviews" />);
+  fireEvent.click(screen.getByText('Get review summary'));
+  view.rerender(<ReviewSummaryPanel recordId="second" originalsId="reviews" />);
+  expect(fetch.mock.calls[0][1]?.signal?.aborted).toBe(true);
+});
+
+test('shows retry timing and keeps independent original review access', async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({}, { status: 429, headers: { 'Retry-After': '17' } }))
+    .mockResolvedValueOnce(
+      Response.json({ reviews: [{ id: 'r', content: 'Accessible entrance.', submittedAt: null }] }),
+    );
+  vi.stubGlobal('fetch', fetch);
+  render(<CatalogReviews recordId="place" />);
+  fireEvent.click(screen.getByText('Get review summary'));
+  expect(await screen.findByText(/17 seconds/)).toBeTruthy();
+  fireEvent.click(screen.getByText('Read original reviews'));
+  expect(await screen.findByText('Accessible entrance.')).toBeTruthy();
+  expect(fetch).toHaveBeenLastCalledWith('/api/discovery/place/reviews', expect.anything());
 });

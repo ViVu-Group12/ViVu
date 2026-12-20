@@ -1,12 +1,15 @@
-# Issue 56 implementation plan
+# Issue 56 implementation and integration
 
-1. Reuse the public review reader from issue 55. Read text, dates and versions in one consistent snapshot. Keep private evidence out of the query and model input. Derive the cache key from the current eligible snapshot and use the persisted review-set version when available.
-2. Add bounded, evidence-linked generation and strict response validation. Retain consequential minority strengths and concerns, contradictory reports and full original context. Return explicit empty and unavailable states. Recheck evidence after generation and on cached reads.
-3. Register the summary endpoint and render evidence alongside public reviews when the issue 55 reader and live discovery detail land. The endpoint uses the US021 contract and stays read-only. The model is opt-in and receives only public review IDs and text.
-4. Exercise exact citations, mixed sentiment, stale generation, duplicate input, coverage, model failure and unknown or hidden records. Exercise moderation invalidation again after issue 61 is integrated.
+The signed-in catalog detail provides on-demand summaries for persisted records. Goong and synthetic demo details do not trigger generation. The API route is GET /api/v1/discovery/{recordId}/review-summary. The database limiter allows five requests per account and twenty per IP per minute, including cache hits. Responses include Retry-After when throttled.
 
-## Integration status
+## Evidence and generation
 
-The branch starts from main at 98e3d5a. Review storage and the discovery review UI are in open PR #66. Its proposed summary reader omits review dates and reads the version and text with separate statements. The production adapter needs a consistent snapshot with dates and the current publication predicate. PR #51 contains the additional moderation acceptance scenarios US021-AC15 through US021-AC17.
+The PostgreSQL adapter reads eligible catalog records with a safe source URL and only PUBLISHED reviews under repeatable read. It includes dates and evidence versions, plus review_set_versions when installed. Each cached or generated response is checked against a new snapshot. Missing review storage returns 503. Hidden or unavailable records return 404. No eligible reviews returns NO_REVIEWS.
 
-The model response uses exact review text selected by the model. The server assembles attribution and evidence from the source snapshot. The model and sampling configuration need live acceptance evaluation for recall, latency and cost.
+The server selects at most 24 distinct eligible reviews of up to 2,000 characters each and discloses coverage. The model sees numbered sentences with ephemeral IDs. The server reconstructs exact quotes from validated ranges and preserves full original context and dates. Notable reports retain the attributed words. A second structured request checks the prose against its cited reviews. This check is probabilistic. Neither request includes attachments or account identifiers. Failed validation returns 503 and the log contains only diagnostic categories. Cache and in-flight deduplication are process-local.
+
+## Dependencies and checks
+
+PR #72 owns review storage and GET /api/discovery/{recordId}/reviews for independent original access. That reader must accept catalog UUIDs when integrated. PR #68 owns the review-set counter. Neither migration is duplicated here. The PostgreSQL tests supply the consumed columns while those PRs remain separate.
+
+Set TEST_DATABASE_URL to a local test database ending in _test and run npm test -w @vivu/api -- review-summary. The opt-in VIVU_LIVE_SUMMARY_TEST=1 runs the synthetic HTTP acceptance case against OpenAI using OPENAI_API_KEY and VIVU_REVIEW_SUMMARY_MODEL or OPENAI_MODEL. A fresh generation uses two paid requests. Keep the flag off for ordinary CI. Re-run acceptance with the upstream submission and moderation flows after integration.

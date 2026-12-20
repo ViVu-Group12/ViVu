@@ -1,11 +1,18 @@
-import { useId, useState } from 'react';
-import { api } from '../api';
+import { useEffect, useId, useRef, useState } from 'react';
+import { api, ApiFailure } from '../api';
+import './review-summary.css';
 
 type Claim = {
   text: string;
+  aspect: string;
   polarity: 'POSITIVE' | 'NEGATIVE' | 'MIXED';
   sourceReviewIds: string[];
-  sourceReferences: { reviewId: string; excerpt: string; reviewDate: string | null }[];
+  sourceReferences: {
+    reviewId: string;
+    excerpt: string;
+    reviewDate: string | null;
+    sourceUrl?: string | null;
+  }[];
 };
 
 type ReviewSummary = {
@@ -15,6 +22,7 @@ type ReviewSummary = {
   cons: Claim[];
   notableDetails: Claim[];
   coverageDescription: string;
+  generatedAt: string | null;
 };
 
 const polarities = { POSITIVE: 'Strength', NEGATIVE: 'Concern', MIXED: 'Mixed report' };
@@ -22,29 +30,55 @@ const polarities = { POSITIVE: 'Strength', NEGATIVE: 'Concern', MIXED: 'Mixed re
 export function ReviewSummaryPanel({
   recordId,
   originalsId,
+  onRead,
 }: {
   recordId: string;
   originalsId: string;
+  onRead?: (id?: string) => void;
 }) {
-  return <RecordSummary key={recordId} recordId={recordId} originalsId={originalsId} />;
+  return (
+    <RecordSummary key={recordId} recordId={recordId} originalsId={originalsId} onRead={onRead} />
+  );
 }
 
-function RecordSummary({ recordId, originalsId }: { recordId: string; originalsId: string }) {
+function RecordSummary({
+  recordId,
+  originalsId,
+  onRead,
+}: {
+  recordId: string;
+  originalsId: string;
+  onRead?: (id?: string) => void;
+}) {
   const heading = useId();
+  const controller = useRef<AbortController>();
+  useEffect(() => () => controller.current?.abort(), []);
+  const [failure, setFailure] = useState('');
   const [summary, setSummary] = useState<ReviewSummary>();
   const [status, setStatus] = useState<'idle' | 'loading' | 'failed' | 'loaded'>('idle');
 
   async function load() {
+    controller.current?.abort();
+    const { signal } = (controller.current = new AbortController());
     setSummary(undefined);
     setStatus('loading');
     try {
-      setSummary(
-        await api<ReviewSummary>(
-          '/v1/discovery/' + encodeURIComponent(recordId) + '/review-summary',
-        ),
+      const result = await api<ReviewSummary>(
+        '/v1/discovery/' + encodeURIComponent(recordId) + '/review-summary',
+        { signal },
       );
+      if (signal.aborted) return;
+      setSummary(result);
       setStatus('loaded');
-    } catch {
+    } catch (error) {
+      if (signal.aborted) return;
+      setFailure(
+        error instanceof ApiFailure && error.status === 429
+          ? 'Too many requests. Try again in ' + (error.retryAfter ?? 60) + ' seconds.'
+          : error instanceof ApiFailure && error.status === 401
+            ? 'Sign in to read review summaries.'
+            : 'Summary unavailable.',
+      );
       setStatus('failed');
     }
   }
@@ -57,19 +91,38 @@ function RecordSummary({ recordId, originalsId }: { recordId: string; originalsI
           ? 'Refresh summary'
           : 'Get review summary'}
       </button>{' '}
-      <a href={'#' + originalsId}>Read original reviews</a>
+      {onRead ? (
+        <button type="button" onClick={() => onRead()}>
+          Read original reviews
+        </button>
+      ) : (
+        <a href={'#' + originalsId}>Read original reviews</a>
+      )}
       {status === 'loading' && <p role="status">Loading review summary…</p>}
       {(status === 'failed' || summary?.status === 'UNAVAILABLE') && (
-        <p role="status">Summary unavailable. You can still read the original reviews.</p>
+        <p role="status">{status === 'failed' ? failure : 'Summary unavailable.'}</p>
       )}
       {summary?.status === 'NO_REVIEWS' && <p role="status">No eligible reviews yet.</p>}
       {summary?.status === 'AVAILABLE' && (
         <>
           <p>{summary.coverageDescription}</p>
-          <ClaimList title="Notable reports" claims={summary.notableDetails} showPolarity />
-          <ClaimList title="Overview" claims={summary.overview} />
-          <ClaimList title="Common positives" claims={summary.pros} />
-          <ClaimList title="Common negatives" claims={summary.cons} />
+          {summary.generatedAt && (
+            <p>
+              Generated{' '}
+              <time dateTime={summary.generatedAt}>
+                {new Date(summary.generatedAt).toLocaleString()}
+              </time>
+            </p>
+          )}
+          <ClaimList
+            onRead={onRead}
+            title="Notable reports"
+            claims={summary.notableDetails}
+            showPolarity
+          />
+          <ClaimList onRead={onRead} title="Overview" claims={summary.overview} />
+          <ClaimList onRead={onRead} title="Common positives" claims={summary.pros} />
+          <ClaimList onRead={onRead} title="Common negatives" claims={summary.cons} />
         </>
       )}
     </section>
@@ -80,10 +133,12 @@ function ClaimList({
   title,
   claims,
   showPolarity = false,
+  onRead,
 }: {
   title: string;
   claims: Claim[];
   showPolarity?: boolean;
+  onRead?: (id?: string) => void;
 }) {
   if (claims.length === 0) return null;
   return (
@@ -92,7 +147,16 @@ function ClaimList({
       <ul>
         {claims.map((claim, index) => (
           <li key={index}>
-            {showPolarity && <strong>{polarities[claim.polarity]} </strong>}
+            {showPolarity && (
+              <strong className={'review-polarity ' + claim.polarity}>
+                {polarities[claim.polarity]}
+              </strong>
+            )}
+            {claim.aspect && (
+              <span className="review-aspect">
+                {claim.aspect.replaceAll('_', ' ').toLowerCase()}
+              </span>
+            )}{' '}
             {claim.text}
             {claim.sourceReferences.map((source) => (
               <details key={source.reviewId}>
@@ -102,7 +166,17 @@ function ClaimList({
                     : 'Source review'}
                 </summary>
                 <blockquote>{source.excerpt}</blockquote>
-                <a href={'#review-' + source.reviewId}>Open original review</a>
+                {source.sourceUrl?.startsWith('https://') ? (
+                  <a href={source.sourceUrl} target="_blank" rel="noopener noreferrer">
+                    Open original review
+                  </a>
+                ) : onRead ? (
+                  <button type="button" onClick={() => onRead(source.reviewId)}>
+                    Open original review
+                  </button>
+                ) : (
+                  <a href={'#review-' + source.reviewId}>Open original review</a>
+                )}
               </details>
             ))}
           </li>
