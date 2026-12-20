@@ -201,3 +201,16 @@ test('discards only the unsupported paraphrase when other cited reports pass', a
   expect(result.overview).toEqual([]);
   expect(result.notableDetails[0].text).toContain(mixed.content);
 });
+
+test('uses the exact source instead of exposing request-local reviewer labels', async () => {
+  const { service, generate } = setup();
+  const claim = selection(mixed).notableDetails[0];
+  generate.mockResolvedValue({
+    ...selection(mixed),
+    overview: [{ ...claim, text: 'Reviewer R2 praised the food.' }],
+  });
+  const result = await service.get('place');
+  expect(result.overview[0].text).toContain(mixed.content);
+  expect(result.overview[0].text).not.toContain('R2');
+  expect(result.overview[0].sourceReviewIds).toEqual([mixed.id]);
+});

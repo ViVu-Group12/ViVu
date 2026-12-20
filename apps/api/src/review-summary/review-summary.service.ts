@@ -167,6 +167,8 @@ function validateClaims(raw: unknown, reviews: readonly PublicReviewEvidence[]) 
         throw new Error('Invalid claim.');
       const cited = new Set<string>();
       const reports: string[] = [];
+      // Internal labels are local to one model request. Never display them as reviewer names.
+      const useExactQuote = section === 'notableDetails' || /\bR\d+\b/iu.test(claim.text);
       const sourceReferences = claim.evidence.map((reference: unknown) => {
         if (
           !isObject(reference) ||
@@ -184,8 +186,7 @@ function validateClaims(raw: unknown, reviews: readonly PublicReviewEvidence[]) 
           throw new Error('Unverifiable review reference.');
         }
         cited.add(review.id);
-        if (section === 'notableDetails')
-          reports.push('A reviewer reported "' + reference.quote + '"');
+        if (useExactQuote) reports.push('A reviewer reported "' + reference.quote + '"');
         return { reviewId: review.id, excerpt: review.content, reviewDate: review.submittedAt };
       });
       result[section].push({
