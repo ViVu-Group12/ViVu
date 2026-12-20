@@ -1,5 +1,5 @@
 {
-  "id": "ee470d3b-ffe7-4d17-8a46-eecb1263ee00",
+  "id": "6f698233-0146-4915-b52a-10960fe26074",
   "prevId": "b7a1e518-e536-4414-b79f-1aba681d25dd",
   "version": "7",
   "dialect": "postgresql",
@@ -147,8 +147,8 @@
       },
       "isRLSEnabled": false
     },
-    "public.decision_audit": {
-      "name": "decision_audit",
+    "public.discovery_records": {
+      "name": "discovery_records",
       "schema": "",
       "columns": {
         "id": {
@@ -158,85 +158,165 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "actor_user_id": {
-          "name": "actor_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "target_type": {
-          "name": "target_type",
+        "provider_id": {
+          "name": "provider_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "target_id": {
-          "name": "target_id",
+        "name": {
+          "name": "name",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "target_version": {
-          "name": "target_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "action": {
-          "name": "action",
+        "kind": {
+          "name": "kind",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "reason": {
-          "name": "reason",
+        "region": {
+          "name": "region",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lat": {
+          "name": "lat",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lng": {
+          "name": "lng",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "categories": {
+          "name": "categories",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "indicative_price": {
+          "name": "indicative_price",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "website_url": {
+          "name": "website_url",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "decided_at": {
-          "name": "decided_at",
-          "type": "timestamp with time zone",
+        "phone": {
+          "name": "phone",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "notNull": false
         },
-        "previous_state": {
-          "name": "previous_state",
+        "source_url": {
+          "name": "source_url",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "resulting_state": {
-          "name": "resulting_state",
+        "fetched_at": {
+          "name": "fetched_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_updated_at": {
+          "name": "source_updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "eligible": {
+          "name": "eligible",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "search_text": {
+          "name": "search_text",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "discovery_region_kind_idx": {
+          "name": "discovery_region_kind_idx",
+          "columns": [
+            {
+              "expression": "region",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "decision_audit_target_version_key": {
-          "name": "decision_audit_target_version_key",
+        "discovery_records_provider_id_unique": {
+          "name": "discovery_records_provider_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["target_type", "target_id", "target_version"]
+          "columns": ["provider_id"]
         }
       },
       "policies": {},
       "checkConstraints": {
-        "decision_audit_version_positive": {
-          "name": "decision_audit_version_positive",
-          "value": "\"decision_audit\".\"target_version\" > 0"
+        "discovery_kind_check": {
+          "name": "discovery_kind_check",
+          "value": "kind in ('DESTINATION','FOOD','RESTAURANT','HOTEL')"
         },
-        "decision_audit_action_matches_target": {
-          "name": "decision_audit_action_matches_target",
-          "value": "(\"decision_audit\".\"target_type\" in ('PROFILE','LISTING') and \"decision_audit\".\"action\" in ('APPROVE','REJECT'))\n        or (\"decision_audit\".\"target_type\" in ('LISTING','REVIEW') and \"decision_audit\".\"action\" in ('HIDE','RESTORE'))"
+        "discovery_coordinates_check": {
+          "name": "discovery_coordinates_check",
+          "value": "lat between 8 and 24 and lng between 102 and 118"
         },
-        "decision_audit_reason_required": {
-          "name": "decision_audit_reason_required",
-          "value": "\"decision_audit\".\"action\" = 'APPROVE' or (\"decision_audit\".\"reason\" is not null and length(btrim(\"decision_audit\".\"reason\")) > 0)"
+        "discovery_price_check": {
+          "name": "discovery_price_check",
+          "value": "indicative_price is null or indicative_price >= 0"
+        },
+        "discovery_name_check": {
+          "name": "discovery_name_check",
+          "value": "char_length(btrim(name)) between 1 and 500"
+        },
+        "discovery_region_check": {
+          "name": "discovery_region_check",
+          "value": "char_length(btrim(region)) > 0"
+        },
+        "discovery_provider_id_check": {
+          "name": "discovery_provider_id_check",
+          "value": "char_length(btrim(provider_id)) > 0"
+        },
+        "discovery_source_url_check": {
+          "name": "discovery_source_url_check",
+          "value": "source_url ~* '^https?://[^[:space:][:cntrl:]]+$'"
         }
       },
       "isRLSEnabled": false
@@ -354,37 +434,6 @@
         "google_identities_subject_check": {
           "name": "google_identities_subject_check",
           "value": "char_length(\"google_identities\".\"subject\") between 1 and 255"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.review_set_versions": {
-      "name": "review_set_versions",
-      "schema": "",
-      "columns": {
-        "record_id": {
-          "name": "record_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "version": {
-          "name": "version",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "1"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "review_set_versions_positive": {
-          "name": "review_set_versions_positive",
-          "value": "\"review_set_versions\".\"version\" > 0"
         }
       },
       "isRLSEnabled": false

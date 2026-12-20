@@ -75,7 +75,7 @@ preview does not query DNS. See the account [design](../../user-management/rebui
 
 - BR41: Traveler-only public signup; owner-scoped Provider application and approved Provider grant; no self-assigned Admin or implicit private Trip access.
 - BR42: owned profile/listing edits and submissions, current versions and reapproval after approved content changes; foreign private resources return 404.
-- BR43: Provider-origin publication requires approved parent/current listing, visible moderation state and nonarchived status before discovery counts/retrieval/details. Provenance and unknown evidence remain explicit.
+- BR43: Provider-origin publication requires approved parent/current listing, visible moderation state and nonarchived status before discovery counts/retrieval/details. For a confirmed link to an eligible Goong place, approved public Provider fields take precedence, unspecified fields fall back to Goong, and withdrawal restores the eligible Goong view under its stable ID. Provenance and unknown evidence remain explicit.
 - BR44: Admin-only versioned decisions, required rejection/hide/restore reasons, atomic state/role/audit/eligibility writes and consistent parent-before-child locks.
 - BR45: review visibility, rating mean/count and summary evidence versions change consistently; empty results are unrated; stale/in-flight summaries fail closed. Moderation gives no private-proof access.
 - BR46: use new US022-US027 without recycling withdrawn IDs. Booking, availability slots, checkout, payment and reservation tracking remain excluded. Sprint 3 estimates/capacity remain unapproved.

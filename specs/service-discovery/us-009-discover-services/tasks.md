@@ -1,7 +1,8 @@
 # Tasks for US009 Source-backed Manual Discovery
 
-All tasks are planned and unchecked. Task IDs are preserved from the earlier
-bundle; their scope is this story folder. The story tag now uses US009.
+Acceptance evidence: [Local US009 results](../acceptance-evidence.md)
+
+Status: Partial against the approved scope. T006/T007 have local baseline coverage; full approved Provider eligibility/precedence and shared US019 transitions remain pending. T008 remains incomplete. Task IDs are preserved; unchecked items do not mean the recorded baseline checks were not run.
 
 ## Prerequisites
 
@@ -21,3 +22,4 @@ environment, actual result and evidence, and review migration/regression effects
 Do not mark work complete without the project Definition of Done.
 
 - [ ] T009 [US009] Implement and verify US009-AC04 through US009-AC06 with Admin approval/moderation fixtures, current eligibility/version checks and recorded actual outcomes.
+- [ ] T010 [US009] Implement and verify confirmed Goong-place links, approved field precedence and fallback under US009-AC07 and US009-AC08.

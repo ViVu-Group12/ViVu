@@ -159,6 +159,7 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
     fixture = await isolatedDatabase();
     await migrate(fixture.pool);
     await fixture.pool.query(`
+      insert into users(id,email,display_name,role) values ('${adminId}','moderator@example.com','Moderator','ADMIN');
       create table fixture_profiles (
         id text primary key, approved boolean not null
       );

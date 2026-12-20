@@ -21,3 +21,5 @@ CREATE TABLE "review_set_versions" (
 	"version" bigint DEFAULT 1 NOT NULL,
 	CONSTRAINT "review_set_versions_positive" CHECK ("review_set_versions"."version" > 0)
 );
+--> statement-breakpoint
+ALTER TABLE "decision_audit" ADD CONSTRAINT "decision_audit_actor_user_id_users_id_fk" FOREIGN KEY ("actor_user_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;
