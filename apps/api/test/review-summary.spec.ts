@@ -28,7 +28,7 @@ function selection(
     overview: [],
     pros: [],
     cons: [],
-    notableDetails: [{ aspect, polarity, evidence: [{ reviewId: review.id, quote }] }],
+    notableDetails: [{ text: quote, aspect, polarity, evidence: [{ reviewId: review.id, quote }] }],
   };
 }
 
@@ -39,8 +39,12 @@ function setup(initial: PublicReviewEvidence[] = [mixed, accessible]) {
   };
   const load: PublicReviewSource['load'] = async () => snapshot;
   const generate = jest.fn<ReviewSummaryModel['generate']>(async () => selection(mixed));
+  const supports = jest.fn<ReviewSummaryModel['supports']>(async (claims) =>
+    claims.map(() => true),
+  );
   return {
-    service: new ReviewSummaryService({ load }, { generate }),
+    supports,
+    service: new ReviewSummaryService({ load }, { generate, supports }),
     generate,
     replace(reviews: PublicReviewEvidence[], version = '1') {
       snapshot = { version, reviews };
@@ -173,4 +177,27 @@ test('a moderation commit during generation invalidates all concurrent readers o
   for (const result of outcomes)
     expect(result).toMatchObject({ status: 'NO_REVIEWS', notableDetails: [] });
   expect(fixture.generate).toHaveBeenCalledTimes(1);
+});
+
+test('rejects an unsupported paraphrase even with an exact citation', async () => {
+  const { service, supports, generate } = setup();
+  const forged = selection(mixed);
+  forged.notableDetails[0].text = 'A confirmed infestation.';
+  Object.assign(forged, { overview: forged.notableDetails, notableDetails: [] });
+  generate.mockResolvedValue(forged);
+  supports.mockResolvedValue([false]);
+  expect((await service.get('place')).status).toBe('UNAVAILABLE');
+  expect(supports).toHaveBeenCalledTimes(1);
+});
+
+test('discards only the unsupported paraphrase when other cited reports pass', async () => {
+  const { service, supports, generate } = setup();
+  generate.mockResolvedValue({
+    ...selection(mixed),
+    overview: selection(accessible).notableDetails,
+  });
+  supports.mockResolvedValue([false, true]);
+  const result = await service.get('place');
+  expect(result.overview).toEqual([]);
+  expect(result.notableDetails[0].text).toContain(mixed.content);
 });

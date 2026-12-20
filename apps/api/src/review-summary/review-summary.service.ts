@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 
 export const PUBLIC_REVIEW_SOURCE = Symbol('PUBLIC_REVIEW_SOURCE');
 export const REVIEW_SUMMARY_MODEL = Symbol('REVIEW_SUMMARY_MODEL');
@@ -27,7 +27,7 @@ const maximumReviewLength = 2000;
 const maximumClaims = 8;
 const cacheTtlMs = 5 * 60 * 1000;
 const maximumCacheEntries = 64;
-const sentences = new Intl.Segmenter(undefined, { granularity: 'sentence' });
+export const sentences = new Intl.Segmenter('en', { granularity: 'sentence' });
 
 type Section = (typeof sections)[number];
 type Aspect = (typeof aspects)[number];
@@ -48,7 +48,17 @@ export interface PublicReviewSource {
   } | null>;
 }
 
+export class SummaryProviderError extends Error {
+  constructor(
+    readonly reason: 'configuration' | 'incomplete' | 'http',
+    readonly status?: number,
+  ) {
+    super('Summary provider unavailable.');
+  }
+}
+
 export interface ReviewSummaryModel {
+  supports(claims: Claim[]): Promise<boolean[]>;
   generate(reviews: readonly Pick<PublicReviewEvidence, 'id' | 'content'>[]): Promise<unknown>;
 }
 
@@ -64,6 +74,7 @@ export const reviewSummaryModelSchema = {
           type: 'object',
           additionalProperties: false,
           properties: {
+            text: { type: 'string' },
             aspect: { type: 'string', enum: aspects },
             polarity: { type: 'string', enum: polarities },
             evidence: {
@@ -71,12 +82,16 @@ export const reviewSummaryModelSchema = {
               items: {
                 type: 'object',
                 additionalProperties: false,
-                properties: { reviewId: { type: 'string' }, quote: { type: 'string' } },
-                required: ['reviewId', 'quote'],
+                properties: {
+                  reviewId: { type: 'string' },
+                  first: { type: 'integer' },
+                  last: { type: 'integer' },
+                },
+                required: ['reviewId', 'first', 'last'],
               },
             },
           },
-          required: ['aspect', 'polarity', 'evidence'],
+          required: ['text', 'aspect', 'polarity', 'evidence'],
         },
       },
     ]),
@@ -136,7 +151,11 @@ function validateClaims(raw: unknown, reviews: readonly PublicReviewEvidence[]) 
     for (const claim of claims) {
       if (
         !isObject(claim) ||
-        Object.keys(claim).length !== 3 ||
+        Object.keys(claim).length !== 4 ||
+        typeof claim.text !== 'string' ||
+        !claim.text.trim() ||
+        claim.text.length > 350 ||
+        /[\p{Cc}\p{Cf}]|https?:\/\//iu.test(claim.text) ||
         !isEnum(aspects, claim.aspect) ||
         !isEnum(polarities, claim.polarity) ||
         (section === 'pros' && claim.polarity !== 'POSITIVE') ||
@@ -147,7 +166,7 @@ function validateClaims(raw: unknown, reviews: readonly PublicReviewEvidence[]) 
       )
         throw new Error('Invalid claim.');
       const cited = new Set<string>();
-      const quotes: string[] = [];
+      const reports: string[] = [];
       const sourceReferences = claim.evidence.map((reference: unknown) => {
         if (
           !isObject(reference) ||
@@ -165,11 +184,12 @@ function validateClaims(raw: unknown, reviews: readonly PublicReviewEvidence[]) 
           throw new Error('Unverifiable review reference.');
         }
         cited.add(review.id);
-        quotes.push('A reviewer reported: “' + reference.quote + '”');
+        if (section === 'notableDetails')
+          reports.push('A reviewer reported "' + reference.quote + '"');
         return { reviewId: review.id, excerpt: review.content, reviewDate: review.submittedAt };
       });
       result[section].push({
-        text: quotes.join(' '),
+        text: reports.length ? reports.join(' ') : claim.text.trim(),
         aspect: claim.aspect,
         polarity: claim.polarity,
         sourceReviewIds: [...cited],
@@ -185,6 +205,7 @@ function validateClaims(raw: unknown, reviews: readonly PublicReviewEvidence[]) 
 
 @Injectable()
 export class ReviewSummaryService {
+  private readonly logger = new Logger(ReviewSummaryService.name);
   private readonly cache = new Map<string, { expiresAt: number; summary: Summary }>();
   private readonly pending = new Map<string, Promise<Summary>>();
 
@@ -204,11 +225,13 @@ export class ReviewSummaryService {
       let work = this.pending.get(key);
       if (!work) {
         if (this.pending.size >= maximumCacheEntries) {
+          this.logger.warn({ event: 'review_summary_busy', pending: this.pending.size });
           return this.empty(recordId, snapshot.version, 'UNAVAILABLE');
         }
         work = this.generate(recordId, snapshot);
         this.pending.set(key, work);
-        void work.finally(() => this.pending.delete(key));
+        const release = () => this.pending.delete(key);
+        void work.then(release, release);
       }
       summary = await work;
     }
@@ -269,11 +292,22 @@ export class ReviewSummaryService {
     const reviews = snapshot.reviews
       .filter(({ content }) => content.trim() && content.length <= maximumReviewLength)
       .slice(0, maximumReviews);
+    let stage = 'input';
     try {
       if (snapshot.conflicting || reviews.length === 0)
         throw new Error('No consistent model inputs.');
+      stage = 'generation';
       const raw = await this.model.generate(reviews.map(({ id, content }) => ({ id, content })));
+      stage = 'validation';
       const claims = validateClaims(raw, reviews);
+      stage = 'grounding';
+      const all = sections.flatMap((section) => claims[section]);
+      const supported = await this.model.supports(all);
+      if (supported.length !== all.length || !supported.includes(true))
+        throw new Error('Unsupported summary.');
+      const verified = new Set(all.filter((_, index) => supported[index] === true));
+      for (const section of sections)
+        claims[section] = claims[section].filter((claim) => verified.has(claim));
       return {
         ...claims,
         status: 'AVAILABLE' as const,
@@ -291,7 +325,19 @@ export class ReviewSummaryService {
             ? ' Some reviews were outside the input limits.'
             : ''),
       };
-    } catch {
+    } catch (error) {
+      this.logger.warn({
+        event: 'review_summary_failed',
+        stage,
+        validation: stage === 'validation' && error instanceof Error ? error.message : undefined,
+        reason:
+          error instanceof SummaryProviderError
+            ? error.reason
+            : error instanceof Error && error.name === 'TimeoutError'
+              ? 'timeout'
+              : 'rejected',
+        status: error instanceof SummaryProviderError ? error.status : undefined,
+      });
       return this.empty(recordId, snapshot.version, 'UNAVAILABLE');
     }
   }
