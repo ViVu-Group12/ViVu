@@ -6,3 +6,5 @@
 - [ ] Record acceptance evidence; application tests remain Not Run.
 
 - [ ] Verify important positive details in negative reviews across non-safety aspects, preserving criticism and avoiding artificial sentiment balance (US021-AC11-AC14).
+
+- [ ] US021-AC15 through US021-AC17 enforce current eligibility after Provider/Admin changes without private proof exposure or stale public results.

@@ -59,16 +59,18 @@ describe('Figma traveler button interactions', () => {
     vi.stubGlobal('fetch', requests);
     setup();
     fireEvent.click(await screen.findByRole('button', { name: 'Open Map' }));
-    fireEvent.change(screen.getByLabelText('Message Trip Assistant'), {
-      target: { value: 'Plan my evening' },
+    fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
+    fireEvent.change(screen.getByLabelText('Natural-language search'), {
+      target: { value: 'Find museums for the evening' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
     expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toHaveTextContent(
-      'Your message has not been sent',
+      'Search context from your Trip selection: Da Nang',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Minimize Trip Assistant' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
-    expect(screen.getByLabelText('Message Trip Assistant')).toHaveValue('Plan my evening');
+    expect(screen.getByLabelText('Natural-language search')).toHaveValue(
+      'Find museums for the evening',
+    );
     const tripHeading = document.querySelector('.trip-map-heading')!.textContent;
     fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
     await screen.findByRole('heading', { name: 'A day full of possibilities' });
@@ -84,6 +86,7 @@ describe('Figma traveler button interactions', () => {
     expect(screen.getByRole('button', { name: 'Open Trip Assistant' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Recommended' }));
     expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
     expect(screen.getByRole('heading', { name: trip.title })).toBeInTheDocument();
     expect(location.hash).toBe(`#explore/${trip.id}`);
     fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
@@ -110,10 +113,19 @@ describe('Figma traveler button interactions', () => {
     await screen.findByRole('heading', { name: 'Da Nang escape' });
     fireEvent.click(screen.getByRole('button', { name: 'Open Map' }));
     expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
     expect(screen.getByRole('heading', { name: 'Da Nang escape' })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Filter example cards…')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manual filters' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('searchbox', { name: 'Search Vietnam places' })).toHaveLength(1);
+    for (const name of ['Destination', 'Local food', 'Restaurant', 'Hotel']) {
+      expect(screen.getByRole('button', { name })).toBeEnabled();
+    }
+    const hotel = screen.getByRole('button', { name: 'Hotel' });
+    fireEvent.click(hotel);
+    expect(hotel).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(hotel);
+    expect(hotel).toHaveAttribute('aria-pressed', 'false');
   });
   it('makes later-sprint group actions clickable, explains them and restores focus', async () => {
     setup();
