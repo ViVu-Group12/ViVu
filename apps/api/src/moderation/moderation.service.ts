@@ -8,6 +8,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
+import { safeWebsite } from '../discovery/discovery-validation.js';
 import { Database } from '../database.js';
 import type { Principal } from '../auth.js';
 import { ModerationPersistence } from './moderation.persistence.js';
@@ -36,7 +37,7 @@ export type ModerationTarget = {
 
 type PageRequest = { page: number; pageSize: number };
 export type ListingStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ARCHIVED';
-export type ListingPageRequest = PageRequest & { status?: ListingStatus };
+export type ListingPageRequest = PageRequest & { status?: ListingStatus; visibility?: Visibility };
 export type ReviewPageRequest = PageRequest & { status?: Visibility };
 
 type ReviewItem = Pick<ModerationTarget, 'id' | 'version' | 'visibility'> & {
@@ -45,8 +46,9 @@ type ReviewItem = Pick<ModerationTarget, 'id' | 'version' | 'visibility'> & {
   content: string;
 };
 
-type ListingItem = Pick<ModerationTarget, 'id' | 'version' | 'visibility'> & {
+export type ListingItem = Pick<ModerationTarget, 'id' | 'version' | 'visibility'> & {
   providerProfileId: string;
+  providerProfileStatus: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED';
   discoveryRecordId: string | null;
   name: string;
   kind: 'RESTAURANT' | 'HOTEL';
@@ -125,6 +127,7 @@ export class ModerationService {
       items: items.map((item) => ({
         id: item.id,
         providerProfileId: item.providerProfileId,
+        providerProfileStatus: item.providerProfileStatus,
         discoveryRecordId: item.discoveryRecordId,
         name: item.name,
         kind: item.kind,
@@ -140,7 +143,7 @@ export class ModerationService {
         updatedAt: item.updatedAt,
         menuItems: item.menuItems?.map(({ name, priceVnd }) => ({ name, priceVnd })),
         indicativeNightlyPriceVnd: item.indicativeNightlyPriceVnd,
-        photoUrls: item.photoUrls,
+        photoUrls: item.photoUrls?.filter((url) => safeWebsite(url)?.startsWith('https://')),
       })),
     };
   }

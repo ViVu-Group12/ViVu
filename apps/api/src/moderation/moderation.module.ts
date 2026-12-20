@@ -48,6 +48,10 @@ class ListingQueueDto extends PageDto implements ListingPageRequest {
   @IsOptional()
   @IsIn(['PENDING', 'APPROVED', 'REJECTED', 'ARCHIVED'])
   status?: ListingStatus;
+
+  @IsOptional()
+  @IsIn(['VISIBLE', 'HIDDEN'])
+  visibility?: Visibility;
 }
 
 class ReviewQueueDto extends PageDto implements ReviewPageRequest {
@@ -70,7 +74,7 @@ class DecisionDto implements Decision {
   reason!: string;
 }
 
-@Controller('v1/admin')
+@Controller('admin')
 @UseGuards(SessionGuard)
 class ModerationController {
   constructor(private readonly moderation: ModerationService) {}

@@ -268,6 +268,17 @@
                 "ARCHIVED"
               ]
             }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "VISIBLE",
+                "HIDDEN"
+              ]
+            }
           }
         ],
         "description": "Admin only. Enforce live role and Origin/CSRF policy, current version, valid state and required decision reason. Commit transition, immutable audit and eligibility/version updates atomically. No private attachments are returned.",
@@ -331,6 +342,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Required domain storage is unavailable."
           }
         }
       }
@@ -535,6 +549,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Required domain storage is unavailable."
           }
         },
         "requestBody": {
@@ -651,6 +668,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Required domain storage is unavailable."
           }
         }
       }
@@ -748,6 +768,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Required domain storage is unavailable."
           }
         },
         "requestBody": {
@@ -960,6 +983,15 @@
               "pattern": "^https://"
             },
             "description": "Optional HTTPS photo links. Do not fetch remote images from the API."
+          },
+          "providerProfileStatus": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
           }
         },
         "required": [

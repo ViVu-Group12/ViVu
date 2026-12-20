@@ -90,6 +90,8 @@ class FixtureListingStore extends FixtureStore implements ListingModerationStore
         visibility: row.visibility,
         status: row.status,
         providerProfileId: row.parent_id,
+        providerProfileStatus:
+          row.parent_id === 'approved' ? ('APPROVED' as const) : ('PENDING' as const),
         discoveryRecordId: row.record_id,
         name: row.id,
         kind: 'HOTEL' as const,
@@ -192,7 +194,7 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
     app = module.createNestApplication({ logger: false, bodyParser: false });
     configureApp(app);
     await app.listen(0, '127.0.0.1');
-    url = (await app.getUrl()) + '/api/v1/admin/';
+    url = (await app.getUrl()) + '/api/admin/';
   });
 
   beforeEach(async () => {

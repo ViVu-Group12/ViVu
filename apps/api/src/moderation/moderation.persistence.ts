@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ConflictException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 
 export type AuditEntry = {
@@ -21,6 +21,7 @@ export class ModerationPersistence {
       `insert into decision_audit
         (actor_user_id, target_type, target_id, target_version, action, reason, previous_state, resulting_state)
         values ($1, $2, $3, $4, $5, $6, $7, $8)
+        on conflict (target_type, target_id, target_version) do nothing
         returning id, decided_at`,
       [
         entry.actorUserId,
@@ -33,6 +34,11 @@ export class ModerationPersistence {
         entry.resultingState,
       ],
     );
+    if (!audit)
+      throw new ConflictException({
+        code: 'STALE_MODERATION_VERSION',
+        message: 'A decision already exists for this version.',
+      });
     return { ...entry, id: audit.id, decidedAt: audit.decided_at.toISOString() };
   }
 
