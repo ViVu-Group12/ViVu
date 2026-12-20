@@ -14,8 +14,10 @@ import { DiscoveryService } from './discovery/discovery.service.js';
 import { DiscoveryProviders } from './discovery/providers.js';
 import { CatalogDiscoveryController } from './discovery/catalog-discovery.controller.js';
 import { CatalogDiscoveryService } from './discovery/catalog-discovery.service.js';
+import { ReviewSummaryModule } from './review-summary/review-summary.module.js';
+import { PgPublicReviewSource } from './review-summary/pg-public-review.source.js';
 @Module({
-  imports: [AccountsModule],
+  imports: [AccountsModule, ReviewSummaryModule.register(PgPublicReviewSource)],
   controllers: [
     TripsController,
     ActivitiesController,
