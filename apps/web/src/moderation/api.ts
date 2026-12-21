@@ -95,7 +95,12 @@ export function formatVnd(amount: number): string {
 
 export const moderationApi = {
   listServices: (
-    params: { page?: number; pageSize?: number; status?: ListingQueueFilterStatus },
+    params: {
+      page?: number;
+      pageSize?: number;
+      status?: ListingQueueFilterStatus;
+      visibility?: ModerationVisibility;
+    },
     options?: { signal?: AbortSignal },
   ) => api<ListingQueuePage>(`/admin/services${buildQuery(params)}`, options),
 

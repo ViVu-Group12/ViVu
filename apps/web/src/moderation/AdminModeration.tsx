@@ -33,7 +33,10 @@ const copy = {
   tabReviews: 'Public reviews',
   tabHistory: 'Decision history',
   filterStatus: 'Filter status',
+  filterVisibility: 'Visibility',
   allStatuses: 'All',
+  visibilityVisible: 'Visible',
+  visibilityHidden: 'Hidden',
   loadingListings: 'Loading service listings…',
   loadingReviews: 'Loading public reviews…',
   emptyListings: 'No service listings match the current filter.',
@@ -125,6 +128,7 @@ export function AdminModeration({ isAdmin, onExpired, embedded = false }: Props)
   // Services queue state
   const [servicePage, setServicePage] = useState(1);
   const [serviceStatus, setServiceStatus] = useState<ListingQueueFilterStatus | ''>('');
+  const [serviceVisibility, setServiceVisibility] = useState<ModerationVisibility | ''>('');
   const [services, setServices] = useState<ModerationListing[]>([]);
   const [servicesTotal, setServicesTotal] = useState(0);
   const [loadingServices, setLoadingServices] = useState(false);
@@ -178,6 +182,7 @@ export function AdminModeration({ isAdmin, onExpired, embedded = false }: Props)
           page: servicePage,
           pageSize: PAGE_SIZE,
           status: serviceStatus || undefined,
+          visibility: serviceVisibility || undefined,
         },
         { signal: controller.signal },
       );
@@ -200,7 +205,7 @@ export function AdminModeration({ isAdmin, onExpired, embedded = false }: Props)
         setLoadingServices(false);
       }
     }
-  }, [isAdmin, servicePage, serviceStatus, onExpired]);
+  }, [isAdmin, servicePage, serviceStatus, serviceVisibility, onExpired]);
 
   const loadReviews = useCallback(async () => {
     if (!isAdmin) return;
@@ -483,23 +488,40 @@ export function AdminModeration({ isAdmin, onExpired, embedded = false }: Props)
         <section className="mod-card" aria-label={copy.tabServices}>
           <div className="mod-card-toolbar">
             <h2>{copy.tabServices}</h2>
-            <label className="mod-filter-control">
-              <span>{copy.filterStatus}</span>
-              <select
-                aria-label={`${copy.filterStatus} (${copy.tabServices})`}
-                value={serviceStatus}
-                onChange={(event) => {
-                  setServicePage(1);
-                  setServiceStatus(event.target.value as ListingQueueFilterStatus | '');
-                }}
-              >
-                <option value="">{copy.allStatuses}</option>
-                <option value="APPROVED">APPROVED</option>
-                <option value="PENDING">PENDING</option>
-                <option value="REJECTED">REJECTED</option>
-                <option value="ARCHIVED">ARCHIVED</option>
-              </select>
-            </label>
+            <div className="mod-filter-group">
+              <label className="mod-filter-control">
+                <span>{copy.filterStatus}</span>
+                <select
+                  aria-label={`${copy.filterStatus} (${copy.tabServices})`}
+                  value={serviceStatus}
+                  onChange={(event) => {
+                    setServicePage(1);
+                    setServiceStatus(event.target.value as ListingQueueFilterStatus | '');
+                  }}
+                >
+                  <option value="">{copy.allStatuses}</option>
+                  <option value="APPROVED">APPROVED</option>
+                  <option value="PENDING">PENDING</option>
+                  <option value="REJECTED">REJECTED</option>
+                  <option value="ARCHIVED">ARCHIVED</option>
+                </select>
+              </label>
+              <label className="mod-filter-control">
+                <span>{copy.filterVisibility}</span>
+                <select
+                  aria-label={`${copy.filterVisibility} (${copy.tabServices})`}
+                  value={serviceVisibility}
+                  onChange={(event) => {
+                    setServicePage(1);
+                    setServiceVisibility(event.target.value as ModerationVisibility | '');
+                  }}
+                >
+                  <option value="">{copy.allStatuses}</option>
+                  <option value="VISIBLE">{copy.visibilityVisible}</option>
+                  <option value="HIDDEN">{copy.visibilityHidden}</option>
+                </select>
+              </label>
+            </div>
           </div>
 
           {loadingServices && (

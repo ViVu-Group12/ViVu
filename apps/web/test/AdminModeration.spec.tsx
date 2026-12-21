@@ -446,6 +446,85 @@ describe('AdminModeration UI (US026 & US027)', () => {
     expect(screen.queryByText('Quán Cao Lầu Bếp Nhà')).not.toBeInTheDocument();
   });
 
+  it('filters service listings by visibility and resets pagination to page 1', async () => {
+    const hiddenListing: ModerationListing = {
+      ...baseListing,
+      id: 'svc-hidden',
+      name: 'Hidden Hoi An Bistro',
+      visibility: 'HIDDEN',
+    };
+    const requestedUrls: string[] = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        requestedUrls.push(url);
+        if (url.startsWith('/api/admin/services?')) {
+          const parsed = new URL(url, 'http://localhost');
+          const visibility = parsed.searchParams.get('visibility');
+          if (visibility === 'HIDDEN') {
+            return new Response(JSON.stringify({ page: 1, total: 1, items: [hiddenListing] }));
+          }
+          if (visibility === 'VISIBLE') {
+            return new Response(JSON.stringify({ page: 1, total: 1, items: [baseListing] }));
+          }
+          return new Response(
+            JSON.stringify({
+              page: Number(parsed.searchParams.get('page') ?? '1'),
+              total: 25,
+              items: [baseListing],
+            }),
+          );
+        }
+        if (url.startsWith('/api/admin/reviews?')) {
+          return new Response(JSON.stringify({ page: 1, total: 0, items: [] }));
+        }
+        return new Response(JSON.stringify({}), { status: 404 });
+      }),
+    );
+
+    render(<AdminModeration isAdmin />);
+    expect(await screen.findByText('Quán Cao Lầu Bếp Nhà')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
+    );
+
+    // Advance to page 2 first
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(requestedUrls).toContain('/api/admin/services?page=2&pageSize=20'));
+    expect(screen.getByText('Page 2 of 2 · 25 total')).toBeInTheDocument();
+
+    // Selecting HIDDEN resets page to 1 and includes visibility=HIDDEN
+    fireEvent.change(screen.getByLabelText('Visibility (Service listings)'), {
+      target: { value: 'HIDDEN' },
+    });
+    expect(await screen.findByText('Hidden Hoi An Bistro')).toBeInTheDocument();
+    expect(requestedUrls).toContain('/api/admin/services?page=1&pageSize=20&visibility=HIDDEN');
+    expect(screen.getByText('Page 1 of 1 · 1 total')).toBeInTheDocument();
+
+    // Combining with status filter sends both status and visibility
+    fireEvent.change(screen.getByLabelText('Filter status (Service listings)'), {
+      target: { value: 'APPROVED' },
+    });
+    await waitFor(() =>
+      expect(requestedUrls).toContain(
+        '/api/admin/services?page=1&pageSize=20&status=APPROVED&visibility=HIDDEN',
+      ),
+    );
+
+    // Clearing visibility omits visibility while preserving status
+    fireEvent.change(screen.getByLabelText('Visibility (Service listings)'), {
+      target: { value: '' },
+    });
+    await waitFor(() =>
+      expect(requestedUrls).toContain('/api/admin/services?page=1&pageSize=20&status=APPROVED'),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
+    );
+  });
+
   it('calls onExpired when server returns 401 and surfaces 403 forbidden errors', async () => {
     const onExpired = vi.fn();
     vi.stubGlobal(
