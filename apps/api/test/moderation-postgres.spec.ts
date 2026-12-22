@@ -1,4 +1,4 @@
-﻿import 'reflect-metadata';
+import 'reflect-metadata';
 import { afterAll, beforeAll, beforeEach, expect, it } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -7,6 +7,8 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.js';
 import { digest } from '../src/accounts/repository.js';
 import { Database } from '../src/database.js';
+import { PgListingStore, PgReviewStore } from '../src/moderation/pg-moderation.stores.js';
+import { ModerationPersistence } from '../src/moderation/moderation.persistence.js';
 import { migrate } from '../src/migrations.js';
 import { databaseDescribe, isolatedDatabase } from './db-helper.js';
 
@@ -92,6 +94,40 @@ databaseDescribe('Production moderation routes with the #55 and #59 storage cont
      (gen_random_uuid(),$2,1,'Pending','SUBMITTED')`,
       [review, place],
     );
+  });
+
+  it('reads and writes only public moderation data with a restricted search path', async () => {
+    const client = await fixture.pool.connect();
+    try {
+      await client.query('begin');
+      await client.query('set local search_path=pg_catalog');
+      const listings = new PgListingStore(),
+        reviews = new PgReviewStore();
+      const page = { page: 1, pageSize: 10 };
+      expect((await listings.list(client, page)).total).toBe(1);
+      expect((await reviews.list(client, page)).total).toBe(2);
+      const target = await reviews.lock(client, review);
+      expect(await reviews.apply(client, target!, 'HIDDEN')).toBe(2);
+      const persistence = new ModerationPersistence();
+      await persistence.advanceReviewSet(client, place);
+      await persistence.recordAudit(client, {
+        actorUserId: admin,
+        targetId: review,
+        targetType: 'REVIEW',
+        action: 'HIDE',
+        reason: 'Test',
+        targetVersion: 1,
+        previousState: 'VISIBLE',
+        resultingState: 'HIDDEN',
+      });
+      expect((await reviews.list(client, { ...page, status: 'HIDDEN' })).total).toBe(1);
+      const service = await listings.lock(client, listing);
+      expect(await listings.apply(client, service!, 'HIDDEN')).toBe(2);
+      expect((await listings.list(client, { ...page, visibility: 'HIDDEN' })).total).toBe(1);
+    } finally {
+      await client.query('rollback');
+      client.release();
+    }
   });
 
   it('uses current roles and fails closed when an upstream store is missing', async () => {

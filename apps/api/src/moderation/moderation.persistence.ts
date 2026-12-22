@@ -18,7 +18,7 @@ export class ModerationPersistence {
     const {
       rows: [audit],
     } = await client.query<{ id: string; decided_at: Date }>(
-      `insert into decision_audit
+      `insert into public.decision_audit
         (actor_user_id, target_type, target_id, target_version, action, reason, previous_state, resulting_state)
         values ($1, $2, $3, $4, $5, $6, $7, $8)
         on conflict (target_type, target_id, target_version) do nothing
@@ -44,7 +44,7 @@ export class ModerationPersistence {
 
   async advanceReviewSet(client: PoolClient, recordId: string) {
     await client.query(
-      `insert into review_set_versions (record_id) values ($1)
+      `insert into public.review_set_versions (record_id) values ($1)
        on conflict (record_id) do update set version = review_set_versions.version + 1`,
       [recordId],
     );

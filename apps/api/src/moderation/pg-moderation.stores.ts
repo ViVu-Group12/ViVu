@@ -1,4 +1,4 @@
-﻿import { ConflictException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { isUuid } from '../discovery/discovery-validation.js';
 import type {
@@ -16,8 +16,8 @@ import type {
 async function requireStorage(client: PoolClient, domain: 'listings' | 'reviews') {
   const query =
     domain === 'listings'
-      ? "select to_regclass('service_listings') is not null and to_regclass('provider_profiles') is not null as ready"
-      : "select to_regclass('reviews') is not null as ready";
+      ? "select to_regclass('public.service_listings') is not null and to_regclass('public.provider_profiles') is not null as ready"
+      : "select to_regclass('public.reviews') is not null as ready";
   if (!(await client.query(query)).rows[0].ready)
     throw new ServiceUnavailableException({
       code: 'MODERATION_STORAGE_UNAVAILABLE',
@@ -25,7 +25,7 @@ async function requireStorage(client: PoolClient, domain: 'listings' | 'reviews'
     });
 }
 
-const listingFilter = `from service_listings s join provider_profiles p on p.id=s.provider_profile_id
+const listingFilter = `from public.service_listings s join public.provider_profiles p on p.id=s.provider_profile_id
   where s.status <> 'DRAFT' and ($1::text is null or s.status=$1)
     and ($2::text is null or s.visibility=$2)`;
 
@@ -62,7 +62,7 @@ export class PgListingStore implements ListingModerationStore {
     const {
       rows: [parent],
     } = await client.query(
-      `select p.id,p.status from provider_profiles p join service_listings s on s.provider_profile_id=p.id
+      `select p.id,p.status from public.provider_profiles p join public.service_listings s on s.provider_profile_id=p.id
        where s.id=$1 for update of p`,
       [id],
     );
@@ -72,7 +72,7 @@ export class PgListingStore implements ListingModerationStore {
     } = await client.query<ModerationTarget>(
       `select id,discovery_record_id as "recordId",version,visibility,
        (status='APPROVED' and $3::boolean and discovery_record_id is not null) as eligible
-       from service_listings where id=$1 and provider_profile_id=$2 for update`,
+       from public.service_listings where id=$1 and provider_profile_id=$2 for update`,
       [id, parent.id, parent.status === 'APPROVED'],
     );
     return row ?? null;
@@ -81,16 +81,17 @@ export class PgListingStore implements ListingModerationStore {
   async apply(client: PoolClient, target: ModerationTarget, visibility: Visibility) {
     const {
       rows: [record],
-    } = await client.query('select provider_id from discovery_records where id=$1 for update', [
-      target.recordId,
-    ]);
+    } = await client.query(
+      'select provider_id from public.discovery_records where id=$1 for update',
+      [target.recordId],
+    );
     const owner = 'provider:' + target.id;
     if (!record || (record.provider_id.startsWith('provider:') && record.provider_id !== owner))
       throw new ConflictException('The listing is no longer linked to this place.');
     const {
       rows: [listing],
     } = await client.query(
-      `update service_listings set visibility=$1,version=version+1,updated_at=now()
+      `update public.service_listings set visibility=$1,version=version+1,updated_at=now()
         where id=$2 and version=$3 and discovery_record_id=$4 returning version`,
       [visibility, target.id, target.version, target.recordId],
     );
@@ -98,7 +99,7 @@ export class PgListingStore implements ListingModerationStore {
     // #59 filters overlays by visibility. Only a provider-owned catalog row changes eligibility.
     if (record.provider_id === owner)
       await client.query(
-        'update discovery_records set eligible=$1,source_updated_at=now() where id=$2',
+        'update public.discovery_records set eligible=$1,source_updated_at=now() where id=$2',
         [visibility === 'VISIBLE', target.recordId],
       );
     return listing.version;
@@ -107,11 +108,11 @@ export class PgListingStore implements ListingModerationStore {
 
 // #55 excludes HIDDEN from public reviews, rating aggregates and attachments.
 // A hidden row alone is not proof that it was previously published.
-const wasPublished = `exists (select 1 from decision_audit a
+const wasPublished = `exists (select 1 from public.decision_audit a
   where a.target_type='REVIEW' and a.target_id=r.id::text
   and a.target_version=r.evidence_version-1 and a.action='HIDE'
   and a.previous_state='VISIBLE' and a.resulting_state='HIDDEN')`;
-const reviewFilter = `from reviews r where r.evidence_version>=1
+const reviewFilter = `from public.reviews r where r.evidence_version>=1
   and (r.publication_state='PUBLISHED' or (r.publication_state='HIDDEN' and ${wasPublished}))
   and ($1::text is null or r.publication_state=$1)`;
 const reviewProjection = `r.id,r.discovery_record_id as "recordId",r.evidence_version as version,
@@ -139,7 +140,7 @@ export class PgReviewStore implements ReviewModerationStore {
     } = await client.query<ModerationTarget>(
       `select ${reviewProjection},(r.publication_state='PUBLISHED' or
         (r.publication_state='HIDDEN' and ${wasPublished})) as eligible
-        from reviews r where r.id=$1 for update`,
+        from public.reviews r where r.id=$1 for update`,
       [id],
     );
     return row ?? null;
@@ -149,7 +150,7 @@ export class PgReviewStore implements ReviewModerationStore {
     const {
       rows: [review],
     } = await client.query(
-      `update reviews set publication_state=$1,evidence_version=evidence_version+1
+      `update public.reviews set publication_state=$1,evidence_version=evidence_version+1
        where id=$2 and evidence_version=$3 and discovery_record_id=$4 and publication_state=$5
        returning evidence_version`,
       [
