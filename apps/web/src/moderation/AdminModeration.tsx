@@ -15,11 +15,12 @@ type QueueTab = 'services' | 'reviews' | 'history';
 type TargetNamespace = 'listing' | 'review';
 
 const PAGE_SIZE = 20;
+const MAX_REASON_LENGTH = 1000;
 
 const copy = {
   title: 'Admin Content Moderation',
   subtitle:
-    'Hide or restore eligible service listings and public reviews with mandatory reasons, version checks, and full audit history.',
+    'Hide or restore eligible listings and reviews. Decision history shows changes made in this session.',
   refresh: 'Refresh queues',
   refreshing: 'Refreshing…',
   deniedTitle: 'Administrator access required',
@@ -46,6 +47,7 @@ const copy = {
   hideDetails: 'Hide details',
   reasonLabel: 'Moderation reason (required)',
   reasonPlaceholder: 'Enter a clear reason for hiding or restoring…',
+  reasonTooLong: 'Use at most ' + MAX_REASON_LENGTH + ' characters for the moderation reason.',
   reasonRequired: 'A non-blank moderation reason is required for Hide and Restore actions.',
   hideListing: 'Hide listing',
   restoreListing: 'Restore listing',
@@ -270,6 +272,13 @@ export function AdminModeration({ isAdmin, onExpired, embedded = false }: Props)
     );
   }
 
+  function validateReason(key: string) {
+    const reason = (reasons[key] ?? '').trim();
+    if (!reason) setErrorBanner(copy.reasonRequired);
+    else if (Array.from(reason).length > MAX_REASON_LENGTH) setErrorBanner(copy.reasonTooLong);
+    else return reason;
+  }
+
   async function submitServiceModeration(listing: ModerationListing, action: ModerationAction) {
     if (busyKey) return;
     setStatusBanner('');
@@ -277,11 +286,8 @@ export function AdminModeration({ isAdmin, onExpired, embedded = false }: Props)
     setErrorBanner('');
 
     const key = targetKey('listing', listing.id);
-    const trimmedReason = (reasons[key] ?? '').trim();
-    if (!trimmedReason) {
-      setErrorBanner(copy.reasonRequired);
-      return;
-    }
+    const trimmedReason = validateReason(key);
+    if (!trimmedReason) return;
 
     setBusyKey(key);
     try {
@@ -339,11 +345,8 @@ export function AdminModeration({ isAdmin, onExpired, embedded = false }: Props)
     setErrorBanner('');
 
     const key = targetKey('review', review.id);
-    const trimmedReason = (reasons[key] ?? '').trim();
-    if (!trimmedReason) {
-      setErrorBanner(copy.reasonRequired);
-      return;
-    }
+    const trimmedReason = validateReason(key);
+    if (!trimmedReason) return;
 
     setBusyKey(key);
     try {

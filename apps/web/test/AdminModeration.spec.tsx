@@ -211,6 +211,15 @@ describe('AdminModeration UI (US026 & US027)', () => {
       'A non-blank moderation reason is required',
     );
 
+    const tooLong = 'x'.repeat(1001);
+    fireEvent.change(screen.getByLabelText('Moderation reason (required)'), {
+      target: { value: tooLong },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Hide listing' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Use at most 1000 characters');
+    expect(screen.getByLabelText('Moderation reason (required)')).toHaveValue(tooLong);
+    expect(fetcher.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
+
     // Submits HIDE with valid reason
     fireEvent.change(screen.getByLabelText('Moderation reason (required)'), {
       target: { value: 'Menu prices are outdated and misleading' },
