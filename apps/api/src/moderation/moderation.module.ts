@@ -12,11 +12,12 @@ import {
   type Type,
 } from '@nestjs/common';
 import { Type as TransformType } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Matches, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { AccountsModule } from '../accounts/accounts.module.js';
 import { CurrentPrincipal, SessionGuard, type Principal } from '../auth.js';
 import {
   LISTING_MODERATION_STORE,
+  MAX_MODERATION_REASON_LENGTH,
   REVIEW_MODERATION_STORE,
   ModerationService,
   type Decision,
@@ -70,6 +71,7 @@ class DecisionDto implements Decision {
   action!: ModerationAction;
 
   @IsString()
+  @MaxLength(MAX_MODERATION_REASON_LENGTH)
   @Matches(/\S/)
   reason!: string;
 }

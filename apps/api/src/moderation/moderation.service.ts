@@ -13,6 +13,7 @@ import { Database } from '../database.js';
 import type { Principal } from '../auth.js';
 import { ModerationPersistence } from './moderation.persistence.js';
 
+export const MAX_MODERATION_REASON_LENGTH = 1000;
 export const LISTING_MODERATION_STORE = Symbol('LISTING_MODERATION_STORE');
 export const REVIEW_MODERATION_STORE = Symbol('REVIEW_MODERATION_STORE');
 
@@ -158,6 +159,7 @@ export class ModerationService {
     const reason = typeof decision.reason === 'string' ? decision.reason.trim() : '';
     if (
       !reason ||
+      Array.from(decision.reason).length > MAX_MODERATION_REASON_LENGTH ||
       !Number.isSafeInteger(decision.expectedVersion) ||
       decision.expectedVersion < 1 ||
       (decision.action !== 'HIDE' && decision.action !== 'RESTORE')

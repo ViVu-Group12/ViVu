@@ -296,6 +296,21 @@ databaseDescribe('US026 and US027 PostgreSQL moderation orchestration', () => {
     });
   });
 
+  it.each(['services/listing', 'reviews/five'])(
+    'limits %s decisions to 1000 Unicode characters without partial writes',
+    async (path) => {
+      const reason = '\u{1F4DD}'.repeat(1000);
+      expect((await act(path, { ...hide, reason: reason + 'x' })).status).toBe(400);
+      expect((await fixture.pool.query('select id from decision_audit')).rowCount).toBe(0);
+      expect((await act(path, { ...hide, reason })).status).toBe(200);
+      expect((await act(path, { ...restore, reason: reason + 'x' })).status).toBe(400);
+      expect((await fixture.pool.query('select reason from decision_audit')).rows).toEqual([
+        { reason },
+      ]);
+      expect((await act(path, { ...restore, reason })).status).toBe(200);
+    },
+  );
+
   it('requires a live Admin, enforces CSRF, validates DTOs and does not audit denied requests', async () => {
     expect((await act('reviews/five', hide, null)).status).toBe(401);
     expect((await act('reviews/five', hide, travelerToken)).status).toBe(403);
