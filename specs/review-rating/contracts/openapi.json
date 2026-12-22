@@ -207,6 +207,53 @@
           }
         ]
       }
+    },
+    "/discovery/{recordId}/reviews/{reviewId}/attachments/{attachmentId}": {
+      "get": {
+        "operationId": "getPublicReviewPhotoAttachment",
+        "description": "Serve a review PHOTO image (image/jpeg, image/png, image/webp) only when the author opted in via publicEvidenceIds and the parent review is PUBLISHED for recordId. Receipts, PDFs, unconsented photos, and attachments on nonpublic/hidden/removed reviews return 404.",
+        "parameters": [
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Author-consented public PHOTO image",
+            "content": {
+              "image/jpeg": { "schema": { "type": "string", "format": "binary" } },
+              "image/png": { "schema": { "type": "string", "format": "binary" } },
+              "image/webp": { "schema": { "type": "string", "format": "binary" } }
+            }
+          },
+          "404": {
+            "description": "Not found, private, non-PHOTO, or parent review is not PUBLISHED"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -243,7 +290,17 @@
             "items": {
               "type": "string"
             },
-            "description": "Optional private attachment IDs; omission and an empty list are both valid."
+            "description": "Optional attachment IDs; omission and an empty list are both valid. All attachments stay private unless explicitly consented in publicEvidenceIds."
+          },
+          "publicEvidenceIds": {
+            "type": "array",
+            "minItems": 0,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional unique subset of evidenceIds containing only PHOTO images (image/jpeg, image/png, image/webp) that the author consents to publish. RECEIPT and application/pdf entries are rejected with 400."
           }
         }
       },
@@ -280,6 +337,43 @@
                 "submittedAt": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "attachments": {
+                  "type": "array",
+                  "description": "Optional author-consented public PHOTO image attachments only. Receipts and unconsented files are never included.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "kind",
+                      "contentType",
+                      "url"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "PHOTO"
+                        ]
+                      },
+                      "contentType": {
+                        "type": "string",
+                        "enum": [
+                          "image/jpeg",
+                          "image/png",
+                          "image/webp"
+                        ]
+                      },
+                      "url": {
+                        "type": "string"
+                      }
+                    }
+                  }
                 }
               }
             }

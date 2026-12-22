@@ -25,12 +25,18 @@ export function configureApp(app: INestApplication) {
       const hasBody =
         request.headers['transfer-encoding'] !== undefined ||
         Number(request.headers['content-length'] ?? 0) > 0;
+      const isReviewEvidenceUpload =
+        request.method === 'POST' &&
+        /^\/api\/discovery\/[^/]+\/review-evidence\/?$/i.test(request.path);
+      const validContentType = isReviewEvidenceUpload
+        ? /^multipart\/form-data(?:\s*;|$)/i.test(request.headers['content-type'] ?? '')
+        : /^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] ?? '');
       if (
         !['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
         ((!bearerOnly &&
           (request.headers.origin !== config.origin ||
             request.headers['x-vivu-request'] !== '1')) ||
-          (hasBody && !/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] ?? '')))
+          (hasBody && !validContentType))
       ) {
         response.status(403).json({
           code: 'CSRF_REJECTED',

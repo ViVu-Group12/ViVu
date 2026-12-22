@@ -51,6 +51,8 @@ databaseDescribe('PostgreSQL integration', () => {
           'discovery_records',
           'google_auth_flows',
           'google_identities',
+          'review_attachments',
+          'reviews',
           'sessions',
           'signup_dispatches',
           'signup_proofs',

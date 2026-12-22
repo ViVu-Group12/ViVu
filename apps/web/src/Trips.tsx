@@ -424,7 +424,13 @@ function TripsContent({
           onUseDiscoveryArea={useDiscoveryArea}
         />
       ) : page === 'place' ? (
-        <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />
+        <PlaceDetail
+          place={place}
+          onExplore={explore}
+          onAdd={addPlace}
+          onDetails={details}
+          onExpired={onExpired}
+        />
       ) : page === 'profile' ? (
         <Profile
           user={user}

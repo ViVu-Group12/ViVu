@@ -20,6 +20,8 @@ import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
 import searchIcon from '../assets/traveler/a585e.svg';
+import { DiscoveryReviewsSection } from '../sprint3/reviews/DiscoveryReviewsSection';
+import type { PublicReviewPage } from '../sprint3/types';
 type Props = {
   onDetails: (place: DesignPlace) => void;
   onExplore: () => void;
@@ -309,13 +311,26 @@ export function PlaceDetail({
   onExplore,
   onAdd,
   onDetails,
+  onExpired,
 }: {
   place: DesignPlace;
   onDetails: (place: DesignPlace) => void;
   onExplore: () => void;
   onAdd: (place: DesignPlace) => void;
+  onExpired?: () => void;
 }) {
   const showFeature = useFeatureNotice();
+  const [reviewPage, setReviewPage] = useState<PublicReviewPage>({
+    reviews: [],
+    count: 0,
+    averageRating: null,
+  });
+
+  const ratingBannerText =
+    reviewPage.count > 0 && reviewPage.averageRating !== null
+      ? `${reviewPage.averageRating.toFixed(1)} · ${reviewPage.count} ${reviewPage.count === 1 ? 'review' : 'reviews'}`
+      : 'No reviews yet';
+
   return (
     <main className="planner-page place-detail-page">
       <div className="place-detail-toolbar">
@@ -340,7 +355,7 @@ export function PlaceDetail({
               <p>Vietnam · {place.category}</p>
             </div>
             <span>
-              <img src={ratingStar} alt="" /> {place.rating} · Example rating
+              <img src={ratingStar} alt="" /> {ratingBannerText}
             </span>
           </section>
           <section className="planner-surface">
@@ -361,11 +376,14 @@ export function PlaceDetail({
             </div>
           </section>
           <section className="planner-surface">
-            <h2>Traveler Reviews</h2>
-            <p>Reviews and review summaries are being worked on for Sprint 3.</p>
-            <button className="planner-outline" onClick={() => showFeature('reviews')}>
-              View Reviews
-            </button>
+            <DiscoveryReviewsSection
+              key={place.id}
+              recordId={place.id}
+              recordName={place.subtitle}
+              useLiveApi
+              onExpired={onExpired}
+              onReviewPageChange={setReviewPage}
+            />
           </section>
           <DesignPreview />
         </div>
