@@ -46,6 +46,7 @@ test('requests strict structured output without storage and checks paraphrases s
       },
     ]),
   ).resolves.toEqual([false]);
+  expect(call.mock.calls.map(([, options]) => options?.redirect)).toEqual(['error', 'error']);
 });
 
 test.each([401, 429, 500])('sanitizes upstream HTTP %i', async (status) => {
