@@ -5,6 +5,10 @@ import { ReviewSummaryPanel } from './ReviewSummaryPanel';
 type Original = { id: string; content: string; submittedAt: string | null };
 
 export function CatalogReviews({ recordId }: { recordId: string }) {
+  return <RecordReviews key={recordId} recordId={recordId} />;
+}
+
+function RecordReviews({ recordId }: { recordId: string }) {
   const originalsId = useId();
   const [rows, setRows] = useState<Original[]>();
   const [state, setState] = useState<'idle' | 'loading' | 'failed' | 'ready'>('idle');

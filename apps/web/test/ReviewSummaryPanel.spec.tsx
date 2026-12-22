@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { CatalogReviews } from '../src/reviews/CatalogReviews';
 import { ReviewSummaryPanel } from '../src/reviews/ReviewSummaryPanel';
 
@@ -66,6 +66,39 @@ test('aborts an in-flight summary when the selected record changes', () => {
   fireEvent.click(screen.getByText('Get review summary'));
   view.rerender(<ReviewSummaryPanel recordId="second" originalsId="reviews" />);
   expect(fetch.mock.calls[0][1]?.signal?.aborted).toBe(true);
+});
+
+test('switching places clears original reviews and ignores an obsolete response', async () => {
+  const page = (content: string) =>
+    Response.json({ reviews: [{ id: 'r', content, submittedAt: null }] });
+  let finish!: (response: Response) => void;
+  const pending = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(page('First place'))
+    .mockReturnValueOnce(pending)
+    .mockResolvedValueOnce(page('Second place'));
+  vi.stubGlobal('fetch', fetch);
+  const view = render(<CatalogReviews recordId="first" />);
+  const read = () => fireEvent.click(screen.getByText('Read original reviews'));
+  read();
+  expect(await screen.findByText('First place')).toBeTruthy();
+  view.rerender(<CatalogReviews recordId="other" />);
+  expect(screen.queryByText('First place')).toBeNull();
+  read();
+  view.rerender(<CatalogReviews recordId="second" />);
+  expect(fetch.mock.calls[1][1]?.signal?.aborted).toBe(true);
+  expect(screen.queryByText('Loading original reviews...')).toBeNull();
+  read();
+  expect(await screen.findByText('Second place')).toBeTruthy();
+  await act(async () => {
+    finish(page('Late response'));
+    await pending;
+  });
+  expect(screen.queryByText('Late response')).toBeNull();
+  expect(screen.getByText('Second place')).toBeTruthy();
 });
 
 test('shows retry timing and keeps independent original review access', async () => {
