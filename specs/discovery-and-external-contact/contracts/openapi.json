@@ -3,14 +3,14 @@
   "info": {
     "title": "ViVu Discovery and External Contact",
     "version": "0.3.0",
-    "description": "Natural-language and manual discovery with source attribution and explicit evidence uncertainty. External contact remains separately specified."
+    "description": "Signed-in natural-language/manual discovery (US019) and validated external venue contacts (US020) with source attribution and explicit evidence uncertainty."
   },
   "paths": {
     "/discovery/search": {
       "post": {
         "operationId": "interpretAndSearchDiscovery",
         "summary": "US019: Interpret a discovery turn or apply manual filters",
-        "description": "Public read-only search. Browser requests use the configured same origin and X-Vivu-Request header. The server limits requests by IP before accessing providers.",
+        "description": "Authenticated read-only search. Browser requests require a valid signed-in session, configured same origin, and X-Vivu-Request header. The server limits requests by IP before accessing providers.",
         "responses": {
           "200": {
             "description": "Discovery reply with editable filters, source-backed results, information or clarification. Discovery is read-only.",
@@ -47,12 +47,19 @@
               "application/json": {
                 "schema": {
                   "oneOf": [
-                    { "$ref": "#/components/schemas/SearchResult" },
-                    { "$ref": "#/components/schemas/Error" }
+                    {
+                      "$ref": "#/components/schemas/SearchResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
             }
+          },
+          "401": {
+            "description": "Valid signed-in session required."
           }
         },
         "requestBody": {
@@ -68,6 +75,11 @@
         "servers": [
           {
             "url": "/api"
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
           }
         ]
       }
@@ -99,8 +111,19 @@
           },
           "404": {
             "description": "Record not found"
+          },
+          "401": {
+            "description": "Valid signed-in session required."
+          },
+          "429": {
+            "description": "Discovery request budget exhausted. Retry after the delay in the Retry-After header."
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     }
   },
@@ -738,6 +761,13 @@
             ]
           }
         ]
+      }
+    },
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "vivu.sid"
       }
     }
   },

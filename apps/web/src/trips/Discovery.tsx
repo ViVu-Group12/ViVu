@@ -4,7 +4,18 @@ import { Discovery as NaturalDiscovery } from '../discovery/Discovery';
 import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
-import { useState } from 'react';
+import collapseArrow from '../assets/itinerary/IconCollapseArrow.svg';
+import { useCallback, useRef, useState } from 'react';
+import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
+import type { CatalogPlace } from '../explore/ExploreDiscoveryPanel';
+import type { DemoPlace } from '../explore/demoPlaces';
+import {
+  emptySharedFilters,
+  fromNaturalFilters,
+  toNaturalFilters,
+  type SharedDiscoveryFilters,
+} from '../explore/sharedDiscoveryState';
+import type { SearchResult } from '../../../api/src/discovery/types';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
@@ -24,7 +35,7 @@ type Props = {
   initialQuery?: string;
   queryContext?: string;
   onSelectPlace?: (place: SelectedPlace) => void;
-  onAddPlace?: (place: SelectedPlace) => void;
+  onAddPlace?: (place: Pick<SelectedPlace, 'name'>) => void;
 };
 export function DesignPreview() {
   return (
@@ -136,37 +147,160 @@ export function Explore({
   onUseDiscoveryArea,
 }: Props & {
   discoveryAnchor?: string;
-  onUseDiscoveryArea: (area: string) => void;
+  onUseDiscoveryArea?: (area: string) => void;
 }) {
+  const [mode, setMode] = useState<'collapsed' | 'search' | 'catalog'>('collapsed');
+  const expanded = mode === 'catalog';
+  const [goongDetails, setGoongDetails] = useState<SelectedPlace | null>(null);
+  const [fromSearch, setFromSearch] = useState(false);
+  const toggleLabel =
+    mode === 'collapsed'
+      ? 'Expand places panel'
+      : expanded
+        ? 'Collapse places panel'
+        : 'Filters & place details';
+  const nextMode = mode === 'collapsed' ? 'search' : expanded ? 'collapsed' : 'catalog';
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [catalogOpened, setCatalogOpened] = useState(false);
+  const [places, setPlaces] = useState<CatalogPlace[]>([]);
+  const [sharedFilters, setSharedFilters] = useState<SharedDiscoveryFilters>(() => ({
+    ...emptySharedFilters(),
+    q: initialQuery,
+  }));
+  const [activeSource, setActiveSource] = useState<'catalog' | 'ai'>('catalog');
+  const [aiResult, setAiResult] = useState<SearchResult | null>(null);
+  const [aiFailedMessage, setAiFailedMessage] = useState('');
+  const stateRevisionRef = useRef(0);
+  const bumpRevision = useCallback(() => {
+    stateRevisionRef.current += 1;
+    return stateRevisionRef.current;
+  }, []);
+  function openSearchDetails(place: SelectedPlace | DemoPlace) {
+    setFromSearch(true);
+    setCatalogOpened(true);
+    setMode('catalog');
+    setSelectedId('source' in place ? null : place.id);
+    setGoongDetails('source' in place ? place : null);
+  }
+
+  function backToSearch() {
+    setSelectedId(null);
+    setGoongDetails(null);
+    setFromSearch(false);
+    setMode('search');
+  }
+  const header = (
+    <TripMapHeader
+      summary={{
+        title: tripTitle,
+        destination: tripDestination,
+        dayCount: tripDays,
+        timezone: tripTimezone,
+        activityCount,
+      }}
+      activeView="recommended"
+      onItinerary={onItinerary}
+    />
+  );
+  const naturalFilters = toNaturalFilters(sharedFilters);
   return (
     <main className="discovery-map" aria-label="Explore map">
       <VietnamMap
-        initialQuery={initialQuery || tripDestination}
+        initialQuery={initialQuery || (tripDestination === 'Vietnam' ? '' : tripDestination)}
         resultCards
+        categoryFiltersEnabled
         queryContext={queryContext}
-        leftPadding={448}
+        leftPadding={expanded ? 840 : mode === 'search' ? 448 : 0}
+        showSearch={mode === 'search'}
+        hideSidebar={mode !== 'search'}
+        onPlaceDetails={openSearchDetails}
+        onDemoDetails={openSearchDetails}
+        onAddDemoPlace={onAddPlace}
+        discoveryPins={expanded ? places : undefined}
+        selectedPinId={expanded ? selectedId : null}
+        onSelectPin={(id) => {
+          setGoongDetails(null);
+          setFromSearch(false);
+          setSelectedId(id);
+        }}
         onSelectPlace={onSelectPlace}
         onAddPlace={onAddPlace}
-        header={
-          <TripMapHeader
-            summary={{
-              title: tripTitle,
-              destination: tripDestination,
-              dayCount: tripDays,
-              timezone: tripTimezone,
-              activityCount,
-            }}
-            activeView="recommended"
-            onItinerary={onItinerary}
-          />
-        }
+        header={header}
       />
+      {catalogOpened && (
+        <ExploreDiscoveryPanel
+          hidden={!expanded}
+          header={header}
+          initialQuery={initialQuery}
+          selectedId={selectedId}
+          onSelect={(id) => {
+            if (id === null && fromSearch) backToSearch();
+            else setSelectedId(id);
+          }}
+          goongPlace={goongDetails}
+          onAddPlace={onAddPlace}
+          onPlaces={setPlaces}
+          onClose={backToSearch}
+          sharedFilters={sharedFilters}
+          onSharedFiltersChange={(next) => {
+            bumpRevision();
+            setSharedFilters(next);
+            setAiFailedMessage('');
+            setActiveSource('catalog');
+          }}
+          activeSource={activeSource}
+          aiResult={aiResult}
+          aiFailedMessage={aiFailedMessage}
+          onUseArea={onUseDiscoveryArea}
+        />
+      )}
+      <button
+        type="button"
+        className={`explore-expand-launcher explore-stage-${mode}`}
+        aria-expanded={mode !== 'collapsed'}
+        aria-label={toggleLabel}
+        title={toggleLabel}
+        onClick={() => {
+          setGoongDetails(null);
+          if (fromSearch) setSelectedId(null);
+          setFromSearch(false);
+          if (nextMode === 'catalog') setCatalogOpened(true);
+          setMode(nextMode);
+        }}
+      >
+        <img src={collapseArrow} alt="" />
+      </button>
       <TripAssistant context={tripDays ? `${tripTitle} · ${tripDays} Days` : tripTitle}>
         <NaturalDiscovery
           key={discoveryAnchor}
           anchor={discoveryAnchor}
           initialQuestion={initialQuery}
-          onUseArea={onUseDiscoveryArea}
+          onUseArea={(area) => onUseDiscoveryArea?.(area)}
+          sharedFilters={naturalFilters}
+          onSharedFiltersChange={(next, options) => {
+            setSharedFilters(fromNaturalFilters(next));
+            if (!options?.fromAi) {
+              setAiFailedMessage('');
+            }
+          }}
+          onAiResult={(result, meta) => {
+            setSharedFilters(fromNaturalFilters(meta.filters));
+            if (meta.failed) {
+              setAiFailedMessage(meta.errorMessage || 'Discovery request failed.');
+              setAiResult(result);
+              setActiveSource('ai');
+            } else if (result) {
+              setAiFailedMessage('');
+              setAiResult(result);
+              setActiveSource('ai');
+            } else {
+              setAiFailedMessage('');
+              setAiResult(null);
+              setActiveSource('catalog');
+            }
+          }}
+          stateRevisionRef={stateRevisionRef}
+          onBumpRevision={bumpRevision}
         />
       </TripAssistant>
     </main>

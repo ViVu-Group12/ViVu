@@ -1045,12 +1045,13 @@
                 "all",
                 "restaurants",
                 "cafes",
+                "local-food",
                 "hotels",
                 "attractions"
               ],
               "default": "all"
             },
-            "description": "Optional provider keyword selector; the current UI uses all and leaves category controls disabled."
+            "description": "Optional Goong keyword selector exposed by the Explore category controls. local-food uses the regional-specialty keyword; all supports text search without a category keyword. This selector does not infer verified ingredients or allergy safety."
           },
           {
             "name": "lat",

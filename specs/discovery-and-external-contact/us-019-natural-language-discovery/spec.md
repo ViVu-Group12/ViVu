@@ -6,7 +6,7 @@ See the [acceptance evidence](../acceptance-evidence.md) for verification on ide
 
 ### US019 - Search using natural language (Priority: P1)
 
-As a Traveler or visitor unfamiliar with a destination, I want to describe the experience, information or places I am looking for, so that I can compare source-backed options and choose what to do next.
+As a signed-in Traveler unfamiliar with a destination, I want to describe the experience, information or places I am looking for, so that I can compare source-backed options and choose what to do next.
 
 **Independent verification:** Exercise each scenario with seeded source-backed records and failure cases.
 
@@ -25,3 +25,17 @@ As a Traveler or visitor unfamiliar with a destination, I want to describe the e
 See [current scope](../../_shared/business/scope-update.md), FR28 / BR33-BR34. This story does not authorize itinerary mutation or internal booking.
 
 Experience interests influence ranking and grouping. Explicit type filters and hard constraints determine eligibility. A broad interest is not a factual attribute of a venue. Public information, clarification, mixed results, insufficient evidence, out-of-scope requests and provider failure have distinct response states. Real-time routing and order changes belong to their own planning workflows.
+
+## Authentication prerequisite
+
+A valid signed-in session is required for natural-language discovery, clarification follow-ups, public-information lookup and structured-filter fallback. Check the session on the server before any provider or LLM request. Apply IP request limits in addition to session checks. On session expiry, stop the request and require sign-in again. Public-source information does not grant anonymous feature access.
+
+## Shared Explore filters and results
+
+Natural-language search and manual catalog search use one editable filter state and one active results list in Explore. On a valid interpreted response, populate the same controls used for manual search. Display returned places in the shared results panel with provenance and uncertainty. The assistant may explain its interpretation or ask a clarification question alongside those results.
+
+Users can edit the populated controls and submit a manual search. The next natural-language request carries the current explicit filter choices; it must preserve hard constraints unless the user explicitly changes them. Clarification retains already resolved choices. Manual submission uses the shared retrieval and eligibility rules without requiring an LLM.
+
+Keep the existing catalog and live lookup source boundaries explicit. A live result does not imply that it was saved to the catalog or establish unsupported price, rating or allergy evidence. Prevent an older response from overwriting filters or results after a later request or user edit. Show which filters produced the active results, reset pagination on a new applied search, and deduplicate the same identified place across source results. An interpretation failure retains the editable filters and manual search; it cannot silently clear constraints or label stale results as results of the failed request.
+
+Verification must cover an AI query populating visible controls, editing those controls and searching manually, preserving exclusions in a follow-up, clarification without losing resolved choices, out-of-order responses and unavailable AI with working manual search. All application acceptance for this integration remains Not Run.

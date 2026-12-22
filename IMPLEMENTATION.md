@@ -25,9 +25,10 @@ Cookie header retains the browser CSRF checks, even when Bearer credentials are 
 Migrations are additive, transactional and replay/checksum protected. Existing Trip
 migration `001_trip_crud.sql` and Drizzle `0000_broken_ironclad.sql` are unchanged.
 The single account migration preserves users and Trip ownership, normalizes emails,
-and revokes old unproved sessions. The schema has 12 active tables and three Drizzle
-journal entries: the baseline, `0001_accounts.sql` and
-`0002_daily_activity_scheduling.sql`. The scheduling migration preserves existing
+and revokes old unproved sessions. The schema has 13 active tables and four Drizzle
+journal entries: the baseline, `0001_accounts.sql`,
+`0002_daily_activity_scheduling.sql` and `0003_discovery_catalog.sql`.
+The catalog migration adds UUID records with unique provider IDs and source/region constraints. The scheduling migration preserves existing
 activities and adds note/version fields and integrity checks. There are no migration
 hash-transition overrides; older private account histories require owner-controlled reconciliation.
 The CLI applies migrations to the configured DATABASE_URL, normally the Compose
@@ -43,8 +44,14 @@ for activity versioning/overlap confirmation, Goong configuration, the restored
 Figma traveler interface and current local verification status. Live map search
 requires a session and server-side rate limits; configure server-only
 `GOONG_API_KEY` and browser-public `VITE_GOONG_MAPTILES_KEY` in ignored `.env`.
-Category controls remain disabled; US009 catalog/manual filters are not implemented
-by this increment, and issue #33 remains reserved for discovery.
+Issue #33 enables Explore category controls, including local-food, and signed-in
+catalog/manual filters and external contact actions. There is no separate catalog
+page; Destinations keeps its existing interface. Apply migrations, then run
+`npm run catalog:seed -w @vivu/api` for the six curated records.
+See [catalog evidence](specs/service-discovery/acceptance-evidence.md) and
+[contact evidence](specs/discovery-and-external-contact/acceptance-evidence.md).
+US009 remains Partial against the approved Provider/shared-search scope; US020
+remains Partial until real device telephone-handler invocation is verified.
 
 US019 runs in the existing Explore screen and uses the same-origin API.
 See [discovery setup](specs/discovery-and-external-contact/implementation.md)

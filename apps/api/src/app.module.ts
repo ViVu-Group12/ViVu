@@ -13,9 +13,11 @@ import { ReviewsService } from './reviews/reviews.service.js';
 import { DiscoveryRecordCatalog } from './reviews/discovery-records.js';
 import { PrivateEvidenceStorage } from './reviews/evidence-storage.js';
 import { DiscoveryController } from './discovery/discovery.controller.js';
+import { DiscoveryRequestGuard } from './discovery/discovery-request.guard.js';
 import { DiscoveryService } from './discovery/discovery.service.js';
 import { DiscoveryProviders } from './discovery/providers.js';
-import { DiscoveryRequestGuard } from './discovery/discovery-request.guard.js';
+import { CatalogDiscoveryController } from './discovery/catalog-discovery.controller.js';
+import { CatalogDiscoveryService } from './discovery/catalog-discovery.service.js';
 @Module({
   imports: [AccountsModule],
   controllers: [
@@ -23,6 +25,7 @@ import { DiscoveryRequestGuard } from './discovery/discovery-request.guard.js';
     ActivitiesController,
     MapsController,
     DiscoveryController,
+    CatalogDiscoveryController,
     ReviewsController,
   ],
   providers: [
@@ -31,12 +34,13 @@ import { DiscoveryRequestGuard } from './discovery/discovery-request.guard.js';
     ActivitiesService,
     MapsService,
     MapsRequestGuard,
+    DiscoveryRequestGuard,
     DiscoveryRecordCatalog,
     PrivateEvidenceStorage,
     ReviewsService,
     DiscoveryService,
     DiscoveryProviders,
-    DiscoveryRequestGuard,
+    CatalogDiscoveryService,
   ],
 })
 export class AppModule {}

@@ -1,6 +1,6 @@
 {
-  "id": "e7359460-5a1e-4a6d-bbb9-cf487de13b24",
-  "prevId": "cbbdf44e-6fb1-4c9a-9a04-3df74a88e034",
+  "id": "c1a56ea5-7693-4770-81c3-4319a0400c63",
+  "prevId": "6f698233-0146-4915-b52a-10960fe26074",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -147,6 +147,182 @@
         "auth_rate_limits_hits_check": {
           "name": "auth_rate_limits_hits_check",
           "value": "\"auth_rate_limits\".\"hits\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.discovery_records": {
+      "name": "discovery_records",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "region": {
+          "name": "region",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lat": {
+          "name": "lat",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lng": {
+          "name": "lng",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "categories": {
+          "name": "categories",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "indicative_price": {
+          "name": "indicative_price",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "website_url": {
+          "name": "website_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_url": {
+          "name": "source_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fetched_at": {
+          "name": "fetched_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_updated_at": {
+          "name": "source_updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "eligible": {
+          "name": "eligible",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "search_text": {
+          "name": "search_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "discovery_region_kind_idx": {
+          "name": "discovery_region_kind_idx",
+          "columns": [
+            {
+              "expression": "region",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "discovery_records_provider_id_unique": {
+          "name": "discovery_records_provider_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "provider_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "discovery_kind_check": {
+          "name": "discovery_kind_check",
+          "value": "kind in ('DESTINATION','FOOD','RESTAURANT','HOTEL')"
+        },
+        "discovery_coordinates_check": {
+          "name": "discovery_coordinates_check",
+          "value": "lat between 8 and 24 and lng between 102 and 118"
+        },
+        "discovery_price_check": {
+          "name": "discovery_price_check",
+          "value": "indicative_price is null or indicative_price >= 0"
+        },
+        "discovery_name_check": {
+          "name": "discovery_name_check",
+          "value": "char_length(btrim(name)) between 1 and 500"
+        },
+        "discovery_region_check": {
+          "name": "discovery_region_check",
+          "value": "char_length(btrim(region)) > 0"
+        },
+        "discovery_provider_id_check": {
+          "name": "discovery_provider_id_check",
+          "value": "char_length(btrim(provider_id)) > 0"
+        },
+        "discovery_source_url_check": {
+          "name": "discovery_source_url_check",
+          "value": "source_url ~* '^https?://[^[:space:][:cntrl:]]+$'"
         }
       },
       "isRLSEnabled": false

@@ -154,3 +154,30 @@ describe('US019 discovery surface', () => {
     history.replaceState(null, '', location.pathname);
   });
 });
+
+it('uses AI-populated controls for the next manual search', async () => {
+  const response = {
+    status: 'results',
+    interpretedFilters: { region: 'Đà Nẵng', kind: 'DESTINATION' },
+    requiresClarification: false,
+    items: [],
+    warnings: [],
+    blocks: [],
+  };
+  const requests = vi.fn(async () => Response.json(response));
+  vi.stubGlobal('fetch', requests);
+  render(<Discovery anchor="" onUseArea={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText('Natural-language search'), {
+    target: { value: 'Find places in Da Nang' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+  await waitFor(() => expect(screen.getByLabelText('Search area')).toHaveValue('Đà Nẵng'));
+  fireEvent.change(screen.getByLabelText('Search area'), { target: { value: 'Hội An' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Search with these filters' }));
+  await waitFor(() => expect(requests).toHaveBeenCalledTimes(2));
+  const init = requests.mock.calls.at(-1) as unknown as [unknown, RequestInit];
+  expect(JSON.parse(String(init[1].body))).toMatchObject({
+    mode: 'manual',
+    confirmedFilters: { region: 'Hội An', kind: 'DESTINATION' },
+  });
+});

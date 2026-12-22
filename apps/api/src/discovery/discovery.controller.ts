@@ -8,12 +8,13 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { SessionGuard } from '../auth.js';
 import { DiscoveryService } from './discovery.service.js';
 import { DiscoveryRequestGuard } from './discovery-request.guard.js';
 import { parseRequest } from './validation.js';
 
 @Controller('discovery')
-@UseGuards(DiscoveryRequestGuard)
+@UseGuards(SessionGuard, DiscoveryRequestGuard)
 export class DiscoveryController {
   constructor(@Inject(DiscoveryService) private readonly discovery: DiscoveryService) {}
 

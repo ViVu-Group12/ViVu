@@ -8,6 +8,7 @@ CREATE TABLE "review_attachments" (
 	"detected_format" text,
 	"size_bytes" bigint NOT NULL,
 	"upload_status" text DEFAULT 'UPLOADING' NOT NULL,
+	"is_public" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "review_attachments_review_id_id_key" UNIQUE("review_id","id"),
 	CONSTRAINT "review_attachments_kind_check" CHECK (kind in ('RECEIPT','PHOTO')),

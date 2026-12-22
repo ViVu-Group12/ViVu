@@ -13,3 +13,5 @@ Implement only [this story](spec.md), FR32, under [the shared model](../data-mod
 ## Validation
 
 Execute US023-AC01 through US023-AC06 against a real transactional datastore. Assert rollback on audit failure, two-owner isolation and no publication bypass. Record build/environment/expected/actual outcomes. All application checks for this new story are Not Run.
+
+Implement US023-AC07 through US023-AC09 with address candidate lookup, owner confirmation, stable Goong identifiers, versioned match decisions, address-change invalidation and approval-time link or independent-record creation.

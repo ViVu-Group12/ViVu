@@ -108,7 +108,7 @@ export function configureApp(app: INestApplication) {
   if (existsSync(resolve(publicDirectory, 'index.html'))) {
     app.use(express.static(publicDirectory, { index: false, dotfiles: 'deny' }));
     server.get(['/', '/login', '/register', '/trips'], (_request: Request, response: Response) =>
-      response.sendFile(resolve(publicDirectory, 'index.html')),
+      response.sendFile('index.html', { root: publicDirectory }),
     );
   }
 }

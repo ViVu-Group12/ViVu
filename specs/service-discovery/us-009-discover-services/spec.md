@@ -2,14 +2,14 @@
 
 Feature: [Service Discovery](../README.md)
 Story ID: US009
-Status: Draft, active scope; application tests Not Run
+Status: Active scope; application acceptance Partial. Baseline US009-AC01–AC03 and shared Explore controls verified locally; approved Provider requirements (US009-AC04–AC08) remain pending.
 Delivery: estimates and revised sprint allocation pending
 
 ## User Story and Acceptance Scenarios
 
 ### US009 — Discover source-backed travel records (Priority: P1)
 
-As a Traveler or visitor, I want to browse, filter and compare destinations, regional foods, restaurants and hotels, so that I can choose relevant options before planning my Trip.
+As a signed-in Traveler, I want to browse, filter and compare destinations, regional foods, restaurants and hotels, so that I can choose relevant options before planning my Trip.
 
 **Independent verification:** Query a seeded record set using manual kind/region/price filters; test unavailable records, unknown information and unsupported rating data.
 
@@ -40,6 +40,13 @@ Discovery and external-contact records share a source-backed data model with
 
 ## Success Criteria
 
-All US009 scenarios have recorded actual outcomes. Catalog source, ownership,
-freshness policy and any rating display redesign remain open decisions. No
-implementation, approved estimate or passing application test is claimed.
+Record the actual outcome of each US009 scenario. US009-AC01–AC03 and shared
+Explore controls have passed local verification. US009-AC04–AC08 remain pending,
+so application acceptance remains Partial. No estimate has been approved.
+
+Catalog source, ownership, freshness policy and any rating display redesign
+remain open decisions.
+
+## Shared natural-language search controls
+
+The manual Explore controls and active results list are shared with [US019](../../discovery-and-external-contact/us-019-natural-language-discovery/spec.md). AI interpretation populates these controls; user edits and manual search use the same current filter values, eligibility rules and source disclosures. Destinations retains its existing interface. Verify the integrated transitions before recording application acceptance.
