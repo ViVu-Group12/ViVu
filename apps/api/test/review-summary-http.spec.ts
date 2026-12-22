@@ -1,5 +1,6 @@
-﻿import 'reflect-metadata';
+import 'reflect-metadata';
 import { afterAll, beforeAll, beforeEach, expect, jest, test } from '@jest/globals';
+import { Pool } from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { RateLimiter } from '../src/accounts/rate-limit.js';
 import type { INestApplication } from '@nestjs/common';
@@ -8,6 +9,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.js';
 import { Database } from '../src/database.js';
 import { digest } from '../src/accounts/repository.js';
+import { PgPublicReviewSource } from '../src/review-summary/pg-public-review.source.js';
 import { migrate } from '../src/migrations.js';
 import { databaseDescribe, isolatedDatabase } from './db-helper.js';
 import {
@@ -87,6 +89,23 @@ databaseDescribe('Signed-in review summaries', () => {
       (gen_random_uuid(),$2,'Pending report','SUBMITTED'),(gen_random_uuid(),'other','Other report','PUBLISHED')`,
       [review, place, content],
     );
+  });
+
+  test('uses public evidence even when another schema shadows the tables', async () => {
+    await fixture.pool
+      .query(`create schema shadow; create table shadow.review_set_versions(id text);
+       insert into review_set_versions(record_id,version) select id::text, 7 from discovery_records`);
+    const pool = new Pool({
+      connectionString: fixture.pool.options.connectionString,
+      options: '-c search_path=shadow',
+    });
+    try {
+      const snapshot = await new PgPublicReviewSource(new Database(pool)).load(place);
+      expect(snapshot?.reviews).toEqual([{ id: review, content, submittedAt: expect.any(String) }]);
+      expect(snapshot?.version).toEqual(JSON.stringify(['7', [1]]));
+    } finally {
+      await pool.end();
+    }
   });
 
   test('401 before quota, 404 for nonpublic records and 200 for empty evidence', async () => {

@@ -14,10 +14,10 @@ export class PgPublicReviewSource implements PublicReviewSource {
       const {
         rows: [record],
       } = await client.query(
-        `select id, provider_id, source_url, to_regclass('reviews') as reviews,
-                to_regclass('service_listings') as listings, to_regclass('provider_profiles') as profiles,
-                to_regclass('review_set_versions') as versions
-         from discovery_records where id=$1 and eligible=true`,
+        `select id, provider_id, source_url, to_regclass('public.reviews') as reviews,
+                to_regclass('public.service_listings') as listings, to_regclass('public.provider_profiles') as profiles,
+                to_regclass('public.review_set_versions') as versions
+         from public.discovery_records where id=$1 and eligible=true`,
         [recordId],
       );
       if (!record || !safeWebsite(record.source_url)) return null;
@@ -25,7 +25,7 @@ export class PgPublicReviewSource implements PublicReviewSource {
       if (record.provider_id.startsWith('provider:')) {
         if (!record.listings || !record.profiles) return null;
         const visible = await client.query(
-          `select 1 from service_listings s join provider_profiles p on p.id=s.provider_profile_id
+          `select 1 from public.service_listings s join public.provider_profiles p on p.id=s.provider_profile_id
            where s.discovery_record_id=$1 and s.status='APPROVED' and s.visibility='VISIBLE'
            and p.status='APPROVED' and 'provider:' || s.id::text=$2`,
           [record.id, record.provider_id],
@@ -40,9 +40,10 @@ export class PgPublicReviewSource implements PublicReviewSource {
         });
       const version = record.versions
         ? (
-            await client.query('select version from review_set_versions where record_id=$1', [
-              record.id,
-            ])
+            await client.query(
+              'select version from public.review_set_versions where record_id=$1',
+              [record.id],
+            )
           ).rows[0]?.version
         : null;
       const { rows } = await client.query<{
@@ -51,7 +52,7 @@ export class PgPublicReviewSource implements PublicReviewSource {
         submitted_at: Date;
         evidence_version: number;
       }>(
-        `select id, content, submitted_at, evidence_version from reviews
+        `select id, content, submitted_at, evidence_version from public.reviews
           where discovery_record_id=$1 and publication_state='PUBLISHED'
           order by submitted_at desc, id`,
         [record.id],
