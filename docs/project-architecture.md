@@ -207,7 +207,8 @@ ViVu/
 |   |   |   |-- 0000_broken_ironclad.sql
 |   |   |   |-- 0001_accounts.sql
 |   |   |   |-- 0002_daily_activity_scheduling.sql
-|   |   |   |-- 0003_reviews_and_attachments.sql
+|   |   |   |-- 0003_discovery_catalog.sql
+|   |   |   |-- 0004_reviews_and_attachments.sql
 |   |   |   `-- meta/
 |   |   |-- migrations/
 |   |   |-- scripts/

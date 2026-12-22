@@ -156,6 +156,7 @@ erDiagram
         text detected_format "image/jpeg | image/png | image/webp | application/pdf"
         bigint size_bytes "0 <= size_bytes <= 5 MiB at API"
         text upload_status "UPLOADING | COMPLETED | FAILED"
+        boolean is_public "DEFAULT false; true only for author-consented PHOTO images"
         timestamptz created_at
     }
 ```
@@ -190,7 +191,8 @@ erDiagram
 | `0` | [`0000_broken_ironclad.sql`](../apps/api/drizzle/0000_broken_ironclad.sql) | Baseline core tables: `users`, `sessions`, `trips`, `trip_members`, `trip_days`, `activities` |
 | `1` | [`0001_accounts.sql`](../apps/api/drizzle/0001_accounts.sql) | Account auth upgrade on `users`/`sessions` plus `google_identities`, `google_auth_flows`, `auth_rate_limits`, `signup_states`, `signup_dispatches`, `signup_proofs` |
 | `2` | [`0002_daily_activity_scheduling.sql`](../apps/api/drizzle/0002_daily_activity_scheduling.sql) | Adds `activities.note`, `activities.version`, and scheduling constraints/indexes |
-| `3` | [`0003_reviews_and_attachments.sql`](../apps/api/drizzle/0003_reviews_and_attachments.sql) | Adds `reviews` and `review_attachments` with ownership FKs, check constraints, and partial unique idempotency index |
+| `3` | [`0003_discovery_catalog.sql`](../apps/api/drizzle/0003_discovery_catalog.sql) | Adds `discovery_records` for the source-backed Goong Explore catalog |
+| `4` | [`0004_reviews_and_attachments.sql`](../apps/api/drizzle/0004_reviews_and_attachments.sql) | Adds `reviews` and `review_attachments` (including `is_public DEFAULT false`) with ownership FKs, check constraints, and partial unique idempotency index |
 
 ---
 
@@ -198,7 +200,9 @@ erDiagram
 
 - **Private Evidence Boundary (`US017-AC08`, `US018-AC04`, `BR40`)**:
   - `review_attachments` accepts verified, decodable `PHOTO` (`image/jpeg`, `image/png`, `image/webp`) and `RECEIPT` (`application/pdf`, `image/jpeg`, `image/png`, `image/webp`) uploads up to 5 MiB.
-  - Binary files live in private storage (`ev_<uuid>.<ext>` outside `apps/web/dist`), never appear in public `GET /api/discovery/:recordId/reviews` payloads or AI summary inputs, never grant a verification badge, and can only be read by `owner_user_id` or an authorized `ADMIN` reviewer.
+  - Binary files live in private storage (`ev_<uuid>.<ext>` outside `apps/web/dist`), never appear in AI summary inputs, and never grant a verification badge.
+  - `RECEIPT` / `application/pdf` attachments always remain private (`is_public = false`) and are rejected if passed in `publicEvidenceIds`. Only `PHOTO` images may be opted in as public and served via `GET /api/discovery/:recordId/reviews/:reviewId/attachments/:attachmentId` while the parent review is `PUBLISHED`.
+  - Private evidence downloads (`GET /api/discovery/:recordId/review-evidence/:evidenceId`) are restricted strictly to `owner_user_id`; Admin moderation does not grant implicit private attachment access (OP20).
 - **Concurrent Idempotent Retries With Attachments (`US017-AC06`)**:
   - Review submissions acquire a per-transaction advisory lock `pg_advisory_xact_lock(hashtext(author_user_id), hashtext(submission_key))` before querying `reviews` or locking `review_attachments FOR UPDATE`. Concurrent retries with the same `Idempotency-Key` and `evidenceIds` return the original `reviewId`, while changed payloads with a reused key return `409 IDEMPOTENCY_CONFLICT`.
 - **Separate Publication Policy & WBS 3.9 Moderation (`US018-AC03`, `US018-AC05`)**:

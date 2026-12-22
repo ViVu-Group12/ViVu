@@ -22,6 +22,7 @@ type Props = {
   recordId: string;
   recordName: string;
   useLiveApi?: boolean;
+  summaryEnabled?: boolean;
   initialReviewPage?: PublicReviewPage;
   initialSummary?: ReviewSummary;
   simulateUploadError?: boolean;
@@ -60,6 +61,7 @@ export function DiscoveryReviewsSection({
   recordId,
   recordName,
   useLiveApi = false,
+  summaryEnabled = false,
   initialReviewPage,
   initialSummary,
   simulateUploadError = false,
@@ -90,6 +92,9 @@ export function DiscoveryReviewsSection({
     return { ...base, recordId };
   });
 
+  const [loadingReviews, setLoadingReviews] = useState(useLiveApi);
+  const [loadError, setLoadError] = useState('');
+
   useEffect(() => {
     onReviewPageChange?.(reviewPage);
   }, [reviewPage, onReviewPageChange]);
@@ -97,24 +102,41 @@ export function DiscoveryReviewsSection({
   useEffect(() => {
     if (!useLiveApi) return;
     let active = true;
-    void Promise.allSettled([
-      reviewsApi.listReviews(recordId),
-      reviewsApi.getSummary(recordId),
-    ]).then(([revRes, sumRes]) => {
+    setLoadingReviews(true);
+    setLoadError('');
+
+    const requests = summaryEnabled
+      ? Promise.allSettled([reviewsApi.listReviews(recordId), reviewsApi.getSummary(recordId)])
+      : Promise.allSettled([reviewsApi.listReviews(recordId)]);
+
+    void requests.then((results) => {
       if (!active) return;
+      const revRes = results[0];
+      const sumRes = results[1];
+
       if (revRes.status === 'fulfilled' && Array.isArray(revRes.value?.reviews)) {
         setReviewPage(revRes.value);
+        setLoadError('');
+        if (!summaryEnabled && revRes.value.count === 0) {
+          setSummary((prev) => ({ ...prev, recordId, status: 'NO_REVIEWS' }));
+        }
+      } else {
+        setLoadError(t(language, reviewTranslations.loadReviewsError));
       }
-      if (sumRes.status === 'fulfilled' && typeof sumRes.value?.status === 'string') {
-        setSummary(sumRes.value);
-      } else if (revRes.status === 'fulfilled' && revRes.value.count === 0) {
-        setSummary((prev) => ({ ...prev, recordId, status: 'NO_REVIEWS' }));
+
+      if (sumRes) {
+        if (sumRes.status === 'fulfilled' && typeof sumRes.value?.status === 'string') {
+          setSummary(sumRes.value);
+        } else if (revRes.status === 'fulfilled' && revRes.value.count === 0) {
+          setSummary((prev) => ({ ...prev, recordId, status: 'NO_REVIEWS' }));
+        }
       }
+      setLoadingReviews(false);
     });
     return () => {
       active = false;
     };
-  }, [useLiveApi, recordId]);
+  }, [useLiveApi, summaryEnabled, recordId, language]);
 
   const [highlightedReviewId, setHighlightedReviewId] = useState<string | null>(null);
 
@@ -126,7 +148,11 @@ export function DiscoveryReviewsSection({
   const [evidenceKind, setEvidenceKind] = useState<EvidenceKind>('PHOTO');
   const [evidenceId, setEvidenceId] = useState<string | null>(null);
   const [evidenceFileName, setEvidenceFileName] = useState('');
+  const [uploadedEvidenceKind, setUploadedEvidenceKind] = useState<EvidenceKind | null>(null);
+  const [uploadedEvidenceMime, setUploadedEvidenceMime] = useState('');
   const [makeEvidencePublic, setMakeEvidencePublic] = useState(false);
+  const canMakeEvidencePublic =
+    uploadedEvidenceKind === 'PHOTO' && ALLOWED_IMAGE_TYPES.includes(uploadedEvidenceMime);
   const [uploadingEvidence, setUploadingEvidence] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -202,6 +228,8 @@ export function DiscoveryReviewsSection({
           };
       setEvidenceId(uploaded.evidenceId);
       setEvidenceFileName(uploaded.fileName ?? file.name);
+      setUploadedEvidenceKind(effectiveKind);
+      setUploadedEvidenceMime(detectedMime);
       setMakeEvidencePublic(false);
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
@@ -210,6 +238,8 @@ export function DiscoveryReviewsSection({
       }
       setEvidenceId(null);
       setEvidenceFileName('');
+      setUploadedEvidenceKind(null);
+      setUploadedEvidenceMime('');
       setMakeEvidencePublic(false);
       setUploadError(
         error instanceof Error
@@ -237,7 +267,9 @@ export function DiscoveryReviewsSection({
         rating,
         content: trimmed,
         ...(evidenceId ? { evidenceIds: [evidenceId] } : {}),
-        ...(evidenceId && makeEvidencePublic ? { publicEvidenceIds: [evidenceId] } : {}),
+        ...(evidenceId && canMakeEvidencePublic && makeEvidencePublic
+          ? { publicEvidenceIds: [evidenceId] }
+          : {}),
       };
       const signature = JSON.stringify({
         recordId,
@@ -278,6 +310,8 @@ export function DiscoveryReviewsSection({
         setHoverRating(null);
         setEvidenceId(null);
         setEvidenceFileName('');
+        setUploadedEvidenceKind(null);
+        setUploadedEvidenceMime('');
         setMakeEvidencePublic(false);
         setUploadError('');
         setFormOpen(false);
@@ -302,6 +336,8 @@ export function DiscoveryReviewsSection({
         setHoverRating(null);
         setEvidenceId(null);
         setEvidenceFileName('');
+        setUploadedEvidenceKind(null);
+        setUploadedEvidenceMime('');
         setMakeEvidencePublic(false);
         setUploadError('');
         setFormOpen(false);
@@ -523,28 +559,38 @@ export function DiscoveryReviewsSection({
                     onClick={() => {
                       setEvidenceId(null);
                       setEvidenceFileName('');
+                      setUploadedEvidenceKind(null);
+                      setUploadedEvidenceMime('');
                       setMakeEvidencePublic(false);
                     }}
                   >
                     {t(language, reviewTranslations.removeFile)}
                   </button>
                 </p>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={makeEvidencePublic}
-                  className={`rev-public-consent-btn ${makeEvidencePublic ? 'is-active' : ''}`}
-                  disabled={submitting}
-                  onClick={() => setMakeEvidencePublic((prev) => !prev)}
-                >
-                  <span className="rev-consent-check" aria-hidden="true">
-                    {makeEvidencePublic ? '✓' : ''}
-                  </span>
-                  <span>{t(language, reviewTranslations.publicConsentLabel)}</span>
-                </button>
-                <small className="rev-muted">
-                  {t(language, reviewTranslations.publicConsentNote)}
-                </small>
+                {canMakeEvidencePublic ? (
+                  <>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={makeEvidencePublic}
+                      className={`rev-public-consent-btn ${makeEvidencePublic ? 'is-active' : ''}`}
+                      disabled={submitting}
+                      onClick={() => setMakeEvidencePublic((prev) => !prev)}
+                    >
+                      <span className="rev-consent-check" aria-hidden="true">
+                        {makeEvidencePublic ? '✓' : ''}
+                      </span>
+                      <span>{t(language, reviewTranslations.publicConsentLabel)}</span>
+                    </button>
+                    <small className="rev-muted">
+                      {t(language, reviewTranslations.publicConsentNote)}
+                    </small>
+                  </>
+                ) : (
+                  <small className="rev-muted">
+                    {t(language, reviewTranslations.receiptAlwaysPrivateNote)}
+                  </small>
+                )}
               </div>
             )}
             {uploadError && (
@@ -627,7 +673,15 @@ export function DiscoveryReviewsSection({
             `Danh sách đánh giá công khai (${reviewPage.count})`,
           )}
         </h4>
-        {reviewPage.reviews.length === 0 ? (
+        {loadingReviews ? (
+          <p className="rev-state-note" role="status">
+            {t(language, reviewTranslations.loadingReviews)}
+          </p>
+        ) : loadError ? (
+          <p className="rev-error" role="alert">
+            {loadError}
+          </p>
+        ) : reviewPage.reviews.length === 0 ? (
           <p className="rev-state-note">{t(language, reviewTranslations.emptyReviewsList)}</p>
         ) : (
           <ul className="rev-list">
@@ -653,8 +707,11 @@ export function DiscoveryReviewsSection({
                 <p>{review.content}</p>
                 {review.attachments && review.attachments.length > 0 && (
                   <div className="rev-public-attachments">
-                    {review.attachments.map((att) =>
-                      att.contentType.startsWith('image/') ? (
+                    {review.attachments
+                      .filter(
+                        (att) => att.kind === 'PHOTO' && att.contentType.startsWith('image/'),
+                      )
+                      .map((att) => (
                         <a
                           key={att.id}
                           href={att.url}
@@ -669,18 +726,7 @@ export function DiscoveryReviewsSection({
                             loading="lazy"
                           />
                         </a>
-                      ) : (
-                        <a
-                          key={att.id}
-                          href={att.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="rev-public-attachment-file"
-                        >
-                          {t(language, reviewTranslations.viewPublicAttachment)} ({att.kind})
-                        </a>
-                      ),
-                    )}
+                      ))}
                   </div>
                 )}
               </li>

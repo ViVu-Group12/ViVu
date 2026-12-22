@@ -837,7 +837,7 @@ databaseDescribe(
         expect(publicPhotoRoute.status).toBe(404);
       }
 
-      // Author and Admin ARE permitted to read private evidence
+      // Author IS permitted to read private evidence; other users including ADMIN are denied (US017-AC08, US027-AC03)
       const ownerPhotoRead = await fetch(
         `${origin}/api/discovery/dragon-bridge/review-evidence/${photoId}`,
         { headers: { Cookie: `vivu.sid=${tokenA}` } },
@@ -849,8 +849,7 @@ databaseDescribe(
         `${origin}/api/discovery/dragon-bridge/review-evidence/${receiptId}`,
         { headers: { Cookie: `vivu.sid=${tokenAdmin}` } },
       );
-      expect(adminReceiptRead.status).toBe(200);
-      expect(adminReceiptRead.headers.get('content-type')).toBe('application/pdf');
+      expect(adminReceiptRead.status).toBe(404);
 
       // Separate publication policy: when configured to SUBMITTED, new submissions stay nonpublic
       process.env.REVIEW_PUBLICATION_POLICY = 'SUBMITTED';
@@ -973,11 +972,19 @@ databaseDescribe(
       expect(afterRestore.count).toBe(2);
       expect(afterRestore.averageRating).toBe(4);
 
-      // Author removes r1 -> count becomes 1, average becomes 3
+      // Author removes r1 -> last eligible review gone -> count: 0, averageRating: null (US018-AC07)
       await reviewsService.removeReview({ id: travelerAId, role: 'TRAVELER' }, r1.reviewId);
       const afterRemove = await (await fetch(`${origin}/api/discovery/ba-na/reviews`)).json();
       expect(afterRemove.count).toBe(1);
       expect(afterRemove.averageRating).toBe(3);
+
+      await reviewsService.moderateVisibility({ id: adminId, role: 'ADMIN' }, r2.reviewId, {
+        action: 'HIDE',
+        expectedVersion: 3,
+        reason: 'Hide final review',
+      });
+      const afterAllHidden = await (await fetch(`${origin}/api/discovery/ba-na/reviews`)).json();
+      expect(afterAllHidden).toEqual({ reviews: [], count: 0, averageRating: null });
 
       const [removedRow] = await db.orm
         .select({ publicationState: reviews.publicationState })
@@ -988,6 +995,90 @@ databaseDescribe(
       catalog.setAvailability('ba-na', false);
       const unavailableRes = await fetch(`${origin}/api/discovery/ba-na/reviews`);
       expect(unavailableRes.status).toBe(404);
+    });
+
+    it('allows consented PHOTO images in publicEvidenceIds, rejects RECEIPT/PDF, and returns 404 when hidden/removed', async () => {
+      const upload = async (kind: 'PHOTO' | 'RECEIPT', buffer: Buffer, mime: string, name: string) => {
+        const form = new FormData();
+        form.append('kind', kind);
+        form.append('file', new Blob([buffer], { type: mime }), name);
+        const res = await fetch(`${origin}/api/discovery/hoi-an/review-evidence`, {
+          method: 'POST',
+          headers: authHeaders(tokenA),
+          body: form,
+        });
+        expect(res.status).toBe(201);
+        return (await res.json()).evidenceId as string;
+      };
+
+      const receiptPdfId = await upload('RECEIPT', REAL_PDF, 'application/pdf', 'invoice.pdf');
+      const photoId = await upload('PHOTO', REAL_PNG, 'image/png', 'view.png');
+      const privatePhotoId = await upload('PHOTO', REAL_PNG, 'image/png', 'private.png');
+
+      // RECEIPT/PDF strictly rejected from publicEvidenceIds
+      const badConsent = await fetch(`${origin}/api/discovery/hoi-an/reviews`, {
+        method: 'POST',
+        headers: authHeaders(tokenA, {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': 'public-receipt-rejected',
+        }),
+        body: JSON.stringify({
+          rating: 5,
+          content: 'Attempt to publish receipt PDF.',
+          evidenceIds: [receiptPdfId],
+          publicEvidenceIds: [receiptPdfId],
+        }),
+      });
+      expect(badConsent.status).toBe(400);
+      expect(await badConsent.json()).toMatchObject({ code: 'PUBLIC_ATTACHMENT_NOT_ALLOWED' });
+
+      // PHOTO consented is public; privatePhotoId stays private
+      const okRes = await fetch(`${origin}/api/discovery/hoi-an/reviews`, {
+        method: 'POST',
+        headers: authHeaders(tokenA, {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': 'public-photo-ok',
+        }),
+        body: JSON.stringify({
+          rating: 5,
+          content: 'Lantern street with public photo.',
+          evidenceIds: [photoId, privatePhotoId],
+          publicEvidenceIds: [photoId],
+        }),
+      });
+      expect(okRes.status).toBe(201);
+      const { reviewId } = await okRes.json();
+
+      const page = await (await fetch(`${origin}/api/discovery/hoi-an/reviews`)).json();
+      expect(page.reviews[0].attachments).toHaveLength(1);
+      expect(page.reviews[0].attachments[0]).toMatchObject({
+        id: photoId,
+        kind: 'PHOTO',
+        contentType: 'image/png',
+      });
+
+      // Public consented photo returns 200; non-consented photo returns 404
+      const pubPhotoRes = await fetch(
+        `${origin}/api/discovery/hoi-an/reviews/${reviewId}/attachments/${photoId}`,
+      );
+      expect(pubPhotoRes.status).toBe(200);
+      expect(pubPhotoRes.headers.get('content-type')).toContain('image/png');
+
+      const privPhotoRes = await fetch(
+        `${origin}/api/discovery/hoi-an/reviews/${reviewId}/attachments/${privatePhotoId}`,
+      );
+      expect(privPhotoRes.status).toBe(404);
+
+      // Once review is hidden, public attachment route returns 404
+      await reviewsService.moderateVisibility({ id: adminId, role: 'ADMIN' }, reviewId, {
+        action: 'HIDE',
+        expectedVersion: 1,
+        reason: 'Hide review with public photo',
+      });
+      const hiddenPhotoRes = await fetch(
+        `${origin}/api/discovery/hoi-an/reviews/${reviewId}/attachments/${photoId}`,
+      );
+      expect(hiddenPhotoRes.status).toBe(404);
     });
   },
 );

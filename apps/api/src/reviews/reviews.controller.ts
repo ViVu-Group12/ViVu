@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
@@ -7,67 +6,21 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
-  PayloadTooLargeException,
   Post,
   Req,
   Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
-import { createRequire } from 'node:module';
 import { CurrentPrincipal, SessionGuard } from '../auth.js';
 import type { Principal } from '../auth.js';
 import { SubmitReviewDto } from './dto.js';
 import { MAX_EVIDENCE_BYTES } from './evidence-storage.js';
 import { ReviewsService } from './reviews.service.js';
 import type { UploadedEvidenceFile } from './reviews.service.js';
-
-type MulterErrorLike = Error & { code?: string };
-type MulterMiddleware = (req: Request, res: Response, next: (error?: unknown) => void) => void;
-
-const require = createRequire(import.meta.url);
-const multer = require('multer') as {
-  (options: { storage: unknown; limits: { fileSize: number; files: number; fields: number } }): {
-    single: (fieldName: string) => MulterMiddleware;
-  };
-  memoryStorage: () => unknown;
-};
-
-const uploadSingleEvidence = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: MAX_EVIDENCE_BYTES,
-    files: 1,
-    fields: 5,
-  },
-}).single('file');
-
-function parseMultipartEvidence(req: Request, res: Response): Promise<void> {
-  return new Promise((resolve, reject) => {
-    uploadSingleEvidence(req, res, (error?: unknown) => {
-      if (!error) {
-        resolve();
-        return;
-      }
-      const multerError = error as MulterErrorLike;
-      if (multerError?.code === 'LIMIT_FILE_SIZE') {
-        reject(
-          new PayloadTooLargeException({
-            code: 'EVIDENCE_TOO_LARGE',
-            message: 'Evidence file must be 5 MB or smaller.',
-          }),
-        );
-        return;
-      }
-      reject(
-        new BadRequestException({
-          code: 'INVALID_MULTIPART_UPLOAD',
-          message: 'Upload must be a valid multipart/form-data request with a single file.',
-        }),
-      );
-    });
-  });
-}
 
 @Controller()
 export class ReviewsController {
@@ -76,15 +29,23 @@ export class ReviewsController {
   @Post('discovery/:recordId/review-evidence')
   @HttpCode(201)
   @UseGuards(SessionGuard)
-  async uploadEvidence(
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: MAX_EVIDENCE_BYTES,
+        files: 1,
+        fields: 5,
+      },
+    }),
+  )
+  uploadEvidence(
     @CurrentPrincipal() principal: Principal,
     @Param('recordId') recordId: string,
-    @Req() req: Request & { file?: UploadedEvidenceFile },
-    @Res({ passthrough: true }) res: Response,
+    @UploadedFile() file: UploadedEvidenceFile | undefined,
+    @Req() req: Request,
   ) {
-    await parseMultipartEvidence(req, res);
     const kind = (req.body as Record<string, unknown> | undefined)?.kind;
-    return this.reviews.uploadEvidence(principal, recordId, kind, req.file);
+    return this.reviews.uploadEvidence(principal, recordId, kind, file);
   }
 
   @Get('discovery/:recordId/review-evidence/:evidenceId')

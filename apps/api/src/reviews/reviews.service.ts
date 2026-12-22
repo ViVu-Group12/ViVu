@@ -79,15 +79,21 @@ export type ModerationResult = {
   evidenceVersion: number;
 };
 
+const ALLOWED_PUBLIC_PHOTO_MIMES = new Set<string>(['image/jpeg', 'image/png', 'image/webp']);
+
 const ALLOWED_EVIDENCE_MIMES = new Set<string>([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
+  ...ALLOWED_PUBLIC_PHOTO_MIMES,
   'application/pdf',
 ]);
 
 function isAllowedEvidenceMime(value: unknown): value is AllowedEvidenceMime {
   return typeof value === 'string' && ALLOWED_EVIDENCE_MIMES.has(value);
+}
+
+function isAllowedPublicPhotoMime(
+  value: unknown,
+): value is Exclude<AllowedEvidenceMime, 'application/pdf'> {
+  return typeof value === 'string' && ALLOWED_PUBLIC_PHOTO_MIMES.has(value);
 }
 
 function extensionForMime(mime: AllowedEvidenceMime): 'jpg' | 'png' | 'webp' | 'pdf' {
@@ -168,7 +174,7 @@ export class ReviewsService {
     rawKind: unknown,
     file: UploadedEvidenceFile | undefined,
   ): Promise<UploadEvidenceResult> {
-    this.catalog.assertAvailable(recordId);
+    await this.catalog.assertAvailableAsync(recordId);
 
     if (rawKind !== 'RECEIPT' && rawKind !== 'PHOTO') {
       throw new BadRequestException({
@@ -218,7 +224,7 @@ export class ReviewsService {
     rawIdempotencyKey: string | undefined,
     dto: SubmitReviewDto,
   ): Promise<SubmitReviewResult> {
-    this.catalog.assertAvailable(recordId);
+    await this.catalog.assertAvailableAsync(recordId);
 
     const submissionKey = typeof rawIdempotencyKey === 'string' ? rawIdempotencyKey.trim() : '';
     if (!submissionKey || submissionKey.length > 255) {
@@ -361,6 +367,22 @@ export class ReviewsService {
                 'One or more optional evidence items are invalid, unfinished, or unavailable for this review.',
             });
           }
+
+          if (publicEvidenceIds.length > 0) {
+            const publicIdSet = new Set(publicEvidenceIds);
+            const hasDisallowedPublic = candidateAttachments.some(
+              (item) =>
+                publicIdSet.has(item.id) &&
+                (item.kind !== 'PHOTO' || !isAllowedPublicPhotoMime(item.detectedFormat)),
+            );
+            if (hasDisallowedPublic) {
+              throw new BadRequestException({
+                code: 'PUBLIC_ATTACHMENT_NOT_ALLOWED',
+                message:
+                  'Only PHOTO images (JPG, PNG, WebP) may be made public; receipts and PDFs must remain private.',
+              });
+            }
+          }
         }
 
         const [created] = await tx
@@ -474,7 +496,7 @@ export class ReviewsService {
   }
 
   async listPublicReviews(recordId: string): Promise<PublicReviewPage> {
-    this.catalog.assertAvailable(recordId);
+    await this.catalog.assertAvailableAsync(recordId);
 
     const rows = await this.db.orm
       .select({
@@ -507,6 +529,7 @@ export class ReviewsService {
           and(
             inArray(reviewAttachments.reviewId, reviewIds),
             eq(reviewAttachments.discoveryRecordId, recordId),
+            eq(reviewAttachments.kind, 'PHOTO'),
             eq(reviewAttachments.isPublic, true),
             eq(reviewAttachments.uploadStatus, 'COMPLETED'),
           ),
@@ -515,15 +538,15 @@ export class ReviewsService {
       for (const att of attachmentRows) {
         if (
           !att.reviewId ||
-          (att.kind !== 'PHOTO' && att.kind !== 'RECEIPT') ||
-          !isAllowedEvidenceMime(att.detectedFormat)
+          att.kind !== 'PHOTO' ||
+          !isAllowedPublicPhotoMime(att.detectedFormat)
         ) {
           continue;
         }
         const list = attachmentsByReviewId.get(att.reviewId) ?? [];
         list.push({
           id: att.id,
-          kind: att.kind,
+          kind: 'PHOTO',
           contentType: att.detectedFormat,
           url: `/api/discovery/${encodeURIComponent(recordId)}/reviews/${encodeURIComponent(att.reviewId)}/attachments/${encodeURIComponent(att.id)}`,
         });
@@ -557,7 +580,7 @@ export class ReviewsService {
     recordId: string,
     evidenceId: string,
   ): Promise<{ buffer: Buffer; contentType: string; filename: string }> {
-    this.catalog.assertAvailable(recordId);
+    await this.catalog.assertAvailableAsync(recordId);
 
     const rows = await this.db.orm
       .select({
@@ -582,7 +605,9 @@ export class ReviewsService {
       });
     }
 
-    if (attachment.ownerUserId !== principal.id && principal.role !== 'ADMIN') {
+    // Private evidence access requires author ownership; Admin moderation does not
+    // automatically grant access to private attachments (US017-AC08, US027-AC03, OP20).
+    if (attachment.ownerUserId !== principal.id) {
       throw new NotFoundException({
         code: 'EVIDENCE_NOT_FOUND',
         message: 'Evidence not found.',
@@ -604,7 +629,7 @@ export class ReviewsService {
     reviewId: string,
     attachmentId: string,
   ): Promise<{ buffer: Buffer; contentType: string; filename: string }> {
-    this.catalog.assertAvailable(recordId);
+    await this.catalog.assertAvailableAsync(recordId);
 
     const rows = await this.db.orm
       .select({
@@ -619,6 +644,7 @@ export class ReviewsService {
           eq(reviewAttachments.id, attachmentId),
           eq(reviewAttachments.reviewId, reviewId),
           eq(reviewAttachments.discoveryRecordId, recordId),
+          eq(reviewAttachments.kind, 'PHOTO'),
           eq(reviewAttachments.isPublic, true),
           eq(reviewAttachments.uploadStatus, 'COMPLETED'),
           eq(reviews.discoveryRecordId, recordId),
@@ -627,7 +653,7 @@ export class ReviewsService {
       );
 
     const attachment = rows[0];
-    if (!attachment || !isAllowedEvidenceMime(attachment.detectedFormat)) {
+    if (!attachment || !isAllowedPublicPhotoMime(attachment.detectedFormat)) {
       throw new NotFoundException({
         code: 'ATTACHMENT_NOT_FOUND',
         message: 'Attachment not found.',
@@ -830,7 +856,7 @@ export class ReviewsService {
     evidenceVersion: number;
     excerpts: Array<{ id: string; rating: number; content: string; submittedAt: string }>;
   }> {
-    this.catalog.assertAvailable(recordId);
+    await this.catalog.assertAvailableAsync(recordId);
 
     return this.db.transaction(async (client) => {
       await client.query('set transaction isolation level repeatable read read only');

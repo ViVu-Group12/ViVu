@@ -72,6 +72,7 @@ describe('Reviews HTTP boundary, CSRF/multipart, and private evidence protection
   const mockReviewsService = {
     uploadEvidence: jest.fn<ReviewsService['uploadEvidence']>(),
     getPrivateEvidence: jest.fn<ReviewsService['getPrivateEvidence']>(),
+    getPublicAttachment: jest.fn<ReviewsService['getPublicAttachment']>(),
     submitReview: jest.fn<ReviewsService['submitReview']>(),
     listPublicReviews: jest.fn<ReviewsService['listPublicReviews']>(),
   };
@@ -266,5 +267,65 @@ describe('Reviews HTTP boundary, CSRF/multipart, and private evidence protection
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect(response.headers.get('content-security-policy')).toBe("default-src 'none'");
     expect(response.headers.get('content-disposition')).toContain('attachment');
+  });
+
+  it('rejects invalid ratings (0, 6, 4.5, string) and whitespace-only content (US017 boundary)', async () => {
+    const invalidPayloads = [
+      { rating: 0, content: 'Too low rating' },
+      { rating: 6, content: 'Too high rating' },
+      { rating: 4.5, content: 'Fractional rating' },
+      { rating: '5', content: 'String rating' },
+      { rating: 5, content: '   ' },
+      { rating: 5, content: '' },
+    ];
+
+    for (const [index, body] of invalidPayloads.entries()) {
+      const response = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`, {
+        method: 'POST',
+        headers: authHeaders(tokenTraveler, {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': `invalid-${index}`,
+        }),
+        body: JSON.stringify(body),
+      });
+      expect(response.status).toBe(400);
+    }
+    expect(mockReviewsService.submitReview).not.toHaveBeenCalled();
+  });
+
+  it('recognizes canonical discovery catalog IDs and rejects unknown IDs with 404', async () => {
+    const catalog = new DiscoveryRecordCatalog();
+    expect(catalog.isAvailable('place-marble-mountains')).toBe(true);
+    expect(catalog.isAvailable('place-my-khe')).toBe(true);
+    expect(catalog.isAvailable('place-cham-museum')).toBe(true);
+    expect(catalog.isAvailable('non-existent-place-id')).toBe(false);
+    expect(() => catalog.assertAvailable('non-existent-place-id')).toThrow();
+    await expect(catalog.assertAvailableAsync('non-existent-place-id')).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('serves consented public PHOTO attachments with nosniff and CSP headers', async () => {
+    const reviewId = '22222222-2222-4222-8222-222222222222';
+    const attachmentId = '33333333-3333-4333-8333-333333333333';
+    mockReviewsService.getPublicAttachment.mockResolvedValue({
+      buffer: REAL_1X1_PNG,
+      contentType: 'image/png',
+      filename: `attachment-${attachmentId}.png`,
+    });
+
+    const response = await fetch(
+      `${origin}/api/discovery/dragon-bridge/reviews/${reviewId}/attachments/${attachmentId}`,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('image/png');
+    expect(response.headers.get('content-disposition')).toContain('inline');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('content-security-policy')).toBe("default-src 'none'");
+    expect(mockReviewsService.getPublicAttachment).toHaveBeenCalledWith(
+      'dragon-bridge',
+      reviewId,
+      attachmentId,
+    );
   });
 });

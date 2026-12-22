@@ -69,7 +69,7 @@ describe('DiscoveryReviewsSection fixture & preview compatibility (PR #65)', () 
     );
 
     fireEvent.click(screen.getByRole('button', { name: '+ Viết đánh giá (tùy chọn)' }));
-    const fileInput = screen.getByLabelText(/Tệp minh chứng riêng tư/);
+    const fileInput = screen.getByLabelText(/Tệp đính kèm tùy chọn/);
     const fakeReceipt = new File(['receipt-bytes'], 'hoa-don-rieng-tu.png', { type: 'image/png' });
     fireEvent.change(fileInput, { target: { files: [fakeReceipt] } });
 
@@ -203,12 +203,15 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
 
     fireEvent.click(screen.getByRole('button', { name: '+ Write a review (optional)' }));
 
-    const fileInput = screen.getByLabelText(/Private evidence file/);
+    const fileInput = screen.getByLabelText(/Optional attachment file/);
     const receiptPdf = new File(['%PDF-1.4\n%%EOF'], 'private-invoice.pdf', {
       type: 'application/pdf',
     });
     fireEvent.change(fileInput, { target: { files: [receiptPdf] } });
     expect(await screen.findByText(/private-invoice\.pdf/)).toBeInTheDocument();
+    // Receipts/PDFs must never display the public consent toggle
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.getByText(/Receipts and PDF files are always kept private/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Your experience'), {
       target: { value: 'Submitted with private PDF receipt.' },
@@ -377,13 +380,13 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
     fireEvent.click(screen.getByRole('button', { name: '+ Write a review (optional)' }));
     fireEvent.click(screen.getByRole('radio', { name: '4 stars' }));
 
-    const fileInput = screen.getByLabelText(/Private evidence file/);
+    const fileInput = screen.getByLabelText(/Optional attachment file/);
     const photo = new File(['png-bytes'], 'river-view.png', { type: 'image/png' });
     fireEvent.change(fileInput, { target: { files: [photo] } });
     expect(await screen.findByText(/river-view\.png/)).toBeInTheDocument();
 
     const consentBtn = screen.getByRole('switch', {
-      name: /Agree to make this uploaded file public with my review/,
+      name: /Agree to make this photo public with my review/,
     });
     expect(consentBtn).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(consentBtn);
@@ -409,5 +412,25 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
       'src',
       `/api/discovery/dragon-bridge/reviews/rev-public-photo-1/attachments/${evidenceId}`,
     );
+  });
+
+  it('shows an error alert when loading public reviews fails and does not fetch /review-summary by default', async () => {
+    const requestedUrls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        requestedUrls.push(url);
+        return new Response(JSON.stringify({ message: 'Internal error' }), { status: 500 });
+      }),
+    );
+
+    renderPlaceDetail();
+
+    expect(
+      await screen.findByRole('alert'),
+    ).toHaveTextContent(/Could not load public reviews right now/);
+    expect(screen.queryByText(/No public reviews yet\. Be the first/)).not.toBeInTheDocument();
+    expect(requestedUrls.some((url) => url.includes('/review-summary'))).toBe(false);
   });
 });
