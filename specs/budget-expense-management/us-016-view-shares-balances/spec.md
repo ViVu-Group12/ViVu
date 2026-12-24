@@ -42,6 +42,7 @@ also contains other stories from this feature.
 
 ## Success Criteria
 
-Every US016-AC scenario is verified on an identified build with actual outcomes.
-NFR01–NFR06 and relevant global test cases apply. Documentation checks are not
-application acceptance evidence. No implementation or passing test result is claimed.
+Every US016-AC scenario is verified on an identified build with actual outcomes
+recorded in [acceptance evidence](../acceptance-evidence.md). NFR01–NFR06 and
+relevant global test cases apply. Documentation checks are not application
+acceptance evidence.

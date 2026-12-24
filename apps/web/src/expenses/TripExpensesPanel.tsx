@@ -39,6 +39,10 @@ type PageResponse<T> = {
   items: T[];
 };
 
+type BalancesPageResponse = PageResponse<MemberBalance> & {
+  groupNet?: string;
+};
+
 function formatVnd(raw: string | bigint): string {
   const value = typeof raw === 'bigint' ? raw : BigInt(raw);
   const abs = value < 0n ? -value : value;
@@ -62,6 +66,7 @@ export function TripExpensesPanel({
   const isOwner = role === 'OWNER';
   const PAGE_SIZE = 20;
   const [budget, setBudget] = useState<string | null>(null);
+  const [budgetVersion, setBudgetVersion] = useState(0);
   const [totalSpentServer, setTotalSpentServer] = useState<string | null>(null);
   const [budgetInput, setBudgetInput] = useState('');
   const [participants, setParticipants] = useState<TripParticipant[]>([]);
@@ -69,6 +74,7 @@ export function TripExpensesPanel({
   const [expensePage, setExpensePage] = useState(1);
   const [expenseTotal, setExpenseTotal] = useState(0);
   const [balances, setBalances] = useState<MemberBalance[]>([]);
+  const [groupNetServer, setGroupNetServer] = useState<string | null>(null);
   const [balancePage, setBalancePage] = useState(1);
   const [balanceTotal, setBalanceTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -79,6 +85,8 @@ export function TripExpensesPanel({
 
   // Expense form state
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingPreservedIds, setEditingPreservedIds] = useState<string[]>([]);
+  const editingIdRef = useRef<string | null>(null);
   const [amountInput, setAmountInput] = useState('');
   const [descriptionInput, setDescriptionInput] = useState('');
   const [incurredOnInput, setIncurredOnInput] = useState(defaultDate || '2026-12-01');
@@ -109,29 +117,35 @@ export function TripExpensesPanel({
         api<PageResponse<TripExpense>>(
           `/v1/trips/${tripId}/expenses?page=${expensePage}&pageSize=${PAGE_SIZE}`,
         ),
-        api<PageResponse<MemberBalance>>(
+        api<BalancesPageResponse>(
           `/v1/trips/${tripId}/balances?page=${balancePage}&pageSize=${PAGE_SIZE}`,
         ),
       ]);
       if (gen !== loadGenRef.current) return;
       setBudget(budgetRes.budget);
+      setBudgetVersion(budgetRes.version);
       setTotalSpentServer(budgetRes.totalSpent ?? null);
       setBudgetInput(budgetRes.budget ?? '');
       setParticipants(participantsRes.items);
       setExpenses(expensesRes.items);
       setExpenseTotal(expensesRes.total);
       setBalances(balancesRes.items);
+      setGroupNetServer(balancesRes.groupNet ?? null);
       setBalanceTotal(balancesRes.total);
 
-      const activeMembers = participantsRes.items.filter((m) => m.active);
-      setPayerMemberId((prev) =>
-        activeMembers.some((m) => m.memberId === prev) ? prev : (activeMembers[0]?.memberId ?? ''),
-      );
-      setParticipantIds((prev) => {
-        const activeSet = new Set(activeMembers.map((m) => m.memberId));
-        const kept = prev.filter((id) => activeSet.has(id));
-        return kept.length > 0 ? kept : activeMembers.map((m) => m.memberId);
-      });
+      if (!editingIdRef.current) {
+        const activeMembers = participantsRes.items.filter((m) => m.active);
+        setPayerMemberId((prev) =>
+          activeMembers.some((m) => m.memberId === prev)
+            ? prev
+            : (activeMembers[0]?.memberId ?? ''),
+        );
+        setParticipantIds((prev) => {
+          const activeSet = new Set(activeMembers.map((m) => m.memberId));
+          const kept = prev.filter((id) => activeSet.has(id));
+          return kept.length > 0 ? kept : activeMembers.map((m) => m.memberId);
+        });
+      }
     } catch (err) {
       if (gen === loadGenRef.current) handleFailure(err);
     } finally {
@@ -140,9 +154,15 @@ export function TripExpensesPanel({
   }, [tripId, expensePage, balancePage, handleFailure]);
 
   useEffect(() => {
+    editingIdRef.current = editingId;
+  }, [editingId]);
+
+  useEffect(() => {
     setExpensePage(1);
     setBalancePage(1);
+    editingIdRef.current = null;
     setEditingId(null);
+    setEditingPreservedIds([]);
   }, [tripId]);
 
   useEffect(() => {
@@ -156,16 +176,56 @@ export function TripExpensesPanel({
   };
 
   const activeParticipants = participants.filter((m) => m.active);
+  const preservedSet = new Set(editingPreservedIds);
+  const selectableParticipants = editingId
+    ? participants.filter((m) => m.active || preservedSet.has(m.memberId))
+    : activeParticipants;
+  const hasInactiveSelectable = selectableParticipants.some((m) => !m.active);
   const totalSpent =
     totalSpentServer !== null
       ? BigInt(totalSpentServer)
       : balances.reduce((sum, item) => sum + BigInt(item.paid), 0n);
-  const groupNetBalance = balances.reduce((sum, item) => sum + BigInt(item.balance), 0n);
+  const groupNetBalance =
+    groupNetServer !== null
+      ? BigInt(groupNetServer)
+      : balances.reduce((sum, item) => sum + BigInt(item.balance), 0n);
   const budgetValue = budget !== null ? BigInt(budget) : null;
   const overBudgetBy =
     budgetValue !== null && totalSpent > budgetValue ? totalSpent - budgetValue : 0n;
   const remaining =
     budgetValue !== null && totalSpent <= budgetValue ? budgetValue - totalSpent : 0n;
+
+  async function persistBudget(nextBudget: string | null) {
+    if (!isOwner || busy) return;
+    setError('');
+    setStatus('');
+    setBusy(true);
+    try {
+      const updated = await api<{ budget: string | null; version: number }>(
+        `/v1/trips/${tripId}/budget`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ budget: nextBudget, expectedVersion: budgetVersion }),
+        },
+      );
+      setBudget(updated.budget);
+      setBudgetVersion(updated.version);
+      setBudgetInput(updated.budget ?? '');
+      setStatus(updated.budget === null ? 'Trip budget cleared.' : 'Trip budget updated.');
+    } catch (err) {
+      if (err instanceof ApiFailure && err.status === 409) {
+        await loadAll();
+        setError(
+          err.message ||
+            'Trip budget was updated elsewhere. Latest budget loaded — please try again.',
+        );
+      } else {
+        handleFailure(err);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function saveBudget(event: FormEvent) {
     event.preventDefault();
@@ -173,47 +233,37 @@ export function TripExpensesPanel({
     setError('');
     setStatus('');
     const trimmed = budgetInput.trim();
-    if (!/^[0-9]+$/.test(trimmed)) {
-      setError('Budget must be a non-negative integer VND amount.');
+    if (trimmed === '') {
+      await persistBudget(null);
       return;
     }
-    setBusy(true);
-    try {
-      const updated = await api<{ budget: string }>(`/v1/trips/${tripId}/budget`, {
-        method: 'PATCH',
-        body: JSON.stringify({ budget: trimmed }),
-      });
-      setBudget(updated.budget);
-      setBudgetInput(updated.budget);
-      setStatus('Trip budget updated.');
-    } catch (err) {
-      handleFailure(err);
-    } finally {
-      setBusy(false);
+    if (!/^[0-9]+$/.test(trimmed)) {
+      setError('Budget must be a non-negative integer VND amount or left empty to clear.');
+      return;
     }
+    await persistBudget(trimmed);
   }
 
   function startEdit(expense: TripExpense) {
-    const activeSet = new Set(activeParticipants.map((p) => p.memberId));
+    const preserved = Array.from(
+      new Set([expense.payerMemberId, ...expense.shares.map((s) => s.memberId)]),
+    );
+    editingIdRef.current = expense.id;
     setEditingId(expense.id);
+    setEditingPreservedIds(preserved);
     setAmountInput(expense.amount);
     setDescriptionInput(expense.description);
     setIncurredOnInput(expense.incurredOn);
-    setPayerMemberId(
-      activeSet.has(expense.payerMemberId)
-        ? expense.payerMemberId
-        : (activeParticipants[0]?.memberId ?? ''),
-    );
-    const activeShares = expense.shares.map((s) => s.memberId).filter((id) => activeSet.has(id));
-    setParticipantIds(
-      activeShares.length > 0 ? activeShares : activeParticipants.map((p) => p.memberId),
-    );
+    setPayerMemberId(expense.payerMemberId);
+    setParticipantIds(expense.shares.map((s) => s.memberId));
     setError('');
     setStatus('');
   }
 
   function resetExpenseForm() {
+    editingIdRef.current = null;
     setEditingId(null);
+    setEditingPreservedIds([]);
     setAmountInput('');
     setDescriptionInput('');
     setIncurredOnInput(defaultDate || '2026-12-01');
@@ -244,7 +294,7 @@ export function TripExpensesPanel({
       return;
     }
     if (!payerMemberId || participantIds.length === 0) {
-      setError('Select an active payer and at least one participant.');
+      setError('Select a payer and at least one participant.');
       return;
     }
 
@@ -370,6 +420,11 @@ export function TripExpensesPanel({
                 <button type="submit" className="itinerary-primary" disabled={busy}>
                   Save budget
                 </button>
+                {budget !== null && (
+                  <button type="button" onClick={() => void persistBudget(null)} disabled={busy}>
+                    Clear budget
+                  </button>
+                )}
               </div>
             </form>
           )}
@@ -478,23 +533,27 @@ export function TripExpensesPanel({
                   onChange={(e) => setPayerMemberId(e.target.value)}
                   disabled={busy}
                 >
-                  {activeParticipants.map((m) => (
+                  {selectableParticipants.map((m) => (
                     <option key={m.memberId} value={m.memberId}>
-                      {m.displayName}
+                      {m.active ? m.displayName : `${m.displayName} (inactive)`}
                     </option>
                   ))}
                 </select>
               </label>
               <fieldset className="expenses-participants" disabled={busy}>
-                <legend>Split equally among active members</legend>
-                {activeParticipants.map((m) => (
+                <legend>
+                  {hasInactiveSelectable
+                    ? 'Split equally among members (includes inactive historical members)'
+                    : 'Split equally among active members'}
+                </legend>
+                {selectableParticipants.map((m) => (
                   <label key={m.memberId} className="expenses-check">
                     <input
                       type="checkbox"
                       checked={participantIds.includes(m.memberId)}
                       onChange={() => toggleParticipant(m.memberId)}
                     />
-                    <span>{m.displayName}</span>
+                    <span>{m.active ? m.displayName : `${m.displayName} (inactive)`}</span>
                   </label>
                 ))}
               </fieldset>

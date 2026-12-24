@@ -1,0 +1,43 @@
+# Issues #53 & #62 collaborative planning acceptance evidence
+
+Date: 24 December 2026 (UTC). Branch: `feat/53-trip-invitations` (merged with `origin/main` at `e681a57`).
+Source build SHA-256: `4fb298c500f1d14ad0fa6510f71c273d08972cb9e877ae1b9524295644743e9e`.
+Computed via `python3 tools/identify_build.py` over application, test, workflow, and configuration files.
+See [data model](data-model.md) and [OpenAPI contract](contracts/openapi.json).
+
+## Environment and actual outcomes
+
+Linux, Node 24, Docker PostgreSQL 16 (`postgres:16-alpine`, `vivu-postgres-1` on `127.0.0.1:55432`) with disposable isolated databases created per Jest integration suite via `TEST_DATABASE_URL=postgresql://vivu:vivu@127.0.0.1:55432/vivu_test`.
+
+| Check | Actual outcome |
+|---|---|
+| `python3 tools/validate_docs.py` | Exit0: Markdown docs, features, stories, scenarios, contracts, and evidence traceability passed. |
+| `python3 tools/test_validate_docs.py` | Exit0: 4/4 validator regression tests passed. |
+| `npm run lint` | Exit0: 0 errors, 2 pre-existing warnings (`VietnamMap.tsx`, `maps-review/main.tsx`). |
+| `npm run typecheck` | Exit0: `@vivu/api` and `@vivu/web` TypeScript checks passed. |
+| `npm run build` | Exit0: NestJS API (`nest build`) and Vite web bundle (`tsc -b && vite build`) built cleanly. |
+| `npm run db:check` | Exit0: `drizzle-kit check` verified `0005_trip_invitations.sql`, `schema.ts`, snapshot, and journal. |
+| `npm run format:check` | Exit0: Prettier check passed across all matched files. |
+| `node tools/verify-ci-tests.cjs` (PostgreSQL 16) | Exit0: API Jest `26/26` suites, `281/281` tests passed (`0` skipped, including `collaboration.spec.ts`, `trips.service.spec.ts`, `drizzle-migrations.spec.ts`, `accounts-migrations.spec.ts`); Web Vitest `13/13` files, `77/77` tests passed (`0` skipped, including `Collaboration.spec.tsx` `6/6`). |
+| `git diff --check` | Exit0: no whitespace or conflict-marker issues. |
+
+Playwright browser E2E (`npm run test:e2e`) was not executed in this local pass and no collaboration-specific Playwright E2E spec exists yet. No deployment or production-database upgrade is claimed.
+
+## US013 scenario mapping
+
+| Scenario | Verification and actual result |
+|---|---|
+| US013-AC01 | Pass. `collaboration.spec.ts` verifies Owner creates email-bound single-use `EDITOR`/`VIEWER` 6-character code (`[A-Z0-9]{6}` with letter + digit), 7-day (`168 hours`) expiry, HMAC-SHA256 `code_hash` stored in `trip_invitations`, no `invitationUrl`/`code_hash` leaked, `GET /invitations` returns active pending invites without secret codes, and non-members (`404`) / non-Owners (`403`) / invalid inputs (`400`) are rejected with zero persistence. `Collaboration.spec.tsx` verifies Owner create, copy, pending-list reload, 400 `fieldErrors` feedback, and revoke flows. |
+| US013-AC02 | Pass. `collaboration.spec.ts` verifies matching verified Traveler accepts uppercase or lowercase code, concurrent double-accept resolves `[200, 404]` with single consumption, membership is created or reactivated reusing the same `member.id`, and `GET /trips` persists `role` and `memberCount`. `Collaboration.spec.tsx` verifies whitespace-padded lowercase paste, in-flight disabled controls, refresh isolation, and My Trips role/count rendering. |
+| US013-AC03 | Pass. `collaboration.spec.ts` verifies wrong email (`404`), malformed codes (`400`), unknown/expired/revoked/used codes (`404`), unauthenticated (`401`), unverified account (`401`), non-Traveler Admin (`403` without consuming invite), re-revoking (`404`), and per-account rate limiting (`429` with `Retry-After > 0` isolated per account). `Collaboration.spec.tsx` verifies `404`, `429 Retry-After`, `403`, and `401` UI handling. |
+| US013-AC04 | Pass. `collaboration.spec.ts` verifies active `EDITOR` and active `OWNER` accepting repeated invitations preserve existing active roles, consume the code, and keep exact member row count without duplication. |
+
+## US014 scenario mapping
+
+| Scenario | Verification and actual result |
+|---|---|
+| US014-AC01 | Pass. `collaboration.spec.ts` verifies Owner promotes `VIEWER` to `EDITOR` (`PATCH /members/:id`), and Editor immediately performs valid Activity `POST`, `PATCH`, and `DELETE` while remaining blocked (`403`) from Trip-Owner-only mutations (`PATCH /trips/:id`, invitations, member management). |
+| US014-AC02 | Pass. `collaboration.spec.ts` verifies `VIEWER` direct API writes (`POST /activities`, `PATCH /trips/:id`, member/invitation mutations) return `403` with zero database mutation (`activities` count remains `0`), while `GET /members` masks emails from non-Owners. `Collaboration.spec.tsx` verifies `Itinerary` → `Group` drawer hides Owner write controls and never fetches `/invitations`. |
+| US014-AC03 | Pass. `collaboration.spec.ts` verifies `DELETE /members/:id` (`204`) immediately denies private Trip reads/writes (`GET /trips/:id`, `GET /itinerary`, `GET /members`, `POST /activities` return `404`), excludes the Trip from `GET /trips`, revokes outstanding invitations for that email, and returns `404` on subsequent mutations against the inactive member. `Collaboration.spec.tsx` verifies confirmation guard before deactivation (cancel triggers zero `DELETE` calls) and refreshes both member and invitation lists after confirmation. |
+| US014-AC04 | Pass. `collaboration.spec.ts` verifies attempting to demote (`PATCH`) or remove (`DELETE`) the sole active Owner returns `409` and leaves `trip_members` unchanged (`role = 'OWNER', active = true`). |
+| US014-AC05 | Pass. `collaboration.spec.ts` verifies removing a member referenced by a test-only `historical_shares(member_id uuid references trip_members(id), amount bigint)` foreign key sets `active = false` while preserving the historical share row (`12345`) and reuses the exact same `member.id` upon re-invitation. Real expense/share tables ship under US015–US016 (PR #77). |

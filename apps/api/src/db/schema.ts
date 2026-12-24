@@ -73,6 +73,54 @@ export const users = pgTable(
   ],
 );
 
+export const decisionAudit = pgTable(
+  'decision_audit',
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    targetType: text('target_type').notNull(),
+    targetId: text('target_id').notNull(),
+    targetVersion: integer('target_version').notNull(),
+    action: text().notNull(),
+    reason: text(),
+    decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    previousState: text('previous_state').notNull(),
+    resultingState: text('resulting_state').notNull(),
+  },
+  (table) => [
+    unique('decision_audit_target_version_key').on(
+      table.targetType,
+      table.targetId,
+      table.targetVersion,
+    ),
+    check('decision_audit_version_positive', sql`${table.targetVersion} > 0`),
+    check(
+      'decision_audit_action_matches_target',
+      sql`(${table.targetType} in ('PROFILE','LISTING') and ${table.action} in ('APPROVE','REJECT'))
+        or (${table.targetType} in ('LISTING','REVIEW') and ${table.action} in ('HIDE','RESTORE'))`,
+    ),
+    check(
+      'decision_audit_reason_required',
+      sql`${table.action} = 'APPROVE' or (${table.reason} is not null and length(btrim(${table.reason})) > 0)`,
+    ),
+  ],
+);
+
+export const reviewSetVersions = pgTable(
+  'review_set_versions',
+  {
+    recordId: text('record_id').primaryKey(),
+    version: bigint({ mode: 'bigint' })
+      .default(sql`1`)
+      .notNull(),
+  },
+  (table) => [check('review_set_versions_positive', sql`${table.version} > 0`)],
+);
+
 export const sessions = pgTable(
   'sessions',
   {
@@ -154,6 +202,7 @@ export const tripMembers = pgTable(
       name: 'trip_members_user_id_fkey',
     }),
     unique('trip_members_trip_id_user_id_key').on(table.tripId, table.userId),
+    unique('trip_members_trip_id_id_key').on(table.tripId, table.id),
     check(
       'trip_members_role_check',
       sql`role = ANY (ARRAY['OWNER'::text, 'EDITOR'::text, 'VIEWER'::text])`,
@@ -329,15 +378,16 @@ export const expenses = pgTable(
       .notNull(),
   },
   (table) => [
+    unique('expenses_trip_id_id_key').on(table.tripId, table.id),
     foreignKey({
       columns: [table.tripId],
       foreignColumns: [trips.id],
       name: 'expenses_trip_id_fkey',
     }).onDelete('cascade'),
     foreignKey({
-      columns: [table.payerMemberId],
-      foreignColumns: [tripMembers.id],
-      name: 'expenses_payer_member_id_fkey',
+      columns: [table.tripId, table.payerMemberId],
+      foreignColumns: [tripMembers.tripId, tripMembers.id],
+      name: 'expenses_trip_payer_member_fkey',
     }).onDelete('restrict'),
     check('expenses_amount_vnd_check', sql`amount_vnd > 0`),
     check('expenses_description_check', sql`length(btrim(description)) > 0`),
@@ -348,6 +398,7 @@ export const expenses = pgTable(
 export const expenseShares = pgTable(
   'expense_shares',
   {
+    tripId: uuid('trip_id').notNull(),
     expenseId: uuid('expense_id').notNull(),
     memberId: uuid('member_id').notNull(),
     amountVnd: bigint('amount_vnd', { mode: 'bigint' }).notNull(),
@@ -355,16 +406,42 @@ export const expenseShares = pgTable(
   (table) => [
     primaryKey({ columns: [table.expenseId, table.memberId], name: 'expense_shares_pkey' }),
     foreignKey({
-      columns: [table.expenseId],
-      foreignColumns: [expenses.id],
-      name: 'expense_shares_expense_id_fkey',
+      columns: [table.tripId, table.expenseId],
+      foreignColumns: [expenses.tripId, expenses.id],
+      name: 'expense_shares_trip_expense_fkey',
     }).onDelete('cascade'),
     foreignKey({
-      columns: [table.memberId],
-      foreignColumns: [tripMembers.id],
-      name: 'expense_shares_member_id_fkey',
+      columns: [table.tripId, table.memberId],
+      foreignColumns: [tripMembers.tripId, tripMembers.id],
+      name: 'expense_shares_trip_member_fkey',
     }).onDelete('restrict'),
     check('expense_shares_amount_vnd_check', sql`amount_vnd >= 0`),
     index('expense_shares_member_idx').on(table.memberId),
+    index('expense_shares_trip_member_idx').on(table.tripId, table.memberId),
+  ],
+);
+
+export const tripInvitations = pgTable(
+  'trip_invitations',
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    email: text().notNull(),
+    role: text().notNull(),
+    codeHash: text('code_hash').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('trip_invitations_trip_email').on(t.tripId, t.email),
+    check('trip_invitations_role', sql`role in ('EDITOR','VIEWER')`),
+    check(
+      'trip_invitations_email',
+      sql`email=lower(btrim(email)) and length(email) between 1 and 254`,
+    ),
+    check('trip_invitations_state', sql`consumed_at is null or revoked_at is null`),
   ],
 );

@@ -12,12 +12,18 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 export class BudgetUpdateDto {
+  @ValidateIf((_, value) => value !== null)
   @IsString()
   @Matches(/^[0-9]+$/)
-  budget!: string;
+  budget!: string | null;
+
+  @IsInt()
+  @Min(0)
+  expectedVersion!: number;
 }
 
 export class ExpenseWriteDto {

@@ -1,7 +1,7 @@
 # Tasks for US015 Record budget and shared expenses
 
-Local API and UI verification passed for issue #54 on `feat/54-trip-budgets-expenses`.
-See [acceptance evidence](../acceptance-evidence.md) and `docs/issue-54-acceptance-evidence.md`.
+Local API, UI, and browser E2E verification passed for issue #54 on `feat/54-trip-budgets-expenses`.
+See [acceptance evidence](../acceptance-evidence.md).
 
 ## Prerequisites
 

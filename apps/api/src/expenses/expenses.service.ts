@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -57,6 +58,7 @@ export class ExpensesService {
     tripId: string,
     payerMemberId: string,
     participantMemberIds: readonly string[],
+    preservedMemberIds: ReadonlySet<string> = new Set(),
   ) {
     const memberRows = await tx
       .select({ id: tripMembers.id, active: tripMembers.active })
@@ -64,15 +66,20 @@ export class ExpensesService {
       .where(eq(tripMembers.tripId, tripId))
       .orderBy(asc(tripMembers.id))
       .for('update');
-    const activeIds = new Set(memberRows.filter((m) => m.active).map((m) => m.id));
+    const allowedIds = new Set(
+      memberRows.filter((m) => m.active || preservedMemberIds.has(m.id)).map((m) => m.id),
+    );
     if (
-      !activeIds.has(payerMemberId) ||
+      !allowedIds.has(payerMemberId) ||
       participantMemberIds.length === 0 ||
-      participantMemberIds.some((id) => !activeIds.has(id))
+      participantMemberIds.some((id) => !allowedIds.has(id))
     ) {
       throw new BadRequestException({
         code: 'INVALID_EXPENSE_PARTICIPANTS',
-        message: 'Payer and all participants must be active members of this trip.',
+        message:
+          preservedMemberIds.size > 0
+            ? 'Payer and all participants must be active members of this trip or already recorded on this expense.'
+            : 'Payer and all participants must be active members of this trip.',
       });
     }
   }
@@ -97,9 +104,15 @@ export class ExpensesService {
   }
 
   async updateBudget(userId: string, tripId: string, input: BudgetUpdateDto) {
-    const budget = parseNonNegativeVnd(input.budget, 'budget');
+    const budget = input.budget === null ? null : parseNonNegativeVnd(input.budget, 'budget');
     return this.db.ormTransaction(async (tx) => {
-      await this.authorize(tx, userId, tripId, true, true);
+      const { trip } = await this.authorize(tx, userId, tripId, true, true);
+      if (trip.version !== input.expectedVersion) {
+        throw new ConflictException({
+          code: 'STALE_TRIP_VERSION',
+          message: 'Trip version is stale. Reload the latest budget before saving.',
+        });
+      }
       const [updated] = await tx
         .update(trips)
         .set({
@@ -117,7 +130,7 @@ export class ExpensesService {
         startDate: formatDate(updated.startDate),
         endDate: formatDate(updated.endDate),
         timezone: updated.timezone,
-        budget: (updated.budgetVnd ?? 0n).toString(),
+        budget: updated.budgetVnd === null ? null : updated.budgetVnd.toString(),
         version: updated.version,
       };
     });
@@ -167,9 +180,12 @@ export class ExpensesService {
           .select()
           .from(expenseShares)
           .where(
-            inArray(
-              expenseShares.expenseId,
-              rows.map((r) => r.id),
+            and(
+              eq(expenseShares.tripId, tripId),
+              inArray(
+                expenseShares.expenseId,
+                rows.map((r) => r.id),
+              ),
             ),
           )
           .orderBy(asc(expenseShares.memberId));
@@ -227,6 +243,7 @@ export class ExpensesService {
 
       await tx.insert(expenseShares).values(
         computedShares.map((s) => ({
+          tripId,
           expenseId: created.id,
           memberId: s.memberId,
           amountVnd: s.amount,
@@ -264,13 +281,28 @@ export class ExpensesService {
     return this.db.ormTransaction(async (tx) => {
       await this.authorize(tx, userId, tripId, true, true);
       const [existing] = await tx
-        .select({ id: expenses.id })
+        .select({ id: expenses.id, payerMemberId: expenses.payerMemberId })
         .from(expenses)
         .where(and(eq(expenses.id, expenseId), eq(expenses.tripId, tripId)))
         .for('update');
       if (!existing) throw new NotFoundException('Expense not found');
 
-      await this.lockTripMembersAndValidate(tx, tripId, input.payerMemberId, uniqueParticipants);
+      const existingShares = await tx
+        .select({ memberId: expenseShares.memberId })
+        .from(expenseShares)
+        .where(and(eq(expenseShares.tripId, tripId), eq(expenseShares.expenseId, expenseId)));
+      const preservedMemberIds = new Set<string>([
+        existing.payerMemberId,
+        ...existingShares.map((s) => s.memberId),
+      ]);
+
+      await this.lockTripMembersAndValidate(
+        tx,
+        tripId,
+        input.payerMemberId,
+        uniqueParticipants,
+        preservedMemberIds,
+      );
 
       const [updated] = await tx
         .update(expenses)
@@ -284,9 +316,12 @@ export class ExpensesService {
         .where(and(eq(expenses.id, expenseId), eq(expenses.tripId, tripId)))
         .returning();
 
-      await tx.delete(expenseShares).where(eq(expenseShares.expenseId, expenseId));
+      await tx
+        .delete(expenseShares)
+        .where(and(eq(expenseShares.tripId, tripId), eq(expenseShares.expenseId, expenseId)));
       await tx.insert(expenseShares).values(
         computedShares.map((s) => ({
+          tripId,
           expenseId,
           memberId: s.memberId,
           amountVnd: s.amount,
@@ -330,25 +365,25 @@ export class ExpensesService {
         paid: string;
         allocated: string;
         total: number;
+        groupNet: string;
       }>(sql`
         with paid_totals as (
-          select payer_member_id as member_id, sum(amount_vnd)::numeric(38, 0)::text as total_paid
+          select payer_member_id as member_id, sum(amount_vnd)::numeric(38, 0) as total_paid
           from expenses
           where trip_id = ${tripId}
           group by payer_member_id
         ),
         allocated_totals as (
-          select s.member_id, sum(s.amount_vnd)::numeric(38, 0)::text as total_allocated
+          select s.member_id, sum(s.amount_vnd)::numeric(38, 0) as total_allocated
           from expense_shares s
-          inner join expenses e on e.id = s.expense_id
-          where e.trip_id = ${tripId}
+          where s.trip_id = ${tripId}
           group by s.member_id
         ),
         relevant_members as (
           select
             tm.id as member_id,
-            coalesce(p.total_paid, '0') as paid,
-            coalesce(a.total_allocated, '0') as allocated
+            coalesce(p.total_paid, 0::numeric(38, 0)) as paid,
+            coalesce(a.total_allocated, 0::numeric(38, 0)) as allocated
           from trip_members tm
           left join paid_totals p on p.member_id = tm.id
           left join allocated_totals a on a.member_id = tm.id
@@ -357,37 +392,56 @@ export class ExpensesService {
         )
         select
           member_id as "memberId",
-          paid,
-          allocated,
-          count(*) over ()::int as total
+          paid::text as paid,
+          allocated::text as allocated,
+          count(*) over ()::int as total,
+          coalesce(sum(paid - allocated) over (), 0)::numeric(38, 0)::text as "groupNet"
         from relevant_members
         order by member_id asc
         limit ${pageSize} offset ${offset}
       `);
 
       let total = rows[0]?.total ?? 0;
+      let groupNet = rows[0]?.groupNet ?? '0';
       if (rows.length === 0) {
-        const countRes = await tx.execute<{ total: number }>(sql`
-          select count(*)::int as total
-          from trip_members tm
-          where tm.trip_id = ${tripId}
-            and (
-              tm.active = true
-              or exists (select 1 from expenses e where e.trip_id = ${tripId} and e.payer_member_id = tm.id)
-              or exists (
-                select 1 from expense_shares s
-                inner join expenses e on e.id = s.expense_id
-                where e.trip_id = ${tripId} and s.member_id = tm.id
-              )
-            )
+        const summaryRes = await tx.execute<{ total: number; groupNet: string }>(sql`
+          with paid_totals as (
+            select payer_member_id as member_id, sum(amount_vnd)::numeric(38, 0) as total_paid
+            from expenses
+            where trip_id = ${tripId}
+            group by payer_member_id
+          ),
+          allocated_totals as (
+            select s.member_id, sum(s.amount_vnd)::numeric(38, 0) as total_allocated
+            from expense_shares s
+            where s.trip_id = ${tripId}
+            group by s.member_id
+          ),
+          relevant_members as (
+            select
+              tm.id as member_id,
+              coalesce(p.total_paid, 0::numeric(38, 0)) as paid,
+              coalesce(a.total_allocated, 0::numeric(38, 0)) as allocated
+            from trip_members tm
+            left join paid_totals p on p.member_id = tm.id
+            left join allocated_totals a on a.member_id = tm.id
+            where tm.trip_id = ${tripId}
+              and (tm.active = true or p.total_paid is not null or a.total_allocated is not null)
+          )
+          select
+            count(*)::int as total,
+            coalesce(sum(paid - allocated), 0)::numeric(38, 0)::text as "groupNet"
+          from relevant_members
         `);
-        total = countRes.rows[0]?.total ?? 0;
+        total = summaryRes.rows[0]?.total ?? 0;
+        groupNet = summaryRes.rows[0]?.groupNet ?? '0';
       }
 
       return {
         page,
         pageSize,
         total,
+        groupNet,
         items: rows.map((row) => ({
           memberId: row.memberId,
           paid: row.paid,
