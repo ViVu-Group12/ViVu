@@ -15,6 +15,7 @@
     "verify": "python3 tools/validate_docs.py && npm run lint && npm run typecheck && npm test",
     "dev:api": "npm run start:dev -w @vivu/api",
     "dev:web": "npm run dev -w @vivu/web",
+    "db:check": "npm run db:check -w @vivu/api",
     "db:migrate": "npm run db:migrate -w @vivu/api",
     "db:generate": "npm run db:generate -w @vivu/api",
     "db:seed": "npm run db:seed -w @vivu/api",
