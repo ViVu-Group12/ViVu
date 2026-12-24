@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { and, asc, eq, gt, inArray, lt, or, sql } from 'drizzle-orm';
 import { Database } from '../database.js';
-import { activities, tripDays, tripMembers, trips } from '../db/index.js';
+import { activities, expenses, tripDays, tripMembers, trips } from '../db/index.js';
 import { CreateTripDto, UpdateTripDto } from './dto.js';
 
 function getDatesInRange(start: string, end: string): string[] {
@@ -254,6 +254,8 @@ export class TripsService {
       if (found[0].ownerId !== userId) {
         throw new ForbiddenException('Only the Trip Owner can delete this Trip');
       }
+      // Delete expenses (cascading expense_shares) before trips so ON DELETE RESTRICT on member FKs passes.
+      await tx.delete(expenses).where(eq(expenses.tripId, tripId));
       await tx.delete(trips).where(eq(trips.id, tripId));
     });
   }

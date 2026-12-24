@@ -291,7 +291,11 @@ describe('TripsService US003/US004', () => {
   });
 
   it('deletes only the locked selected Trip', async () => {
-    const { service, query } = harness([{ rows: [{ owner_id: ownerId }] }, { rows: [] }]);
+    const { service, query } = harness([
+      { rows: [{ owner_id: ownerId }] },
+      { rows: [] },
+      { rows: [] },
+    ]);
     await expect(service.remove(ownerId, tripId, tripId)).resolves.toBeUndefined();
     const deleteCall = query.mock.calls.find((call) => {
       const text = typeof call[0] === 'string' ? call[0] : (call[0] as any)?.text;

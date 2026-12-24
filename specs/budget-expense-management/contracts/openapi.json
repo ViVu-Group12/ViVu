@@ -3,7 +3,7 @@
   "info": {
     "title": "ViVu Budget and Expense Management",
     "version": "0.1.0",
-    "description": "Proposed API contract, not a running service. Related policies require team approval."
+    "description": "Active API contract for Trip budgets, shared expenses, deterministic integer-VND splits, and exact member balances under /api/v1."
   },
   "servers": [
     {
@@ -18,13 +18,71 @@
   ],
   "paths": {
     "/trips/{tripId}/budget": {
+      "get": {
+        "summary": "Read Trip budget summary and server total spent",
+        "description": "Active Trip members only; nonmembers and inactive members receive 404. Returns current budget limit (or null), server-computed totalSpent across all expenses, and Trip version.",
+        "operationId": "003_collaboration_expenses_get_trips_tripId_budget",
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current budget limit, server totalSpent across all expenses, and Trip version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid Trip ID format.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing resource or hidden by resource access policy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "patch": {
-        "summary": "Update budget",
-        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "summary": "Update or clear Trip budget",
+        "description": "Trip Owner only. Enforces BR19–BR24, BR30 and optimistic locking via expectedVersion; accepts integer VND string or null to clear the budget limit.",
         "operationId": "003_collaboration_expenses_patch_trips_tripId_budget",
         "responses": {
           "200": {
-            "description": "Successful operation; server authorization and business rules have been applied.",
+            "description": "Budget updated and Trip version incremented atomically.",
             "content": {
               "application/json": {
                 "schema": {
@@ -54,7 +112,7 @@
             }
           },
           "403": {
-            "description": "Role or operation not permitted.",
+            "description": "Role or operation not permitted (OWNER_ONLY_FINANCIAL_WRITE) or CSRF failure.",
             "content": {
               "application/json": {
                 "schema": {
@@ -74,7 +132,7 @@
             }
           },
           "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
+            "description": "Stale Trip version conflict (STALE_TRIP_VERSION); no mutation applied.",
             "content": {
               "application/json": {
                 "schema": {
@@ -107,14 +165,86 @@
         }
       }
     },
+    "/trips/{tripId}/participants": {
+      "get": {
+        "summary": "List Trip members eligible or recorded in expense shares",
+        "description": "Active Trip members only; returns current active status and display names including deactivated historical participants.",
+        "operationId": "003_collaboration_expenses_get_trips_tripId_participants",
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trip participant roster for resolving payer and historical share names.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TripParticipant"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid Trip ID format.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing resource or hidden by resource access policy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/trips/{tripId}/expenses": {
       "get": {
         "summary": "Read Expense history",
-        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Active Trip members only. Returns paginated Trip expenses and stored exact integer-VND shares (BR19–BR24, BR30).",
         "operationId": "003_collaboration_expenses_get_trips_tripId_expenses",
         "responses": {
           "200": {
-            "description": "Successful operation; server authorization and business rules have been applied.",
+            "description": "Paginated expense history with stored shares.",
             "content": {
               "application/json": {
                 "schema": {
@@ -152,7 +282,7 @@
             }
           },
           "400": {
-            "description": "Invalid input; no partial mutation.",
+            "description": "Invalid Trip ID or pagination bounds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -171,28 +301,8 @@
               }
             }
           },
-          "403": {
-            "description": "Role or operation not permitted.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Missing resource or hidden by resource access policy.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
             "content": {
               "application/json": {
                 "schema": {
@@ -233,11 +343,11 @@
       },
       "post": {
         "summary": "Create Expense with shares",
-        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Trip Owner only. Atomically validates active same-Trip payer/participants and commits the expense with deterministic integer-VND equal shares (BR19–BR24, BR30).",
         "operationId": "003_collaboration_expenses_post_trips_tripId_expenses",
         "responses": {
           "201": {
-            "description": "Successful operation; server authorization and business rules have been applied.",
+            "description": "Expense and exact shares committed atomically.",
             "content": {
               "application/json": {
                 "schema": {
@@ -247,7 +357,7 @@
             }
           },
           "400": {
-            "description": "Invalid input; no partial mutation.",
+            "description": "Invalid input or non-active/cross-Trip member; no partial mutation.",
             "content": {
               "application/json": {
                 "schema": {
@@ -267,7 +377,7 @@
             }
           },
           "403": {
-            "description": "Role or operation not permitted.",
+            "description": "Role or operation not permitted (OWNER_ONLY_FINANCIAL_WRITE) or CSRF failure.",
             "content": {
               "application/json": {
                 "schema": {
@@ -278,16 +388,6 @@
           },
           "404": {
             "description": "Missing resource or hidden by resource access policy.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
             "content": {
               "application/json": {
                 "schema": {
@@ -323,11 +423,11 @@
     "/trips/{tripId}/expenses/{expenseId}": {
       "patch": {
         "summary": "Update Expense and shares",
-        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Trip Owner only. Atomically updates the expense and recomputes exact integer-VND shares; preserves already-referenced inactive members on that expense while rejecting newly added inactive members (BR19–BR24, BR30).",
         "operationId": "003_collaboration_expenses_patch_trips_tripId_expenses_expenseId",
         "responses": {
           "200": {
-            "description": "Successful operation; server authorization and business rules have been applied.",
+            "description": "Expense and shares updated atomically.",
             "content": {
               "application/json": {
                 "schema": {
@@ -337,7 +437,7 @@
             }
           },
           "400": {
-            "description": "Invalid input; no partial mutation.",
+            "description": "Invalid input or unauthorized/newly added inactive member; no partial mutation.",
             "content": {
               "application/json": {
                 "schema": {
@@ -357,7 +457,7 @@
             }
           },
           "403": {
-            "description": "Role or operation not permitted.",
+            "description": "Role or operation not permitted (OWNER_ONLY_FINANCIAL_WRITE) or CSRF failure.",
             "content": {
               "application/json": {
                 "schema": {
@@ -368,16 +468,6 @@
           },
           "404": {
             "description": "Missing resource or hidden by resource access policy.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
             "content": {
               "application/json": {
                 "schema": {
@@ -420,14 +510,14 @@
       },
       "delete": {
         "summary": "Delete Expense and shares",
-        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Trip Owner only. Atomically removes the expense and its dependent shares (BR19–BR24, BR30).",
         "operationId": "003_collaboration_expenses_delete_trips_tripId_expenses_expenseId",
         "responses": {
           "204": {
-            "description": "Operation completed without response content."
+            "description": "Expense and shares deleted without response content."
           },
           "400": {
-            "description": "Invalid input; no partial mutation.",
+            "description": "Invalid Trip ID or Expense ID format.",
             "content": {
               "application/json": {
                 "schema": {
@@ -447,7 +537,7 @@
             }
           },
           "403": {
-            "description": "Role or operation not permitted.",
+            "description": "Role or operation not permitted (OWNER_ONLY_FINANCIAL_WRITE) or CSRF failure.",
             "content": {
               "application/json": {
                 "schema": {
@@ -458,16 +548,6 @@
           },
           "404": {
             "description": "Missing resource or hidden by resource access policy.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
             "content": {
               "application/json": {
                 "schema": {
@@ -502,11 +582,11 @@
     "/trips/{tripId}/balances": {
       "get": {
         "summary": "Read exact balances",
-        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Active Trip members only. Computes paginated exact BigInt member balances and full-trip zero-sum groupNet inside one REPEATABLE READ READ ONLY snapshot (BR19–BR24, BR30).",
         "operationId": "003_collaboration_expenses_get_trips_tripId_balances",
         "responses": {
           "200": {
-            "description": "Successful operation; server authorization and business rules have been applied.",
+            "description": "Paginated member balances plus full-trip server groupNet.",
             "content": {
               "application/json": {
                 "schema": {
@@ -526,6 +606,11 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "groupNet": {
+                      "type": "string",
+                      "pattern": "^-?[0-9]+$",
+                      "description": "Full-trip server-computed sum of paid - allocated across all active and historical members (always '0' for a reconciled ledger)."
+                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -537,6 +622,7 @@
                     "page",
                     "pageSize",
                     "total",
+                    "groupNet",
                     "items"
                   ]
                 }
@@ -544,7 +630,7 @@
             }
           },
           "400": {
-            "description": "Invalid input; no partial mutation.",
+            "description": "Invalid Trip ID or pagination bounds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -563,28 +649,8 @@
               }
             }
           },
-          "403": {
-            "description": "Role or operation not permitted.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Missing resource or hidden by resource access policy.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
             "content": {
               "application/json": {
                 "schema": {
@@ -631,7 +697,7 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "vivu.sid",
-        "description": "Proposed cookie name. Server session; HttpOnly/Secure/SameSite, CSRF protection on mutations."
+        "description": "Server session cookie; HttpOnly/Secure/SameSite, CSRF protection on mutations."
       }
     },
     "schemas": {
@@ -666,18 +732,84 @@
           "balance"
         ]
       },
+      "BudgetSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "budget": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[0-9]+$"
+          },
+          "totalSpent": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "budget",
+          "totalSpent",
+          "version"
+        ]
+      },
+      "TripParticipant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "memberId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "EDITOR",
+              "VIEWER"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "memberId",
+          "role",
+          "active",
+          "displayName"
+        ]
+      },
       "BudgetUpdate": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "budget": {
             "type": "string",
+            "nullable": true,
             "pattern": "^[0-9]+$",
-            "description": "Integer VND serialized as digits to preserve precision; validate BIGINT bounds on the server."
+            "description": "Integer VND serialized as digits, or null to clear the Trip budget limit; validate BIGINT bounds on the server."
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Current Trip version required for optimistic locking."
           }
         },
         "required": [
-          "budget"
+          "budget",
+          "expectedVersion"
         ]
       },
       "Error": {
@@ -761,6 +893,8 @@
           "tripId",
           "payerMemberId",
           "amount",
+          "description",
+          "incurredOn",
           "shares"
         ]
       },
@@ -775,7 +909,9 @@
           },
           "description": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S"
           },
           "payerMemberId": {
             "type": "string",
@@ -784,6 +920,7 @@
           "participantMemberIds": {
             "type": "array",
             "minItems": 1,
+            "maxItems": 200,
             "uniqueItems": true,
             "items": {
               "type": "string",
@@ -834,8 +971,9 @@
           },
           "budget": {
             "type": "string",
+            "nullable": true,
             "pattern": "^[0-9]+$",
-            "description": "Integer VND serialized as digits to preserve precision; validate BIGINT bounds on the server."
+            "description": "Integer VND serialized as digits, or null when no Trip budget limit is set; validate BIGINT bounds on the server."
           },
           "version": {
             "type": "integer",
@@ -846,9 +984,11 @@
           "id",
           "ownerId",
           "title",
+          "destination",
           "startDate",
           "endDate",
           "timezone",
+          "budget",
           "version"
         ]
       }

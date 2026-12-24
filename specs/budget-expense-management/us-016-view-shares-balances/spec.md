@@ -2,8 +2,8 @@
 
 Feature: [Budget and Expense Management](../README.md)
 Story ID: US016
-Status: Draft, implementation and acceptance tests not run
-Delivery: Sprint 3, Weeks 14–15
+Status: Active scope; local API and UI acceptance passed on `feat/54-trip-budgets-expenses`. See [evidence](../acceptance-evidence.md).
+Delivery: Local implementation verified on `feat/54-trip-budgets-expenses`
 
 ## User Story and Acceptance Scenarios
 
@@ -42,6 +42,7 @@ also contains other stories from this feature.
 
 ## Success Criteria
 
-Every US016-AC scenario is verified on an identified build with actual outcomes.
-NFR01–NFR06 and relevant global test cases apply. Documentation checks are not
-application acceptance evidence. No implementation or passing test result is claimed.
+Every US016-AC scenario is verified on an identified build with actual outcomes
+recorded in [acceptance evidence](../acceptance-evidence.md). NFR01–NFR06 and
+relevant global test cases apply. Documentation checks are not application
+acceptance evidence.

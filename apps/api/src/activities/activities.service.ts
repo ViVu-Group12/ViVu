@@ -66,7 +66,12 @@ export class ActivitiesService {
       !(membership.role === 'EDITOR' || (membership.role === 'OWNER' && trip.ownerId === userId))
     )
       throw new ForbiddenException('Only the Trip Owner or an Editor can change activities');
-    return { ...trip, role: membership.role };
+    const { budgetVnd, ...tripFields } = trip;
+    return {
+      ...tripFields,
+      budget: budgetVnd === null ? null : budgetVnd.toString(),
+      role: membership.role,
+    };
   }
 
   async itinerary(userId: string, tripId: string) {
