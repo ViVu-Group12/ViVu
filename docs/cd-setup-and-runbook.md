@@ -21,7 +21,7 @@ Run the commands below in **Google Cloud Shell** (or any terminal with authentic
 export GCP_STAGING_PROJECT_ID="vivu-staging-<unique-suffix>"
 export GCP_PROD_PROJECT_ID="vivu-prod-<unique-suffix>"
 export BILLING_ACCOUNT_ID="<YOUR_GCP_BILLING_ACCOUNT_ID>"
-export GITHUB_REPO="VuxLaan156/ViVu"
+export GITHUB_REPO="ViVu-Group12/ViVu"
 export REGION="asia-southeast1"
 ```
 
@@ -107,8 +107,8 @@ printf '%s' "${PROD_AUTH_SECRET}"       | gcloud secrets create AUTH_SECRET    -
 printf '%s' "${PROD_GMAIL_PASSWORD}"    | gcloud secrets create GMAIL_PASSWORD --project="${GCP_PROD_PROJECT_ID}" --replication-policy="automatic" --data-file=-
 ```
 
-> **Optional Secrets (`GOONG_API_KEY`, `GOOGLE_CLIENT_SECRET`):** Because both CD workflows use `--update-secrets` (not `--set-secrets`), you can create optional secrets later ($0.06/active version/month beyond 6 free versions), grant `vivu-api-runtime` `roles/secretmanager.secretAccessor` on them, and run once:
-> `gcloud run services update vivu-api --project="<PROJECT_ID>" --region=asia-southeast1 --update-secrets=GOONG_API_KEY=GOONG_API_KEY:latest,GOOGLE_CLIENT_SECRET=GOOGLE_CLIENT_SECRET:latest`
+> **Optional Secrets (`GOONG_API_KEY`, `OPENAI_API_KEY`, `VIVU_DISCOVERY_GOOGLE_PLACES_KEY`, `GOOGLE_CLIENT_SECRET`):** Because both CD workflows use `--update-secrets` (not `--set-secrets`), any optional secrets you attach once to `vivu-api` are preserved across future deploys ($0.06/active version/month beyond GCP's 6 free versions). Create the needed secrets in GCP Secret Manager (use a budget-capped OpenAI project key for `OPENAI_API_KEY`), grant `vivu-api-runtime` `roles/secretmanager.secretAccessor` on each, and attach only the ones you created once:
+> `gcloud run services update vivu-api --project="<PROJECT_ID>" --region=asia-southeast1 --update-secrets=GOONG_API_KEY=GOONG_API_KEY:latest,OPENAI_API_KEY=OPENAI_API_KEY:latest,VIVU_DISCOVERY_GOOGLE_PLACES_KEY=VIVU_DISCOVERY_GOOGLE_PLACES_KEY:latest,GOOGLE_CLIENT_SECRET=GOOGLE_CLIENT_SECRET:latest`
 
 ### 3.2 Create Least-Privilege Runtime & Deployer Service Accounts
 
@@ -239,7 +239,7 @@ gcloud artifacts repositories set-cleanup-policies vivu \
 
 ## 5. Keyless GCP OIDC Workload Identity Federation
 
-Create one Workload Identity Pool and OIDC Provider in **each** project, locked strictly to `VuxLaan156/ViVu`, `refs/heads/main`, and its target GitHub Environment (`staging` vs `production`):
+Create one Workload Identity Pool and OIDC Provider in **each** project, locked strictly to `ViVu-Group12/ViVu`, `refs/heads/main`, and its target GitHub Environment (`staging` vs `production`):
 
 ```bash
 setup_oidc() {
@@ -307,7 +307,11 @@ Cloudflare Workers Static Assets serves `apps/web/dist` with unlimited free band
   - `CF_WORKER_NAME` = `vivu-staging`
   - `CF_ACCOUNT_ID` = `<32-hex-cloudflare-account-id>`
   - `GOOGLE_CLIENT_ID` *(optional)* = `<google-oauth-client-id>`
-  - `VITE_GOONG_MAPTILES_KEY` *(optional public key)* = `<goong-maptiles-key>`
+  - `OPENAI_MODEL` *(optional, default `gpt-5.4-mini`)* = `<openai-model>`
+  - `VIVU_ORDERING_MODEL` *(optional)* = `<ordering-model>`
+  - `VIVU_DISCOVERY_OPENAI_WEB_SEARCH` *(optional, `0` or `1`)* = `0`
+  - `VITE_GOONG_MAPTILES_KEY` *(optional public key, HTTP-referrer restricted)* = `<goong-maptiles-key>`
+  - `VITE_GOOGLE_MAPS_EMBED_KEY` *(optional public key, HTTP-referrer restricted)* = `<google-maps-embed-key>`
 - **Secrets:**
   - `CLOUDFLARE_API_TOKEN` = `<scoped-workers-edit-token>`
 
@@ -325,6 +329,9 @@ Cloudflare Workers Static Assets serves `apps/web/dist` with unlimited free band
   - `CF_WORKER_NAME` = `vivu-prod`
   - `CF_ACCOUNT_ID` = `<32-hex-cloudflare-account-id>`
   - `GOOGLE_CLIENT_ID` *(optional)* = `<google-oauth-client-id>`
+  - `OPENAI_MODEL` *(optional, default `gpt-5.4-mini`)* = `<openai-model>`
+  - `VIVU_ORDERING_MODEL` *(optional)* = `<ordering-model>`
+  - `VIVU_DISCOVERY_OPENAI_WEB_SEARCH` *(optional, `0` or `1`)* = `0`
 - **Secrets:**
   - `CLOUDFLARE_API_TOKEN` = `<scoped-workers-edit-token>`
 

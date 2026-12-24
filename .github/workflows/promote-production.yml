@@ -217,6 +217,9 @@ jobs:
           APP_ORIGIN: ${{ vars.APP_ORIGIN }}
           GMAIL_SENDER: ${{ vars.GMAIL_SENDER }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          VIVU_ORDERING_MODEL: ${{ vars.VIVU_ORDERING_MODEL }}
+          VIVU_DISCOVERY_OPENAI_WEB_SEARCH: ${{ vars.VIVU_DISCOVERY_OPENAI_WEB_SEARCH }}
         run: |
           set -euo pipefail
           RUNTIME_SA="vivu-api-runtime@${GCP_PROJECT_ID}.iam.gserviceaccount.com"
@@ -241,6 +244,15 @@ jobs:
           ENV_VARS="NODE_ENV=production,APP_ORIGIN=${APP_ORIGIN},GMAIL=${GMAIL_SENDER},MAIL_MODE=gmail,TRUST_PROXY_HOPS=2,DB_POOL_MAX=5"
           if [[ -n "${GOOGLE_CLIENT_ID}" ]]; then
             ENV_VARS="${ENV_VARS},GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}"
+          fi
+          if [[ -n "${OPENAI_MODEL}" ]]; then
+            ENV_VARS="${ENV_VARS},OPENAI_MODEL=${OPENAI_MODEL}"
+          fi
+          if [[ -n "${VIVU_ORDERING_MODEL}" ]]; then
+            ENV_VARS="${ENV_VARS},VIVU_ORDERING_MODEL=${VIVU_ORDERING_MODEL}"
+          fi
+          if [[ -n "${VIVU_DISCOVERY_OPENAI_WEB_SEARCH}" ]]; then
+            ENV_VARS="${ENV_VARS},VIVU_DISCOVERY_OPENAI_WEB_SEARCH=${VIVU_DISCOVERY_OPENAI_WEB_SEARCH}"
           fi
 
           SERVICE_EXISTS=false
