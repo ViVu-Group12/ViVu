@@ -25,8 +25,10 @@ and [A14 conflict states](https://www.figma.com/design/gtDCIwVgmYKBV4n7dkmb7D/Vi
 The downloaded background/vector assets live under `apps/web/src/assets/itinerary/`.
 The live map uses Goong tiles and place search. Manually entered activities have no
 geographic coordinates, so this increment does not fabricate activity pins,
-directions, ratings or travel times. US009 catalog/manual filters, group expenses
-and AI ordering are separate increments; issue #33 remains reserved for discovery.
+directions, ratings or travel times. Exact-selection itinerary ordering preview
+and confirmed/manual reorder ([US007](us-007-suggest-selected-activity-order/spec.md),
+issue #35) are implemented on the same itinerary panel; US009 catalog/manual filters
+and group expenses are separate increments.
 
 ## API and persistence
 
@@ -38,8 +40,13 @@ The implemented routes use `/api`, matching the existing Trip API:
 | `POST /trips/{tripId}/days/{dayId}/activities` | Add an activity to an authorized day |
 | `PATCH /trips/{tripId}/activities/{activityId}` | Replace the activity's editable fields |
 | `DELETE /trips/{tripId}/activities/{activityId}` | Delete using a JSON body containing `expectedVersion` |
+| `POST /trips/{tripId}/days/{dayId}/ordering-suggestions` | Read-only OpenAI ordering preview for `>= 2` selected same-day activities (`20/min` per account, `60/min` per IP) |
+| `PATCH /trips/{tripId}/days/{dayId}/activity-order` | Atomically apply a confirmed or manually chosen order for selected same-day activities |
 
 Write payloads and responses are defined in the [contract](contracts/openapi.json).
+Ordering suggestions read `OPENAI_API_KEY` and `VIVU_ORDERING_MODEL` (falling back
+to `OPENAI_MODEL`); when unset or unavailable, `POST /ordering-suggestions` returns
+`503 ORDERING_ASSISTANCE_UNAVAILABLE` while manual `PATCH /activity-order` remains usable.
 `expectedVersion` always means the current `TripDay.itineraryVersion`. Every
 successful activity mutation advances that version; edits also advance
 `Activity.version`. The current client and API use the existing real session cookie,
