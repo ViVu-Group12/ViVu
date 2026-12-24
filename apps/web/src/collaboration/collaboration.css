@@ -49,6 +49,22 @@
   font-size: 0.96rem;
 }
 
+.collab-section h4 {
+  margin: 4px 0 8px;
+  font-size: 0.86rem;
+  color: #183a2b;
+}
+
+.collab-confirm {
+  border: 1px solid #f4b8b8;
+  background: #fef2f2;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .collab-muted {
   margin: 0;
   font-size: 0.85rem;

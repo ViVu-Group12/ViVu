@@ -30,10 +30,18 @@ export function JoinTripByCode({ onJoined, onExpired, onClose }: Props) {
     setBusy(true);
     try {
       const member = await collaborationApi.acceptInvitation(trimmed);
-      await onJoined(member);
       setCode('');
       const roleLabel = member.role[0] + member.role.slice(1).toLowerCase();
-      setStatus(`Joined trip as ${roleLabel}. Your trip list and permissions have been refreshed.`);
+      try {
+        await onJoined(member);
+        setStatus(
+          `Joined trip as ${roleLabel}. Your trip list and permissions have been refreshed.`,
+        );
+      } catch {
+        setStatus(
+          `Joined trip as ${roleLabel}, but your trip list could not be refreshed automatically. Reload My Trips to see the trip.`,
+        );
+      }
     } catch (err) {
       if (err instanceof ApiFailure) {
         if (err.status === 401) {
@@ -99,13 +107,12 @@ export function JoinTripByCode({ onJoined, onExpired, onClose }: Props) {
             <input
               id="join-trip-code-input"
               className="collab-code-input"
-              maxLength={6}
               autoComplete="off"
               placeholder="e.g. A1B2C3"
               value={code}
               disabled={busy}
               onChange={(event) => {
-                setCode(event.target.value);
+                setCode(event.target.value.replace(/\s+/g, '').slice(0, 6));
                 setError('');
               }}
             />

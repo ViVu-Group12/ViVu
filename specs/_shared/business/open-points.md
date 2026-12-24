@@ -7,7 +7,7 @@ Authority: [current scope](scope-update.md). These are review questions, not fab
 | OP01 | Stack remains proposed; confirm versions and compatible tooling when implementing. |
 | OP02 | Public signup remains Traveler-only. US025 grants Provider after approval. Admin provisioning and role-cache/session revocation handling require technical decisions. |
 | OP03–OP05 | Legacy booking approval/cancellation remain removed. New Provider onboarding is scoped by US022-US025, without restoring the former booking workflow. |
-| OP06 | Email-bound copyable invitation, expiry and delivery details remain proposed. |
+| OP06 | Implemented for US013/US014 (#53/#62): email-bound single-use 6-character alphanumeric code (at least one letter and one digit, case-insensitive on entry), 7-day (`168 hours`) expiry, 10 acceptance attempts/account/minute, copy-only delivery (no email sent). |
 | OP07 | Owner financial edits, integer VND and equal selected-member splitting remain proposed defaults. |
 | OP08 | Reviewing and receipt/invoice or photo attachments are optional; no Activity or booking prerequisite. Decide formats, size/count/text limits, relevance/authenticity assessment, reviewer authorization, initial publication and detailed moderation policy, retention/deletion, orphan cleanup and repeat-visit rules. |
 | OP09 | Discovery source, curation responsibility, record eligibility and supported kinds require refinement. |

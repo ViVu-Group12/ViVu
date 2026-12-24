@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -29,6 +30,11 @@ class InvitationAccept {
 export class CollaborationController {
   constructor(private readonly service: CollaborationService) {}
 
+  @Get('trips/:tripId/invitations')
+  listInvitations(@CurrentPrincipal() p: Principal, @Param('tripId', ParseUUIDPipe) trip: string) {
+    return this.service.listInvitations(p, trip);
+  }
+
   @Post('trips/:tripId/invitations')
   invite(
     @CurrentPrincipal() p: Principal,
@@ -52,6 +58,11 @@ export class CollaborationController {
   @HttpCode(200)
   accept(@CurrentPrincipal() p: Principal, @Body() body: InvitationAccept) {
     return this.service.accept(p, body.code);
+  }
+
+  @Get('trips/:tripId/members')
+  listMembers(@CurrentPrincipal() p: Principal, @Param('tripId', ParseUUIDPipe) trip: string) {
+    return this.service.listMembers(p, trip);
   }
 
   @Patch('trips/:tripId/members/:memberId')

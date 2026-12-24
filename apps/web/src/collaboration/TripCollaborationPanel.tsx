@@ -1,21 +1,19 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiFailure } from '../api';
 import {
   collaborationApi,
   type CollaboratorRole,
   type CreatedTripInvitation,
+  type PendingTripInvitation,
   type TripMemberRecord,
   type TripMemberRole,
 } from './api';
 import './collaboration.css';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 type Props = {
   tripId: string;
   tripTitle?: string;
   currentRole: TripMemberRole;
-  initialMembers?: TripMemberRecord[];
   onExpired?: () => void;
   onUpdated?: () => Promise<void> | void;
   onClose?: () => void;
@@ -25,52 +23,102 @@ export function TripCollaborationPanel({
   tripId,
   tripTitle,
   currentRole,
-  initialMembers = [],
   onExpired,
   onUpdated,
   onClose,
 }: Props) {
   const isOwner = currentRole === 'OWNER';
+  const loadGenRef = useRef(0);
 
-  // Invite form state
+  // Invite form & pending invitations state
   const [email, setEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<CollaboratorRole>('EDITOR');
   const [latestInvite, setLatestInvite] = useState<CreatedTripInvitation | null>(null);
-  const [sessionInvites, setSessionInvites] = useState<CreatedTripInvitation[]>([]);
-  const [manualInviteId, setManualInviteId] = useState('');
+  const [createdCodes, setCreatedCodes] = useState<Record<string, string>>({});
+  const [pendingInvites, setPendingInvites] = useState<PendingTripInvitation[]>([]);
   const [copiedCode, setCopiedCode] = useState('');
 
   // Member management state
-  const [members, setMembers] = useState<TripMemberRecord[]>(initialMembers);
-  const [manualMemberId, setManualMemberId] = useState('');
-  const [manualMemberRole, setManualMemberRole] = useState<CollaboratorRole>('EDITOR');
+  const [members, setMembers] = useState<TripMemberRecord[]>([]);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   // Shared UI state
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [busyAction, setBusyAction] = useState('');
   const [statusBanner, setStatusBanner] = useState('');
   const [errorBanner, setErrorBanner] = useState('');
 
-  function handleError(err: unknown, fallback: string) {
-    if (err instanceof ApiFailure) {
-      if (err.status === 401) {
-        onExpired?.();
-        return;
+  const formatApiError = useCallback(
+    (err: unknown, fallback: string): string | null => {
+      if (err instanceof ApiFailure) {
+        if (err.status === 401) {
+          onExpired?.();
+          return null;
+        }
+        const fieldDetails = Object.values(err.fieldErrors).filter(Boolean).join(' ');
+        if (err.status === 400 && fieldDetails) {
+          return fieldDetails;
+        }
+        if (err.status === 403) {
+          return err.message || 'Only the Trip Owner can manage invitations and members.';
+        }
+        if (err.status === 404) {
+          return err.message || 'The requested invitation or member was not found.';
+        }
+        if (err.status === 409) {
+          return err.message || 'That action conflicts with the current trip state.';
+        }
       }
-      if (err.status === 403) {
-        setErrorBanner(err.message || 'Only the Trip Owner can manage invitations and members.');
-        return;
-      }
-      if (err.status === 404) {
-        setErrorBanner(err.message || 'The requested invitation or member was not found.');
-        return;
-      }
-      if (err.status === 409) {
-        setErrorBanner(err.message || 'That action conflicts with the current trip state.');
-        return;
-      }
+      return err instanceof Error ? err.message : fallback;
+    },
+    [onExpired],
+  );
+
+  const handleError = useCallback(
+    (err: unknown, fallback: string) => {
+      const message = formatApiError(err, fallback);
+      if (message) setErrorBanner(message);
+    },
+    [formatApiError],
+  );
+
+  const loadCollaborationData = useCallback(async () => {
+    const gen = ++loadGenRef.current;
+    setLoading(true);
+    setLoadError('');
+    try {
+      const [membersRes, invitesRes] = await Promise.all([
+        collaborationApi.listMembers(tripId),
+        isOwner ? collaborationApi.listInvitations(tripId) : Promise.resolve({ items: [] }),
+      ]);
+      if (gen !== loadGenRef.current) return;
+      setMembers(membersRes.items);
+      setPendingInvites(invitesRes.items);
+    } catch (err) {
+      if (gen !== loadGenRef.current) return;
+      const message = formatApiError(err, 'Could not load trip members and invitations.');
+      if (message) setLoadError(message);
+    } finally {
+      if (gen === loadGenRef.current) setLoading(false);
     }
-    setErrorBanner(err instanceof Error ? err.message : fallback);
-  }
+  }, [tripId, isOwner, formatApiError]);
+
+  const invalidateLoad = useCallback(() => {
+    loadGenRef.current++;
+  }, []);
+
+  useEffect(() => {
+    setEmail('');
+    setLatestInvite(null);
+    setCreatedCodes({});
+    setCopiedCode('');
+    setConfirmRemoveId(null);
+    setStatusBanner('');
+    setErrorBanner('');
+    void loadCollaborationData();
+    return invalidateLoad;
+  }, [loadCollaborationData, invalidateLoad]);
 
   async function handleCreateInvitation(event: FormEvent) {
     event.preventDefault();
@@ -92,7 +140,17 @@ export function TripCollaborationPanel({
         role: inviteRole,
       });
       setLatestInvite(created);
-      setSessionInvites((prev) => [created, ...prev]);
+      setCreatedCodes((prev) => ({ ...prev, [created.id]: created.code }));
+      setPendingInvites((prev) => [
+        {
+          id: created.id,
+          tripId: created.tripId,
+          email: created.email,
+          role: created.role,
+          expiresAt: created.expiresAt,
+        },
+        ...prev.filter((inv) => inv.id !== created.id),
+      ]);
       setEmail('');
       setStatusBanner(
         `Invitation code created for ${created.email} (${created.role}). Share the code directly — ViVu does not send email.`,
@@ -125,18 +183,17 @@ export function TripCollaborationPanel({
     setStatusBanner('');
     setErrorBanner('');
 
-    const trimmedId = inviteId.trim();
-    if (!UUID_PATTERN.test(trimmedId)) {
-      setErrorBanner('Enter a valid invitation UUID to revoke.');
-      return;
-    }
-
-    setBusyAction(`revoke:${trimmedId}`);
+    setBusyAction(`revoke:${inviteId}`);
     try {
-      await collaborationApi.revokeInvitation(tripId, trimmedId);
-      setSessionInvites((prev) => prev.filter((inv) => inv.id !== trimmedId));
-      setLatestInvite((prev) => (prev?.id === trimmedId ? null : prev));
-      setManualInviteId('');
+      await collaborationApi.revokeInvitation(tripId, inviteId);
+      setPendingInvites((prev) => prev.filter((inv) => inv.id !== inviteId));
+      setLatestInvite((prev) => (prev?.id === inviteId ? null : prev));
+      setCreatedCodes((prev) => {
+        if (!(inviteId in prev)) return prev;
+        const next = { ...prev };
+        delete next[inviteId];
+        return next;
+      });
       setStatusBanner('Invitation revoked. That code can no longer be used to join.');
     } catch (err) {
       handleError(err, 'Could not revoke invitation.');
@@ -149,23 +206,21 @@ export function TripCollaborationPanel({
     if (busyAction || !isOwner) return;
     setStatusBanner('');
     setErrorBanner('');
+    setConfirmRemoveId(null);
 
-    const trimmedId = memberId.trim();
-    if (!UUID_PATTERN.test(trimmedId)) {
-      setErrorBanner('Enter a valid member UUID to update permissions.');
-      return;
-    }
-
-    setBusyAction(`role:${trimmedId}`);
+    setBusyAction(`role:${memberId}`);
     try {
-      const updated = await collaborationApi.updateMemberRole(tripId, trimmedId, role);
-      setMembers((prev) => {
-        const exists = prev.some((m) => m.id === updated.id);
-        return exists
-          ? prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m))
-          : [...prev, updated];
-      });
-      await onUpdated?.();
+      const updated = await collaborationApi.updateMemberRole(tripId, memberId, role);
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === updated.id ? { ...m, role: updated.role, status: updated.status } : m,
+        ),
+      );
+      try {
+        await onUpdated?.();
+      } catch {
+        // Mutation succeeded; ignore itinerary refresh error so status reflects actual server state.
+      }
       setStatusBanner(`Updated member permissions to ${updated.role}.`);
     } catch (err) {
       handleError(err, 'Could not update member permissions.');
@@ -179,29 +234,35 @@ export function TripCollaborationPanel({
     setStatusBanner('');
     setErrorBanner('');
 
-    const trimmedId = memberId.trim();
-    if (!UUID_PATTERN.test(trimmedId)) {
-      setErrorBanner('Enter a valid member UUID to remove.');
-      return;
-    }
-
-    setBusyAction(`remove:${trimmedId}`);
+    setBusyAction(`remove:${memberId}`);
     try {
-      await collaborationApi.deactivateMember(tripId, trimmedId);
-      setMembers((prev) =>
-        prev.map((m) => (m.id === trimmedId ? { ...m, status: 'INACTIVE' } : m)),
-      );
-      setManualMemberId('');
-      await onUpdated?.();
+      await collaborationApi.deactivateMember(tripId, memberId);
+      setConfirmRemoveId(null);
+      setMembers((prev) => prev.map((m) => (m.id === memberId ? { ...m, status: 'INACTIVE' } : m)));
       setStatusBanner(
         'Member removed from active access. Outstanding codes for their email were revoked and historical shares are preserved.',
       );
+      try {
+        const [membersRes, invitesRes] = await Promise.all([
+          collaborationApi.listMembers(tripId),
+          collaborationApi.listInvitations(tripId),
+        ]);
+        setMembers(membersRes.items);
+        setPendingInvites(invitesRes.items);
+        const activeInviteIds = new Set(invitesRes.items.map((inv) => inv.id));
+        setLatestInvite((prev) => (prev && activeInviteIds.has(prev.id) ? prev : null));
+        await onUpdated?.();
+      } catch {
+        // Member deactivation already succeeded on the server.
+      }
     } catch (err) {
       handleError(err, 'Could not remove member.');
     } finally {
       setBusyAction('');
     }
   }
+
+  const memberLabel = (member: TripMemberRecord) => member.displayName || member.email || member.id;
 
   return (
     <aside className="collab-drawer" aria-label="Trip group and permissions">
@@ -235,19 +296,62 @@ export function TripCollaborationPanel({
           {errorBanner}
         </p>
       )}
+      {loadError && (
+        <div className="collab-error" role="alert">
+          <p>{loadError}</p>
+          <button
+            type="button"
+            className="collab-btn-secondary"
+            onClick={() => void loadCollaborationData()}
+            disabled={loading}
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {!isOwner ? (
-        <div className="collab-section">
-          <p className="collab-muted">
-            {currentRole === 'EDITOR'
-              ? 'As an Editor, you can add, edit, and remove daily itinerary activities on this trip.'
-              : 'As a Viewer, you have read-only access to this trip itinerary.'}
-          </p>
-          <p className="collab-muted">
-            Only the Trip Owner can generate invitation codes, revoke invitations, or change member
-            permissions.
-          </p>
-        </div>
+        <>
+          <div className="collab-section">
+            <p className="collab-muted">
+              {currentRole === 'EDITOR'
+                ? 'As an Editor, you can add, edit, and remove daily itinerary activities on this trip.'
+                : 'As a Viewer, you have read-only access to this trip itinerary.'}
+            </p>
+            <p className="collab-muted">
+              Only the Trip Owner can generate invitation codes, revoke invitations, or change
+              member permissions.
+            </p>
+          </div>
+          <section className="collab-section" aria-label="Trip members">
+            <h3>Trip Members</h3>
+            {loading ? (
+              <p className="collab-muted" role="status">
+                Loading group details…
+              </p>
+            ) : members.length > 0 ? (
+              <ul className="collab-list" aria-label="Trip members list">
+                {members.map((member) => {
+                  const isInactive = member.status === 'INACTIVE';
+                  return (
+                    <li key={member.id} className="collab-item">
+                      <div className="collab-item-top">
+                        <strong>{memberLabel(member)}</strong>
+                        <span
+                          className={`collab-badge ${isInactive ? 'collab-badge--inactive' : ''}`}
+                        >
+                          {member.role} · {member.status}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="collab-muted">No trip members loaded yet.</p>
+            )}
+          </section>
+        </>
       ) : (
         <>
           <section className="collab-section" aria-label="Invite Travelers by code">
@@ -314,57 +418,60 @@ export function TripCollaborationPanel({
               </div>
             )}
 
-            {sessionInvites.length > 0 && (
-              <ul className="collab-list" aria-label="Invitations created in this session">
-                {sessionInvites.map((inv) => (
-                  <li key={inv.id} className="collab-item">
-                    <div className="collab-item-top">
-                      <span>
-                        <strong>{inv.email}</strong> · <code>{inv.code}</code>
-                      </span>
-                      <span className="collab-badge">{inv.role}</span>
-                    </div>
-                    <div className="collab-actions">
-                      <button
-                        type="button"
-                        className="collab-btn-secondary"
-                        onClick={() => void handleCopyCode(inv.code)}
-                      >
-                        Copy Code
-                      </button>
-                      <button
-                        type="button"
-                        className="collab-btn-danger"
-                        disabled={Boolean(busyAction)}
-                        onClick={() => void handleRevokeInvitation(inv.id)}
-                      >
-                        {busyAction === `revoke:${inv.id}` ? 'Revoking…' : 'Revoke'}
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <div className="collab-form-row">
-              <label className="collab-field" htmlFor="collab-revoke-id">
-                <span>Revoke existing invitation by ID</span>
-                <input
-                  id="collab-revoke-id"
-                  placeholder="Invitation UUID"
-                  value={manualInviteId}
-                  disabled={Boolean(busyAction)}
-                  onChange={(event) => setManualInviteId(event.target.value)}
-                />
-              </label>
-              <button
-                type="button"
-                className="collab-btn-danger"
-                disabled={Boolean(busyAction)}
-                onClick={() => void handleRevokeInvitation(manualInviteId)}
-              >
-                Revoke by ID
-              </button>
+            <div>
+              <h4>Pending Invitations</h4>
+              {loading ? (
+                <p className="collab-muted" role="status">
+                  Loading group details…
+                </p>
+              ) : pendingInvites.length > 0 ? (
+                <ul className="collab-list" aria-label="Pending invitations">
+                  {pendingInvites.map((inv) => {
+                    const sessionCode = createdCodes[inv.id];
+                    return (
+                      <li key={inv.id} className="collab-item">
+                        <div className="collab-item-top">
+                          <span>
+                            <strong>{inv.email}</strong>
+                            {sessionCode ? (
+                              <>
+                                {' '}
+                                · <code>{sessionCode}</code>
+                              </>
+                            ) : null}
+                          </span>
+                          <span className="collab-badge">{inv.role}</span>
+                        </div>
+                        <span className="collab-muted">
+                          Expires{' '}
+                          {new Date(inv.expiresAt).toLocaleString('en', { timeZone: 'UTC' })} UTC
+                        </span>
+                        <div className="collab-actions">
+                          {sessionCode && (
+                            <button
+                              type="button"
+                              className="collab-btn-secondary"
+                              onClick={() => void handleCopyCode(sessionCode)}
+                            >
+                              Copy Code
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="collab-btn-danger"
+                            disabled={Boolean(busyAction)}
+                            onClick={() => void handleRevokeInvitation(inv.id)}
+                          >
+                            {busyAction === `revoke:${inv.id}` ? 'Revoking…' : 'Revoke'}
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="collab-muted">No active pending invitations.</p>
+              )}
             </div>
           </section>
 
@@ -375,17 +482,24 @@ export function TripCollaborationPanel({
               Owner cannot be demoted or removed.
             </p>
 
-            {members.length > 0 ? (
+            {loading ? (
+              <p className="collab-muted">Loading trip members…</p>
+            ) : members.length > 0 ? (
               <ul className="collab-list" aria-label="Trip members">
                 {members.map((member) => {
                   const isSelfOwner = member.role === 'OWNER';
                   const isInactive = member.status === 'INACTIVE';
+                  const isConfirming = confirmRemoveId === member.id;
+                  const label = memberLabel(member);
                   return (
                     <li key={member.id} className="collab-item">
                       <div className="collab-item-top">
-                        <span>
-                          <strong>{member.displayName ?? member.email ?? member.id}</strong>
-                        </span>
+                        <div>
+                          <strong>{label}</strong>
+                          {member.email && member.displayName && (
+                            <div className="collab-muted">{member.email}</div>
+                          )}
+                        </div>
                         <span
                           className={`collab-badge ${isInactive ? 'collab-badge--inactive' : ''}`}
                         >
@@ -393,90 +507,81 @@ export function TripCollaborationPanel({
                         </span>
                       </div>
                       {!isSelfOwner && !isInactive && (
-                        <div className="collab-actions">
-                          <label className="collab-field" htmlFor={`member-role-${member.id}`}>
-                            <span>Role</span>
-                            <select
-                              id={`member-role-${member.id}`}
-                              aria-label={`Role for ${member.displayName ?? member.email ?? member.id}`}
-                              value={member.role}
+                        <>
+                          <div className="collab-actions">
+                            <label className="collab-field" htmlFor={`member-role-${member.id}`}>
+                              <span>Role</span>
+                              <select
+                                id={`member-role-${member.id}`}
+                                aria-label={`Role for ${label}`}
+                                value={member.role}
+                                disabled={Boolean(busyAction)}
+                                onChange={(event) =>
+                                  void handleUpdateMemberRole(
+                                    member.id,
+                                    event.target.value as CollaboratorRole,
+                                  )
+                                }
+                              >
+                                <option value="EDITOR">EDITOR</option>
+                                <option value="VIEWER">VIEWER</option>
+                              </select>
+                            </label>
+                            <button
+                              type="button"
+                              className="collab-btn-danger"
                               disabled={Boolean(busyAction)}
-                              onChange={(event) =>
-                                void handleUpdateMemberRole(
-                                  member.id,
-                                  event.target.value as CollaboratorRole,
-                                )
-                              }
+                              onClick={() => {
+                                setErrorBanner('');
+                                setStatusBanner('');
+                                setConfirmRemoveId(member.id);
+                              }}
                             >
-                              <option value="EDITOR">EDITOR</option>
-                              <option value="VIEWER">VIEWER</option>
-                            </select>
-                          </label>
-                          <button
-                            type="button"
-                            className="collab-btn-danger"
-                            disabled={Boolean(busyAction)}
-                            onClick={() => void handleDeactivateMember(member.id)}
-                          >
-                            {busyAction === `remove:${member.id}` ? 'Removing…' : 'Remove'}
-                          </button>
-                        </div>
+                              {busyAction === `remove:${member.id}` ? 'Removing…' : 'Remove'}
+                            </button>
+                          </div>
+                          {isConfirming && (
+                            <div
+                              className="collab-confirm"
+                              role="region"
+                              aria-label={`Confirm removal of ${label}`}
+                            >
+                              <p className="collab-muted">
+                                Remove <strong>{label}</strong> from this trip? They will
+                                immediately lose access and pending invitation codes for their email
+                                will be revoked. Historical records are preserved.
+                              </p>
+                              <div className="collab-actions">
+                                <button
+                                  type="button"
+                                  className="collab-btn-danger"
+                                  disabled={Boolean(busyAction)}
+                                  onClick={() => void handleDeactivateMember(member.id)}
+                                >
+                                  {busyAction === `remove:${member.id}`
+                                    ? 'Removing…'
+                                    : 'Confirm Remove'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="collab-btn-secondary"
+                                  disabled={Boolean(busyAction)}
+                                  onClick={() => setConfirmRemoveId(null)}
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </>
                       )}
                     </li>
                   );
                 })}
               </ul>
             ) : (
-              <p className="collab-muted">
-                Member list read endpoint is not yet exposed by the API; you can update or remove an
-                active member directly by member ID below.
-              </p>
+              <p className="collab-muted">No trip members found.</p>
             )}
-
-            <div className="collab-form">
-              <label className="collab-field" htmlFor="collab-member-id">
-                <span>Member ID</span>
-                <input
-                  id="collab-member-id"
-                  placeholder="Member UUID"
-                  value={manualMemberId}
-                  disabled={Boolean(busyAction)}
-                  onChange={(event) => setManualMemberId(event.target.value)}
-                />
-              </label>
-              <div className="collab-form-row">
-                <label className="collab-field" htmlFor="collab-member-role">
-                  <span>New role</span>
-                  <select
-                    id="collab-member-role"
-                    value={manualMemberRole}
-                    disabled={Boolean(busyAction)}
-                    onChange={(event) =>
-                      setManualMemberRole(event.target.value as CollaboratorRole)
-                    }
-                  >
-                    <option value="EDITOR">EDITOR</option>
-                    <option value="VIEWER">VIEWER</option>
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  className="collab-btn-secondary"
-                  disabled={Boolean(busyAction)}
-                  onClick={() => void handleUpdateMemberRole(manualMemberId, manualMemberRole)}
-                >
-                  Update Role
-                </button>
-                <button
-                  type="button"
-                  className="collab-btn-danger"
-                  disabled={Boolean(busyAction)}
-                  onClick={() => void handleDeactivateMember(manualMemberId)}
-                >
-                  Remove Member
-                </button>
-              </div>
-            </div>
           </section>
         </>
       )}

@@ -4,12 +4,15 @@ export type CollaboratorRole = 'EDITOR' | 'VIEWER';
 export type TripMemberRole = 'OWNER' | CollaboratorRole;
 export type TripMemberStatus = 'ACTIVE' | 'INACTIVE';
 
-export type CreatedTripInvitation = {
+export type PendingTripInvitation = {
   id: string;
   tripId: string;
   email: string;
   role: CollaboratorRole;
   expiresAt: string;
+};
+
+export type CreatedTripInvitation = PendingTripInvitation & {
   code: string;
 };
 
@@ -30,6 +33,9 @@ export function isValidInvitationCode(value: string): boolean {
 }
 
 export const collaborationApi = {
+  listInvitations: (tripId: string) =>
+    api<{ items: PendingTripInvitation[] }>(`/v1/trips/${encodeURIComponent(tripId)}/invitations`),
+
   createInvitation: (tripId: string, body: { email: string; role: CollaboratorRole }) =>
     post<CreatedTripInvitation>(`/v1/trips/${encodeURIComponent(tripId)}/invitations`, body),
 
@@ -41,6 +47,9 @@ export const collaborationApi = {
 
   acceptInvitation: (code: string) =>
     post<TripMemberRecord>('/v1/invitations/accept', { code: code.trim() }),
+
+  listMembers: (tripId: string) =>
+    api<{ items: TripMemberRecord[] }>(`/v1/trips/${encodeURIComponent(tripId)}/members`),
 
   updateMemberRole: (tripId: string, memberId: string, role: CollaboratorRole) =>
     api<TripMemberRecord>(

@@ -182,13 +182,18 @@ describe('TripsService US003/US004', () => {
       endDate: '2026-12-01',
       timezone: 'Asia/Ho_Chi_Minh',
       version: 0,
+      role: 'OWNER',
     };
-    const { service } = harness([{ rows: [{ total: 5 }] }, { rows: [trip] }]);
+    const { service } = harness([
+      { rows: [{ total: 5 }] },
+      { rows: [trip] },
+      { rows: [[tripId, 2]] },
+    ]);
     await expect(service.list(ownerId, 1, 20)).resolves.toEqual({
       page: 1,
       pageSize: 20,
       total: 5,
-      items: [trip],
+      items: [{ ...trip, memberCount: 2 }],
     });
   });
 

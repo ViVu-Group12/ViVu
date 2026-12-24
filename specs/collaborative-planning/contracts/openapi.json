@@ -3,7 +3,7 @@
   "info": {
     "title": "ViVu Collaborative Planning",
     "version": "0.1.0",
-    "description": "Proposed API contract, not a running service. Related policies require team approval."
+    "description": "Implemented US013–US014 collaboration API contract for email-bound six-character invitation codes, pending invitation listing/revocation, member listing, role updates, and member deactivation."
   },
   "servers": [
     {
@@ -14,13 +14,84 @@
   "security": [
     {
       "sessionCookie": []
+    },
+    {
+      "bearerSession": []
     }
   ],
   "paths": {
     "/trips/{tripId}/invitations": {
+      "get": {
+        "summary": "List active pending invitations",
+        "description": "Owner-only read of unconsumed, unrevoked, unexpired invitations for a Trip. Never returns raw codes or code hashes. BR19–BR20, OP06.",
+        "operationId": "003_collaboration_expenses_get_trips_tripId_invitations",
+        "responses": {
+          "200": {
+            "description": "Active pending invitation metadata without secret codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid Trip ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Trip Owner can view pending invitations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing Trip or hidden from non-members.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
       "post": {
         "summary": "Create invitation",
-        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Owner-only creation of an email-bound, single-use six-character invitation code valid for seven days. BR19–BR20, OP06.",
         "operationId": "003_collaboration_expenses_post_trips_tripId_invitations",
         "responses": {
           "201": {
@@ -110,7 +181,7 @@
     "/trips/{tripId}/invitations/{inviteId}": {
       "delete": {
         "summary": "Revoke invitation",
-        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Owner-only revocation of an unconsumed, unrevoked invitation. BR19–BR20, OP06.",
         "operationId": "003_collaboration_expenses_delete_trips_tripId_invitations_inviteId",
         "responses": {
           "204": {
@@ -192,7 +263,7 @@
     "/invitations/accept": {
       "post": {
         "summary": "Accept invitation",
-        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Signed-in verified Traveler accepts an email-bound six-character invitation code (case-insensitive). Throttled to 10 attempts per account per minute. BR19–BR20, OP06.",
         "operationId": "003_collaboration_expenses_post_invitations_accept",
         "responses": {
           "200": {
@@ -281,10 +352,70 @@
         }
       }
     },
+    "/trips/{tripId}/members": {
+      "get": {
+        "summary": "List Trip members",
+        "description": "Active Trip members can list active and inactive members with display names, roles, and status. Member email is returned only to the Trip Owner. Non-members receive 404. BR21–BR24.",
+        "operationId": "003_collaboration_expenses_get_trips_tripId_members",
+        "responses": {
+          "200": {
+            "description": "Trip members ordered by active status, role precedence, and display name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid Trip ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing Trip or hidden from non-members and deactivated members.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/trips/{tripId}/members/{memberId}": {
       "patch": {
         "summary": "Set Editor or Viewer",
-        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Owner-only role update between EDITOR and VIEWER. Rejects demoting the sole active Owner with 409. BR21–BR24.",
         "operationId": "003_collaboration_expenses_patch_trips_tripId_members_memberId",
         "responses": {
           "200": {
@@ -381,7 +512,7 @@
       },
       "delete": {
         "summary": "Deactivate member",
-        "description": "Draft contract. BR19–BR24, BR28–BR30; OP06–OP07, OP10. See feature user stories for ownership, timing and failure behavior.",
+        "description": "Owner-only member deactivation preserving trip_members.id for historical references and revoking outstanding invitations for that email on the Trip. Rejects removing the sole active Owner with 409. BR21–BR24.",
         "operationId": "003_collaboration_expenses_delete_trips_tripId_members_memberId",
         "responses": {
           "204": {
@@ -467,7 +598,12 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "vivu.sid",
-        "description": "Proposed cookie name. Server session; HttpOnly/Secure/SameSite, CSRF protection on mutations."
+        "description": "Server session cookie (HttpOnly/SameSite/Secure in production) with Origin and X-Vivu-Request CSRF protection on mutations."
+      },
+      "bearerSession": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Server session token sent via Authorization: Bearer <token> without Cookie header."
       }
     },
     "schemas": {
@@ -573,6 +709,57 @@
           "role"
         ]
       },
+      "PendingInvitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "EDITOR",
+              "VIEWER"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tripId",
+          "email",
+          "role",
+          "expiresAt"
+        ]
+      },
+      "InvitationList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingInvitation"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "Member": {
         "type": "object",
         "additionalProperties": false,
@@ -611,6 +798,70 @@
           "userId",
           "role",
           "status"
+        ]
+      },
+      "MemberSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Returned only when the caller is the Trip Owner."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "EDITOR",
+              "VIEWER"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tripId",
+          "userId",
+          "displayName",
+          "role",
+          "status"
+        ]
+      },
+      "MemberList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberSummary"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "MemberUpdate": {

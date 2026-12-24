@@ -20,6 +20,17 @@ type Member = {
   role: Role | 'OWNER';
   status: 'ACTIVE' | 'INACTIVE';
 };
+type MemberSummary = Member & {
+  displayName: string;
+  email?: string;
+};
+type PendingInvitation = {
+  id: string;
+  tripId: string;
+  email: string;
+  role: Role;
+  expiresAt: Date;
+};
 const memberFields = `id, trip_id as "tripId", user_id as "userId", role,
   case when active then 'ACTIVE' else 'INACTIVE' end as status`;
 
@@ -46,20 +57,75 @@ export class CollaborationService {
   ) {}
 
   // Serialize with itinerary writes and trip deletion before locking child rows.
-  private async owner(client: PoolClient, p: Principal, trip: string) {
+  private async activeMembership(
+    client: PoolClient,
+    p: Principal,
+    trip: string,
+    lock: 'update' | 'share' = 'update',
+  ) {
+    const clause = lock === 'update' ? 'for update' : 'for share';
     const {
       rows: [parent],
-    } = await client.query('select owner_id from trips where id=$1 for update', [trip]);
+    } = await client.query(`select owner_id from trips where id=$1 ${clause}`, [trip]);
     if (!parent) throw new NotFoundException('Trip not found');
     const {
       rows: [member],
     } = await client.query(
-      'select role from trip_members where trip_id=$1 and user_id=$2 and active for update',
+      `select role from trip_members where trip_id=$1 and user_id=$2 and active ${clause}`,
       [trip, p.id],
     );
     if (!member) throw new NotFoundException('Trip not found');
-    if (p.role !== 'TRAVELER' || parent.owner_id !== p.id || member.role !== 'OWNER')
-      throw new ForbiddenException('Only the Trip Owner can manage members');
+    return {
+      isOwner: p.role === 'TRAVELER' && parent.owner_id === p.id && member.role === 'OWNER',
+      role: member.role as Role | 'OWNER',
+    };
+  }
+
+  private async owner(
+    client: PoolClient,
+    p: Principal,
+    trip: string,
+    lock: 'update' | 'share' = 'update',
+  ) {
+    const membership = await this.activeMembership(client, p, trip, lock);
+    if (!membership.isOwner) throw new ForbiddenException('Only the Trip Owner can manage members');
+  }
+
+  listInvitations(p: Principal, trip: string): Promise<{ items: PendingInvitation[] }> {
+    return this.db.transaction(async (client) => {
+      await this.owner(client, p, trip, 'share');
+      const { rows } = await client.query<PendingInvitation>(
+        `select id, trip_id as "tripId", email, role, expires_at as "expiresAt"
+         from trip_invitations
+         where trip_id=$1 and consumed_at is null and revoked_at is null
+           and expires_at>clock_timestamp()
+         order by expires_at desc, id asc`,
+        [trip],
+      );
+      return { items: rows };
+    });
+  }
+
+  listMembers(p: Principal, trip: string): Promise<{ items: MemberSummary[] }> {
+    return this.db.transaction(async (client) => {
+      const { isOwner } = await this.activeMembership(client, p, trip, 'share');
+      const { rows } = await client.query<MemberSummary & { email: string }>(
+        `select tm.id, tm.trip_id as "tripId", tm.user_id as "userId",
+                u.display_name as "displayName", u.email, tm.role,
+                case when tm.active then 'ACTIVE' else 'INACTIVE' end as status
+         from trip_members tm
+         join users u on u.id=tm.user_id
+         where tm.trip_id=$1
+         order by tm.active desc,
+                  case tm.role when 'OWNER' then 0 when 'EDITOR' then 1 else 2 end asc,
+                  lower(u.display_name) asc,
+                  tm.id asc`,
+        [trip],
+      );
+      return {
+        items: rows.map(({ email, ...rest }) => (isOwner ? { ...rest, email } : rest)),
+      };
+    });
   }
 
   invite(p: Principal, trip: string, input: string, role: Role) {
