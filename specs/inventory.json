@@ -138,6 +138,54 @@
       "title": "Summarize reviews and highlight important positive and negative details",
       "status": "active",
       "priority": "P1"
+    },
+    {
+      "id": "US022",
+      "feature": "provider-management",
+      "path": "specs/provider-management/us-022-manage-provider-profile",
+      "title": "Manage a Provider profile",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US023",
+      "feature": "provider-management",
+      "path": "specs/provider-management/us-023-manage-owned-service-listings",
+      "title": "Manage owned service listings",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US024",
+      "feature": "provider-management",
+      "path": "specs/provider-management/us-024-submit-listings-view-decisions",
+      "title": "Submit listings and view decisions",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US025",
+      "feature": "admin-moderation",
+      "path": "specs/admin-moderation/us-025-approve-provider-profiles",
+      "title": "Approve or reject Provider profiles",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US026",
+      "feature": "admin-moderation",
+      "path": "specs/admin-moderation/us-026-approve-moderate-listings",
+      "title": "Approve and moderate service listings",
+      "status": "active",
+      "priority": "P1"
+    },
+    {
+      "id": "US027",
+      "feature": "admin-moderation",
+      "path": "specs/admin-moderation/us-027-moderate-reviews",
+      "title": "Moderate reviews and refresh public feedback",
+      "status": "active",
+      "priority": "P1"
     }
   ],
   "retiredStories": [

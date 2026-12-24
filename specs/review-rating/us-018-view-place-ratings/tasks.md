@@ -6,3 +6,5 @@
 - [ ] T004 [US018] Verify every US018-AC scenario and record actual build/results, including privacy and aggregate invalidation.
 
 Application tests are Not Run. See [spec.md](spec.md) and [plan.md](plan.md).
+
+- [ ] T005 [US018] Implement and verify US018-AC06 through US018-AC08 with Admin approval/moderation fixtures, current eligibility/version checks and recorded actual outcomes.

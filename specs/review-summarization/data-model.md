@@ -15,3 +15,5 @@ Assess practical decision impact, specificity and evidence independently of the 
 
 
 ReviewEvidence contains authorized source review text for citations, not receipt/invoice or photo uploads. Eligible reviews without attachments or itinerary Activities remain summary inputs. ReviewEvidenceAsset and ReviewAttachment are separate optional, private submission artifacts and are excluded from model input by default.
+
+US027 advances reviewSetVersion when visibility changes. Validate the version both for cached reads and before returning in-flight generation. Ineligible source text/citations must not be returned as current. Restoration includes a review only if otherwise publication-eligible. See [Admin model](../admin-moderation/data-model.md).

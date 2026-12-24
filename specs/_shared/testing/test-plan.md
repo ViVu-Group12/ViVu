@@ -36,3 +36,9 @@ and actual result, status and evidence/bug. Require negative permissions, exact
 financial invariants and no unauthorized model/contact writes. No unresolved
 Critical/High defects at release. New load/cost/latency targets require agreement;
 previous booking benchmark results cannot certify replacement flows.
+
+## Provider/Admin acceptance additions
+
+US022-US027: two-owner isolation, anonymous/non-Admin calls, role injection, pending/rejected/changed/archived visibility, current-version resubmission, reason validation, parent-before-child concurrent decisions and audit/role/eligibility rollback. Test direct APIs as well as controls. Assert no private Trip, expense, receipt or fabricated source-evidence access.
+
+US009-AC04-AC06: the same eligibility predicate before manual/NL discovery totals, pagination and details. US018-AC06-AC08: hide rating 5 from [4,5] yields mean 4/count 1, hide all yields unrated, restore counts once. US021-AC15-AC17: invalidate cached and in-flight summaries, remove hidden text/citations and preserve eligible originals on refresh failure. New application results are Not Run; [issue #37 review/backlog](../../../docs/planning/sprint-3-backlog.md) records pending evidence and capacity decisions.

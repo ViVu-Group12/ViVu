@@ -1,11 +1,15 @@
 # Current Conceptual ERD
 
 Proposed mapping, not an executed schema. Data-source authorization and retention
-remain open. Removed Provider, Slot and Booking relations do not appear here.
+remain open. Provider ownership, service approval and decision audit are proposed additions; Slot and Booking relations remain excluded.
 
 ```mermaid
 erDiagram
   USER ||--o{ SESSION : authenticates
+  USER ||--o| PROVIDER_PROFILE : owns
+  PROVIDER_PROFILE ||--o{ SERVICE_LISTING : manages
+  SERVICE_LISTING |o--o| DISCOVERY_RECORD : publishes
+  USER ||--o{ DECISION_AUDIT : decides
   USER ||--o{ TRIP_MEMBER : joins
   TRIP ||--|{ TRIP_MEMBER : contains
   TRIP ||--|{ TRIP_DAY : contains

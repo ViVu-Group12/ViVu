@@ -298,5 +298,6 @@
         }
       }
     }
-  }
+  },
+  "x-public-eligibility": "BR43-BR45: exclude ineligible Provider-origin records and hidden/nonpublic reviews before retrieval/counts/pagination. Check current review-set version before serving summaries, including in-flight output. Never expose private profile/evidence fields."
 }

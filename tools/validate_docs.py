@@ -108,22 +108,14 @@ def check_contract(folder, status="active"):
                 require(api.get("x-scope-status") == "active",
                         f"{folder.name}: missing active contract disposition")
                 for path in api.get("paths", {}):
-                    require(not re.search(r"/(provider|bookings|slots)(/|$)", path, re.I),
+                    require(not re.search(r"/(bookings?|slots|checkout|payments?)(/|$)", path, re.I),
                             f"{folder.name}: removed operation remains active: {path}")
                 schemas = api.get("components", {}).get("schemas", {})
                 for name in schemas:
                     require(name not in {"Booking", "AvailabilitySlot", "Service", "IdempotencyRecord"},
                             f"{folder.name}: removed schema remains active: {name}")
-                def check_enums(node):
-                    if isinstance(node, dict):
-                        require("PROVIDER" not in node.get("enum", []),
-                                f"{folder.name}: removed Provider role remains in an active enum")
-                        for child in node.values():
-                            check_enums(child)
-                    elif isinstance(node, list):
-                        for child in node:
-                            check_enums(child)
-                check_enums(schemas)
+                # US025 permits a server-granted Provider role. Public signup
+                # must still reject role injection (checked below).
                 if folder.name == "user-management":
                     registration = schemas.get("Registration", {})
                     require("role" not in registration.get("properties", {}),

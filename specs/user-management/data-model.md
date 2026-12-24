@@ -32,7 +32,7 @@ revoked and legacy identities are not silently assigned a credential or verified
 Normalized-email collisions stop the upgrade and roll back all changes. Migration
 history includes checksums and replay safety. Tests operate on fresh isolated data.
 
-Trip permissions remain separate. No Provider/Booking model is reintroduced.
+Trip permissions remain separate. US025 adds a proposed server-granted PROVIDER role after profile approval while public signup still assigns TRAVELER. Provider retains ordinary authenticated Traveler features; grants never create Trip membership. Existing account implementation/evidence predates this extension and does not certify it. No Booking model is reintroduced.
 See [API contract](contracts/openapi.json) and [plans](us-001-register-account/plan.md).
 
 Only active email-first signup tables are included in the account migration. Unpublished

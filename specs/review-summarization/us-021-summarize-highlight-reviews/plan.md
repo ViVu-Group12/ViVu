@@ -9,3 +9,7 @@
 See [spec](spec.md), [model](../data-model.md) and [contract](../contracts/openapi.json). Model/vendor, moderation and performance targets remain unresolved; application tests Not Run.
 
 Include eligible review text without proof or itinerary Activities. Keep source citations separate from optional private receipt/photo attachments; attachment presence is not a retrieval filter or authenticity signal. Verify this boundary in US021-AC07.
+
+## Sprint 3 Provider/Admin integration
+
+Implement US021-AC15 through US021-AC17 under BR43-BR45 and the [Admin contract](../../admin-moderation/contracts/openapi.json). Use the current publication/visibility predicate, invalidate affected derivatives in the same transaction and recheck versions before serving cached or in-flight output. Record cross-role denial, changed eligibility and rollback evidence; application results are Not Run.

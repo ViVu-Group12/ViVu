@@ -7,9 +7,11 @@
     "typecheck": "tsc --noEmit",
     "start:dev": "nest start --watch",
     "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand",
+    "db:check": "drizzle-kit check",
     "db:migrate": "node scripts/migrate.cjs",
     "db:generate": "drizzle-kit generate",
     "db:seed": "node scripts/seed.cjs",
+    "catalog:seed": "node scripts/seed-catalog.cjs",
     "start": "node dist/main.js"
   },
   "dependencies": {

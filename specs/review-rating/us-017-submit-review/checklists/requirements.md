@@ -1,4 +1,4 @@
-> Scope precedence: [Current product scope](../../../_shared/business/scope-update.md) removes Provider and internal booking and adds natural-language discovery plus external establishment contacts. Conflicting content below is historical or pending migration; reviews with optional attachments replace the old booking gate.
+> Scope precedence: [Current product scope](../../../_shared/business/scope-update.md) adds Provider/Admin under US022-US027 while internal booking remains withdrawn. Reviews and attachments remain optional; Admin moderation does not grant private-evidence access.
 
 # US017 Requirements Review
 

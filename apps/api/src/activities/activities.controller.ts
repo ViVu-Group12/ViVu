@@ -13,7 +13,13 @@ import {
 import { CurrentPrincipal, SessionGuard } from '../auth.js';
 import type { Principal } from '../auth.js';
 import { ActivitiesService } from './activities.service.js';
-import { ActivityDeleteDto, ActivityWriteDto } from './dto.js';
+import {
+  ActivityDeleteDto,
+  ActivityOrderWriteDto,
+  ActivityWriteDto,
+  OrderingSelectionDto,
+} from './dto.js';
+import { OrderingRequestGuard } from './ordering-request.guard.js';
 
 @Controller('trips/:tripId')
 @UseGuards(SessionGuard)
@@ -48,5 +54,25 @@ export class ActivitiesController {
     @Body() dto: ActivityDeleteDto,
   ) {
     return this.activities.remove(p.id, tripId, activityId, dto.expectedVersion);
+  }
+  @Post('days/:dayId/ordering-suggestions')
+  @HttpCode(200)
+  @UseGuards(OrderingRequestGuard)
+  suggestOrder(
+    @CurrentPrincipal() p: Principal,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @Param('dayId', ParseUUIDPipe) dayId: string,
+    @Body() dto: OrderingSelectionDto,
+  ) {
+    return this.activities.suggestOrder(p.id, tripId, dayId, dto);
+  }
+  @Patch('days/:dayId/activity-order')
+  applyOrder(
+    @CurrentPrincipal() p: Principal,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @Param('dayId', ParseUUIDPipe) dayId: string,
+    @Body() dto: ActivityOrderWriteDto,
+  ) {
+    return this.activities.applyOrder(p.id, tripId, dayId, dto);
   }
 }

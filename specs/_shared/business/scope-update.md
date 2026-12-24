@@ -4,11 +4,11 @@ User-directed scope update, 21 November 2026. This document overrides conflictin
 
 ## Active product
 
-ViVu helps Travelers discover destinations, regional foods, restaurants and hotels, build private itineraries, collaborate and track shared expenses. There is no Provider account or Provider workflow. Traveler remains the public account role; Admin administration remains subject to existing decisions.
+ViVu helps Travelers discover destinations, regional foods, restaurants and hotels, build private itineraries, collaborate and track shared expenses. Public signup assigns Traveler. The 5 December 2026 amendment below adds Provider profiles/services and Admin approval/moderation under US022-US027. That amendment supersedes earlier no-Provider statements; internal booking remains excluded.
 
 ## Discovery and LLM assistance
 
-FR28: Accept natural-language searches combining region, regional specialties, accommodation or restaurant preferences, budget and allergy exclusions. Convert requests to visible structured filters and retrieve matching source-backed records. Users can correct the interpreted filters and use ordinary filters without an LLM.
+FR28: Accept natural-language discovery requests for local information and source-backed travel options. Interpret search region, cuisine origin, experience interests, explicit place types, budget, preferences and allergy exclusions separately. Suggest grouped options for broad interests, look up missing public facts, and ask when only the user can resolve material ambiguity. Users can correct visible structured filters and use ordinary filters without an LLM. Opening a place on the map or copying a chosen area into an unsaved Trip form is a user action.
 
 BR33: Dietary preferences and allergy exclusions are different constraints. Exclude known allergen matches; missing ingredient or cross-contact information must be labeled unknown, never represented as verified safe. If necessary information is missing, ask for clarification or show that no verified match is available. Never invent ingredient evidence, venues, contact details or guarantees of allergy safety. Display source and freshness information when available and prompt users to confirm preparation and cross-contact with the establishment.
 
@@ -24,7 +24,7 @@ No internal Booking or Slot, inventory allocation, checkout (including simulatio
 
 | Existing scope | Current disposition |
 |---|---|
-| US001-US002 | Retain accounts/sessions; remove Provider from registration and all role schemas. |
+| US001-US002 | Retain accounts/sessions; keep public registration Traveler-only; Provider is granted server-side under the later US025 amendment. |
 | US003-US006 | Retain manual Trip/Activity management; remove assumptions about independent Booking records. |
 | US007 | Retain selected-activity ordering with explicit confirmation; it no longer defines the full LLM scope. |
 | US008 | Provider catalog publication and Slot management withdrawn. Catalog provenance, curation and ingestion ownership remain open. |
@@ -33,7 +33,7 @@ No internal Booking or Slot, inventory allocation, checkout (including simulatio
 | US013-US016 | Retain collaboration and budget/expense behavior. |
 | US017-US018 | Active reviews with optional attachments and eligible public ratings. No evidence, booking or itinerary Activity is required; publication details remain open. |
 
-US008 and US010-US012 are historical only. Their API contracts and models must not be implemented. Old Booking-dependent review APIs remain superseded; the active review contract uses discovery record IDs and optional attachments. Remaining legacy contracts are migration inputs and are not scope-compliant where they retain Provider/Booking/Slot references. No delivery estimate from removed work transfers automatically to replacement stories.
+US008 and US010-US012 are historical only. Their API contracts and models must not be implemented. Old Booking-dependent review APIs remain superseded; the active review contract uses discovery record IDs and optional attachments. Remaining legacy contracts are migration inputs and are not scope-compliant where they retain withdrawn Booking/Slot behavior. New Provider scope is specified separately under US022-US027, without restoring legacy contracts. No delivery estimate from removed work transfers automatically to replacement stories.
 
 ## Data and architecture direction
 
@@ -57,7 +57,7 @@ BR36: Analyze mixed-sentiment clauses and preserve important minority reports re
 
 BR37: Attribute reports to reviewers, link their original evidence and show review dates when known. Do not turn allegations into verified facts, imply recurrence from one report or erase conflicting evidence. Do not infer allergen safety from positive reviews. Display distinct analyzed review counts and coverage; never claim unseen reviews were analyzed.
 
-BR38: Validate source IDs and excerpt fidelity, reject unsupported generated content, treat review instructions as untrusted, and invalidate summaries after evidence changes. Preserve original-review access on model failure and show explicit unavailable/no-review states. Review-source authorization, collection, moderation and thresholds remain open; no Provider, Booking or verified-purchase dependency is reintroduced.
+BR38: Validate source IDs and excerpt fidelity, reject unsupported generated content, treat review instructions as untrusted, and invalidate summaries after evidence changes. Preserve original-review access on model failure and show explicit unavailable/no-review states. Review-source authorization, collection, moderation and thresholds remain open; no Booking or verified-purchase dependency is introduced. The later Provider amendment governs ownership/publication, not evidence authenticity.
 
 
 ### Clarification: importance is independent of sentiment
@@ -93,3 +93,32 @@ signup proof. Final registration atomically consumes it and creates the verified
 Traveler; no automatic login. No User/password exists before the final step. Existing
 credentials cannot be activated or replaced through signup. This supersedes earlier
 pending-account creation descriptions; other approved limits and Google policy remain.
+
+## Provider/Admin Sprint 3 amendment, 5 December 2026
+
+The user explicitly confirmed Provider profile/service management, Admin Provider approval/content moderation and corresponding user stories, then requested repository/spec-kit synchronization under [issue #37](https://github.com/VuxLaan156/ViVu/issues/37). This supersedes the issue's older no-Provider boundary. It approves this product scope, not story estimates, delivered functionality or passing tests.
+
+- FR31 / US022: authenticated applicants manage an owned Provider business profile.
+- FR32 / US023: Providers manage owned service listings integrated with the catalog. The Provider profile includes its address and a service section with each listing's address, restaurant menu with per-item VND prices or hotel indicative nightly price, and optional photos.
+- FR33 / US024: owners submit valid profiles/listings and see status/rejection reasons; changes require reapproval.
+- FR34 / US025: only Admin approves/rejects pending Provider applications, with version checks and auditable server-controlled Provider grant.
+- FR35 / US026: only Admin approves/rejects services and hides/restores eligible published listings.
+- FR36 / US027: only Admin hides/restores public reviews with reasons; rating counts/means and summary evidence reflect current visibility.
+
+BR41: public registration remains Traveler-only and rejects role injection. Provider access comes from ownership and approved onboarding, never self-selected role fields. Provider retains ordinary authenticated Traveler functionality. Admin assignment remains controlled separately; neither role grants private Trip or expense access.
+
+BR42: profile and service edits/submissions are owner-scoped. Nonowner private operations return 404. Approved content changes return to Draft; changed content is not public until reviewed again. Draft/Pending/Rejected/Archived states never bypass publication checks.
+
+BR43: Provider-origin public records require an approved current profile, approved current listing, visible moderation state and nonarchived status. Apply the same predicate before list counts/pagination, natural-language retrieval and direct detail reads. Preserve declared provenance, update time and unknown evidence; approval does not certify safety, a purchase or availability.
+
+BR44: Admin decisions require live role, current target version, valid state and a nonblank rejection/hide/restore reason. Lock parent before listing and commit target state, any Provider grant, append-only actor/time/target audit and eligibility changes atomically. Stale decisions return 409; failed audit writes roll back the transition.
+
+BR45: review hide/restore atomically updates eligibility and review-set version. Ratings use only distinct eligible public reviews. Empty means unrated; stale/in-flight summaries cannot be served as current. Admin moderation grants no automatic access to private optional attachments. Restore never bypasses otherwise applicable publication eligibility.
+
+BR46: new Provider/Admin work uses US022-US027. US008 and US010-US012 remain retired historical IDs. No Booking, availability slots, checkout, payment or reservation tracking returns. Sprint 3 remains Weeks 14-15; estimates and capacity require actual team review. See the [review/backlog](../../../docs/planning/sprint-3-backlog.md).
+
+Draft data models/contracts propose fields, state machines and transaction boundaries. Required business fields/categories, initial review publication, evidence-reviewer provisioning, Admin provisioning and retention still require recorded owners/decisions before affected implementation. Ordinary source-curated discovery does not require a Provider account.
+
+## Discovery authentication
+
+US009 catalog browsing, US019 natural-language discovery and its clarification, information lookup and manual-filter fallback, and US020 establishment contact require a valid signed-in session. Anonymous requests are rejected with 401 before retrieving results or calling external services. Existing request limits apply alongside authentication.

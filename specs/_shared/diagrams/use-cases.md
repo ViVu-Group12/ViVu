@@ -18,11 +18,16 @@ flowchart LR
   Owner[Trip Owner] --> M([US013-014 Invitations and permissions])
   Owner --> E([US015 Expense entry])
   Member[Active Trip member] --> B([US016 Shares and balances])
+  Provider[Provider applicant or owner] --> PP([US022 Owned business profile])
+  Provider --> PS([US023 Owned listings])
+  Provider --> Submit([US024 Submit and view status])
+  Admin[Admin] --> Approve([US025 Provider approval])
+  Admin --> Moderate([US026 Listing approval and moderation])
+  Admin --> Reviews([US027 Review moderation])
 ```
 
 Discovery, contact and summary operations never create an itinerary or reservation.
-Viewer cannot perform planning writes. Admin details and review publication/moderation
-remain open; withdrawn Provider/Booking actors and cases are not active.
+Viewer cannot perform planning writes. Provider/Admin interactions are defined by US022-US027; initial review publication and detailed moderation policy remain open. Legacy Booking cases remain retired.
 
 
 Optional review integration: US017 stores Review → ReviewAttachment → private ReviewEvidenceAsset, linked to the author and discovery record. US018 reads eligible public reviews and aggregates. Reviews are optional and require no proof or matching itinerary Activity; optional attachments do not determine review eligibility or establish authenticity. Private attachments are excluded from public reads and US021 inputs. Publication policy and authorized evidence-review roles remain open; visibility changes invalidate aggregates and summary evidence.

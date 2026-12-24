@@ -8,8 +8,21 @@ Provider/Booking class diagrams are [historical](https://github.com/VuxLaan156/V
 classDiagram
   class User {
     +id
-    +role TravelerOrAdmin
+    +role TravelerProviderOrAdmin
   }
+  class ProviderProfile {
+    +ownerUserId
+    +status
+    +version
+  }
+  class ServiceListing {
+    +providerProfileId
+    +status
+    +visibility
+    +version
+  }
+  User "1" --> "0..1" ProviderProfile
+  ProviderProfile "1" --> "0..*" ServiceListing
   class Trip {
     +id
     +ownerId
