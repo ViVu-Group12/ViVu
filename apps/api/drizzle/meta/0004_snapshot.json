@@ -1,5 +1,5 @@
 {
-  "id": "adfed483-d196-4eba-940b-e8466aa9dfab",
+  "id": "4c35d4eb-c89a-4804-acf7-93973f963441",
   "prevId": "6f698233-0146-4915-b52a-10960fe26074",
   "version": "7",
   "dialect": "postgresql",
@@ -143,6 +143,110 @@
         "auth_rate_limits_hits_check": {
           "name": "auth_rate_limits_hits_check",
           "value": "\"auth_rate_limits\".\"hits\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.decision_audit": {
+      "name": "decision_audit",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_type": {
+          "name": "target_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_id": {
+          "name": "target_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_version": {
+          "name": "target_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "previous_state": {
+          "name": "previous_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resulting_state": {
+          "name": "resulting_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "decision_audit_actor_user_id_users_id_fk": {
+          "name": "decision_audit_actor_user_id_users_id_fk",
+          "tableFrom": "decision_audit",
+          "tableTo": "users",
+          "columnsFrom": ["actor_user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "decision_audit_target_version_key": {
+          "name": "decision_audit_target_version_key",
+          "nullsNotDistinct": false,
+          "columns": ["target_type", "target_id", "target_version"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "decision_audit_version_positive": {
+          "name": "decision_audit_version_positive",
+          "value": "\"decision_audit\".\"target_version\" > 0"
+        },
+        "decision_audit_action_matches_target": {
+          "name": "decision_audit_action_matches_target",
+          "value": "(\"decision_audit\".\"target_type\" in ('PROFILE','LISTING') and \"decision_audit\".\"action\" in ('APPROVE','REJECT'))\n        or (\"decision_audit\".\"target_type\" in ('LISTING','REVIEW') and \"decision_audit\".\"action\" in ('HIDE','RESTORE'))"
+        },
+        "decision_audit_reason_required": {
+          "name": "decision_audit_reason_required",
+          "value": "\"decision_audit\".\"action\" = 'APPROVE' or (\"decision_audit\".\"reason\" is not null and length(btrim(\"decision_audit\".\"reason\")) > 0)"
         }
       },
       "isRLSEnabled": false
@@ -434,6 +538,37 @@
         "google_identities_subject_check": {
           "name": "google_identities_subject_check",
           "value": "char_length(\"google_identities\".\"subject\") between 1 and 255"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.review_set_versions": {
+      "name": "review_set_versions",
+      "schema": "",
+      "columns": {
+        "record_id": {
+          "name": "record_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "1"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "review_set_versions_positive": {
+          "name": "review_set_versions_positive",
+          "value": "\"review_set_versions\".\"version\" > 0"
         }
       },
       "isRLSEnabled": false
@@ -809,119 +944,6 @@
         "trip_days_itinerary_version_check": {
           "name": "trip_days_itinerary_version_check",
           "value": "itinerary_version >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.trip_invitations": {
-      "name": "trip_invitations",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "trip_id": {
-          "name": "trip_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code_hash": {
-          "name": "code_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "consumed_at": {
-          "name": "consumed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoked_at": {
-          "name": "revoked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "trip_invitations_trip_email": {
-          "name": "trip_invitations_trip_email",
-          "columns": [
-            {
-              "expression": "trip_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "email",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "trip_invitations_trip_id_trips_id_fk": {
-          "name": "trip_invitations_trip_id_trips_id_fk",
-          "tableFrom": "trip_invitations",
-          "tableTo": "trips",
-          "columnsFrom": ["trip_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "trip_invitations_code_hash_unique": {
-          "name": "trip_invitations_code_hash_unique",
-          "nullsNotDistinct": false,
-          "columns": ["code_hash"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "trip_invitations_role": {
-          "name": "trip_invitations_role",
-          "value": "role in ('EDITOR','VIEWER')"
-        },
-        "trip_invitations_email": {
-          "name": "trip_invitations_email",
-          "value": "email=lower(btrim(email)) and length(email) between 1 and 254"
-        },
-        "trip_invitations_state": {
-          "name": "trip_invitations_state",
-          "value": "consumed_at is null or revoked_at is null"
         }
       },
       "isRLSEnabled": false

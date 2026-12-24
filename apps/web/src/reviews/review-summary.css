@@ -1,0 +1,22 @@
+.review-polarity {
+  display: inline-block;
+  border-radius: 0.4rem;
+  padding: 0.15rem 0.4rem;
+  margin-right: 0.5rem;
+}
+.review-polarity.POSITIVE {
+  background: #dcfce7;
+  color: #14532d;
+}
+.review-polarity.NEGATIVE {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+.review-polarity.MIXED {
+  background: #e0e7ff;
+  color: #312e81;
+}
+.review-aspect {
+  font-weight: 600;
+  text-transform: capitalize;
+}

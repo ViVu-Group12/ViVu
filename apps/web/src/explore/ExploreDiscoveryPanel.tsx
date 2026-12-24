@@ -7,6 +7,7 @@ import danang from '../assets/planner/danang.png';
 import halong from '../assets/planner/halong.png';
 import hoian from '../assets/planner/hoian.png';
 import { demoPlaces, matchDemoPlaces } from './demoPlaces';
+import { CatalogReviews } from '../reviews/CatalogReviews';
 import { DemoPlaceDetails } from './DemoPlaceDetails';
 import {
   dedupeSearchItems,
@@ -869,6 +870,7 @@ function CatalogDetails({
             </p>
           </div>
           <PlaceContact language={language} website={place.websiteUrl} phone={place.phone} />
+          <CatalogReviews recordId={place.id} />
           <div className="explore-detail-section">
             <h3>{tx('Source', 'Nguồn')}</h3>
             {place.evidence.map((source) => (

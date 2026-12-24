@@ -9,6 +9,8 @@ const limits = {
   verify: 10,
   resend: 5,
   google: 10,
+  reviewSummary: 5,
+  reviewSummaryIp: 20,
   mapSearch: 20,
   mapDetail: 60,
   mapSearchIp: 60,

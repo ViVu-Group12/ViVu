@@ -10,6 +10,7 @@
       "get": {
         "operationId": "getReviewSummary",
         "summary": "US021: Source-backed overview and important positive, negative and mixed details",
+        "security": [{"sessionCookie": []}, {"bearer": []}],
         "parameters": [
           {
             "name": "recordId",
@@ -31,6 +32,8 @@
               }
             }
           },
+          "401": { "description": "A valid session is required." },
+          "429": { "description": "Exceeded 5 requests per account or 20 per IP per minute.", "headers": {"Retry-After": {"schema": {"type":"integer","minimum":1}}} },
           "404": {
             "description": "Establishment unavailable or hidden."
           },
@@ -48,6 +51,10 @@
   ],
   "x-scope-status": "active",
   "components": {
+    "securitySchemes": {
+      "sessionCookie": {"type":"apiKey","in":"cookie","name":"vivu.sid"},
+      "bearer": {"type":"http","scheme":"bearer"}
+    },
     "schemas": {
       "Claim": {
         "type": "object",

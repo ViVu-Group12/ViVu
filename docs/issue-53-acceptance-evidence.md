@@ -1,8 +1,8 @@
 # Issues #53 & #62 Acceptance Evidence — US013 Trip Invitations & US014 Member Permissions
 
-Branch: `feat/53-trip-invitations` (merged with `origin/main` at `c884076`)
+Branch: `feat/53-trip-invitations` (merged with `origin/main` at `e681a57`)
 Date: `2026-12-24`
-Source build SHA-256: `88a387925cea035e65dfae23ec62aa019bc21fc196e2061b5763f3ee53fbb671`
+Source build SHA-256: `2b0e8928713e3dbaf494da59f058f070e350d09625f2bbacf5d6ee29fc8201bc`
 
 ## Verification Commands & Outcomes
 
@@ -14,10 +14,10 @@ Executed locally on Linux with Docker PostgreSQL 16 (`postgres:16-alpine` on `12
 - `npm run lint`: **PASS** (`0` errors; `2` pre-existing warnings in unrelated `VietnamMap.tsx` and `maps-review/main.tsx`)
 - `npm run typecheck`: **PASS** (`@vivu/api` and `@vivu/web`)
 - `npm run build`: **PASS** (`nest build` and `tsc -b && vite build`)
-- `npm run db:check`: **PASS** (`drizzle-kit check` verified `0004_trip_invitations.sql`, `schema.ts`, snapshot, and journal)
+- `npm run db:check`: **PASS** (`drizzle-kit check` verified `0005_trip_invitations.sql`, `schema.ts`, snapshot, and journal)
 - `node tools/verify-ci-tests.cjs` (PostgreSQL 16): **PASS** (`Exit0`)
-  - `@vivu/api` (Jest): `21/21` suites, `237/237` tests passed, `0` skipped (`collaboration.spec.ts`, `trips.service.spec.ts`, `drizzle-migrations.spec.ts`, `accounts-migrations.spec.ts`)
-  - `@vivu/web` (Vitest): `11/11` files, `62/62` tests passed, `0` skipped (`Collaboration.spec.tsx` `6/6`)
+  - `@vivu/api` (Jest): `26/26` suites, `281/281` tests passed, `0` skipped (`collaboration.spec.ts`, `trips.service.spec.ts`, `drizzle-migrations.spec.ts`, `accounts-migrations.spec.ts`)
+  - `@vivu/web` (Vitest): `13/13` files, `77/77` tests passed, `0` skipped (`Collaboration.spec.tsx` `6/6`)
 - `git diff --check`: **PASS**
 
 ## US013 & US014 Summary

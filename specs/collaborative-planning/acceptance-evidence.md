@@ -1,7 +1,7 @@
 # Issues #53 & #62 collaborative planning acceptance evidence
 
-Date: 24 December 2026 (UTC). Branch: `feat/53-trip-invitations` (merged with `origin/main` at `c884076`).
-Source build SHA-256: `88a387925cea035e65dfae23ec62aa019bc21fc196e2061b5763f3ee53fbb671`.
+Date: 24 December 2026 (UTC). Branch: `feat/53-trip-invitations` (merged with `origin/main` at `e681a57`).
+Source build SHA-256: `2b0e8928713e3dbaf494da59f058f070e350d09625f2bbacf5d6ee29fc8201bc`.
 Computed via `python3 tools/identify_build.py` over application, test, workflow, and configuration files.
 See [data model](data-model.md) and [OpenAPI contract](contracts/openapi.json).
 
@@ -16,9 +16,9 @@ Linux, Node 24, Docker PostgreSQL 16 (`postgres:16-alpine`, `vivu-postgres-1` on
 | `npm run lint` | Exit0: 0 errors, 2 pre-existing warnings (`VietnamMap.tsx`, `maps-review/main.tsx`). |
 | `npm run typecheck` | Exit0: `@vivu/api` and `@vivu/web` TypeScript checks passed. |
 | `npm run build` | Exit0: NestJS API (`nest build`) and Vite web bundle (`tsc -b && vite build`) built cleanly. |
-| `npm run db:check` | Exit0: `drizzle-kit check` verified `0004_trip_invitations.sql`, `schema.ts`, snapshot, and journal. |
+| `npm run db:check` | Exit0: `drizzle-kit check` verified `0005_trip_invitations.sql`, `schema.ts`, snapshot, and journal. |
 | `npm run format:check` | Exit0: Prettier check passed across all matched files. |
-| `node tools/verify-ci-tests.cjs` (PostgreSQL 16) | Exit0: API Jest `21/21` suites, `237/237` tests passed (`0` skipped, including `collaboration.spec.ts`, `trips.service.spec.ts`, `drizzle-migrations.spec.ts`, `accounts-migrations.spec.ts`); Web Vitest `11/11` files, `62/62` tests passed (`0` skipped, including `Collaboration.spec.tsx` `6/6`). |
+| `node tools/verify-ci-tests.cjs` (PostgreSQL 16) | Exit0: API Jest `26/26` suites, `281/281` tests passed (`0` skipped, including `collaboration.spec.ts`, `trips.service.spec.ts`, `drizzle-migrations.spec.ts`, `accounts-migrations.spec.ts`); Web Vitest `13/13` files, `77/77` tests passed (`0` skipped, including `Collaboration.spec.tsx` `6/6`). |
 | `git diff --check` | Exit0: no whitespace or conflict-marker issues. |
 
 Playwright browser E2E (`npm run test:e2e`) was not executed in this local pass and no collaboration-specific Playwright E2E spec exists yet. No deployment or production-database upgrade is claimed.

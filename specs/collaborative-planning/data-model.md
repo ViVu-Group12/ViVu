@@ -1,6 +1,6 @@
 # collaborative-planning Shared Data Model
 
-Trip collaboration uses `trip_members` (from baseline `0000_broken_ironclad.sql`) and `trip_invitations` (added in `apps/api/drizzle/0004_trip_invitations.sql`).
+Trip collaboration uses `trip_members` (from baseline `0000_broken_ironclad.sql`) and `trip_invitations` (added in `apps/api/drizzle/0005_trip_invitations.sql`).
 
 ## Entities & Constraints
 
