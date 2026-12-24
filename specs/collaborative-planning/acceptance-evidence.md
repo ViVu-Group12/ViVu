@@ -1,7 +1,7 @@
 # Issues #53 & #62 collaborative planning acceptance evidence
 
 Date: 24 December 2026 (UTC). Branch: `feat/53-trip-invitations` (merged with `origin/main` at `e681a57`).
-Source build SHA-256: `2b0e8928713e3dbaf494da59f058f070e350d09625f2bbacf5d6ee29fc8201bc`.
+Source build SHA-256: `4fb298c500f1d14ad0fa6510f71c273d08972cb9e877ae1b9524295644743e9e`.
 Computed via `python3 tools/identify_build.py` over application, test, workflow, and configuration files.
 See [data model](data-model.md) and [OpenAPI contract](contracts/openapi.json).
 
