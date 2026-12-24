@@ -80,12 +80,15 @@ export function Itinerary({
   const titleInput = useRef<HTMLInputElement>(null),
     savingRef = useRef(false),
     activeDayRef = useRef(''),
-    generation = useRef(0);
+    generation = useRef(0),
+    suggestGeneration = useRef(0);
   const day = data?.days.find((d) => d.id === dayId);
   useEffect(() => {
     activeDayRef.current = dayId;
   }, [dayId]);
   useEffect(() => {
+    suggestGeneration.current++;
+    setSuggesting(false);
     setSelectedIds([]);
     setTransportPreference('');
     setOrderPreview(null);
@@ -93,9 +96,9 @@ export function Itinerary({
   }, [tripId]);
   const canEdit = !!data && data.role !== 'VIEWER';
   const canLeave = useCallback(() => {
-    if (saving) return false;
+    if (saving || suggesting) return false;
     return !draft || window.confirm('Discard the unsaved activity and return to your trips?');
-  }, [saving, draft]);
+  }, [saving, suggesting, draft]);
   useEffect(() => {
     onNavigationGuard?.(tripId, canLeave);
     return () => onNavigationGuard?.(tripId, null);
@@ -138,6 +141,7 @@ export function Itinerary({
   }, [tripId, request]);
   const invalidate = useCallback(() => {
     generation.current++;
+    suggestGeneration.current++;
   }, []);
   useEffect(() => {
     void load().catch((e) => setError((e as Error).message));
@@ -172,7 +176,8 @@ export function Itinerary({
     setError((e as Error).message);
   };
   const openForm = (item?: Activity, title = '') => {
-    if (!day || !data || !canEdit) return;
+    if (!day || !data || !canEdit || suggesting) return;
+    suggestGeneration.current++;
     setDraft({
       id: item?.id,
       title: item?.title ?? title,
@@ -232,6 +237,7 @@ export function Itinerary({
     if (
       !day ||
       savingRef.current ||
+      suggesting ||
       stale ||
       !canEdit ||
       !window.confirm(`Remove “${item.title}” from this day?`)
@@ -262,6 +268,8 @@ export function Itinerary({
     }
   }
   async function reload() {
+    suggestGeneration.current++;
+    setSuggesting(false);
     setError('');
     setOrderError('');
     setOverlap('');
@@ -273,7 +281,11 @@ export function Itinerary({
       );
       setOrderPreview(null);
       setStale(false);
-      setNotice('Latest itinerary loaded. Review your draft before saving.');
+      setNotice(
+        draft && latestDay
+          ? 'Latest itinerary loaded. Review your draft before saving.'
+          : 'Latest itinerary loaded.',
+      );
     } catch (e) {
       failure(e);
     }
@@ -281,6 +293,7 @@ export function Itinerary({
   function changeDay(next: TripDay) {
     if (saving || suggesting) return;
     if (draft && !window.confirm('Discard the unsaved activity and switch days?')) return;
+    suggestGeneration.current++;
     activeDayRef.current = next.id;
     setDayId(next.id);
     setStale(false);
@@ -308,6 +321,7 @@ export function Itinerary({
       .filter((item) => selectedIds.includes(item.id))
       .map((item) => item.id);
     if (orderedSelection.length < 2) return;
+    const reqId = ++suggestGeneration.current;
     setSuggesting(true);
     setOrderError('');
     setError('');
@@ -324,7 +338,7 @@ export function Itinerary({
           }),
         },
       );
-      if (activeDayRef.current === targetDayId) {
+      if (reqId === suggestGeneration.current && activeDayRef.current === targetDayId) {
         setOrderPreview({
           dayId: targetDayId,
           selectedActivityIds: orderedSelection,
@@ -332,6 +346,7 @@ export function Itinerary({
         });
       }
     } catch (e) {
+      if (reqId !== suggestGeneration.current || activeDayRef.current !== targetDayId) return;
       if (e instanceof ApiFailure && e.code === 'STALE_ITINERARY') {
         setOrderPreview(null);
         failure(e);
@@ -339,7 +354,7 @@ export function Itinerary({
         setOrderError((e as Error).message);
       }
     } finally {
-      setSuggesting(false);
+      if (reqId === suggestGeneration.current) setSuggesting(false);
     }
   }
   async function applyOrderWrite(
@@ -426,7 +441,7 @@ export function Itinerary({
             : (initialSummary ?? { title: 'Your itinerary', destination: 'Daily itinerary' })
         }
         activeView="itinerary"
-        disabled={saving}
+        disabled={saving || suggesting}
         onRecommended={() => {
           if (canLeave()) onRecommended?.();
         }}
@@ -441,7 +456,11 @@ export function Itinerary({
       {stale && (
         <div className="itinerary-banner itinerary-banner--stale" role="alert">
           <strong>A newer itinerary is available</strong>
-          <p>Your draft is still here. Reload to review the latest day before saving.</p>
+          <p>
+            {draft
+              ? 'Your draft is still here. Reload to review the latest day before saving.'
+              : 'Reload to review the latest day before making changes.'}
+          </p>
           <button onClick={() => void reload()} disabled={loading}>
             Reload Latest
           </button>
@@ -479,7 +498,7 @@ export function Itinerary({
                     key={d.id}
                     aria-current={d.id === dayId ? 'date' : undefined}
                     onClick={() => changeDay(d)}
-                    disabled={saving}
+                    disabled={saving || suggesting}
                   >
                     <strong>Day {i + 1}</strong>
                     <small>
@@ -522,7 +541,11 @@ export function Itinerary({
                       <span>Travel mode</span>
                       <select
                         value={transportPreference}
-                        onChange={(e) => setTransportPreference(e.target.value)}
+                        onChange={(e) => {
+                          setTransportPreference(e.target.value);
+                          setOrderPreview(null);
+                          setOrderError('');
+                        }}
                         disabled={saving || suggesting || stale}
                       >
                         <option value="">Any</option>
@@ -710,7 +733,7 @@ export function Itinerary({
             <button
               className="itinerary-primary"
               onClick={() => openForm()}
-              disabled={!canEdit || !day || loading || saving || stale || !!draft}
+              disabled={!canEdit || !day || loading || saving || suggesting || stale || !!draft}
             >
               + Add Activity
             </button>
@@ -736,7 +759,7 @@ export function Itinerary({
             leftPadding={448}
             addLabel="Add to day"
             onAddPlace={
-              canEdit && day && !saving && !stale
+              canEdit && day && !saving && !suggesting && !stale
                 ? (place) => {
                     if (
                       draft &&
@@ -856,10 +879,13 @@ export function Itinerary({
             <p>{activity.note || 'Leave a little room for the unexpected.'}</p>
             {canEdit && (
               <div className="itinerary-card-actions">
-                <button onClick={() => openForm(activity)} disabled={saving || stale}>
+                <button onClick={() => openForm(activity)} disabled={saving || suggesting || stale}>
                   Edit activity
                 </button>
-                <button onClick={() => void remove(activity)} disabled={saving || stale}>
+                <button
+                  onClick={() => void remove(activity)}
+                  disabled={saving || suggesting || stale}
+                >
                   Remove
                 </button>
               </div>

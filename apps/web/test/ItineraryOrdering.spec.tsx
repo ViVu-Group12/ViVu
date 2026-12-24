@@ -143,6 +143,12 @@ describe('US007 itinerary ordering preview, confirmation, and manual reorder UI'
         methods.some((m) => m.includes('PATCH /api/trips/trip-1/days/day-1/activity-order')),
       ).toBe(true),
     );
+    await waitFor(() => {
+      const titles = screen
+        .getAllByRole('article')
+        .map((article) => article.querySelector('strong')?.textContent);
+      expect(titles).toEqual(['Dragon Bridge', 'Lunch Break', 'Han Market']);
+    });
   });
 
   it('keeps manual Move up/down usable when ordering assistance returns 503 and surfaces 409 stale conflicts', async () => {
@@ -266,5 +272,73 @@ describe('US007 itinerary ordering preview, confirmation, and manual reorder UI'
     expect(
       screen.getByRole('heading', { name: 'Make time for something good' }),
     ).toBeInTheDocument();
+  });
+
+  it('disables mutations while suggestion is in flight, clears preview on travel mode change, and alerts on invalid model output', async () => {
+    let resolveSuggest!: (res: Response) => void;
+    let calls = 0;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, options: RequestInit = {}) => {
+        const url = String(input);
+        const method = options.method || 'GET';
+        if (url.endsWith('/itinerary')) {
+          return new Response(JSON.stringify(tripPayload('OWNER', [actA, actU], 3)));
+        }
+        if (url.endsWith('/ordering-suggestions') && method === 'POST') {
+          calls++;
+          if (calls === 1) {
+            return new Promise<Response>((resolve) => {
+              resolveSuggest = resolve;
+            });
+          }
+          return new Response(
+            JSON.stringify({
+              code: 'INVALID_ORDERING_OUTPUT',
+              message:
+                'Ordering assistance returned an unknown or duplicate activity ID and was rejected.',
+            }),
+            { status: 400 },
+          );
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+
+    render(<Itinerary tripId="trip-1" onBack={vi.fn()} onExpired={vi.fn()} />);
+    await screen.findByText('Han Market');
+
+    fireEvent.click(screen.getByLabelText('Select Han Market for reordering'));
+    fireEvent.click(screen.getByLabelText('Select Lunch Break for reordering'));
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest Order' }));
+
+    expect(screen.getByRole('button', { name: '+ Add Activity' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Han Market down' })).toBeDisabled();
+
+    resolveSuggest(
+      new Response(
+        JSON.stringify({
+          orderedActivityIds: [actU.id, actA.id],
+          baseVersion: 3,
+          rationale: 'Swap stops.',
+          warnings: [],
+        }),
+      ),
+    );
+    expect(
+      await screen.findByRole('region', { name: 'Suggested activity order' }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Travel mode'), { target: { value: 'Driving' } });
+    expect(
+      screen.queryByRole('region', { name: 'Suggested activity order' }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest Order' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Ordering assistance returned an unknown or duplicate activity ID and was rejected.',
+    );
+    expect(screen.getByRole('button', { name: 'Move Han Market down' })).toBeEnabled();
   });
 });

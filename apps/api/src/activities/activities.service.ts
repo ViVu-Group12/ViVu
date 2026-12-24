@@ -44,10 +44,10 @@ export class ActivitiesService {
     userId: string,
     tripId: string,
     write: boolean,
-    lockForUpdate = write,
+    lock: 'update' | 'share' | 'none' = write ? 'update' : 'share',
   ) {
     const tripQuery = tx.select().from(trips).where(eq(trips.id, tripId));
-    const [trip] = await (lockForUpdate ? tripQuery.for('update') : tripQuery);
+    const [trip] = await (lock === 'none' ? tripQuery : tripQuery.for(lock));
     if (!trip) throw new NotFoundException('Trip not found');
     const memberQuery = tx
       .select()
@@ -59,7 +59,7 @@ export class ActivitiesService {
           eq(tripMembers.active, true),
         ),
       );
-    const [membership] = await (lockForUpdate ? memberQuery.for('update') : memberQuery);
+    const [membership] = await (lock === 'none' ? memberQuery : memberQuery.for(lock));
     if (!membership) throw new NotFoundException('Trip not found');
     if (
       write &&
@@ -248,7 +248,7 @@ export class ActivitiesService {
 
     const snapshot = await this.db.ormTransaction(async (tx) => {
       await tx.execute(sql`set transaction isolation level repeatable read read only`);
-      const trip = await this.authorize(tx, userId, tripId, true, false);
+      const trip = await this.authorize(tx, userId, tripId, true, 'none');
       const day = await this.lockDay(tx, tripId, dayId, input.expectedVersion, false);
       const dayActivities = await tx
         .select()
@@ -336,7 +336,7 @@ export class ActivitiesService {
     }
 
     return this.db.ormTransaction(async (tx) => {
-      await this.authorize(tx, userId, tripId, true, true);
+      await this.authorize(tx, userId, tripId, true, 'update');
       const day = await this.lockDay(tx, tripId, dayId, input.expectedVersion, true);
       const dayActivities = await tx
         .select()

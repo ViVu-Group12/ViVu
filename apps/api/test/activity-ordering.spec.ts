@@ -155,19 +155,34 @@ databaseDescribe('US007 itinerary ordering preview and confirmation', () => {
     });
 
   it('US007-AC01 & AC02: rejects empty/single/invalid selection and returns read-only preview without mutating DB', async () => {
+    const before = (await service.itinerary(owner, trip)).days[0];
     for (const invalid of [
       { selectedActivityIds: [], expectedVersion: 4 },
       { selectedActivityIds: [a], expectedVersion: 4 },
       { selectedActivityIds: [a, a], expectedVersion: 4 },
       { selectedActivityIds: [a, randomUUID()], expectedVersion: 4 },
+      { prompt: 'Plan a full Da Nang trip for me' },
       { selectedActivityIds: [a, b], expectedVersion: 4, extraField: 'inject' },
+      {
+        selectedActivityIds: Array.from({ length: 51 }, () => randomUUID()),
+        expectedVersion: 4,
+      },
+      {
+        selectedActivityIds: [a, b],
+        expectedVersion: 4,
+        transportPreference: 'x'.repeat(81),
+      },
     ]) {
       const res = await postSuggest(invalid);
       expect(res.status).toBe(400);
     }
     expect(mockSuggest).not.toHaveBeenCalled();
 
-    const before = (await service.itinerary(owner, trip)).days[0];
+    const afterInvalid = (await service.itinerary(owner, trip)).days[0];
+    expect(afterInvalid.itineraryVersion).toBe(before.itineraryVersion);
+    expect(afterInvalid.activities.map((x) => [x.id, x.position, x.version])).toEqual(
+      before.activities.map((x) => [x.id, x.position, x.version]),
+    );
     mockSuggest.mockResolvedValueOnce({
       orderedActivityIds: [c, a, b],
       rationale: 'Groups coastal and riverside stops together.',
@@ -262,6 +277,7 @@ databaseDescribe('US007 itinerary ordering preview and confirmation', () => {
     });
 
     const afterDay = (await service.itinerary(owner, trip)).days[0];
+    expect(afterDay.date).toBe('2026-12-01');
     expect(afterDay.itineraryVersion).toBe(5);
     // Selected occupied positions [0, 2, 3]; unselected 'u' remains untouched at position 1!
     expect(afterDay.activities.map((x) => [x.id, x.position])).toEqual([
@@ -272,12 +288,53 @@ databaseDescribe('US007 itinerary ordering preview and confirmation', () => {
     ]);
     const uAfter = afterDay.activities.find((x) => x.id === u)!;
     expect(uAfter.version).toBe(0);
+    for (const selectedId of [a, b, c]) {
+      expect(afterDay.activities.find((x) => x.id === selectedId)!.version).toBe(1);
+    }
     for (const item of afterDay.activities) {
       expect([item.startAt, item.endAt, item.title, item.note]).toEqual(beforeTimes.get(item.id));
     }
   });
 
+  it('US007-AC05: normalizes duplicate legacy positions while preserving unselected order and version', async () => {
+    await fixture.pool.query('update activities set position = 0 where trip_day_id = $1', [day]);
+    const beforeDay = (await service.itinerary(owner, trip)).days[0];
+    const selectedIds = beforeDay.activities.filter((x) => x.id !== u).map((x) => x.id);
+    const reversed = [...selectedIds].reverse();
+
+    const res = await patchOrder({
+      selectedActivityIds: selectedIds,
+      orderedActivityIds: reversed,
+      expectedVersion: beforeDay.itineraryVersion,
+    });
+    expect(res.status).toBe(200);
+
+    const afterDay = (await service.itinerary(owner, trip)).days[0];
+    expect(afterDay.itineraryVersion).toBe(beforeDay.itineraryVersion + 1);
+    expect(new Set(afterDay.activities.map((x) => x.position)).size).toBe(4);
+    expect(afterDay.activities.find((x) => x.id === u)!.version).toBe(0);
+    expect(afterDay.activities.filter((x) => x.id !== u).map((x) => x.id)).toEqual(reversed);
+  });
+
   it('US007-AC06: rejects stale versions, Viewers, outsiders, foreign days, mismatched permutations, CSRF, and concurrent writes', async () => {
+    const secondDay = randomUUID();
+    await fixture.pool.query("update trips set end_date = '2026-12-02' where id = $1", [trip]);
+    await fixture.pool.query("insert into trip_days(id,trip_id,date) values($1,$2,'2026-12-02')", [
+      secondDay,
+      trip,
+    ]);
+    const secondDayActivity = (
+      await service.create(owner, trip, secondDay, {
+        title: 'Marble Mountains',
+        startAt: '2026-12-02T09:00:00+07:00',
+        endAt: '2026-12-02T11:00:00+07:00',
+        note: '',
+        expectedVersion: 0,
+        confirmOverlap: true,
+      })
+    ).id;
+    const beforeRejections = (await service.itinerary(owner, trip)).days[0];
+
     // Viewer 403
     principal = viewer;
     expect((await postSuggest({ selectedActivityIds: [a, b], expectedVersion: 4 })).status).toBe(
@@ -324,6 +381,21 @@ databaseDescribe('US007 itinerary ordering preview and confirmation', () => {
       ).status,
     ).toBe(404);
 
+    // Same-trip cross-day activity ID rejected with 400
+    expect(
+      (await postSuggest({ selectedActivityIds: [a, secondDayActivity], expectedVersion: 4 }))
+        .status,
+    ).toBe(400);
+    expect(
+      (
+        await patchOrder({
+          selectedActivityIds: [a, secondDayActivity],
+          orderedActivityIds: [secondDayActivity, a],
+          expectedVersion: 4,
+        })
+      ).status,
+    ).toBe(400);
+
     // Mismatched permutation 400
     expect(
       (
@@ -361,6 +433,13 @@ databaseDescribe('US007 itinerary ordering preview and confirmation', () => {
       ).status,
     ).toBe(403);
 
+    // Verify zero DB mutation across all rejected operations
+    const afterRejections = (await service.itinerary(owner, trip)).days[0];
+    expect(afterRejections.itineraryVersion).toBe(beforeRejections.itineraryVersion);
+    expect(afterRejections.activities.map((x) => [x.id, x.position, x.version])).toEqual(
+      beforeRejections.activities.map((x) => [x.id, x.position, x.version]),
+    );
+
     // Concurrent PATCH on same expectedVersion: exactly one 200 and one 409
     const concurrent = await Promise.all([
       patchOrder({ selectedActivityIds: [a, b], orderedActivityIds: [b, a], expectedVersion: 4 }),
@@ -391,10 +470,12 @@ describe('OpenAiOrderingSuggestionProvider unit boundary', () => {
     const provider = new OpenAiOrderingSuggestionProvider();
     const prevKey = process.env.OPENAI_API_KEY;
     const prevModel = process.env.VIVU_ORDERING_MODEL;
+    const prevOpenAiModel = process.env.OPENAI_MODEL;
     const prevFetch = globalThis.fetch;
     try {
       delete process.env.OPENAI_API_KEY;
       delete process.env.VIVU_ORDERING_MODEL;
+      delete process.env.OPENAI_MODEL;
       await expect(
         provider.suggest({
           destination: 'Da Nang',
@@ -405,7 +486,7 @@ describe('OpenAiOrderingSuggestionProvider unit boundary', () => {
       ).rejects.toMatchObject({ status: 503 });
 
       process.env.OPENAI_API_KEY = 'sk-test';
-      process.env.VIVU_ORDERING_MODEL = 'gpt-4o-mini';
+      process.env.OPENAI_MODEL = 'gpt-4o-mini';
       const fetchMock = jest.fn<typeof fetch>().mockResolvedValueOnce(
         new Response(
           JSON.stringify({
@@ -441,6 +522,7 @@ describe('OpenAiOrderingSuggestionProvider unit boundary', () => {
       });
       expect(out).toMatchObject({ orderedActivityIds: ['1', '2'], rationale: 'Order Rationale' });
       const reqBody = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+      expect(reqBody.model).toBe('gpt-4o-mini');
       expect(reqBody.store).toBe(false);
       expect(reqBody.text.format).toMatchObject({ type: 'json_schema', strict: true });
 
@@ -459,6 +541,8 @@ describe('OpenAiOrderingSuggestionProvider unit boundary', () => {
       else process.env.OPENAI_API_KEY = prevKey;
       if (prevModel === undefined) delete process.env.VIVU_ORDERING_MODEL;
       else process.env.VIVU_ORDERING_MODEL = prevModel;
+      if (prevOpenAiModel === undefined) delete process.env.OPENAI_MODEL;
+      else process.env.OPENAI_MODEL = prevOpenAiModel;
     }
   });
 });

@@ -47,4 +47,6 @@ also contains other stories from this feature.
 
 Every US007-AC scenario is verified on an identified build with actual outcomes.
 NFR01–NFR06 and relevant global test cases apply. Documentation checks are not
-application acceptance evidence. No implementation or passing test result is claimed.
+application acceptance evidence. Local and mocked-provider API/UI results are
+recorded in [acceptance evidence](../acceptance-evidence.md); live OP13 vendor
+deployment configuration remains open and no production deployment is claimed.
