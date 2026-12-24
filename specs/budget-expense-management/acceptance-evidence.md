@@ -1,7 +1,7 @@
 # Issue #54 — US015 & US016 local acceptance evidence
 
 Date: 25 December 2026 (Asia/Saigon). Branch: `feat/54-trip-budgets-expenses` (integrated with `origin/main` `6e2c978`).
-Source build SHA-256: `f09cb9b216983b208b75cde0848f1973d54d9d2a90e365180cd135b0e1feafe0`.
+Source build SHA-256: `fe9c61ea63a56acaa0beb4350792848be1d78434d255d826178d28314156ab28`.
 
 ## Environment and actual outcomes
 

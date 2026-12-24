@@ -300,6 +300,8 @@ describe('TripExpensesPanel (US015 & US016)', () => {
       incurredOn: '2026-12-01',
       shares: [{ memberId: mEditor, amount: '50000' }],
     };
+    let expensesTotal = 21;
+    let page2Items = [page2Expense];
     const seenUrls: string[] = [];
 
     vi.stubGlobal(
@@ -316,14 +318,19 @@ describe('TripExpensesPanel (US015 & US016)', () => {
         if (url.endsWith('/participants')) {
           return new Response(JSON.stringify(participantsPayload));
         }
+        if (url.endsWith('/expenses/exp-2') && method === 'DELETE') {
+          expensesTotal = 20;
+          page2Items = [];
+          return new Response(null, { status: 204 });
+        }
         if (url.includes('/expenses?page=2')) {
           return new Response(
-            JSON.stringify({ page: 2, pageSize: 20, total: 21, items: [page2Expense] }),
+            JSON.stringify({ page: 2, pageSize: 20, total: expensesTotal, items: page2Items }),
           );
         }
         if (url.includes('/expenses?page=1')) {
           return new Response(
-            JSON.stringify({ page: 1, pageSize: 20, total: 21, items: [page1Expense] }),
+            JSON.stringify({ page: 1, pageSize: 20, total: expensesTotal, items: [page1Expense] }),
           );
         }
         if (url.includes('/balances?page=2')) {
@@ -374,6 +381,18 @@ describe('TripExpensesPanel (US015 & US016)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next expenses' }));
     expect(await screen.findByText('Museum tickets')).toBeInTheDocument();
     expect(seenUrls.some((u) => u.includes('/expenses?page=2&pageSize=20'))).toBe(true);
+
+    // Deleting the last item on page 2 steps back to page 1 cleanly
+    const confirmSpy = vi.fn(() => true);
+    vi.stubGlobal('confirm', confirmSpy);
+    Object.defineProperty(window, 'confirm', {
+      value: confirmSpy,
+      configurable: true,
+      writable: true,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Museum tickets' }));
+    expect(await screen.findByText('Coffee stop')).toBeInTheDocument();
+    expect(screen.getByText('Expense history (20)')).toBeInTheDocument();
   });
 
   it('reloads latest version on 409 stale budget conflict, shows alerts on validation/API errors, and disables controls while busy', async () => {

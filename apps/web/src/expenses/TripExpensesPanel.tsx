@@ -166,6 +166,12 @@ export function TripExpensesPanel({
   }, [tripId]);
 
   useEffect(() => {
+    if (!editingIdRef.current) {
+      setIncurredOnInput(defaultDate || '2026-12-01');
+    }
+  }, [tripId, defaultDate]);
+
+  useEffect(() => {
     void loadAll();
   }, [loadAll]);
 
@@ -341,7 +347,11 @@ export function TripExpensesPanel({
       });
       if (editingId === expense.id) resetExpenseForm();
       setStatus('Expense deleted.');
-      await loadAll();
+      if (expenses.length <= 1 && expensePage > 1) {
+        setExpensePage((p) => Math.max(1, p - 1));
+      } else {
+        await loadAll();
+      }
     } catch (err) {
       handleFailure(err);
     } finally {
