@@ -16,6 +16,8 @@ const limits = {
   discoverySearchIp: 20,
   discoveryCatalogSearchIp: 60,
   discoveryDetailIp: 180,
+  orderingSuggestion: 20,
+  orderingSuggestionIp: 60,
 } as const;
 export class RateLimiter {
   constructor(
