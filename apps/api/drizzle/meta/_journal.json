@@ -29,6 +29,13 @@
       "when": 1797014592314,
       "tag": "0003_discovery_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797782587418,
+      "tag": "0004_content_moderation",
+      "breakpoints": true
     }
   ]
 }

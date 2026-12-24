@@ -19,8 +19,13 @@ import { DiscoveryService } from './discovery/discovery.service.js';
 import { DiscoveryProviders } from './discovery/providers.js';
 import { CatalogDiscoveryController } from './discovery/catalog-discovery.controller.js';
 import { CatalogDiscoveryService } from './discovery/catalog-discovery.service.js';
+import { ModerationModule } from './moderation/moderation.module.js';
+import { PgListingStore, PgReviewStore } from './moderation/pg-moderation.stores.js';
 @Module({
-  imports: [AccountsModule],
+  imports: [
+    AccountsModule,
+    ModerationModule.register({ listing: PgListingStore, review: PgReviewStore }),
+  ],
   controllers: [
     TripsController,
     ActivitiesController,
