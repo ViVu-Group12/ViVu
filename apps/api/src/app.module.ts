@@ -21,10 +21,13 @@ import { CatalogDiscoveryController } from './discovery/catalog-discovery.contro
 import { CatalogDiscoveryService } from './discovery/catalog-discovery.service.js';
 import { ModerationModule } from './moderation/moderation.module.js';
 import { PgListingStore, PgReviewStore } from './moderation/pg-moderation.stores.js';
+import { ReviewSummaryModule } from './review-summary/review-summary.module.js';
+import { PgPublicReviewSource } from './review-summary/pg-public-review.source.js';
 @Module({
   imports: [
     AccountsModule,
     ModerationModule.register({ listing: PgListingStore, review: PgReviewStore }),
+    ReviewSummaryModule.register(PgPublicReviewSource),
   ],
   controllers: [
     TripsController,
