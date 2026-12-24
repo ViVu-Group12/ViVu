@@ -25,9 +25,23 @@ Cookie header retains the browser CSRF checks, even when Bearer credentials are 
 Migrations are additive, transactional and replay/checksum protected. Existing Trip
 migration `001_trip_crud.sql` and Drizzle `0000_broken_ironclad.sql` are unchanged.
 The single account migration preserves users and Trip ownership, normalizes emails,
-and revokes old unproved sessions. The schema has 13 active tables and four Drizzle
+and revokes old unproved sessions. The schema has 16 active tables and six Drizzle
 journal entries: the baseline, `0001_accounts.sql`,
-`0002_daily_activity_scheduling.sql` and `0003_discovery_catalog.sql`.
+`0002_daily_activity_scheduling.sql`, `0003_discovery_catalog.sql`,
+`0004_content_moderation.sql` and `0005_trip_invitations.sql`.
+The collaboration API and UI (#53, #62) return a six-character code to the Owner once
+(`POST /api/v1/trips/:tripId/invitations`), store an email-bound keyed HMAC hash, and list
+active pending invitations without secret codes (`GET /api/v1/trips/:tripId/invitations`).
+The recipient signs in with the matching verified email and submits `{"code":"A1B2C3"}` to
+`POST /api/v1/invitations/accept` within seven days (`JoinTripByCode` in My Trips). The API
+limits acceptance to ten attempts per account per minute. Active members can read the Trip
+member list (`GET /api/v1/trips/:tripId/members`; emails are exposed only to the Trip Owner),
+and `GET /api/trips` returns each caller's `role` and active `memberCount`. Owners manage
+invitations, Editor/Viewer roles, and confirmed member deactivation from `TripCollaborationPanel`
+in the Itinerary Group drawer. Deactivation preserves `trip_members.id` for historical references
+and revokes outstanding invitations for that email on the same Trip. See
+[collaborative-planning evidence](specs/collaborative-planning/acceptance-evidence.md).
+
 The catalog migration adds UUID records with unique provider IDs and source/region constraints. The scheduling migration preserves existing
 activities and adds note/version fields and integrity checks. There are no migration
 hash-transition overrides; older private account histories require owner-controlled reconciliation.

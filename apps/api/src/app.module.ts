@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { SessionGuard } from './auth.js';
 import { AccountsModule } from './accounts/accounts.module.js';
 import { TripsController } from './trips/trips.controller.js';
+import { CollaborationController } from './trips/collaboration.controller.js';
+import { CollaborationService } from './trips/collaboration.service.js';
 import { TripsService } from './trips/trips.service.js';
 import { ActivitiesController } from './activities/activities.controller.js';
 import { ActivitiesService } from './activities/activities.service.js';
@@ -31,6 +33,7 @@ import { PgPublicReviewSource } from './review-summary/pg-public-review.source.j
   ],
   controllers: [
     TripsController,
+    CollaborationController,
     ActivitiesController,
     MapsController,
     DiscoveryController,
@@ -39,6 +42,7 @@ import { PgPublicReviewSource } from './review-summary/pg-public-review.source.j
   providers: [
     SessionGuard,
     TripsService,
+    CollaborationService,
     ActivitiesService,
     OrderingRequestGuard,
     { provide: ORDERING_SUGGESTION_PROVIDER, useClass: OpenAiOrderingSuggestionProvider },

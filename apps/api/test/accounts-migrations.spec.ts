@@ -58,6 +58,7 @@ databaseDescribe('PostgreSQL integration', () => {
           'signup_proofs',
           'signup_states',
           'trip_days',
+          'trip_invitations',
           'trip_members',
           'trips',
           'users',

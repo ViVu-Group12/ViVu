@@ -3,6 +3,7 @@ import type { Database } from '../database.js';
 import { AccountError } from './errors.js';
 
 const limits = {
+  invitationAccept: 10,
   register: 5,
   login: 10,
   verify: 10,

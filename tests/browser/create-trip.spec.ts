@@ -481,7 +481,7 @@ test('My Trips uses the photo card layout and opens a separate Create Travel Gro
   const cards = await page.locator('.planner-trip-card').all();
   const boxes = await Promise.all(cards.map((card) => card.boundingBox()));
   expect(boxes.every((box) => box && box.width > 400 && box.y === boxes[0]!.y)).toBe(true);
-  await expect(page.locator('.planner-trip-metadata').first()).toContainText('— Travelers · Owner');
+  await expect(page.locator('.planner-trip-metadata').first()).toContainText('1 Traveler · Owner');
   await expect(page.locator('.planner-trip-metadata').first()).toContainText('— stops planned');
   await page.screenshot({ path: 'test-results/my-trips-desktop.png', fullPage: true });
   await page.getByRole('tab', { name: 'Completed (0)' }).click();

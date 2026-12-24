@@ -9,5 +9,5 @@ Implement only [this story](spec.md) under FR16–FR17. Priority P1; delivery: S
 - API contract: [OpenAPI contract](../contracts/openapi.json).
 
 ## Verification Target
-Accept matching token/email and reject expired, revoked, reused and wrong-email invitations.
+Accept a code with a matching verified email and reject expired, revoked, reused and wrong-email invitations.
 Run all US013-AC scenarios and track tasks in [tasks.md](tasks.md).

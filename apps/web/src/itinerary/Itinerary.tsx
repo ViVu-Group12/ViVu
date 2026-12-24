@@ -16,7 +16,7 @@ import { VietnamMapSlot as VietnamMap } from '../map/PersistentVietnamMap';
 import { TripAssistant } from '../trips/TripAssistant';
 import { TripMapHeader } from '../trips/TripMapHeader';
 import type { TripMapSummary } from '../trips/TripMapHeader';
-import { useFeatureNotice } from '../trips/futureFeature';
+import { TripCollaborationPanel } from '../collaboration/TripCollaborationPanel';
 
 type Draft = {
   id?: string;
@@ -56,7 +56,7 @@ export function Itinerary({
   initialSummary?: TripMapSummary;
   onSummaryChange?: (tripId: string, summary: TripMapSummary) => void;
 }) {
-  const showFeature = useFeatureNotice();
+  const [groupOpen, setGroupOpen] = useState(false);
   const [data, setData] = useState<ItineraryData | null>(null),
     [dayId, setDayId] = useState('');
   const [selected, setSelected] = useState<string | null>(null),
@@ -737,7 +737,13 @@ export function Itinerary({
             >
               + Add Activity
             </button>
-            <button className="itinerary-group" onClick={() => showFeature('group')}>
+            <button
+              type="button"
+              className="itinerary-group"
+              aria-expanded={groupOpen}
+              onClick={() => setGroupOpen((open) => !open)}
+              disabled={!data}
+            >
               <img src={groupIcon} alt="" /> Group
             </button>
           </footer>
@@ -895,6 +901,18 @@ export function Itinerary({
         <span className="itinerary-backdrop-label">
           Goong map · {data?.destination ?? 'Your journey'}
         </span>
+        {groupOpen && data && (
+          <TripCollaborationPanel
+            tripId={tripId}
+            tripTitle={data.title}
+            currentRole={data.role}
+            onExpired={onExpired}
+            onUpdated={async () => {
+              await load();
+            }}
+            onClose={() => setGroupOpen(false)}
+          />
+        )}
         <TripAssistant
           initiallyOpen={false}
           context={day ? `Ask about Day ${data!.days.indexOf(day) + 1}` : 'Your trip'}
