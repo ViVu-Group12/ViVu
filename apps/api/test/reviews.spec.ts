@@ -486,16 +486,17 @@ databaseDescribe(
           generate: async (items: Array<{ id: string; content: string }>) => ({
             overview: [
               {
-                aspect: 'experience',
+                aspect: 'SERVICE',
                 polarity: 'POSITIVE',
                 text: 'Clean place with friendly staff.',
-                evidence: [{ reviewId: items[0].id, sentences: [1] }],
+                evidence: [{ reviewId: items[0].id, quote: items[0].content }],
               },
             ],
             pros: [],
             cons: [],
             notableDetails: [],
           }),
+          supports: async (claims: unknown[]) => claims.map(() => true),
         })
         .compile();
 
