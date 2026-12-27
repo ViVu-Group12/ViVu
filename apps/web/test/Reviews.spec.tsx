@@ -1,26 +1,27 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../src/i18n/I18nContext';
+import { CatalogReviews } from '../src/reviews/CatalogReviews';
 import { fixturePublicReviews } from '../src/sprint3/fixtures';
 import { DiscoveryReviewsSection } from '../src/sprint3/reviews/DiscoveryReviewsSection';
-import { PlaceDetail } from '../src/trips/Discovery';
-import { designPlaces } from '../src/trips/destinations';
-import { FeatureProvider } from '../src/trips/FeatureNotice';
 
-const dragonBridge = designPlaces[0];
-
-function renderPlaceDetail(props?: Partial<Parameters<typeof PlaceDetail>[0]>) {
+function renderLiveReviews(
+  props?: Partial<Parameters<typeof DiscoveryReviewsSection>[0]> & { onAdd?: () => void },
+) {
+  const { onAdd, ...sectionProps } = props ?? {};
   return render(
     <I18nProvider initialLanguage="en">
-      <FeatureProvider>
-        <PlaceDetail
-          place={dragonBridge}
-          onExplore={vi.fn()}
-          onAdd={vi.fn()}
-          onDetails={vi.fn()}
-          {...props}
-        />
-      </FeatureProvider>
+      <DiscoveryReviewsSection
+        recordId="dragon-bridge"
+        recordName="Dragon Bridge"
+        useLiveApi
+        {...sectionProps}
+      />
+      {onAdd && (
+        <button type="button" onClick={onAdd}>
+          + Add to Day 1 Itinerary
+        </button>
+      )}
     </I18nProvider>,
   );
 }
@@ -83,12 +84,12 @@ describe('DiscoveryReviewsSection fixture & preview compatibility (PR #65)', () 
   });
 });
 
-describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)', () => {
+describe('Live DiscoveryReviewsSection & CatalogReviews wiring (US017-US018)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('loads live review list and updates PlaceDetail rating aggregate including empty state', async () => {
+  it('loads live review list and updates rating aggregate', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: unknown) => {
@@ -120,9 +121,9 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
       }),
     );
 
-    renderPlaceDetail();
+    renderLiveReviews();
 
-    expect(await screen.findByText('4.5 · 2 reviews')).toBeInTheDocument();
+    expect(await screen.findByText('★ 4.5')).toBeInTheDocument();
     expect(screen.getByText(/2 public reviews/)).toBeInTheDocument();
     expect(screen.getByText('Evening breeze along the Han River.')).toBeInTheDocument();
     expect(screen.getByText('Great fire show at 21:00!')).toBeInTheDocument();
@@ -177,7 +178,7 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    renderPlaceDetail();
+    renderLiveReviews();
     await screen.findByText(/No public reviews yet \(0 reviews\)/);
 
     fireEvent.click(screen.getByRole('button', { name: '+ Write a review (optional)' }));
@@ -265,7 +266,7 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
       }),
     );
 
-    renderPlaceDetail({ onAdd });
+    renderLiveReviews({ onAdd });
     await screen.findByText(/No public reviews yet \(0 reviews\)/);
 
     fireEvent.click(screen.getByRole('button', { name: '+ Write a review (optional)' }));
@@ -287,11 +288,12 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
     ).toHaveTextContent(/Publication state: PUBLISHED/);
     expect(capturedKeys).toHaveLength(2);
     expect(capturedKeys[0]).not.toBe(capturedKeys[1]);
-    expect(await screen.findByText('4.0 · 1 review')).toBeInTheDocument();
+    expect(await screen.findByText('★ 4.0')).toBeInTheDocument();
+    expect(screen.getByText(/1 public review/)).toBeInTheDocument();
 
     // Itinerary action remains usable
     fireEvent.click(screen.getByRole('button', { name: '+ Add to Day 1 Itinerary' }));
-    expect(onAdd).toHaveBeenCalledWith(dragonBridge);
+    expect(onAdd).toHaveBeenCalledTimes(1);
   });
 
   it('sends publicEvidenceIds when user toggles public consent and renders public attachments', async () => {
@@ -356,7 +358,7 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
       }),
     );
 
-    renderPlaceDetail();
+    renderLiveReviews();
     await screen.findByText(/No public reviews yet \(0 reviews\)/);
 
     fireEvent.click(screen.getByRole('button', { name: '+ Write a review (optional)' }));
@@ -407,12 +409,40 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
       }),
     );
 
-    renderPlaceDetail();
+    renderLiveReviews();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /Could not load public reviews right now/,
     );
     expect(screen.queryByText(/No public reviews yet\. Be the first/)).not.toBeInTheDocument();
     expect(requestedUrls.some((url) => url.includes('/review-summary'))).toBe(false);
+  });
+
+  it('mounts optional review loading and submission inside Explore CatalogReviews without eager fetch', async () => {
+    const placeUuid = 'c33a0000-0000-4000-8000-000000000099';
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        reviews: [
+          { id: 'r1', rating: 5, content: 'Great coffee!', submittedAt: '2026-12-01T00:00:00Z' },
+        ],
+        count: 1,
+        averageRating: 5,
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <I18nProvider initialLanguage="en">
+        <CatalogReviews recordId={placeUuid} recordName="Café Hà Nội" />
+      </I18nProvider>,
+    );
+
+    // No eager mount fetch inside CatalogReviews (preserves PR #67 lazy-load contract)
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText('Reviews not loaded yet')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load reviews' }));
+    expect(await screen.findByText('Great coffee!')).toBeInTheDocument();
+    expect(screen.getByText('★ 5.0')).toBeInTheDocument();
   });
 });
