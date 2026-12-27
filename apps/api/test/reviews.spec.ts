@@ -1009,7 +1009,11 @@ databaseDescribe(
         }),
       });
       expect(hiddenRes.status).toBe(200);
-      expect(await hiddenRes.json()).toMatchObject({ visibility: 'HIDDEN', version: 2 });
+      expect(await hiddenRes.json()).toMatchObject({
+        targetId: r2.reviewId,
+        version: 2,
+        audit: { resultingState: 'HIDDEN' },
+      });
 
       const afterHide = await (await fetch(`${origin}/api/discovery/ba-na/reviews`)).json();
       expect(afterHide.count).toBe(1);
@@ -1028,7 +1032,11 @@ databaseDescribe(
         }),
       });
       expect(restoredRes.status).toBe(200);
-      expect(await restoredRes.json()).toMatchObject({ visibility: 'VISIBLE', version: 3 });
+      expect(await restoredRes.json()).toMatchObject({
+        targetId: r2.reviewId,
+        version: 3,
+        audit: { resultingState: 'VISIBLE' },
+      });
 
       const afterRestore = await (await fetch(`${origin}/api/discovery/ba-na/reviews`)).json();
       expect(afterRestore.count).toBe(2);
@@ -1171,7 +1179,7 @@ databaseDescribe(
         lng: 108.22,
         categories: ['cafe'],
         sourceUrl: 'https://example.com/cross-pr-cafe',
-        fetchedAt: new Date().toISOString(),
+        fetchedAt: new Date(),
         eligible: true,
         searchText: 'cross pr test cafe da nang',
       });
