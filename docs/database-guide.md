@@ -1,6 +1,6 @@
 # Local Database Setup & Drizzle ORM Developer Guide
 
-This guide describes how to run and manage the ViVu PostgreSQL database locally, how Drizzle ORM is integrated into the backend architecture, and how developers write queries and migrations. For the complete 14-table schema diagram and constraint reference, see [Database ERD](./database-erd.md).
+This guide describes how to run and manage the ViVu PostgreSQL database locally, how Drizzle ORM is integrated into the backend architecture, and how developers write queries and migrations. For the complete 20-table schema diagram and constraint reference, see [Database ERD](./database-erd.md).
 
 ---
 
@@ -102,7 +102,7 @@ apps/api/
     ├── database.ts          # Database service exposing db.orm, db.ormTransaction and db.transaction
     ├── db/
     │   ├── index.ts         # Central re-export of schema and relations
-    │   ├── schema.ts        # Table definitions and constraints (14 tables)
+    │   ├── schema.ts        # Table definitions and constraints (20 tables)
     │   └── relations.ts     # Drizzle relational declarations
     ├── activities/          # Daily activity scheduling service using Drizzle queries
     ├── reviews/             # Place reviews, ratings & private RECEIPT/PHOTO evidence service using Drizzle queries
