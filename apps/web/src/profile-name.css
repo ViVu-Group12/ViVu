@@ -1,0 +1,28 @@
+.profile-name-dialog {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  padding: 28px;
+  border: 1px solid #e2e8e4;
+  border-radius: 20px;
+  color: #19382b;
+  background: #fff;
+  box-shadow: 0 24px 80px #142d2540;
+}
+.profile-name-dialog::backdrop {
+  background: #142d2580;
+}
+.profile-name-dialog h2 {
+  margin: 0 0 24px;
+  font-size: 24px;
+}
+.profile-name-dialog .profile-form {
+  display: grid;
+  gap: 12px;
+}
+.profile-name-dialog .profile-form input {
+  box-sizing: border-box;
+  width: 100%;
+}
+.profile-name-dialog .actions {
+  margin-top: 12px;
+}

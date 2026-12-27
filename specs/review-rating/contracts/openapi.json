@@ -1,0 +1,454 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ViVu Reviews with Optional Attachments",
+    "version": "0.5.0",
+    "description": "Proposed active contract. File limits, publication/moderation and retention decisions remain open."
+  },
+  "x-scope-status": "active",
+  "x-scope-authority": "specs/_shared/business/scope-update.md",
+  "paths": {
+    "/discovery/{recordId}/review-evidence": {
+      "post": {
+        "operationId": "uploadReviewEvidence",
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "description": "Upload private receipt/invoice or visit photo. Validate actual format/size, author and target. Limits are pending configuration decisions. Completion does not certify authenticity.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "file"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "RECEIPT",
+                      "PHOTO"
+                    ]
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Private completed upload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "evidenceId",
+                    "uploadStatus"
+                  ],
+                  "properties": {
+                    "evidenceId": {
+                      "type": "string"
+                    },
+                    "uploadStatus": {
+                      "type": "string",
+                      "enum": [
+                        "COMPLETE"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "401": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "403": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "413": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "415": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/discovery/{recordId}/review-evidence/{evidenceId}": {
+      "get": {
+        "operationId": "getPrivateReviewEvidence",
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "description": "Download a private attachment owned by the authenticated author. Returns 404 to non-owners including ADMIN pending OP20, and 404 if the file is missing on disk. Responses set no-store, nosniff, and Content-Security-Policy: default-src 'none'.",
+        "parameters": [
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-only private evidence file",
+            "content": {
+              "image/jpeg": { "schema": { "type": "string", "format": "binary" } },
+              "image/png": { "schema": { "type": "string", "format": "binary" } },
+              "image/webp": { "schema": { "type": "string", "format": "binary" } },
+              "application/pdf": { "schema": { "type": "string", "format": "binary" } }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated request"
+          },
+          "404": {
+            "description": "Not found or not owned by the authenticated caller"
+          }
+        }
+      }
+    },
+    "/discovery/{recordId}/reviews": {
+      "post": {
+        "operationId": "submitReview",
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Reviewing is optional. Accept valid text/rating without evidence, booking or itinerary Activity. Validate owned completed record-bound attachments only when supplied. Derive author server-side. Submission does not imply publication or verified purchase.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Review submitted; publication follows separately decided policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "reviewId",
+                    "submissionStatus"
+                  ],
+                  "properties": {
+                    "reviewId": {
+                      "type": "string"
+                    },
+                    "submissionStatus": {
+                      "type": "string",
+                      "enum": [
+                        "SUBMITTED"
+                      ]
+                    },
+                    "publicationState": {
+                      "type": "string",
+                      "enum": [
+                        "PUBLISHED",
+                        "SUBMITTED",
+                        "HIDDEN",
+                        "REJECTED",
+                        "REMOVED"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "401": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "403": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "404": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          },
+          "409": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listPublicPlaceReviews",
+        "description": "Filter public eligibility before aggregation; attachment presence and itinerary Activities are not eligibility gates; no raw proof/private URLs. Invalidate summary inputs when visibility changes.",
+        "responses": {
+          "200": {
+            "description": "Eligible public reviews and aggregate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicReviewPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rejected or inaccessible request; no private proof disclosed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/discovery/{recordId}/reviews/{reviewId}/attachments/{attachmentId}": {
+      "get": {
+        "operationId": "getPublicReviewPhotoAttachment",
+        "description": "Serve a review PHOTO image (image/jpeg, image/png, image/webp) only when the author opted in via publicEvidenceIds and the parent review is PUBLISHED for recordId. Receipts, PDFs, unconsented photos, and attachments on nonpublic/hidden/removed reviews return 404.",
+        "parameters": [
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Author-consented public PHOTO image",
+            "content": {
+              "image/jpeg": { "schema": { "type": "string", "format": "binary" } },
+              "image/png": { "schema": { "type": "string", "format": "binary" } },
+              "image/webp": { "schema": { "type": "string", "format": "binary" } }
+            }
+          },
+          "404": {
+            "description": "Not found, private, non-PHOTO, or parent review is not PUBLISHED"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session"
+      }
+    },
+    "schemas": {
+      "ReviewSubmission": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rating",
+          "content"
+        ],
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Maximum length pending decision"
+          },
+          "evidenceIds": {
+            "type": "array",
+            "minItems": 0,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional attachment IDs; omission and an empty list are both valid. All attachments stay private unless explicitly consented in publicEvidenceIds."
+          },
+          "publicEvidenceIds": {
+            "type": "array",
+            "minItems": 0,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional unique subset of evidenceIds containing only PHOTO images (image/jpeg, image/png, image/webp) that the author consents to publish. RECEIPT and application/pdf entries are rejected with 400."
+          }
+        }
+      },
+      "PublicReviewPage": {
+        "type": "object",
+        "required": [
+          "reviews",
+          "count",
+          "averageRating"
+        ],
+        "properties": {
+          "reviews": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "rating",
+                "content"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "rating": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "content": {
+                  "type": "string"
+                },
+                "submittedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "attachments": {
+                  "type": "array",
+                  "description": "Optional author-consented public PHOTO image attachments only. Receipts and unconsented files are never included.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "kind",
+                      "contentType",
+                      "url"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "PHOTO"
+                        ]
+                      },
+                      "contentType": {
+                        "type": "string",
+                        "enum": [
+                          "image/jpeg",
+                          "image/png",
+                          "image/webp"
+                        ]
+                      },
+                      "url": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "averageRating": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Null when count is zero"
+          }
+        }
+      }
+    }
+  },
+  "x-public-eligibility": "BR43-BR45: exclude ineligible Provider-origin records and hidden/nonpublic reviews before retrieval/counts/pagination. Check current review-set version before serving summaries, including in-flight output. Never expose private profile/evidence fields."
+}

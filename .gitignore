@@ -1,0 +1,30 @@
+# Local exports and layout review artifacts
+/ViVu-Documentation/
+/ViVu-Documentation.zip
+/ViVu-Spec-Kit/
+/ViVu-Spec-Kit.zip
+
+# Task-local builders superseded by versioned documentation
+/build_vivu_spec.py
+/vivu_online_diagrams.py
+
+# Python tooling caches
+__pycache__/
+*.py[cod]
+
+# Local application artifacts and secrets
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.local/
+.private-storage/
+test-results/
+playwright-report/
+.npm-cache/
+*.tsbuildinfo
+
+# Personal assistant and superpowers artifacts
+docs/superpowers/
+.superpowers/

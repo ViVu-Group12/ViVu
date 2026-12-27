@@ -1,0 +1,50 @@
+.review-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 24px;
+  background: #053b30;
+  color: white;
+  font:
+    12px/1.5 'Plus Jakarta Sans',
+    sans-serif;
+}
+.review-notice strong {
+  font-size: 16px;
+}
+.trip-shell.map-review main.discovery-map {
+  height: calc(100svh - 100px);
+  min-height: 650px;
+}
+.review-selection,
+.review-draft {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  width: 300px;
+  padding: 18px;
+  background: white;
+  border: 1px solid #e2e6e3;
+  border-radius: 16px;
+  z-index: 4;
+  font-size: 12px;
+}
+.review-selection small {
+  color: #54635f;
+  line-height: 1.6;
+}
+.review-draft {
+  bottom: 220px;
+}
+@media (max-width: 760px) {
+  .trip-shell.map-review main.discovery-map {
+    height: auto;
+  }
+  .review-selection,
+  .review-draft {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+  }
+}

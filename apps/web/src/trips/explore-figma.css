@@ -1,0 +1,441 @@
+/* Concept A / A2 and A3: shared floating panels, measured at 1440 x 900. */
+.trip-shell .discovery-map .vietnam-map-search,
+.trip-shell .itinerary--unified .itinerary-map-region .vietnam-map-search {
+  left: 24px;
+  top: 24px;
+  width: 400px;
+  height: calc(100% - 48px);
+  max-height: calc(100% - 48px);
+  padding: 20px;
+  border: 1px solid #e2e6e3;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 6px 18px #053b3014;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 12px;
+}
+.vietnam-map-search--collapsed {
+  visibility: hidden;
+  pointer-events: none;
+}
+.trip-shell .discovery-live-heading h1,
+.trip-shell .itinerary-heading h1 {
+  margin: 2px 0 12px;
+  font-size: 20px;
+  line-height: 26px;
+}
+.trip-shell .discovery-live-heading > small,
+.trip-shell .itinerary-eyebrow {
+  font-size: 10px;
+  line-height: 16px;
+  letter-spacing: 0;
+}
+.trip-shell .discovery-live-heading .planner-import-tabs,
+.trip-shell .itinerary-tabs {
+  padding: 4px;
+  gap: 4px;
+  margin: 0 0 10px;
+  flex-shrink: 0;
+}
+.trip-shell .discovery-live-heading .planner-import-tabs button,
+.trip-shell .itinerary-tabs > button {
+  padding: 7px 4px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+}
+.trip-shell .discovery-live-heading .planner-import-tabs [aria-selected='true'],
+.trip-shell .itinerary-tabs [aria-selected='true'] {
+  background: white;
+  color: #053b30;
+  box-shadow: 0 2px 8px #053b300f;
+}
+.trip-shell .vietnam-map-search--cards > label {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.trip-shell .vietnam-map-search--cards > input {
+  height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #e2e6e3;
+  background: #faf9f5;
+  box-shadow: none;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.trip-shell .vietnam-map-search--cards .vietnam-map-categories {
+  padding: 8px;
+  margin: 10px 0 0;
+  gap: 4px;
+  background: #faf9f5;
+  border: 1px solid #e2e6e3;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.trip-shell .vietnam-map-search--cards .vietnam-map-categories button {
+  padding: 4px 6px;
+  border: 0;
+  font-size: 11px;
+  line-height: 16px;
+  border-radius: 6px;
+}
+.trip-shell .vietnam-map-search--cards .vietnam-search-area {
+  padding: 5px;
+  border: 0;
+  background: transparent;
+  align-self: flex-end;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.trip-shell .vietnam-map-search--cards > p {
+  margin: 0;
+  padding: 4px 0 8px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.trip-shell .vietnam-map-search--cards .vietnam-poi-results {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  margin: 4px 0 0;
+  padding: 0;
+  overflow: auto;
+  box-shadow: none;
+  border-radius: 0;
+}
+.trip-shell .vietnam-map-search--cards .vietnam-poi-results li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 6px 12px;
+  min-height: 130px;
+  padding: 10px;
+  margin: 0 0 10px;
+  border: 1px solid #e2e6e3;
+  border-radius: 12px;
+  background: white;
+}
+.trip-shell .vietnam-map-search--cards .vietnam-poi-results li.is-selected {
+  border-color: #053b30;
+  background: #faf9f5;
+}
+.goong-place-photo {
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  border-radius: 10px;
+  background: #e0ebe3;
+}
+.goong-place-photo img {
+  width: 32px;
+  height: 32px;
+}
+.goong-place-photo small {
+  font-size: 9px;
+  text-align: center;
+  padding: 0 4px;
+}
+.trip-shell .vietnam-map-search--cards .vietnam-poi-results button {
+  padding: 0;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+}
+.trip-shell .vietnam-map-search--cards .vietnam-poi-results button strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.trip-shell .vietnam-map-search--cards .vietnam-poi-results button small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 16px;
+}
+.trip-shell .vietnam-map-search--cards .vietnam-poi-results .goong-add-place {
+  grid-column: 2;
+  justify-self: end;
+  width: auto;
+  padding: 6px 12px;
+  background: #053b30;
+  color: white;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.trip-shell .vietnam-map-search--cards .vietnam-map-source {
+  margin-top: 6px;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+.trip-shell .map-sidebar-toggle {
+  position: absolute;
+  left: 424px;
+  top: calc(50% - 30px);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 60px;
+  padding: 0;
+  background: white;
+  border-radius: 0 10px 10px 0;
+  border: 1px solid #e2e6e3;
+}
+.trip-shell .map-sidebar-toggle.is-collapsed {
+  left: 0;
+}
+.map-sidebar-toggle.is-collapsed img {
+  transform: rotate(180deg);
+}
+.trip-shell .itinerary--unified .vietnam-map-search .itinerary-panel:not(.itinerary-panel--search) {
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+}
+.trip-shell .itinerary-heading {
+  position: relative;
+  margin-bottom: 0;
+}
+.trip-shell .itinerary-heading p {
+  margin: -5px 0 10px;
+  font-size: 11px;
+}
+.trip-shell .itinerary-find-places {
+  margin: 0 0 10px;
+  padding: 5px 0;
+  border: 0;
+  text-align: right;
+  font-size: 11px;
+}
+.trip-shell .itinerary-days {
+  flex-shrink: 0;
+  gap: 6px;
+  padding-bottom: 10px;
+}
+.trip-shell .itinerary-days button {
+  padding: 8px 10px;
+  flex-basis: 90px;
+  border-radius: 8px;
+}
+.trip-shell .itinerary-days button small {
+  color: inherit;
+  opacity: 0.8;
+}
+.trip-shell .itinerary--unified .itinerary-timeline {
+  flex: 1;
+  max-height: none;
+  min-height: 0;
+  padding-top: 8px;
+}
+.trip-shell .itinerary-empty {
+  padding: 24px 8px;
+}
+.trip-shell .itinerary-panel-footer {
+  flex-shrink: 0;
+  grid-template-columns: 1fr auto;
+}
+.trip-shell .itinerary-panel-footer > span {
+  grid-column: 1 / -1;
+}
+.trip-shell .itinerary-group {
+  padding: 9px 16px;
+  border: 1px solid #e2e6e3;
+  background: #faf9f5;
+  color: #053b30;
+}
+.trip-shell .itinerary--unified > .itinerary-detail {
+  width: 272px;
+  right: 160px;
+  top: 96px;
+  padding: 14px;
+  border-radius: 14px;
+  font-size: 12px;
+}
+.trip-shell .itinerary-detail h2 {
+  font-size: 14px;
+}
+.trip-shell .itinerary-backdrop-label {
+  display: none;
+}
+@media (max-width: 760px) {
+  .trip-shell .discovery-map .vietnam-map-search,
+  .trip-shell .itinerary--unified .itinerary-map-region .vietnam-map-search {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 100%;
+    height: auto;
+    max-height: none;
+  }
+  .trip-shell .vietnam-map-search--cards .vietnam-poi-results {
+    flex: none;
+    max-height: 540px;
+  }
+  .trip-shell
+    .itinerary--unified
+    .vietnam-map-search
+    .itinerary-panel:not(.itinerary-panel--search) {
+    height: auto;
+  }
+  .trip-shell .itinerary--unified .itinerary-timeline {
+    flex: none;
+    max-height: 360px;
+  }
+  .trip-shell .map-sidebar-toggle {
+    display: none;
+  }
+  .trip-shell .vietnam-map-search--collapsed {
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .trip-shell .itinerary--unified > .itinerary-detail {
+    position: relative;
+    width: 100%;
+    right: auto;
+    top: auto;
+  }
+}
+
+.trip-shell .vietnam-map-search--cards > input {
+  padding-left: 36px;
+  background-image: url('../assets/traveler/2a12d.svg');
+  background-repeat: no-repeat;
+  background-position: 12px center;
+}
+.trip-shell .itinerary-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trip-shell .itinerary-detail .itinerary-card-actions {
+  padding: 0;
+  margin-top: 12px;
+}
+.trip-shell .itinerary-detail .itinerary-card-actions button {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.trip-shell .itinerary-detail .itinerary-card-actions button:first-child {
+  background: #053b30;
+  color: white;
+}
+.trip-shell .itinerary .itinerary-select {
+  padding: 10px 12px;
+  gap: 5px;
+}
+.trip-shell .vietnam-map-controls {
+  gap: 0;
+}
+.trip-shell .vietnam-map-controls button {
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  border-radius: 0;
+}
+.trip-shell .vietnam-map-controls button:first-child {
+  border-radius: 12px 12px 0 0;
+}
+.trip-shell .vietnam-map-controls button:nth-child(2) {
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  margin-bottom: 10px;
+}
+.trip-shell .vietnam-map-controls button:last-child {
+  border-radius: 12px;
+}
+
+.trip-shell .itinerary--unified .vietnam-map-search .itinerary-panel--search {
+  flex: 0 0 auto;
+  height: auto;
+  margin-bottom: 10px;
+}
+.trip-shell .itinerary--unified .vietnam-map-search:has(.itinerary-panel--search) {
+  overflow-y: auto;
+}
+
+/* Both views render this same trip header; only the selected tab changes. */
+.trip-map-header {
+  flex-shrink: 0;
+}
+.trip-shell .trip-map-eyebrow {
+  display: block;
+  color: #1f6e65;
+  font-size: 10px;
+  line-height: 16px;
+}
+.trip-shell .trip-map-heading h1 {
+  margin: 3px 0 12px;
+  font:
+    700 20px/26px 'Plus Jakarta Sans',
+    sans-serif;
+  color: #151c22;
+  overflow-wrap: anywhere;
+}
+.trip-shell .trip-map-heading p {
+  margin: -5px 0 12px;
+  color: #54635f;
+  font-size: 11px;
+  line-height: 16px;
+}
+.trip-shell .trip-map-tabs {
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  margin: 0 0 10px;
+  border-radius: 10px;
+}
+.trip-shell .trip-map-tabs button {
+  flex: 1;
+  padding: 7px 4px;
+  font:
+    400 12px/20px 'Plus Jakarta Sans',
+    sans-serif;
+}
+.trip-shell .trip-map-tabs [aria-selected='true'] {
+  background: white;
+  color: #053b30;
+  box-shadow: 0 2px 8px #053b300f;
+}
+.trip-map-tabs b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #053b30;
+  color: white;
+  font-size: 10px;
+  line-height: 18px;
+}
+.trip-shell .vietnam-map-search--cards .vietnam-poi-results button small {
+  font-size: 12px;
+}
+
+.trip-shell .vietnam-map-categories button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.trip-shell .vietnam-map-search .category-filter-notice {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 10px;
+  color: #60716e;
+}

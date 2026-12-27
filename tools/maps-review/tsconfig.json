@@ -1,0 +1,16 @@
+{
+  "extends": "../../apps/web/tsconfig.json",
+  "compilerOptions": {
+    "typeRoots": [
+      "../../apps/web/node_modules/@types",
+      "../../node_modules/@types",
+      "../../node_modules"
+    ]
+  },
+  "include": [
+    "./**/*.ts",
+    "../../apps/web/test/maps-review/**/*.tsx",
+    "../../apps/web/test/maps-review/**/*.ts",
+    "../../apps/web/src/vite-env.d.ts"
+  ]
+}
