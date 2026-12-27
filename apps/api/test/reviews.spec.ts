@@ -1065,7 +1065,12 @@ databaseDescribe(
     });
 
     it('allows consented PHOTO images in publicEvidenceIds, rejects RECEIPT/PDF, and returns 404 when hidden/removed', async () => {
-      const upload = async (kind: 'PHOTO' | 'RECEIPT', buffer: Buffer, mime: string, name: string) => {
+      const upload = async (
+        kind: 'PHOTO' | 'RECEIPT',
+        buffer: Buffer,
+        mime: string,
+        name: string,
+      ) => {
         const form = new FormData();
         form.append('kind', kind);
         form.append('file', new Blob([buffer], { type: mime }), name);
@@ -1182,10 +1187,9 @@ databaseDescribe(
       expect(createdRes.status).toBe(201);
       const { reviewId } = await createdRes.json();
 
-      const summaryBefore = await fetch(
-        `${origin}/api/v1/discovery/${recordId}/review-summary`,
-        { headers: { Cookie: `vivu.sid=${tokenA}` } },
-      );
+      const summaryBefore = await fetch(`${origin}/api/v1/discovery/${recordId}/review-summary`, {
+        headers: { Cookie: `vivu.sid=${tokenA}` },
+      });
       expect(summaryBefore.status).toBe(200);
       expect(await summaryBefore.json()).toMatchObject({ status: 'AVAILABLE' });
 
@@ -1203,10 +1207,9 @@ databaseDescribe(
       const listAfter = await (await fetch(`${origin}/api/discovery/${recordId}/reviews`)).json();
       expect(listAfter).toEqual({ reviews: [], count: 0, averageRating: null });
 
-      const summaryAfter = await fetch(
-        `${origin}/api/v1/discovery/${recordId}/review-summary`,
-        { headers: { Cookie: `vivu.sid=${tokenA}` } },
-      );
+      const summaryAfter = await fetch(`${origin}/api/v1/discovery/${recordId}/review-summary`, {
+        headers: { Cookie: `vivu.sid=${tokenA}` },
+      });
       expect(summaryAfter.status).toBe(200);
       expect(await summaryAfter.json()).toMatchObject({ status: 'NO_REVIEWS' });
     });

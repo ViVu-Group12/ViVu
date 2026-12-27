@@ -140,7 +140,9 @@
   line-height: 1;
   color: #c9d2cc;
   cursor: pointer;
-  transition: transform 120ms ease, color 120ms ease;
+  transition:
+    transform 120ms ease,
+    color 120ms ease;
 }
 
 .rev-star-btn.is-filled {

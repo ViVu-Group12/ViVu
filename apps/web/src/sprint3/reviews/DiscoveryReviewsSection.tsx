@@ -431,9 +431,7 @@ export function DiscoveryReviewsSection({
                   </button>
                 );
               })}
-              <span className="rev-star-value">
-                {rating}/5
-              </span>
+              <span className="rev-star-value">{rating}/5</span>
             </div>
           </div>
 
@@ -591,11 +589,7 @@ export function DiscoveryReviewsSection({
             </button>
           </div>
         ) : !reviewsLoaded ? (
-          <button
-            type="button"
-            className="rev-secondary-btn"
-            onClick={() => void loadReviewsNow()}
-          >
+          <button type="button" className="rev-secondary-btn" onClick={() => void loadReviewsNow()}>
             {tx(language, 'Load reviews', 'Tải đánh giá')}
           </button>
         ) : reviewPage.reviews.length === 0 ? (
@@ -625,9 +619,7 @@ export function DiscoveryReviewsSection({
                 {review.attachments && review.attachments.length > 0 && (
                   <div className="rev-public-attachments">
                     {review.attachments
-                      .filter(
-                        (att) => att.kind === 'PHOTO' && att.contentType.startsWith('image/'),
-                      )
+                      .filter((att) => att.kind === 'PHOTO' && att.contentType.startsWith('image/'))
                       .map((att) => (
                         <a
                           key={att.id}

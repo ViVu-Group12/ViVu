@@ -2,6 +2,13 @@
 
 Date: 2026-12-27
 Branch: `feat--implement-optional-reviews-and-public-ratings--#55` (merged with `ViVu-Group12/ViVu` `main` `fd3725a`)
+Build fingerprint (`python3 tools/identify_build.py`): `e32d759aa08f851f42aa92d4183f9c8404b534e958a12548ddb8d74abcde5e26`
+
+## Schema Notes
+
+- Migration `0007_reviews_and_attachments.sql` sits cleanly on top of `main`'s locked `0000`–`0006` migrations (**20 tables**, **8 Drizzle journal entries**).
+- Idempotency uses `reviews.submission_key` + `reviews.payload_hash` with partial unique index `reviews_author_submission_key_idx` and `pg_advisory_xact_lock` (rather than a separate `review_submission_keys` table).
+- `review_attachments` enforces `CONSTRAINT "review_attachments_public_photo_check" CHECK (not is_public or kind = 'PHOTO')` at the PostgreSQL layer in addition to API validation (`400 PUBLIC_ATTACHMENT_NOT_ALLOWED`).
 
 ## Implemented Endpoints
 

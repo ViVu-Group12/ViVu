@@ -303,7 +303,10 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
       'fetch',
       vi.fn(async (input: unknown, init?: RequestInit) => {
         const url = String(input);
-        if (url.endsWith('/api/discovery/dragon-bridge/review-evidence') && init?.method === 'POST') {
+        if (
+          url.endsWith('/api/discovery/dragon-bridge/review-evidence') &&
+          init?.method === 'POST'
+        ) {
           return new Response(JSON.stringify({ evidenceId, uploadStatus: 'COMPLETE' }), {
             status: 201,
           });
@@ -406,9 +409,9 @@ describe('PlaceDetail live DiscoveryReviewsSection wiring (PR #66 US017-US018)',
 
     renderPlaceDetail();
 
-    expect(
-      await screen.findByRole('alert'),
-    ).toHaveTextContent(/Could not load public reviews right now/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /Could not load public reviews right now/,
+    );
     expect(screen.queryByText(/No public reviews yet\. Be the first/)).not.toBeInTheDocument();
     expect(requestedUrls.some((url) => url.includes('/review-summary'))).toBe(false);
   });

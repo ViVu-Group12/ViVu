@@ -50,6 +50,13 @@
       "when": 1798138119486,
       "tag": "0006_budget_expenses",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798382282914,
+      "tag": "0007_reviews_and_attachments",
+      "breakpoints": true
     }
   ]
 }

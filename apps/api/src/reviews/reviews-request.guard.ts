@@ -15,7 +15,10 @@ export class ReviewsRequestGuard implements CanActivate {
     const accountGroup = isUpload ? 'reviewEvidenceUpload' : 'reviewSubmit';
     const ipGroup = isUpload ? 'reviewEvidenceUploadIp' : 'reviewSubmitIp';
     await this.limits.check(accountGroup, `account:${request.principal.id}`);
-    await this.limits.check(ipGroup, `ip:${request.ip || request.socket.remoteAddress || 'unknown'}`);
+    await this.limits.check(
+      ipGroup,
+      `ip:${request.ip || request.socket.remoteAddress || 'unknown'}`,
+    );
     return true;
   }
 }

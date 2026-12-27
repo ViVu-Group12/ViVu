@@ -364,10 +364,7 @@ export const reviewAttachments = pgTable(
     index('review_attachments_owner_idx').on(table.ownerUserId),
     index('review_attachments_discovery_record_idx').on(table.discoveryRecordId),
     index('review_attachments_review_idx').on(table.reviewId),
-    check(
-      'review_attachments_kind_check',
-      sql`kind in ('RECEIPT','PHOTO')`,
-    ),
+    check('review_attachments_kind_check', sql`kind in ('RECEIPT','PHOTO')`),
     check(
       'review_attachments_storage_check',
       sql`char_length(btrim(private_storage_reference)) > 0`,
@@ -377,6 +374,7 @@ export const reviewAttachments = pgTable(
       'review_attachments_status_check',
       sql`upload_status in ('UPLOADING','COMPLETED','FAILED')`,
     ),
+    check('review_attachments_public_photo_check', sql`not is_public or kind = 'PHOTO'`),
   ],
 );
 

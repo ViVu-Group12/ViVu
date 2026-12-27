@@ -1,5 +1,5 @@
 {
-  "id": "d08945b4-53f8-4b1e-b8bc-6455272fee17",
+  "id": "0534294a-6e86-48a0-aa7a-fae1d2d1ef14",
   "prevId": "5fcfde1c-955c-4e72-8158-2e8a646bfc9e",
   "version": "7",
   "dialect": "postgresql",
@@ -66,12 +66,8 @@
           "name": "activities_trip_day_id_fkey",
           "tableFrom": "activities",
           "tableTo": "trip_days",
-          "columnsFrom": [
-            "trip_day_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["trip_day_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -224,12 +220,8 @@
           "name": "decision_audit_actor_user_id_users_id_fk",
           "tableFrom": "decision_audit",
           "tableTo": "users",
-          "columnsFrom": [
-            "actor_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -239,11 +231,7 @@
         "decision_audit_target_version_key": {
           "name": "decision_audit_target_version_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "target_type",
-            "target_id",
-            "target_version"
-          ]
+          "columns": ["target_type", "target_id", "target_version"]
         }
       },
       "policies": {},
@@ -401,9 +389,7 @@
         "discovery_records_provider_id_unique": {
           "name": "discovery_records_provider_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "provider_id"
-          ]
+          "columns": ["provider_id"]
         }
       },
       "policies": {},
@@ -511,14 +497,8 @@
           "name": "expense_shares_trip_expense_fkey",
           "tableFrom": "expense_shares",
           "tableTo": "expenses",
-          "columnsFrom": [
-            "trip_id",
-            "expense_id"
-          ],
-          "columnsTo": [
-            "trip_id",
-            "id"
-          ],
+          "columnsFrom": ["trip_id", "expense_id"],
+          "columnsTo": ["trip_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -526,14 +506,8 @@
           "name": "expense_shares_trip_member_fkey",
           "tableFrom": "expense_shares",
           "tableTo": "trip_members",
-          "columnsFrom": [
-            "trip_id",
-            "member_id"
-          ],
-          "columnsTo": [
-            "trip_id",
-            "id"
-          ],
+          "columnsFrom": ["trip_id", "member_id"],
+          "columnsTo": ["trip_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -541,10 +515,7 @@
       "compositePrimaryKeys": {
         "expense_shares_pkey": {
           "name": "expense_shares_pkey",
-          "columns": [
-            "expense_id",
-            "member_id"
-          ]
+          "columns": ["expense_id", "member_id"]
         }
       },
       "uniqueConstraints": {},
@@ -653,12 +624,8 @@
           "name": "expenses_trip_id_fkey",
           "tableFrom": "expenses",
           "tableTo": "trips",
-          "columnsFrom": [
-            "trip_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["trip_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -666,14 +633,8 @@
           "name": "expenses_trip_payer_member_fkey",
           "tableFrom": "expenses",
           "tableTo": "trip_members",
-          "columnsFrom": [
-            "trip_id",
-            "payer_member_id"
-          ],
-          "columnsTo": [
-            "trip_id",
-            "id"
-          ],
+          "columnsFrom": ["trip_id", "payer_member_id"],
+          "columnsTo": ["trip_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -683,10 +644,7 @@
         "expenses_trip_id_id_key": {
           "name": "expenses_trip_id_id_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "trip_id",
-            "id"
-          ]
+          "columns": ["trip_id", "id"]
         }
       },
       "policies": {},
@@ -796,12 +754,8 @@
           "name": "google_identities_user_id_fkey",
           "tableFrom": "google_identities",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -811,9 +765,7 @@
         "google_identities_user_id_key": {
           "name": "google_identities_user_id_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "user_id"
-          ]
+          "columns": ["user_id"]
         }
       },
       "policies": {},
@@ -952,12 +904,8 @@
           "name": "review_attachments_review_id_fkey",
           "tableFrom": "review_attachments",
           "tableTo": "reviews",
-          "columnsFrom": [
-            "review_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["review_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -965,12 +913,8 @@
           "name": "review_attachments_owner_user_id_fkey",
           "tableFrom": "review_attachments",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -980,10 +924,7 @@
         "review_attachments_review_id_id_key": {
           "name": "review_attachments_review_id_id_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "review_id",
-            "id"
-          ]
+          "columns": ["review_id", "id"]
         }
       },
       "policies": {},
@@ -1003,6 +944,10 @@
         "review_attachments_status_check": {
           "name": "review_attachments_status_check",
           "value": "upload_status in ('UPLOADING','COMPLETED','FAILED')"
+        },
+        "review_attachments_public_photo_check": {
+          "name": "review_attachments_public_photo_check",
+          "value": "not is_public or kind = 'PHOTO'"
         }
       },
       "isRLSEnabled": false
@@ -1166,12 +1111,8 @@
           "name": "reviews_author_user_id_fkey",
           "tableFrom": "reviews",
           "tableTo": "users",
-          "columnsFrom": [
-            "author_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["author_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1279,12 +1220,8 @@
           "name": "sessions_user_id_fkey",
           "tableFrom": "sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1294,9 +1231,7 @@
         "sessions_token_hash_key": {
           "name": "sessions_token_hash_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
+          "columns": ["token_hash"]
         }
       },
       "policies": {},
@@ -1355,12 +1290,8 @@
           "name": "signup_dispatches_email_fkey",
           "tableFrom": "signup_dispatches",
           "tableTo": "signup_states",
-          "columnsFrom": [
-            "email"
-          ],
-          "columnsTo": [
-            "email"
-          ],
+          "columnsFrom": ["email"],
+          "columnsTo": ["email"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1430,12 +1361,8 @@
           "name": "signup_proofs_email_fkey",
           "tableFrom": "signup_proofs",
           "tableTo": "signup_states",
-          "columnsFrom": [
-            "email"
-          ],
-          "columnsTo": [
-            "email"
-          ],
+          "columnsFrom": ["email"],
+          "columnsTo": ["email"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1565,12 +1492,8 @@
           "name": "trip_days_trip_id_fkey",
           "tableFrom": "trip_days",
           "tableTo": "trips",
-          "columnsFrom": [
-            "trip_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["trip_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1580,10 +1503,7 @@
         "trip_days_trip_id_date_key": {
           "name": "trip_days_trip_id_date_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "trip_id",
-            "date"
-          ]
+          "columns": ["trip_id", "date"]
         }
       },
       "policies": {},
@@ -1677,12 +1597,8 @@
           "name": "trip_invitations_trip_id_trips_id_fk",
           "tableFrom": "trip_invitations",
           "tableTo": "trips",
-          "columnsFrom": [
-            "trip_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["trip_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1692,9 +1608,7 @@
         "trip_invitations_code_hash_unique": {
           "name": "trip_invitations_code_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code_hash"
-          ]
+          "columns": ["code_hash"]
         }
       },
       "policies": {},
@@ -1775,12 +1689,8 @@
           "name": "trip_members_trip_id_fkey",
           "tableFrom": "trip_members",
           "tableTo": "trips",
-          "columnsFrom": [
-            "trip_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["trip_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1788,12 +1698,8 @@
           "name": "trip_members_user_id_fkey",
           "tableFrom": "trip_members",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1803,18 +1709,12 @@
         "trip_members_trip_id_user_id_key": {
           "name": "trip_members_trip_id_user_id_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "trip_id",
-            "user_id"
-          ]
+          "columns": ["trip_id", "user_id"]
         },
         "trip_members_trip_id_id_key": {
           "name": "trip_members_trip_id_id_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "trip_id",
-            "id"
-          ]
+          "columns": ["trip_id", "id"]
         }
       },
       "policies": {},
@@ -1907,12 +1807,8 @@
           "name": "trips_owner_id_fkey",
           "tableFrom": "trips",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2002,9 +1898,7 @@
         "users_email_key": {
           "name": "users_email_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},

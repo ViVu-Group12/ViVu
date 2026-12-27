@@ -70,10 +70,7 @@ export type RemovalResult = {
 
 const ALLOWED_PUBLIC_PHOTO_MIMES = new Set<string>(['image/jpeg', 'image/png', 'image/webp']);
 
-const ALLOWED_EVIDENCE_MIMES = new Set<string>([
-  ...ALLOWED_PUBLIC_PHOTO_MIMES,
-  'application/pdf',
-]);
+const ALLOWED_EVIDENCE_MIMES = new Set<string>([...ALLOWED_PUBLIC_PHOTO_MIMES, 'application/pdf']);
 
 function isAllowedEvidenceMime(value: unknown): value is AllowedEvidenceMime {
   return typeof value === 'string' && ALLOWED_EVIDENCE_MIMES.has(value);

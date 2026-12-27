@@ -341,7 +341,13 @@ describe('Reviews HTTP boundary, CSRF/multipart, and private evidence protection
 
   it('rate limits POST review-evidence and POST reviews before invoking handlers (429)', async () => {
     mockRateLimiter.check.mockRejectedValueOnce(
-      new AccountError(429, 'RATE_LIMITED', 'Too many requests. Please try again shortly.', undefined, 60),
+      new AccountError(
+        429,
+        'RATE_LIMITED',
+        'Too many requests. Please try again shortly.',
+        undefined,
+        60,
+      ),
     );
     const form = new FormData();
     form.append('kind', 'PHOTO');
@@ -355,7 +361,13 @@ describe('Reviews HTTP boundary, CSRF/multipart, and private evidence protection
     expect(mockReviewsService.uploadEvidence).not.toHaveBeenCalled();
 
     mockRateLimiter.check.mockRejectedValueOnce(
-      new AccountError(429, 'RATE_LIMITED', 'Too many requests. Please try again shortly.', undefined, 60),
+      new AccountError(
+        429,
+        'RATE_LIMITED',
+        'Too many requests. Please try again shortly.',
+        undefined,
+        60,
+      ),
     );
     const limitedSubmit = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`, {
       method: 'POST',
@@ -371,8 +383,8 @@ describe('Reviews HTTP boundary, CSRF/multipart, and private evidence protection
 
   it('returns 404 NotFoundException when a private storage file is missing (ENOENT)', async () => {
     const storage = new PrivateEvidenceStorage();
-    await expect(
-      storage.read('ev_00000000-0000-4000-8000-000000000000.png'),
-    ).rejects.toMatchObject({ status: 404 });
+    await expect(storage.read('ev_00000000-0000-4000-8000-000000000000.png')).rejects.toMatchObject(
+      { status: 404 },
+    );
   });
 });

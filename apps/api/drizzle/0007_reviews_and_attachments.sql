@@ -14,7 +14,8 @@ CREATE TABLE "review_attachments" (
 	CONSTRAINT "review_attachments_kind_check" CHECK (kind in ('RECEIPT','PHOTO')),
 	CONSTRAINT "review_attachments_storage_check" CHECK (char_length(btrim(private_storage_reference)) > 0),
 	CONSTRAINT "review_attachments_size_check" CHECK (size_bytes >= 0),
-	CONSTRAINT "review_attachments_status_check" CHECK (upload_status in ('UPLOADING','COMPLETED','FAILED'))
+	CONSTRAINT "review_attachments_status_check" CHECK (upload_status in ('UPLOADING','COMPLETED','FAILED')),
+	CONSTRAINT "review_attachments_public_photo_check" CHECK (not is_public or kind = 'PHOTO')
 );
 --> statement-breakpoint
 CREATE TABLE "reviews" (
