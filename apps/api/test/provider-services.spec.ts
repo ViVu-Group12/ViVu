@@ -829,7 +829,7 @@ databaseDescribe('US023 and US024 provider service listings and catalog integrat
         (id, provider_id, name, kind, region, address, lat, lng, categories, indicative_price, source_url, fetched_at, search_text, eligible)
        values
         ($1, $2, 'Mismatched Hotel', 'HOTEL', 'Da Nang', '78 Sea Rd', 16.05, 108.24, array['HOTEL'], 950000, 'https://mismatch.example.com', now(), 'mismatched hotel', true)`,
-      [mismatchedCatalogId, `provider:${solo.id}`],
+      [mismatchedCatalogId, `provider:${created.id}`],
     );
     await fixture.pool.query(
       "update service_listings set status = 'APPROVED', discovery_record_id = $1, version = 2 where id = $2",
