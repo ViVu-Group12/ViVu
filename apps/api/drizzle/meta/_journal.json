@@ -64,6 +64,13 @@
       "when": 1798452848222,
       "tag": "0008_provider_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798477022747,
+      "tag": "0009_activity_coordinates",
+      "breakpoints": true
     }
   ]
 }

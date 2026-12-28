@@ -3,28 +3,57 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { CurrentPrincipal, SessionGuard } from '../auth.js';
 import type { Principal } from '../auth.js';
+import { MapsService } from '../maps/maps.service.js';
+import { MapsRequestGuard } from '../maps/maps-request.guard.js';
 import { ActivitiesService } from './activities.service.js';
 import {
   ActivityDeleteDto,
   ActivityOrderWriteDto,
   ActivityWriteDto,
   OrderingSelectionDto,
+  RouteQueryDto,
 } from './dto.js';
 import { OrderingRequestGuard } from './ordering-request.guard.js';
 
 @Controller('trips/:tripId')
 @UseGuards(SessionGuard)
 export class ActivitiesController {
-  constructor(private readonly activities: ActivitiesService) {}
+  constructor(
+    private readonly activities: ActivitiesService,
+    private readonly maps: MapsService,
+  ) {}
+
+  @Get('days/:dayId/routes/:activityId')
+  @Header('Cache-Control', 'private, no-store')
+  @UseGuards(MapsRequestGuard)
+  async route(
+    @CurrentPrincipal() p: Principal,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @Param('dayId', ParseUUIDPipe) dayId: string,
+    @Param('activityId', ParseUUIDPipe) activityId: string,
+    @Query() query: RouteQueryDto,
+  ) {
+    const { origin, destination } = await this.activities.routeEndpoints(
+      p.id,
+      tripId,
+      dayId,
+      activityId,
+      Number(query.expectedVersion),
+    );
+    return this.maps.directions(origin, destination, query.vehicle);
+  }
+
   @Get('itinerary') itinerary(
     @CurrentPrincipal() p: Principal,
     @Param('tripId', ParseUUIDPipe) tripId: string,

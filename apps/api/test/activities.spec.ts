@@ -1,4 +1,4 @@
-import { beforeAll, afterAll, beforeEach, describe, it, expect } from '@jest/globals';
+import { jest, beforeAll, afterAll, beforeEach, describe, it, expect } from '@jest/globals';
 import { randomUUID, createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -11,6 +11,7 @@ import { ROOT } from '../src/config.js';
 import { Database } from '../src/database.js';
 import { migrate } from '../src/migrations.js';
 import { ActivitiesService } from '../src/activities/activities.service.js';
+import { MapsService } from '../src/maps/maps.service.js';
 import { TripsService } from '../src/trips/trips.service.js';
 import { databaseDescribe, isolatedDatabase } from './db-helper.js';
 
@@ -96,6 +97,13 @@ databaseDescribe('activity database regressions', () => {
     it('enforces DTO, role and resource checks through the HTTP endpoints', async () => {
       const db = new Database(fixture.pool);
       let principal = owner;
+      const directions = jest.fn(async () => ({
+        distanceMeters: 700,
+        coordinates: [
+          [105, 21],
+          [105, 22],
+        ],
+      }));
       const module = await Test.createTestingModule({ imports: [AppModule] })
         .overrideProvider(Database)
         .useValue({
@@ -104,6 +112,8 @@ databaseDescribe('activity database regressions', () => {
           transaction: db.transaction.bind(db),
           ormTransaction: db.ormTransaction.bind(db),
         })
+        .overrideProvider(MapsService)
+        .useValue({ directions })
         .overrideGuard(SessionGuard)
         .useValue({
           canActivate(context: ExecutionContext) {
@@ -131,6 +141,12 @@ databaseDescribe('activity database regressions', () => {
         expect((await request('/itinerary')).status).toBe(404);
         principal = owner;
         for (const extra of [
+          { lat: 0 },
+          { lng: 1 },
+          { lat: null, lng: null },
+          { lat: 91, lng: 0 },
+          { lat: 0, lng: -181 },
+          { lat: '21', lng: 105 },
           { role: 'ADMIN' },
           { startAt: '2026-12-01T09:00:00' },
           { confirmOverlap: 'yes' },
@@ -143,6 +159,15 @@ databaseDescribe('activity database regressions', () => {
         const created = await request(`/days/${day}/activities`, 'POST', input());
         expect(created.status).toBe(201);
         const activity = await created.json();
+        const route = `/days/${day}/routes/${activity.id}`;
+        for (const query of [
+          'vehicle=bus&expectedVersion=1',
+          'vehicle=car',
+          'vehicle=bike&expectedVersion=1&origin=0,0',
+          'vehicle=car&expectedVersion=-1',
+        ])
+          expect((await request(route + '?' + query)).status).toBe(400);
+        expect((await request(route + '?vehicle=car&expectedVersion=1')).status).toBe(404);
         expect((await request(`/activities/${activity.id}`, 'DELETE', {})).status).toBe(400);
         principal = viewer;
         expect((await request('/itinerary')).status).toBe(200);
@@ -154,9 +179,81 @@ databaseDescribe('activity database regressions', () => {
         expect(
           (await request(`/activities/${activity.id}`, 'DELETE', { expectedVersion: 1 })).status,
         ).toBe(204);
+        const start = await request(
+          `/days/${day}/activities`,
+          'POST',
+          input(2, { lat: 21, lng: 105 }),
+        );
+        expect(start.status).toBe(201);
+        const startId = (await start.json()).id;
+        expect(
+          (
+            await request(
+              `/days/${day}/activities`,
+              'POST',
+              input(3, { lat: 22, lng: 105, confirmOverlap: true }),
+            )
+          ).status,
+        ).toBe(201);
+        const road = `/days/${day}/routes/${startId}?vehicle=bike&expectedVersion=4`;
+        principal = outsider;
+        expect((await request(road)).status).toBe(404);
+        principal = viewer;
+        expect((await request(road.replace('Version=4', 'Version=3'))).status).toBe(409);
+        expect(directions).not.toHaveBeenCalled();
+        const response = await request(road);
+        expect(response.status).toBe(200);
+        expect(response.headers.get('cache-control')).toContain('no-store');
+        expect(await response.json()).toMatchObject({ distanceMeters: 700 });
+        expect(directions).toHaveBeenCalledWith(
+          { lat: 21, lng: 105 },
+          { lat: 22, lng: 105 },
+          'bike',
+        );
       } finally {
         await app.close();
       }
+    });
+    it('US028 routes only adjacent located stops in a current authorized day', async () => {
+      const origin = { lat: 21.01, lng: 105.8 },
+        destination = { lat: 21.03, lng: 105.85 };
+      const a = await service.create(owner, trip, day, input(0, origin));
+      await service.create(editor, trip, day, input(1, { confirmOverlap: true }));
+      const b = await service.create(
+        editor,
+        trip,
+        day,
+        input(2, { ...destination, confirmOverlap: true }),
+      );
+      await service.update(
+        editor,
+        trip,
+        a.id,
+        input(3, { confirmOverlap: true, title: 'Renamed' }),
+      );
+      expect((await service.itinerary(viewer, trip)).days[0].activities[0]).toMatchObject(origin);
+      const leg = (uid: string, did = day, id = a.id, v = 4) =>
+        service.routeEndpoints(uid, trip, did, id, v);
+      await expect(leg(viewer)).resolves.toEqual({ origin, destination });
+      await expect(leg(outsider)).rejects.toMatchObject({ status: 404 });
+      await expect(leg(owner, otherDay)).rejects.toMatchObject({ status: 404 });
+      await expect(leg(owner, day, randomUUID())).rejects.toMatchObject({ status: 404 });
+      await expect(leg(owner, day, b.id)).rejects.toMatchObject({ status: 404 });
+      await expect(leg(editor, day, a.id, 3)).rejects.toMatchObject({ status: 409 });
+      await service.applyOrder(owner, trip, day, {
+        selectedActivityIds: [a.id, b.id],
+        orderedActivityIds: [b.id, a.id],
+        expectedVersion: 4,
+      });
+      await expect(leg(owner, day, b.id, 5)).resolves.toEqual({
+        origin: destination,
+        destination: origin,
+      });
+      await fixture.pool.query('update trip_members set active=false where user_id=$1', [viewer]);
+      await expect(leg(viewer, day, b.id, 5)).rejects.toMatchObject({ status: 404 });
+      await expect(
+        fixture.pool.query('update activities set lng=null where id=$1', [a.id]),
+      ).rejects.toMatchObject({ code: '23514' });
     });
     it('persists create/edit/delete and increments the day version atomically', async () => {
       const created = await service.create(owner, trip, day, input());
@@ -510,7 +607,7 @@ databaseDescribe('activity migration upgrade', () => {
       ).toEqual(appliedHistory);
       expect(
         (await old.pool.query('select * from activities where id=$1', [before.id])).rows[0],
-      ).toEqual({ ...before, note: null, version: 0 });
+      ).toEqual({ ...before, note: null, version: 0, lat: null, lng: null });
       expect(
         (await old.pool.query('select count(*)::int as n from drizzle.__drizzle_migrations'))
           .rows[0].n,

@@ -9,7 +9,7 @@ import {
   Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
 import { Database } from '../database.js';
 import type { OrmTransaction } from '../database.js';
 import { activities, tripDays, tripMembers, trips } from '../db/index.js';
@@ -100,6 +100,38 @@ export class ActivitiesService {
     });
   }
 
+  async routeEndpoints(
+    userId: string,
+    tripId: string,
+    dayId: string,
+    activityId: string,
+    expectedVersion: number,
+  ) {
+    return this.db.ormTransaction(async (tx) => {
+      await this.authorize(tx, userId, tripId, false);
+      await this.lockDay(tx, tripId, dayId, expectedVersion, false);
+      const located = await tx
+        .select({ id: activities.id, lat: activities.lat, lng: activities.lng })
+        .from(activities)
+        .where(
+          and(
+            eq(activities.tripDayId, dayId),
+            isNotNull(activities.lat),
+            isNotNull(activities.lng),
+          ),
+        )
+        .orderBy(asc(activities.position), asc(activities.id));
+      const index = located.findIndex((a) => a.id === activityId);
+      const from = located[index],
+        to = located[index + 1];
+      if (!from || !to) throw new NotFoundException('Route leg not found');
+      return {
+        origin: { lat: from.lat!, lng: from.lng! },
+        destination: { lat: to.lat!, lng: to.lng! },
+      };
+    });
+  }
+
   private async lockDay(
     tx: OrmTransaction,
     tripId: string,
@@ -154,6 +186,7 @@ export class ActivitiesService {
         'Both times must fall within the selected day in the Trip timezone.',
       );
     return {
+      ...(input.lat !== undefined && { lat: input.lat, lng: input.lng }),
       title: input.title.trim(),
       startAt: start.toISOString(),
       endAt: end.toISOString(),
