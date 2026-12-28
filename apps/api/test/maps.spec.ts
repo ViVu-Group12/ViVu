@@ -155,3 +155,65 @@ describe('Goong map boundary supporting explicit itinerary drafts', () => {
     await expect(service.detail('place-id')).rejects.toMatchObject({ status: 502 });
   });
 });
+
+describe('US028 Goong Directions V2', () => {
+  const a = { lat: 21, lng: 105 },
+    b = { lat: 21.01, lng: 105.01 };
+  const result = (points: unknown, value: unknown = 1234) => ({
+    routes: [{ legs: [{ distance: { value } }], overview_polyline: { points } }],
+  });
+  it.each(['car', 'bike'] as const)(
+    'decodes a status-free %s route in GeoJSON order',
+    async (vehicle) => {
+      const upstream = jest
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(Response.json(result('_p~iF~ps|U_ulLnnqC')));
+      await expect(service.directions(a, b, vehicle)).resolves.toEqual({
+        distanceMeters: 1234,
+        coordinates: [
+          [-120.2, 38.5],
+          [-120.95, 40.7],
+        ],
+      });
+      const url = new URL(String(upstream.mock.calls[0][0]));
+      expect(url.origin + url.pathname).toBe('https://rsapi.goong.io/v2/direction');
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        origin: '21,105',
+        destination: '21.01,105.01',
+        vehicle,
+        api_key: 'server-secret',
+      });
+    },
+  );
+  it.each([
+    {},
+    { routes: [] },
+    result('???'),
+    result('~~~~~~~'),
+    result('!!!!'),
+    result('????', -1),
+    result('????', '100'),
+    { status: 'ZERO_RESULTS' },
+  ])('rejects broken directions %j', async (response) => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(response));
+    await expect(service.directions(a, b, 'car')).rejects.toMatchObject({ status: 502 });
+  });
+  it('avoids paid calls for repeated stops and missing credentials', async () => {
+    const upstream = jest.spyOn(globalThis, 'fetch');
+    delete process.env.GOONG_API_KEY;
+    await expect(service.directions(a, a, 'car')).resolves.toEqual({
+      distanceMeters: 0,
+      coordinates: [],
+    });
+    await expect(service.directions(a, b, 'car')).rejects.toMatchObject({ status: 503 });
+    expect(upstream).not.toHaveBeenCalled();
+  });
+  it('handles quota and transport failure', async () => {
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 429 }))
+      .mockRejectedValueOnce(new Error('timeout'));
+    await expect(service.directions(a, b, 'bike')).rejects.toMatchObject({ status: 429 });
+    await expect(service.directions(a, b, 'bike')).rejects.toMatchObject({ status: 502 });
+  });
+});
