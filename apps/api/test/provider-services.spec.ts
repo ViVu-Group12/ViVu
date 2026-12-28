@@ -70,7 +70,7 @@ databaseDescribe('US023 and US024 provider service listings and catalog integrat
       [admin, 'Admin Reviewer', 'ADMIN'],
     ] as const) {
       await fixture.pool.query(
-        'insert into users(id, email, display_name, role) values ($1,$2,$3,$4)',
+        "insert into users(id, email, display_name, role, auth_method, password_hash, email_verified_at) values ($1,$2,$3,$4,'password','hash',now())",
         [id, `${id}@example.com`, name, role],
       );
     }
