@@ -2,7 +2,7 @@
 
 Feature: [Provider Management](../README.md)
 Story ID: US024
-Status: Active scope; local API and UI verification passed for service listings on `feat/59-provider-service-listings` (profile/Admin audit UI integration pending PR #73/#75 merge). See [evidence](../acceptance-evidence.md).
+Status: Active scope; local API and UI verification updated for service listings on `feat/59-provider-service-listings` (integrated with merged US022/PR #73 and US027/PR #68; Admin approval queue/audit UI pending PR #75 for US025–US026). See [evidence](../acceptance-evidence.md).
 Delivery: Local implementation verified on `feat/59-provider-service-listings`
 
 ## User Story and Acceptance Scenarios

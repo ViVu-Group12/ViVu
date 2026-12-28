@@ -581,9 +581,9 @@ export const serviceListings = pgTable(
     providerProfileId: uuid('provider_profile_id')
       .notNull()
       .references(() => providerProfiles.id, { onDelete: 'cascade' }),
-    discoveryRecordId: uuid('discovery_record_id')
-      .unique()
-      .references(() => discoveryRecords.id, { onDelete: 'set null' }),
+    discoveryRecordId: uuid('discovery_record_id').references(() => discoveryRecords.id, {
+      onDelete: 'set null',
+    }),
     name: text().notNull(),
     kind: text({ enum: ['RESTAURANT', 'HOTEL'] }).notNull(),
     region: text().notNull(),
@@ -616,6 +616,9 @@ export const serviceListings = pgTable(
       .notNull(),
   },
   (table) => [
+    uniqueIndex('service_listings_active_discovery_record_idx')
+      .on(table.discoveryRecordId)
+      .where(sql`${table.discoveryRecordId} is not null and ${table.status} <> 'ARCHIVED'`),
     index('service_listings_profile_idx').on(table.providerProfileId),
     index('service_listings_status_idx').on(table.status, table.visibility),
     check('service_listings_kind_check', sql`${table.kind} in ('RESTAURANT', 'HOTEL')`),

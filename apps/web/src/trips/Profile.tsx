@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ProviderProfileForm } from '../providers/ProviderProfileForm';
 import type { User } from '../api';
 import { useFeatureNotice } from './futureFeature';
-import { ProviderServicesPanel } from '../provider/ProviderServicesPanel';
+import { ProviderServicesPanel } from '../providers/ProviderServicesPanel';
 export function Profile({
   user,
   tripCount,
@@ -163,7 +163,9 @@ export function Profile({
               {showListings ? 'Hide Service Listings' : 'Manage Service Listings'}
             </button>
           </div>
-          {showListings && <ProviderServicesPanel />}
+          {showListings && (
+            <ProviderServicesPanel key={user?.id} language={language} onExpired={onExpired} />
+          )}
         </section>
       </div>
       {user && <ProviderProfileForm key={user.id} language={language} onExpired={onExpired} />}

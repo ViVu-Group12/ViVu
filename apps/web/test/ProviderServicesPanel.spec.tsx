@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ProviderServicesPanel,
   type ProviderServiceListing,
-} from '../src/provider/ProviderServicesPanel';
+} from '../src/providers/ProviderServicesPanel';
+import { Profile } from '../src/trips/Profile';
+import { FeatureProvider } from '../src/trips/FeatureNotice';
 
 const baseListing: ProviderServiceListing = {
   id: 'svc-1',
@@ -27,10 +29,41 @@ const baseListing: ProviderServiceListing = {
   photoUrls: ['https://cdn.example.com/a.jpg'],
 };
 
+const existingProfile = {
+  id: 'prof-1',
+  ownerUserId: 'user-1',
+  businessName: 'Hoi An Kitchen Group',
+  address: '45 Tran Phu',
+  contactEmail: 'owner@example.com',
+  websiteUrl: null,
+  phone: null,
+  photoUrls: [],
+  status: 'APPROVED',
+  version: 1,
+  lastDecisionReason: null,
+};
+
 describe('ProviderServicesPanel (US023 & US024)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('guides travelers without a Provider profile before exposing the service draft form', async () => {
+    const fetcher = vi.fn(async (input: unknown) => {
+      if (String(input).endsWith('/providers/profile')) return new Response(null, { status: 404 });
+      return new Response('{}', { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetcher);
+
+    render(<ProviderServicesPanel />);
+    expect(
+      await screen.findByText(
+        'Create and save your Business Profile below before creating service listings.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save listing draft' })).not.toBeInTheDocument();
+    expect(fetcher.mock.calls.some(([u]) => String(u).includes('/providers/services'))).toBe(false);
   });
 
   it('loads owned listings with decision reasons, creates draft, looks up Goong candidates with 503 retry, submits, and archives', async () => {
@@ -41,6 +74,9 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
       const url = String(input);
       const method = options.method || 'GET';
 
+      if (url === '/api/providers/profile') {
+        return new Response(JSON.stringify(existingProfile));
+      }
       if (url.startsWith('/api/providers/services?')) {
         return new Response(JSON.stringify({ items, page: 1, total: items.length }));
       }
@@ -185,7 +221,56 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
     expect(await screen.findByText('Archived "Hoi An Kitchen".')).toBeInTheDocument();
   });
 
-  it('paginates when provider owns more than PAGE_SIZE listings', async () => {
+  it('handles empty Goong candidates and confirms NEW_PLACE explicitly', async () => {
+    let items: ProviderServiceListing[] = [{ ...baseListing, status: 'DRAFT' }];
+    const patchBodies: unknown[] = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, options: RequestInit = {}) => {
+        const url = String(input);
+        if (url === '/api/providers/profile') return new Response(JSON.stringify(existingProfile));
+        if (url.startsWith('/api/providers/services?')) {
+          return new Response(JSON.stringify({ items, page: 1, total: items.length }));
+        }
+        if (url === '/api/providers/services/svc-1/place-candidates') {
+          return new Response(
+            JSON.stringify({
+              candidates: [],
+              currentChoice: 'UNDECIDED',
+              linkedGoongPlaceId: null,
+            }),
+          );
+        }
+        if (url === '/api/providers/services/svc-1/place-match' && options.method === 'PATCH') {
+          patchBodies.push(JSON.parse(String(options.body)));
+          items = [{ ...items[0], version: 3, goongMatchChoice: 'NEW_PLACE' }];
+          return new Response(
+            JSON.stringify({
+              listing: items[0],
+              goongMatchChoice: 'NEW_PLACE',
+              linkedGoongPlaceId: null,
+            }),
+          );
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+
+    render(<ProviderServicesPanel />);
+    expect(await screen.findByText('Hoi An Kitchen')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Check matching Goong places' }));
+    expect(
+      await screen.findByText('No matching Goong places found for this address.'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'None of these (save as new place)' }));
+    expect(
+      await screen.findByText('Marked "Hoi An Kitchen" as a separate new listing.'),
+    ).toBeInTheDocument();
+    expect(patchBodies).toEqual([{ expectedVersion: 2, choice: 'NEW_PLACE' }]);
+  });
+
+  it('paginates and steps back to page 1 when archiving the last item on page 2', async () => {
     const p2Listing: ProviderServiceListing = {
       ...baseListing,
       id: 'svc-21',
@@ -195,17 +280,38 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
       linkedGoongPlaceId: null,
     };
     const seenUrls: string[] = [];
+    let archived = false;
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (input: unknown) => {
+      vi.fn(async (input: unknown, options: RequestInit = {}) => {
         const url = String(input);
         seenUrls.push(url);
-        if (url.includes('page=2')) {
-          return new Response(JSON.stringify({ items: [p2Listing], page: 2, total: 21 }));
+        if (url === '/api/providers/profile') return new Response(JSON.stringify(existingProfile));
+        if (url === '/api/providers/services/svc-21/archive' && options.method === 'POST') {
+          archived = true;
+          return new Response(JSON.stringify({ ...p2Listing, status: 'ARCHIVED', version: 3 }));
         }
-        return new Response(JSON.stringify({ items: [baseListing], page: 1, total: 21 }));
+        if (url.includes('page=2')) {
+          return new Response(
+            JSON.stringify({
+              items: archived ? [] : [p2Listing],
+              page: 2,
+              total: archived ? 20 : 21,
+            }),
+          );
+        }
+        return new Response(
+          JSON.stringify({ items: [baseListing], page: 1, total: archived ? 20 : 21 }),
+        );
       }),
     );
+    const confirmSpy = vi.fn(() => true);
+    vi.stubGlobal('confirm', confirmSpy);
+    Object.defineProperty(window, 'confirm', {
+      value: confirmSpy,
+      configurable: true,
+      writable: true,
+    });
 
     render(<ProviderServicesPanel />);
     expect(await screen.findByText('Service Listings (21)')).toBeInTheDocument();
@@ -213,15 +319,48 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
     expect(await screen.findByText('Page 2 Cafe')).toBeInTheDocument();
     expect(screen.getByText(/Independent new listing/)).toBeInTheDocument();
     expect(seenUrls.some((u) => u.includes('/providers/services?page=2&pageSize=20'))).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Archive Page 2 Cafe' }));
+    expect(await screen.findByText('Hoi An Kitchen')).toBeInTheDocument();
+    expect(seenUrls.at(-1)).toContain('/providers/services?page=1&pageSize=20');
   });
 
-  it('calls onExpired when API returns 401', async () => {
+  it('forwards 401 session expiry via Profile -> ProviderServicesPanel and shows a fallback alert if onExpired is omitted', async () => {
     const onExpired = vi.fn();
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response('{}', { status: 401 })),
+      vi.fn(async (input: unknown) => {
+        if (String(input).includes('/providers/services')) {
+          return new Response(JSON.stringify({ code: 'AUTH_REQUIRED', message: 'Expired' }), {
+            status: 401,
+          });
+        }
+        return new Response(JSON.stringify(existingProfile));
+      }),
     );
-    render(<ProviderServicesPanel onExpired={onExpired} />);
+
+    render(
+      <FeatureProvider>
+        <Profile
+          user={{
+            id: 'user-1',
+            email: 'owner@example.com',
+            displayName: 'Owner',
+            role: 'TRAVELER',
+          }}
+          tripCount={0}
+          onTrips={() => {}}
+          onExpired={onExpired}
+        />
+      </FeatureProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Service Listings' }));
     await waitFor(() => expect(onExpired).toHaveBeenCalled());
+
+    // Without onExpired callback, 401 renders a visible alert instead of failing silently
+    render(<ProviderServicesPanel language="Tiếng Việt" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục.',
+    );
   });
 });

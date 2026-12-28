@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { CurrentPrincipal, SessionGuard } from '../auth.js';
 import type { Principal } from '../auth.js';
+import { MapsRequestGuard } from '../maps/maps-request.guard.js';
 import {
   PlaceMatchDto,
   ServiceDraftDto,
@@ -71,6 +72,7 @@ export class ProviderServicesController {
   }
 
   @Get(':serviceId/place-candidates')
+  @UseGuards(MapsRequestGuard)
   placeCandidates(
     @CurrentPrincipal() p: Principal,
     @Param('serviceId', ParseUUIDPipe) serviceId: string,

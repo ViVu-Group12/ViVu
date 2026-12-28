@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   Inject,
   Injectable,
   NotFoundException,
@@ -50,6 +51,29 @@ const REGION_COORDS: Array<{ match: RegExp; lat: string; lng: string }> = [
 function coordsForRegion(region: string): { lat: string; lng: string } {
   const found = REGION_COORDS.find((item) => item.match.test(region));
   return found ? { lat: found.lat, lng: found.lng } : { lat: '16.0544', lng: '108.2022' };
+}
+
+function sanitizePlaceQuery(input: string): string {
+  return [...input]
+    .map((ch) => {
+      const code = ch.charCodeAt(0);
+      return code < 32 || code === 127 ? ' ' : ch;
+    })
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+}
+
+function validGoongPlaceId(value: string): boolean {
+  return (
+    value.length > 0 &&
+    value.length <= 512 &&
+    [...value].every((ch) => {
+      const code = ch.charCodeAt(0);
+      return code >= 0x21 && code <= 0x7e;
+    })
+  );
 }
 
 function validateHttpsPhotoUrls(urls: readonly string[] | undefined): string[] {
@@ -379,6 +403,7 @@ export class ProviderServicesService {
           indicativeNightlyPriceVnd: pricing.indicativeNightlyPriceVnd,
           photoUrls,
           status: 'DRAFT',
+          lastDecisionReason: null,
           version: sql`${serviceListings.version} + 1`,
           ...(addressChanged
             ? {
@@ -400,14 +425,17 @@ export class ProviderServicesService {
   async submit(userId: string, serviceId: string, expectedVersion: number) {
     return this.db.ormTransaction(async (tx) => {
       const { listing } = await this.lockOwnedListing(tx, userId, serviceId, true);
+      if (
+        listing.status === 'PENDING' &&
+        (expectedVersion === listing.version || expectedVersion === listing.version - 1)
+      ) {
+        return toServiceListing(listing);
+      }
       if (listing.version !== expectedVersion) {
         throw new ConflictException({
           code: 'STALE_SERVICE_VERSION',
           message: 'This listing has changed. Reload before submitting.',
         });
-      }
-      if (listing.status === 'PENDING') {
-        return toServiceListing(listing);
       }
       if (listing.status !== 'DRAFT') {
         throw new ConflictException({
@@ -420,6 +448,13 @@ export class ProviderServicesService {
         throw new BadRequestException({
           code: 'INCOMPLETE_SERVICE_LISTING',
           message: 'Complete name, region, address, and description before submitting.',
+        });
+      }
+      if (listing.goongMatchChoice === 'UNDECIDED') {
+        throw new BadRequestException({
+          code: 'PLACE_MATCH_REQUIRED',
+          message:
+            'Confirm a matching Goong place or save as a new place before submitting for review.',
         });
       }
       validateContacts(listing.websiteUrl, listing.phone, true);
@@ -460,10 +495,15 @@ export class ProviderServicesService {
         });
       }
 
+      const shouldDetachLinkedRecord = await this.clearLinkedGoongRecordIdIfNeeded(
+        tx,
+        listing.discoveryRecordId,
+      );
       const [archived] = await tx
         .update(serviceListings)
         .set({
           status: 'ARCHIVED',
+          ...(shouldDetachLinkedRecord ? { discoveryRecordId: null } : {}),
           version: sql`${serviceListings.version} + 1`,
           updatedAt: sql`now()`,
         })
@@ -496,7 +536,8 @@ export class ProviderServicesService {
           address: target.address,
           region: target.region,
         });
-      } catch {
+      } catch (error) {
+        if (error instanceof HttpException && error.getStatus() === 429) throw error;
         throw new ServiceUnavailableException({
           code: 'PLACE_LOOKUP_UNAVAILABLE',
           message: 'Goong place lookup is temporarily unavailable. Retry shortly.',
@@ -505,31 +546,37 @@ export class ProviderServicesService {
     } else if (this.maps) {
       try {
         const { lat, lng } = coordsForRegion(target.region);
-        const queryText = `${target.name} ${target.address}`.trim().slice(0, 120);
-        const result = await this.maps.search({ q: queryText, lat, lng });
-        candidates = await Promise.all(
-          result.items.slice(0, 5).map(async (item) => {
-            try {
-              const detail = await this.maps!.detail(item.id);
-              return {
-                placeId: item.id,
-                name: detail.name || item.name,
-                address: detail.address || item.address,
-                lat: detail.lat,
-                lng: detail.lng,
-              };
-            } catch {
-              return {
-                placeId: item.id,
-                name: item.name,
-                address: item.address,
-                lat: null,
-                lng: null,
-              };
-            }
-          }),
-        );
-      } catch {
+        const queryText = sanitizePlaceQuery(`${target.name} ${target.address}`);
+        if (queryText.length < 2) {
+          candidates = [];
+        } else {
+          const result = await this.maps.search({ q: queryText, lat, lng });
+          candidates = await Promise.all(
+            result.items.slice(0, 5).map(async (item) => {
+              try {
+                const detail = await this.maps!.detail(item.id);
+                return {
+                  placeId: item.id,
+                  name: detail.name || item.name,
+                  address: detail.address || item.address,
+                  lat: detail.lat,
+                  lng: detail.lng,
+                };
+              } catch (error) {
+                if (error instanceof HttpException && error.getStatus() === 429) throw error;
+                return {
+                  placeId: item.id,
+                  name: item.name,
+                  address: item.address,
+                  lat: null,
+                  lng: null,
+                };
+              }
+            }),
+          );
+        }
+      } catch (error) {
+        if (error instanceof HttpException && error.getStatus() === 429) throw error;
         throw new ServiceUnavailableException({
           code: 'PLACE_LOOKUP_UNAVAILABLE',
           message: 'Goong place lookup is temporarily unavailable. Retry shortly.',
@@ -551,10 +598,12 @@ export class ProviderServicesService {
 
   async confirmPlaceMatch(userId: string, serviceId: string, dto: PlaceMatchDto) {
     const placeId = dto.choice === 'LINK_GOONG' ? dto.goongPlaceId?.trim() || '' : null;
-    if (dto.choice === 'LINK_GOONG' && !placeId) {
+    if (dto.choice === 'LINK_GOONG' && (!placeId || !validGoongPlaceId(placeId))) {
       throw new BadRequestException({
-        code: 'GOONG_PLACE_ID_REQUIRED',
-        message: 'Select a Goong candidate place ID or choose a new independent listing.',
+        code: placeId ? 'INVALID_GOONG_PLACE_ID' : 'GOONG_PLACE_ID_REQUIRED',
+        message: placeId
+          ? 'Use a valid Goong place identifier.'
+          : 'Select a Goong candidate place ID or choose a new independent listing.',
       });
     }
 
@@ -571,6 +620,13 @@ export class ProviderServicesService {
           code: 'STALE_SERVICE_VERSION',
           message: 'This listing has changed. Reload before saving.',
         });
+      }
+      if (dto.choice === listing.goongMatchChoice && placeId === listing.linkedGoongPlaceId) {
+        return {
+          listing: toServiceListing(listing),
+          goongMatchChoice: listing.goongMatchChoice,
+          linkedGoongPlaceId: listing.linkedGoongPlaceId,
+        };
       }
 
       const matchChanged = dto.choice === 'NEW_PLACE' || placeId !== listing.linkedGoongPlaceId;

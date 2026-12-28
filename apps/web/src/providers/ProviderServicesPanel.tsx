@@ -49,8 +49,16 @@ function formatVnd(amount: number): string {
   return `${new Intl.NumberFormat('vi-VN').format(amount)} VND`;
 }
 
-export function ProviderServicesPanel({ onExpired }: { onExpired?: () => void }) {
+export function ProviderServicesPanel({
+  onExpired,
+  language = 'English',
+}: {
+  onExpired?: () => void;
+  language?: 'English' | 'Tiếng Việt';
+}) {
+  const vi = language === 'Tiếng Việt';
   const PAGE_SIZE = 20;
+  const [hasProfile, setHasProfile] = useState<boolean | null>(null);
   const [items, setItems] = useState<ProviderServiceListing[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -82,15 +90,33 @@ export function ProviderServicesPanel({ onExpired }: { onExpired?: () => void })
   const [lookupError, setLookupError] = useState('');
   const [lookingUp, setLookingUp] = useState(false);
 
+  const handleUnauthorized = useCallback(() => {
+    if (onExpired) {
+      onExpired();
+      return;
+    }
+    setError(
+      vi
+        ? 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục.'
+        : 'Your session expired. Please sign in again.',
+    );
+  }, [onExpired, vi]);
+
   const handleFailure = useCallback(
     (err: unknown) => {
       if (err instanceof ApiFailure && err.status === 401) {
-        onExpired?.();
+        handleUnauthorized();
         return;
       }
-      setError(err instanceof Error ? err.message : 'Unable to save service listing.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : vi
+            ? 'Không thể lưu danh sách dịch vụ.'
+            : 'Unable to save service listing.',
+      );
     },
-    [onExpired],
+    [handleUnauthorized, vi],
   );
 
   const loadListings = useCallback(async () => {
@@ -98,23 +124,50 @@ export function ProviderServicesPanel({ onExpired }: { onExpired?: () => void })
     setLoading(true);
     setError('');
     try {
+      let profileExists = true;
+      try {
+        await api('/providers/profile');
+      } catch (profileErr) {
+        if (profileErr instanceof ApiFailure && profileErr.status === 401) {
+          if (gen === loadGenRef.current) handleUnauthorized();
+          return null;
+        }
+        if (profileErr instanceof ApiFailure && profileErr.status === 404) {
+          profileExists = false;
+        }
+      }
+      if (gen !== loadGenRef.current) return null;
+      setHasProfile(profileExists);
+      if (!profileExists) {
+        setItems([]);
+        setTotal(0);
+        return [];
+      }
       const res = await api<{ items: ProviderServiceListing[]; page: number; total: number }>(
         `/providers/services?page=${page}&pageSize=${PAGE_SIZE}`,
       );
-      if (gen !== loadGenRef.current) return;
+      if (gen !== loadGenRef.current) return null;
       setItems(res.items);
       setTotal(res.total);
+      return res.items;
     } catch (err) {
-      if (gen !== loadGenRef.current) return;
+      if (gen !== loadGenRef.current) return null;
       if (err instanceof ApiFailure && err.status === 401) {
-        onExpired?.();
-        return;
+        handleUnauthorized();
+        return null;
       }
-      setError(err instanceof Error ? err.message : 'Could not load service listings.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : vi
+            ? 'Không thể tải danh sách dịch vụ.'
+            : 'Could not load service listings.',
+      );
+      return null;
     } finally {
       if (gen === loadGenRef.current) setLoading(false);
     }
-  }, [page, onExpired]);
+  }, [page, handleUnauthorized, vi]);
 
   useEffect(() => {
     void loadListings();
@@ -225,7 +278,15 @@ export function ProviderServicesPanel({ onExpired }: { onExpired?: () => void })
       await loadListings();
     } catch (err) {
       if (err instanceof ApiFailure && err.status === 409) {
-        await loadListings();
+        const refreshed = await loadListings();
+        if (editing && refreshed) {
+          const latest = refreshed.find((entry) => entry.id === editing.id);
+          if (latest && latest.status !== 'ARCHIVED') {
+            startEdit(latest);
+          } else {
+            resetForm();
+          }
+        }
       }
       handleFailure(err);
     } finally {
@@ -270,7 +331,11 @@ export function ProviderServicesPanel({ onExpired }: { onExpired?: () => void })
       });
       if (editing?.id === item.id) resetForm();
       setStatus(`Archived "${item.name}".`);
-      await loadListings();
+      if (items.length === 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1));
+      } else {
+        await loadListings();
+      }
     } catch (err) {
       if (err instanceof ApiFailure && err.status === 409) await loadListings();
       handleFailure(err);
@@ -292,7 +357,7 @@ export function ProviderServicesPanel({ onExpired }: { onExpired?: () => void })
     } catch (err) {
       if (gen !== lookupGenRef.current) return;
       if (err instanceof ApiFailure && err.status === 401) {
-        onExpired?.();
+        handleUnauthorized();
         return;
       }
       setLookupError(
@@ -341,10 +406,11 @@ export function ProviderServicesPanel({ onExpired }: { onExpired?: () => void })
     <section className="provider-services" aria-label="Provider service listings">
       <div className="provider-services-head">
         <div>
-          <h2>Service Listings ({total})</h2>
+          <h2>{vi ? `Danh sách dịch vụ (${total})` : `Service Listings (${total})`}</h2>
           <p>
-            Manage your restaurant menus, hotel indicative VND nightly rates, optional photos, and
-            Goong place links. Edits to approved listings return to draft for re-approval.
+            {vi
+              ? 'Quản lý thực đơn nhà hàng, giá phòng tham khảo (VND), ảnh tùy chọn và liên kết địa điểm Goong. Chỉnh sửa dịch vụ đã duyệt sẽ quay về bản nháp để duyệt lại.'
+              : 'Manage your restaurant menus, hotel indicative VND nightly rates, optional photos, and Goong place links. Edits to approved listings return to draft for re-approval.'}
           </p>
         </div>
       </div>
@@ -360,161 +426,176 @@ export function ProviderServicesPanel({ onExpired }: { onExpired?: () => void })
         </p>
       )}
 
-      <form className="provider-form" onSubmit={(e) => void saveDraft(e)}>
-        <h3>{editing ? `Edit listing: ${editing.name}` : 'Create service listing draft'}</h3>
-        <div className="provider-grid-2">
-          <label>
-            Listing name
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              disabled={busy}
-            />
-          </label>
-          <label>
-            Category
-            <select
-              value={kind}
-              onChange={(e) => setKind(e.target.value as 'RESTAURANT' | 'HOTEL')}
-              disabled={busy}
-            >
-              <option value="RESTAURANT">Restaurant</option>
-              <option value="HOTEL">Hotel</option>
-            </select>
-          </label>
-          <label>
-            Region
-            <input
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
-              required
-              disabled={busy}
-            />
-          </label>
-          <label>
-            Service address
-            <input
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              required
-              disabled={busy}
-            />
-          </label>
-          <label>
-            Website (optional HTTPS/HTTP)
-            <input
-              value={websiteUrl}
-              onChange={(e) => setWebsiteUrl(e.target.value)}
-              placeholder="https://example.com"
-              disabled={busy}
-            />
-          </label>
-          <label>
-            Phone (optional)
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+842363888999"
-              disabled={busy}
-            />
-          </label>
+      {hasProfile === false ? (
+        <div className="provider-card" role="region" aria-label="Business profile required">
+          <p>
+            {vi
+              ? 'Hãy tạo và lưu Hồ sơ doanh nghiệp ở mục bên dưới trước khi thêm danh sách dịch vụ.'
+              : 'Create and save your Business Profile below before creating service listings.'}
+          </p>
+          <div className="provider-actions">
+            <button type="button" onClick={() => void loadListings()} disabled={loading}>
+              {vi ? 'Kiểm tra lại hồ sơ' : 'Refresh profile status'}
+            </button>
+          </div>
         </div>
+      ) : (
+        <form className="provider-form" onSubmit={(e) => void saveDraft(e)}>
+          <h3>{editing ? `Edit listing: ${editing.name}` : 'Create service listing draft'}</h3>
+          <div className="provider-grid-2">
+            <label>
+              Listing name
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                disabled={busy}
+              />
+            </label>
+            <label>
+              Category
+              <select
+                value={kind}
+                onChange={(e) => setKind(e.target.value as 'RESTAURANT' | 'HOTEL')}
+                disabled={busy}
+              >
+                <option value="RESTAURANT">Restaurant</option>
+                <option value="HOTEL">Hotel</option>
+              </select>
+            </label>
+            <label>
+              Region
+              <input
+                value={region}
+                onChange={(e) => setRegion(e.target.value)}
+                required
+                disabled={busy}
+              />
+            </label>
+            <label>
+              Service address
+              <input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                required
+                disabled={busy}
+              />
+            </label>
+            <label>
+              Website (optional HTTPS/HTTP)
+              <input
+                value={websiteUrl}
+                onChange={(e) => setWebsiteUrl(e.target.value)}
+                placeholder="https://example.com"
+                disabled={busy}
+              />
+            </label>
+            <label>
+              Phone (optional)
+              <input
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+842363888999"
+                disabled={busy}
+              />
+            </label>
+          </div>
 
-        <label>
-          Description
-          <textarea
-            rows={2}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            required
-            disabled={busy}
-          />
-        </label>
-
-        {kind === 'RESTAURANT' ? (
-          <fieldset className="provider-menu-box" disabled={busy}>
-            <legend>Restaurant menu items (VND — at least one required to submit)</legend>
-            {menuItems.map((row, idx) => (
-              <div key={idx} className="provider-menu-row">
-                <input
-                  aria-label={`Menu item ${idx + 1} name`}
-                  placeholder="Dish name"
-                  value={row.name}
-                  onChange={(e) =>
-                    setMenuItems((prev) =>
-                      prev.map((m, i) => (i === idx ? { ...m, name: e.target.value } : m)),
-                    )
-                  }
-                />
-                <input
-                  aria-label={`Menu item ${idx + 1} price VND`}
-                  placeholder="Price VND"
-                  inputMode="numeric"
-                  value={row.priceVnd}
-                  onChange={(e) =>
-                    setMenuItems((prev) =>
-                      prev.map((m, i) => (i === idx ? { ...m, priceVnd: e.target.value } : m)),
-                    )
-                  }
-                />
-                {menuItems.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setMenuItems((prev) => prev.filter((_, i) => i !== idx))}
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => setMenuItems((prev) => [...prev, { name: '', priceVnd: '' }])}
-            >
-              + Add menu item
-            </button>
-          </fieldset>
-        ) : (
           <label>
-            Indicative nightly price (VND per night — indicative rate)
-            <input
-              type="text"
-              inputMode="numeric"
-              placeholder="e.g. 950000"
-              value={nightlyPrice}
-              onChange={(e) => setNightlyPrice(e.target.value)}
+            Description
+            <textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              required
               disabled={busy}
             />
           </label>
-        )}
 
-        <label>
-          Optional HTTPS photo links (one per line)
-          <textarea
-            rows={2}
-            value={photosText}
-            onChange={(e) => setPhotosText(e.target.value)}
-            placeholder="https://cdn.example.com/photo.jpg"
-            disabled={busy}
-          />
-        </label>
-
-        <div className="provider-actions">
-          <button type="submit" className="planner-primary" disabled={busy}>
-            {busy ? 'Saving…' : editing ? 'Save changes as draft' : 'Save listing draft'}
-          </button>
-          {editing && (
-            <button type="button" onClick={resetForm} disabled={busy}>
-              Cancel edit
-            </button>
+          {kind === 'RESTAURANT' ? (
+            <fieldset className="provider-menu-box" disabled={busy}>
+              <legend>Restaurant menu items (VND — at least one required to submit)</legend>
+              {menuItems.map((row, idx) => (
+                <div key={idx} className="provider-menu-row">
+                  <input
+                    aria-label={`Menu item ${idx + 1} name`}
+                    placeholder="Dish name"
+                    value={row.name}
+                    onChange={(e) =>
+                      setMenuItems((prev) =>
+                        prev.map((m, i) => (i === idx ? { ...m, name: e.target.value } : m)),
+                      )
+                    }
+                  />
+                  <input
+                    aria-label={`Menu item ${idx + 1} price VND`}
+                    placeholder="Price VND"
+                    inputMode="numeric"
+                    value={row.priceVnd}
+                    onChange={(e) =>
+                      setMenuItems((prev) =>
+                        prev.map((m, i) => (i === idx ? { ...m, priceVnd: e.target.value } : m)),
+                      )
+                    }
+                  />
+                  {menuItems.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setMenuItems((prev) => prev.filter((_, i) => i !== idx))}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setMenuItems((prev) => [...prev, { name: '', priceVnd: '' }])}
+              >
+                + Add menu item
+              </button>
+            </fieldset>
+          ) : (
+            <label>
+              Indicative nightly price (VND per night — indicative rate)
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="e.g. 950000"
+                value={nightlyPrice}
+                onChange={(e) => setNightlyPrice(e.target.value)}
+                disabled={busy}
+              />
+            </label>
           )}
-        </div>
-      </form>
+
+          <label>
+            Optional HTTPS photo links (one per line)
+            <textarea
+              rows={2}
+              value={photosText}
+              onChange={(e) => setPhotosText(e.target.value)}
+              placeholder="https://cdn.example.com/photo.jpg"
+              disabled={busy}
+            />
+          </label>
+
+          <div className="provider-actions">
+            <button type="submit" className="planner-primary" disabled={busy}>
+              {busy ? 'Saving…' : editing ? 'Save changes as draft' : 'Save listing draft'}
+            </button>
+            {editing && (
+              <button type="button" onClick={resetForm} disabled={busy}>
+                Cancel edit
+              </button>
+            )}
+          </div>
+        </form>
+      )}
 
       {loading ? (
         <p role="status">Loading your service listings…</p>
-      ) : items.length === 0 ? (
+      ) : hasProfile === false ? null : items.length === 0 ? (
         <p className="provider-muted">No service listings yet.</p>
       ) : (
         <ul className="provider-list">

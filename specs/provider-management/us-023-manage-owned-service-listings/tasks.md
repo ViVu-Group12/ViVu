@@ -2,7 +2,7 @@
 
 Local API and UI verification passed for issue #59 on `feat/59-provider-service-listings`.
 See [acceptance evidence](../acceptance-evidence.md) and `docs/issue-59-acceptance-evidence.md`.
-T006 remains open until Sprint 3 integrated review with US022 (PR #73) and US025–US027 (PR #75).
+T006 remains open until Sprint 3 integrated review with US025–US026 (PR #75); US022 (PR #73) and US027 (PR #68) are already merged on `main`.
 
 - [x] T001 [US023] Record affected policy/field choices and map every US023-AC scenario to its fixture and API operation.
 - [x] T002 [US023] Add incremental persistence constraints and migrations for this story, preserving existing data.

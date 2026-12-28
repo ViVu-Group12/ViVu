@@ -84,7 +84,10 @@ with resolved_catalog as (
     on pp.id = sl.provider_profile_id
    and pp.status = 'APPROVED'
   where dr.eligible = true
-    and (dr.provider_id not like 'provider:%' or (sl.id is not null and pp.id is not null))
+    and (
+      dr.provider_id not like 'provider:%'
+      or (sl.id is not null and pp.id is not null and dr.provider_id = 'provider:' || sl.id::text)
+    )
 )`;
 
 function record(row: Row) {
@@ -288,6 +291,29 @@ export class CatalogDiscoveryService {
         Number.isSafeInteger(Number(row.indicative_price))
           ? Number(row.indicative_price)
           : undefined;
+      const evidence = [
+        {
+          sourceId: row.provider_id,
+          url: sourceUrl,
+          title: row.provider_id.startsWith('curated:')
+            ? 'Official catalog source'
+            : row.provider_id.startsWith('provider:')
+              ? 'Provider submitted listing'
+              : 'Catalog source',
+        },
+      ];
+      if (
+        row.provider_override &&
+        row.service_listing_id &&
+        !row.provider_id.startsWith('provider:')
+      ) {
+        const providerUrl = safeWebsite(row.website_url) ?? sourceUrl;
+        evidence.push({
+          sourceId: `provider:${row.service_listing_id}`,
+          url: providerUrl,
+          title: 'Provider submitted listing',
+        });
+      }
       items.push({
         id: row.id,
         kind: row.kind as Kind,
@@ -297,17 +323,7 @@ export class CatalogDiscoveryService {
         point: { lat: row.lat, lng: row.lng },
         ...(explicitTypes.length ? { providerTypes: explicitTypes } : {}),
         ...(parsedPrice !== undefined ? { priceVnd: parsedPrice } : {}),
-        evidence: [
-          {
-            sourceId: row.provider_id,
-            url: sourceUrl,
-            title: row.provider_id.startsWith('curated:')
-              ? 'Official catalog source'
-              : row.provider_id.startsWith('provider:')
-                ? 'Provider submitted listing'
-                : 'Catalog source',
-          },
-        ],
+        evidence,
         ingredientKnowledge: 'UNKNOWN',
         crossContactKnowledge: 'UNKNOWN',
       });

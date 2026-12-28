@@ -1,5 +1,5 @@
 {
-  "id": "fad233a3-80a8-4d56-abe8-88f7ededb81d",
+  "id": "65d7df65-ece2-4efd-985f-2787119307dd",
   "prevId": "03777467-f1fe-467e-bbad-2824a1575ae8",
   "version": "7",
   "dialect": "postgresql",
@@ -1386,6 +1386,22 @@
         }
       },
       "indexes": {
+        "service_listings_active_discovery_record_idx": {
+          "name": "service_listings_active_discovery_record_idx",
+          "columns": [
+            {
+              "expression": "discovery_record_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"service_listings\".\"discovery_record_id\" is not null and \"service_listings\".\"status\" <> 'ARCHIVED'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "service_listings_profile_idx": {
           "name": "service_listings_profile_idx",
           "columns": [
@@ -1444,13 +1460,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "service_listings_discovery_record_id_unique": {
-          "name": "service_listings_discovery_record_id_unique",
-          "nullsNotDistinct": false,
-          "columns": ["discovery_record_id"]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "service_listings_kind_check": {

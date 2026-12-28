@@ -1013,6 +1013,16 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid service identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "401": {
             "description": "No live session",
             "content": {
@@ -1025,6 +1035,16 @@
           },
           "404": {
             "description": "Target missing or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Goong place lookup rate limit exceeded",
             "content": {
               "application/json": {
                 "schema": {
@@ -1112,6 +1132,16 @@
           },
           "401": {
             "description": "No live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF origin/header check failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -1304,6 +1334,7 @@
           "indicativeNightlyPriceVnd": {
             "type": "integer",
             "minimum": 0,
+            "nullable": true,
             "description": "Hotel only. Indicative VND per night, required when submitting a hotel listing."
           },
           "photoUrls": {
@@ -1390,6 +1421,7 @@
           "indicativeNightlyPriceVnd": {
             "type": "integer",
             "minimum": 0,
+            "nullable": true,
             "description": "Hotel only. Indicative VND per night, required when submitting a hotel listing."
           },
           "photoUrls": {
@@ -1470,18 +1502,6 @@
             "minimum": 1
           },
           "lastDecisionReason": {
-            "type": "string",
-            "nullable": true
-          },
-          "goongMatchChoice": {
-            "type": "string",
-            "enum": [
-              "UNDECIDED",
-              "LINK_GOONG",
-              "NEW_PLACE"
-            ]
-          },
-          "linkedGoongPlaceId": {
             "type": "string",
             "nullable": true
           },
@@ -1626,6 +1646,7 @@
           "indicativeNightlyPriceVnd": {
             "type": "integer",
             "minimum": 0,
+            "nullable": true,
             "description": "Hotel only. Indicative VND per night, required when submitting a hotel listing."
           },
           "photoUrls": {
