@@ -54,6 +54,7 @@ databaseDescribe('PostgreSQL integration', () => {
           'expenses',
           'google_auth_flows',
           'google_identities',
+          'provider_profiles',
           'review_attachments',
           'review_set_versions',
           'reviews',

@@ -30,6 +30,8 @@ import { ExpensesController } from './expenses/expenses.controller.js';
 import { ExpensesService } from './expenses/expenses.service.js';
 import { ModerationModule } from './moderation/moderation.module.js';
 import { PgListingStore, PgReviewStore } from './moderation/pg-moderation.stores.js';
+import { ProviderProfileController } from './providers/provider-profile.controller.js';
+import { ProviderProfileService } from './providers/provider-profile.service.js';
 import { ReviewSummaryModule } from './review-summary/review-summary.module.js';
 import { PgPublicReviewSource } from './review-summary/pg-public-review.source.js';
 @Module({
@@ -47,6 +49,7 @@ import { PgPublicReviewSource } from './review-summary/pg-public-review.source.j
     CatalogDiscoveryController,
     ReviewsController,
     ExpensesController,
+    ProviderProfileController,
   ],
   providers: [
     SessionGuard,
@@ -66,6 +69,7 @@ import { PgPublicReviewSource } from './review-summary/pg-public-review.source.j
     DiscoveryProviders,
     CatalogDiscoveryService,
     ExpensesService,
+    ProviderProfileService,
   ],
 })
 export class AppModule {}
