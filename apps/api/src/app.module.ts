@@ -26,6 +26,11 @@ import { DiscoveryService } from './discovery/discovery.service.js';
 import { DiscoveryProviders } from './discovery/providers.js';
 import { CatalogDiscoveryController } from './discovery/catalog-discovery.controller.js';
 import { CatalogDiscoveryService } from './discovery/catalog-discovery.service.js';
+import { ProviderServicesController } from './providers/provider-services.controller.js';
+import {
+  PLACE_MATCH_LOOKUP,
+  ProviderServicesService,
+} from './providers/provider-services.service.js';
 import { ExpensesController } from './expenses/expenses.controller.js';
 import { ExpensesService } from './expenses/expenses.service.js';
 import { ModerationModule } from './moderation/moderation.module.js';
@@ -50,6 +55,7 @@ import { PgPublicReviewSource } from './review-summary/pg-public-review.source.j
     ReviewsController,
     ExpensesController,
     ProviderProfileController,
+    ProviderServicesController,
   ],
   providers: [
     SessionGuard,
@@ -70,6 +76,8 @@ import { PgPublicReviewSource } from './review-summary/pg-public-review.source.j
     CatalogDiscoveryService,
     ExpensesService,
     ProviderProfileService,
+    { provide: PLACE_MATCH_LOOKUP, useValue: null },
+    ProviderServicesService,
   ],
 })
 export class AppModule {}

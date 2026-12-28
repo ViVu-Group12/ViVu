@@ -58,6 +58,7 @@ databaseDescribe('PostgreSQL integration', () => {
           'review_attachments',
           'review_set_versions',
           'reviews',
+          'service_listings',
           'sessions',
           'signup_dispatches',
           'signup_proofs',

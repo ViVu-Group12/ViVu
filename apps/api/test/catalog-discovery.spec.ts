@@ -249,7 +249,7 @@ databaseDescribe('Source-backed discovery HTTP (PostgreSQL)', () => {
   });
 
   beforeEach(async () => {
-    await fixture.pool.query('truncate discovery_records, auth_rate_limits');
+    await fixture.pool.query('truncate discovery_records, auth_rate_limits cascade');
     const records = Array.from({ length: 5 }, (_, i) => ({
       ...normalizePlace(
         feature(String(i), { name: `Café Hà Nội ${i}` }),
@@ -561,7 +561,7 @@ databaseDescribe('Source-backed discovery HTTP (PostgreSQL)', () => {
   });
 
   it('seeds and replays catalog-places.json idempotently with UUID primary keys', async () => {
-    await fixture.pool.query('truncate discovery_records');
+    await fixture.pool.query('truncate discovery_records cascade');
     await importRecords(fixture.pool, catalogPlaces);
     await importRecords(fixture.pool, catalogPlaces);
     const list = await (await get('/records?pageSize=20')).json();

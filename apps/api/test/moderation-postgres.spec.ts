@@ -53,15 +53,7 @@ databaseDescribe('Production moderation routes with the #55 and #59 storage cont
       "insert into sessions(user_id,token_hash,expires_at) values($1,$2,now()+interval '1 day')",
       [admin, digest(token)],
     );
-    // Upstream tables only. Sessions, catalog, provider profiles, reviews, audit and review-set versions use real migrations.
-    await fixture.pool.query(`
-     create table service_listings(id uuid primary key,provider_profile_id uuid references provider_profiles,
-       discovery_record_id uuid references discovery_records,status text,visibility text default 'VISIBLE',
-       version int default 1,name text default 'Hotel',kind text default 'HOTEL',region text default 'Hanoi',
-       address text default 'Test',description text default 'Hotel',website_url text,phone text,
-       last_decision_reason text,updated_at timestamptz default now(),menu_items jsonb,
-       indicative_nightly_price_vnd integer,photo_urls text[]);
-   `);
+    // All moderation, provider, review, catalog, session and audit tables use real migrations.
   }, 30000);
   afterAll(async () => {
     await app?.close();
@@ -84,8 +76,8 @@ databaseDescribe('Production moderation routes with the #55 and #59 storage cont
       [profile, admin],
     );
     await fixture.pool.query(
-      `insert into service_listings(id,provider_profile_id,discovery_record_id,status,photo_urls)
-     values($1,$2,$3,'APPROVED',array['https://example.com/a','http://example.com/b','https://localhost/x'])`,
+      `insert into service_listings(id,provider_profile_id,discovery_record_id,name,kind,region,address,description,status,photo_urls)
+     values($1,$2,$3,'Hotel','HOTEL','Hanoi','Test','Hotel','APPROVED',array['https://example.com/a','http://example.com/b','https://localhost/x'])`,
       [listing, profile, place],
     );
     await fixture.pool.query(
