@@ -6,6 +6,8 @@ import {
   tripMembers,
   tripDays,
   activities,
+  reviews,
+  reviewAttachments,
   expenses,
   expenseShares,
 } from './schema.js';
@@ -21,6 +23,27 @@ export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   trips: many(trips),
   tripMembers: many(tripMembers),
+  reviews: many(reviews),
+  reviewAttachments: many(reviewAttachments),
+}));
+
+export const reviewsRelations = relations(reviews, ({ one, many }) => ({
+  author: one(users, {
+    fields: [reviews.authorUserId],
+    references: [users.id],
+  }),
+  attachments: many(reviewAttachments),
+}));
+
+export const reviewAttachmentsRelations = relations(reviewAttachments, ({ one }) => ({
+  review: one(reviews, {
+    fields: [reviewAttachments.reviewId],
+    references: [reviews.id],
+  }),
+  owner: one(users, {
+    fields: [reviewAttachments.ownerUserId],
+    references: [users.id],
+  }),
 }));
 
 export const tripsRelations = relations(trips, ({ one, many }) => ({

@@ -15,6 +15,11 @@ import {
 import { MapsController } from './maps/maps.controller.js';
 import { MapsService } from './maps/maps.service.js';
 import { MapsRequestGuard } from './maps/maps-request.guard.js';
+import { ReviewsController } from './reviews/reviews.controller.js';
+import { ReviewsRequestGuard } from './reviews/reviews-request.guard.js';
+import { ReviewsService } from './reviews/reviews.service.js';
+import { DiscoveryRecordCatalog } from './reviews/discovery-records.js';
+import { PrivateEvidenceStorage } from './reviews/evidence-storage.js';
 import { DiscoveryController } from './discovery/discovery.controller.js';
 import { DiscoveryRequestGuard } from './discovery/discovery-request.guard.js';
 import { DiscoveryService } from './discovery/discovery.service.js';
@@ -40,6 +45,7 @@ import { PgPublicReviewSource } from './review-summary/pg-public-review.source.j
     MapsController,
     DiscoveryController,
     CatalogDiscoveryController,
+    ReviewsController,
     ExpensesController,
   ],
   providers: [
@@ -52,6 +58,10 @@ import { PgPublicReviewSource } from './review-summary/pg-public-review.source.j
     MapsService,
     MapsRequestGuard,
     DiscoveryRequestGuard,
+    DiscoveryRecordCatalog,
+    PrivateEvidenceStorage,
+    ReviewsRequestGuard,
+    ReviewsService,
     DiscoveryService,
     DiscoveryProviders,
     CatalogDiscoveryService,

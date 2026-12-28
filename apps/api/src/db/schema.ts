@@ -295,6 +295,95 @@ export const authRateLimits = pgTable(
   ],
 );
 
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    discoveryRecordId: text('discovery_record_id').notNull(),
+    authorUserId: uuid('author_user_id').notNull(),
+    rating: integer().notNull(),
+    content: text().notNull(),
+    submittedAt: timestamp('submitted_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    publicationState: text('publication_state').default('SUBMITTED').notNull(),
+    evidenceVersion: integer('evidence_version').default(0).notNull(),
+    submissionKey: text('submission_key'),
+    payloadHash: text('payload_hash'),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.authorUserId],
+      foreignColumns: [users.id],
+      name: 'reviews_author_user_id_fkey',
+    }).onDelete('cascade'),
+    uniqueIndex('reviews_author_submission_key_idx')
+      .on(table.authorUserId, table.submissionKey)
+      .where(sql`${table.submissionKey} is not null`),
+    index('reviews_discovery_record_idx').on(table.discoveryRecordId),
+    index('reviews_author_idx').on(table.authorUserId),
+    check(
+      'reviews_discovery_record_id_check',
+      sql`char_length(btrim(discovery_record_id)) between 1 and 1024`,
+    ),
+    check(
+      'reviews_publication_state_check',
+      sql`publication_state in ('PUBLISHED','SUBMITTED','HIDDEN','REJECTED','REMOVED')`,
+    ),
+    check('reviews_rating_check', sql`rating between 1 and 5`),
+    check('reviews_content_check', sql`char_length(btrim(content)) > 0`),
+    check('reviews_evidence_version_check', sql`evidence_version >= 0`),
+  ],
+);
+
+export const reviewAttachments = pgTable(
+  'review_attachments',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    reviewId: uuid('review_id'),
+    ownerUserId: uuid('owner_user_id').notNull(),
+    discoveryRecordId: text('discovery_record_id').notNull(),
+    kind: text().notNull(),
+    privateStorageReference: text('private_storage_reference').notNull(),
+    detectedFormat: text('detected_format'),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+    uploadStatus: text('upload_status').default('UPLOADING').notNull(),
+    isPublic: boolean('is_public').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.reviewId],
+      foreignColumns: [reviews.id],
+      name: 'review_attachments_review_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.ownerUserId],
+      foreignColumns: [users.id],
+      name: 'review_attachments_owner_user_id_fkey',
+    }).onDelete('cascade'),
+    index('review_attachments_owner_idx').on(table.ownerUserId),
+    index('review_attachments_discovery_record_idx').on(table.discoveryRecordId),
+    index('review_attachments_review_idx').on(table.reviewId),
+    check('review_attachments_kind_check', sql`kind in ('RECEIPT','PHOTO')`),
+    check(
+      'review_attachments_storage_check',
+      sql`char_length(btrim(private_storage_reference)) > 0`,
+    ),
+    check('review_attachments_size_check', sql`size_bytes >= 0`),
+    check(
+      'review_attachments_status_check',
+      sql`upload_status in ('UPLOADING','COMPLETED','FAILED')`,
+    ),
+    check(
+      'review_attachments_public_photo_check',
+      sql`not is_public or (kind = 'PHOTO' and detected_format is not null and detected_format in ('image/jpeg','image/png','image/webp'))`,
+    ),
+  ],
+);
+
 export const signupStates = pgTable(
   'signup_states',
   {

@@ -19,7 +19,7 @@ As a visitor comparing places, I want to read eligible public reviews with their
 - **US018-AC01:** Given two eligible public reviews rated 4 and 5 with no attachments and no itinerary Activities, when I read their discovery record reviews, then both reviews are included with average 4.5 and distinct count 2 regardless of missing proof or Activities.
 - **US018-AC02:** Given two eligible public reviews with ratings 4 and 5, when I view the record, then the mean is 4.5 and the distinct review count is 2.
 - **US018-AC03:** Given submitted but nonpublic, hidden or rejected reviews, when I read public reviews and aggregates, then those reviews and their ratings are excluded under the explicit publication policy.
-- **US018-AC04:** Given a public review with attached proof, when I read it, then I can read the permitted review text and rating without receiving private evidence files or a misleading verified-purchase badge.
+- **US018-AC04:** Given a public review with attached proof, when I read it, then I can read the permitted review text, rating, and any author-consented public `PHOTO` images without receiving private receipts/PDFs, unconsented photos, or a misleading verified-purchase badge.
 - **US018-AC05:** Given a record is unavailable to the caller or an eligible review is removed, when reviews are read again, then access restrictions apply and aggregates and summary evidence are refreshed or invalidated.
 
 - **US018-AC06:** Given eligible public reviews rated 4 and 5, when Admin hides the review rated 5 under US027, then the public mean becomes 4 and distinct count becomes 1 without private proof disclosure.
@@ -34,7 +34,7 @@ Read [scope authority](../../_shared/business/scope-update.md), [business rules]
 
 ## Data and Interfaces
 
-See the shared [data model](../data-model.md) and proposed [API contract](../contracts/openapi.json). Author identity is derived from the session. Public review text and private supporting attachments have separate access boundaries.
+See the shared [data model](../data-model.md) and proposed [API contract](../contracts/openapi.json). Author identity is derived from the session. Uploads start private. Only photos explicitly selected in `publicEvidenceIds` may appear on a published review. The public attachment endpoint serves re-encoded images without source metadata. Receipts, PDFs and unselected photos remain owner-only.
 
 ## Dependencies
 
@@ -43,4 +43,4 @@ See the shared [data model](../data-model.md) and proposed [API contract](../con
 
 ## Success Criteria
 
-Every US018-AC scenario must be verified on an identified build with actual outcomes. Application tests are Not Run; documentation validation is not application acceptance evidence.
+Every US018-AC scenario must be verified on an identified build with actual outcomes. See [acceptance evidence](../acceptance-evidence.md) for application test results.

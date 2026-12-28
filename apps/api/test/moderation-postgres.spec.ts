@@ -53,7 +53,7 @@ databaseDescribe('Production moderation routes with the #55 and #59 storage cont
       "insert into sessions(user_id,token_hash,expires_at) values($1,$2,now()+interval '1 day')",
       [admin, digest(token)],
     );
-    // Upstream tables only. Sessions, catalog, audit and review-set versions use real migrations.
+    // Upstream tables only. Sessions, catalog, reviews, audit and review-set versions use real migrations.
     await fixture.pool.query(`
      create table provider_profiles(id uuid primary key,status text);
      create table service_listings(id uuid primary key,provider_profile_id uuid references provider_profiles,
@@ -62,9 +62,6 @@ databaseDescribe('Production moderation routes with the #55 and #59 storage cont
        address text default 'Test',description text default 'Hotel',website_url text,phone text,
        last_decision_reason text,updated_at timestamptz default now(),menu_items jsonb,
        indicative_nightly_price_vnd integer,photo_urls text[]);
-     create table reviews(id uuid primary key,discovery_record_id text,rating integer,content text,
-       submitted_at timestamptz default now(),evidence_version integer default 1,publication_state text,
-       author_user_id uuid,private_reference text default 'private');
    `);
   }, 30000);
   afterAll(async () => {
@@ -75,7 +72,7 @@ databaseDescribe('Production moderation routes with the #55 and #59 storage cont
   });
   beforeEach(async () => {
     await fixture.pool
-      .query(`truncate decision_audit,review_set_versions,service_listings,provider_profiles,discovery_records,reviews;
+      .query(`truncate decision_audit,review_set_versions,service_listings,provider_profiles,discovery_records,review_attachments,reviews;
       update users set role='ADMIN'`);
     await fixture.pool.query(
       `insert into discovery_records(id,provider_id,name,kind,region,address,lat,lng,categories,source_url,fetched_at,search_text)
@@ -89,10 +86,10 @@ databaseDescribe('Production moderation routes with the #55 and #59 storage cont
       [listing, profile, place],
     );
     await fixture.pool.query(
-      `insert into reviews(id,discovery_record_id,rating,content,publication_state)
-     values($1,$2,5,'Excellent','PUBLISHED'),(gen_random_uuid(),$2,4,'Good','PUBLISHED'),
-     (gen_random_uuid(),$2,1,'Pending','SUBMITTED')`,
-      [review, place],
+      `insert into reviews(id,discovery_record_id,author_user_id,rating,content,publication_state,evidence_version)
+     values($1,$2,$3,5,'Excellent','PUBLISHED',1),(gen_random_uuid(),$2,$3,4,'Good','PUBLISHED',1),
+     (gen_random_uuid(),$2,$3,1,'Pending','SUBMITTED',1)`,
+      [review, place, admin],
     );
   });
 

@@ -870,7 +870,7 @@ function CatalogDetails({
             </p>
           </div>
           <PlaceContact language={language} website={place.websiteUrl} phone={place.phone} />
-          <CatalogReviews recordId={place.id} />
+          <CatalogReviews recordId={place.id} recordName={place.name} />
           <div className="explore-detail-section">
             <h3>{tx('Source', 'Nguồn')}</h3>
             {place.evidence.map((source) => (
