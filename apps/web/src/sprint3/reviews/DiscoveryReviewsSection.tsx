@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiFailure } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import type { Language } from '../../i18n/useI18n';
@@ -16,7 +16,9 @@ type Props = {
   recordId: string;
   recordName: string;
   useLiveApi?: boolean;
-  autoLoad?: boolean;
+  listId?: string;
+  focusTarget?: { id?: string };
+  onPublished?: () => void;
   initialReviewPage?: PublicReviewPage;
   simulateUploadError?: boolean;
   onExpired?: () => void;
@@ -54,7 +56,9 @@ export function DiscoveryReviewsSection({
   recordId,
   recordName,
   useLiveApi = false,
-  autoLoad = true,
+  listId,
+  focusTarget,
+  onPublished,
   initialReviewPage,
   simulateUploadError = false,
   onExpired,
@@ -67,64 +71,49 @@ export function DiscoveryReviewsSection({
       (useLiveApi ? { reviews: [], count: 0, averageRating: null } : fixturePublicReviews),
   );
 
-  const [loadingReviews, setLoadingReviews] = useState(useLiveApi && autoLoad);
+  const [loadingReviews, setLoadingReviews] = useState(useLiveApi);
   const [reviewsLoaded, setReviewsLoaded] = useState(!useLiveApi || Boolean(initialReviewPage));
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useState(false);
+  const request = useRef<AbortController>();
+  const list = useRef<HTMLDivElement>(null);
+  const focused = useRef<typeof focusTarget>();
 
   useEffect(() => {
     onReviewPageChange?.(reviewPage);
   }, [reviewPage, onReviewPageChange]);
 
-  async function loadReviewsNow() {
-    if (!useLiveApi) return;
+  useEffect(() => {
+    if (!focusTarget || focused.current === focusTarget || loadingReviews) return;
+    const row = focusTarget.id ? document.getElementById('review-' + focusTarget.id) : null;
+    const target = row && list.current?.contains(row) ? row : list.current;
+    target?.focus();
+    target?.scrollIntoView?.({ block: 'nearest' });
+    focused.current = focusTarget;
+  }, [focusTarget, loadingReviews]);
+
+  const loadReviewsNow = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     setLoadingReviews(true);
-    setLoadError('');
+    setLoadError(false);
     try {
-      const page = await reviewsApi.listReviews(recordId);
-      if (Array.isArray(page?.reviews)) {
-        setReviewPage(page);
-        setReviewsLoaded(true);
-        setLoadError('');
-      } else {
-        setLoadError(t(language, reviewTranslations.loadReviewsError));
-      }
+      const page = await reviewsApi.listReviews(recordId, controller.signal);
+      if (controller.signal.aborted) return;
+      setReviewPage(page);
+      setReviewsLoaded(true);
     } catch {
-      setLoadError(t(language, reviewTranslations.loadReviewsError));
+      if (!controller.signal.aborted) setLoadError(true);
     } finally {
-      setLoadingReviews(false);
+      if (!controller.signal.aborted) setLoadingReviews(false);
     }
-  }
+  }, [recordId]);
 
   useEffect(() => {
-    if (!useLiveApi || !autoLoad) return;
-    let active = true;
-    setLoadingReviews(true);
-    setLoadError('');
-
-    void reviewsApi
-      .listReviews(recordId)
-      .then((page) => {
-        if (!active) return;
-        if (Array.isArray(page?.reviews)) {
-          setReviewPage(page);
-          setReviewsLoaded(true);
-          setLoadError('');
-        } else {
-          setLoadError(t(language, reviewTranslations.loadReviewsError));
-        }
-      })
-      .catch(() => {
-        if (!active) return;
-        setLoadError(t(language, reviewTranslations.loadReviewsError));
-      })
-      .finally(() => {
-        if (!active) return;
-        setLoadingReviews(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [useLiveApi, autoLoad, recordId, language]);
+    if (!useLiveApi) return;
+    void loadReviewsNow();
+    return () => request.current?.abort();
+  }, [useLiveApi, loadReviewsNow]);
 
   // Optional review form state
   const [formOpen, setFormOpen] = useState(false);
@@ -210,7 +199,10 @@ export function DiscoveryReviewsSection({
       setMakeEvidencePublic(false);
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
-        onExpired?.();
+        if (onExpired) return onExpired();
+        setEvidenceId(null);
+        setEvidenceFileName('');
+        setUploadError(tx(language, 'Sign in to upload a file.', 'Đăng nhập để tải tệp lên.'));
         return;
       }
       setEvidenceId(null);
@@ -261,28 +253,8 @@ export function DiscoveryReviewsSection({
         const result = await reviewsApi.submitReview(recordId, payload, idempotencyKey);
         const publicationState = result.publicationState ?? 'SUBMITTED';
 
-        // Refresh eligible public review list and aggregate from server policy.
-        try {
-          const latestPage = await reviewsApi.listReviews(recordId);
-          setReviewPage(latestPage);
-          setReviewsLoaded(true);
-          setLoadError('');
-        } catch {
-          if (publicationState === 'PUBLISHED') {
-            const sanitizedPublic: PublicReview = {
-              id: result.reviewId,
-              rating,
-              content: trimmed,
-              submittedAt: new Date().toISOString(),
-            };
-            setReviewPage((prev) =>
-              prev.reviews.some((r) => r.id === sanitizedPublic.id)
-                ? prev
-                : recalculateReviewStats([sanitizedPublic, ...prev.reviews]),
-            );
-            setReviewsLoaded(true);
-          }
-        }
+        if (publicationState === 'PUBLISHED') onPublished?.();
+        await loadReviewsNow();
 
         idempotencyAttemptRef.current = null;
         setContent('');
@@ -325,7 +297,8 @@ export function DiscoveryReviewsSection({
       }
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
-        onExpired?.();
+        if (onExpired) return onExpired();
+        setSubmitError(tx(language, 'Sign in to submit a review.', 'Đăng nhập để gửi đánh giá.'));
         return;
       }
       setSubmitError(
@@ -348,11 +321,7 @@ export function DiscoveryReviewsSection({
           <h3>{t(language, reviewTranslations.heading)}</h3>
           <p className="rev-rating-headline">
             {!reviewsLoaded && !loadError ? (
-              <span>
-                {loadingReviews
-                  ? t(language, reviewTranslations.loadingReviews)
-                  : tx(language, 'Reviews not loaded yet', 'Chưa tải đánh giá')}
-              </span>
+              <span>{t(language, reviewTranslations.loadingReviews)}</span>
             ) : loadError ? (
               <span>{tx(language, 'Ratings unavailable', 'Chưa thể tải điểm đánh giá')}</span>
             ) : reviewPage.count > 0 && reviewPage.averageRating !== null ? (
@@ -561,7 +530,7 @@ export function DiscoveryReviewsSection({
       )}
 
       {/* Public review list */}
-      <div className="rev-list-block">
+      <div ref={list} id={listId} tabIndex={-1} className="rev-list-block">
         <h4>
           {reviewsLoaded
             ? tx(
@@ -578,7 +547,7 @@ export function DiscoveryReviewsSection({
         ) : loadError ? (
           <div className="rev-error-row">
             <p className="rev-error" role="alert">
-              {loadError}
+              {t(language, reviewTranslations.loadReviewsError)}
             </p>
             <button
               type="button"
@@ -588,21 +557,12 @@ export function DiscoveryReviewsSection({
               {tx(language, 'Retry', 'Thử lại')}
             </button>
           </div>
-        ) : !reviewsLoaded ? (
-          <button type="button" className="rev-secondary-btn" onClick={() => void loadReviewsNow()}>
-            {tx(language, 'Load reviews', 'Tải đánh giá')}
-          </button>
         ) : reviewPage.reviews.length === 0 ? (
           <p className="rev-state-note">{t(language, reviewTranslations.emptyReviewsList)}</p>
         ) : (
           <ul className="rev-list">
             {reviewPage.reviews.map((review) => (
-              <li
-                key={review.id}
-                id={`public-review-${recordId}-${review.id}`}
-                tabIndex={-1}
-                className="rev-item"
-              >
+              <li key={review.id} id={`review-${review.id}`} tabIndex={-1} className="rev-item">
                 <div className="rev-item-head">
                   <strong>
                     {'★'.repeat(review.rating)}

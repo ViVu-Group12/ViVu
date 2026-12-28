@@ -70,7 +70,7 @@ test('aborts an in-flight summary when the selected record changes', () => {
 
 test('switching places clears original reviews and ignores an obsolete response', async () => {
   const page = (content: string) =>
-    Response.json({ reviews: [{ id: 'r', content, submittedAt: null }] });
+    Response.json({ reviews: [{ id: 'r', rating: 4, content, submittedAt: null }] });
   let finish!: (response: Response) => void;
   const pending = new Promise<Response>((resolve) => {
     finish = resolve;
@@ -82,16 +82,15 @@ test('switching places clears original reviews and ignores an obsolete response'
     .mockResolvedValueOnce(page('Second place'));
   vi.stubGlobal('fetch', fetch);
   const view = render(<CatalogReviews recordId="first" />);
-  const read = () => fireEvent.click(screen.getByText('Read original reviews'));
-  read();
+
   expect(await screen.findByText('First place')).toBeTruthy();
   view.rerender(<CatalogReviews recordId="other" />);
   expect(screen.queryByText('First place')).toBeNull();
-  read();
+
   view.rerender(<CatalogReviews recordId="second" />);
   expect(fetch.mock.calls[1][1]?.signal?.aborted).toBe(true);
   expect(screen.queryByText('Loading original reviews...')).toBeNull();
-  read();
+
   expect(await screen.findByText('Second place')).toBeTruthy();
   await act(async () => {
     finish(page('Late response'));
@@ -104,15 +103,50 @@ test('switching places clears original reviews and ignores an obsolete response'
 test('shows retry timing and keeps independent original review access', async () => {
   const fetch = vi
     .fn()
-    .mockResolvedValueOnce(Response.json({}, { status: 429, headers: { 'Retry-After': '17' } }))
     .mockResolvedValueOnce(
-      Response.json({ reviews: [{ id: 'r', content: 'Accessible entrance.', submittedAt: null }] }),
-    );
+      Response.json({
+        reviews: [{ id: 'r', rating: 4, content: 'Accessible entrance.', submittedAt: null }],
+      }),
+    )
+    .mockResolvedValueOnce(Response.json({}, { status: 429, headers: { 'Retry-After': '17' } }));
   vi.stubGlobal('fetch', fetch);
   render(<CatalogReviews recordId="place" />);
   fireEvent.click(screen.getByText('Get review summary'));
   expect(await screen.findByText(/17 seconds/)).toBeTruthy();
   fireEvent.click(screen.getByText('Read original reviews'));
   expect(await screen.findByText('Accessible entrance.')).toBeTruthy();
-  expect(fetch).toHaveBeenLastCalledWith('/api/discovery/place/reviews', expect.anything());
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(fetch).toHaveBeenCalledWith('/api/discovery/place/reviews', expect.anything());
+});
+
+test('focuses the single already loaded source review', async () => {
+  const row = { id: 'r1', content: 'Excellent soup', rating: 5 };
+  const mock = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ reviews: [row], count: 1, averageRating: 5 }))
+    .mockResolvedValueOnce(
+      Response.json({
+        status: 'AVAILABLE',
+        coverageDescription: 'One review',
+        overview: [],
+        pros: [],
+        cons: [],
+        notableDetails: [
+          {
+            text: 'Good food',
+            polarity: 'POSITIVE',
+            sourceReviewIds: ['r1'],
+            sourceReferences: [{ reviewId: 'r1', excerpt: 'soup', reviewDate: '2026-12-01' }],
+          },
+        ],
+      }),
+    );
+  vi.stubGlobal('fetch', mock);
+  render(<CatalogReviews recordId="place" />);
+  await screen.findByText(row.content);
+  fireEvent.click(screen.getByText('Get review summary'));
+  fireEvent.click(await screen.findByText('Open original review'));
+  expect(document.activeElement?.id).toBe('review-r1');
+  expect(screen.getAllByText(row.content)).toHaveLength(1);
+  expect(mock).toHaveBeenCalledTimes(2);
 });

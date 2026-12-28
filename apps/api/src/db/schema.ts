@@ -326,6 +326,10 @@ export const reviews = pgTable(
       'reviews_discovery_record_id_check',
       sql`char_length(btrim(discovery_record_id)) between 1 and 1024`,
     ),
+    check(
+      'reviews_publication_state_check',
+      sql`publication_state in ('PUBLISHED','SUBMITTED','HIDDEN','REJECTED','REMOVED')`,
+    ),
     check('reviews_rating_check', sql`rating between 1 and 5`),
     check('reviews_content_check', sql`char_length(btrim(content)) > 0`),
     check('reviews_evidence_version_check', sql`evidence_version >= 0`),
@@ -360,7 +364,6 @@ export const reviewAttachments = pgTable(
       foreignColumns: [users.id],
       name: 'review_attachments_owner_user_id_fkey',
     }).onDelete('cascade'),
-    unique('review_attachments_review_id_id_key').on(table.reviewId, table.id),
     index('review_attachments_owner_idx').on(table.ownerUserId),
     index('review_attachments_discovery_record_idx').on(table.discoveryRecordId),
     index('review_attachments_review_idx').on(table.reviewId),
@@ -374,7 +377,10 @@ export const reviewAttachments = pgTable(
       'review_attachments_status_check',
       sql`upload_status in ('UPLOADING','COMPLETED','FAILED')`,
     ),
-    check('review_attachments_public_photo_check', sql`not is_public or kind = 'PHOTO'`),
+    check(
+      'review_attachments_public_photo_check',
+      sql`not is_public or (kind = 'PHOTO' and detected_format is not null and detected_format in ('image/jpeg','image/png','image/webp'))`,
+    ),
   ],
 );
 

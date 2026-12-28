@@ -1,37 +1,50 @@
-# Review and Rating Acceptance Evidence (US017–US018)
+# Review and rating acceptance evidence
 
-Date: 2026-12-27
-Branch: `feat--implement-optional-reviews-and-public-ratings--#55` (merged with `ViVu-Group12/ViVu` `main` `fd3725a`)
-Build fingerprint (`python3 tools/identify_build.py`): `e32d759aa08f851f42aa92d4183f9c8404b534e958a12548ddb8d74abcde5e26`
+Verified on 28 December 2026 on `feat/55-optional-reviews-and-public-ratings` against `main` at `fd3725a`.
 
-## Schema Notes
+`python tools/identify_build.py` fingerprints file bytes.
 
-- Migration `0007_reviews_and_attachments.sql` sits cleanly on top of `main`'s locked `0000`–`0006` migrations (**20 tables**, **8 Drizzle journal entries**).
-- Idempotency uses `reviews.submission_key` + `reviews.payload_hash` with partial unique index `reviews_author_submission_key_idx` and `pg_advisory_xact_lock` (rather than a separate `review_submission_keys` table).
-- `review_attachments` enforces `CONSTRAINT "review_attachments_public_photo_check" CHECK (not is_public or kind = 'PHOTO')` at the PostgreSQL layer in addition to API validation (`400 PUBLIC_ATTACHMENT_NOT_ALLOWED`).
+Source build SHA-256: `15191495c90b23b723a05e0aa7b33e08dfa67d16991b410b14da7c8a90dfcf6d`.
 
-## Implemented Endpoints
+The staged LF checkout produced `2391a3ba7e1319b38a9c3e054855fd3fd21abaf593d8e37af10d7e8f117a0916`.
 
-- `POST /api/discovery/:recordId/review-evidence` — authenticated, rate-limited (`ReviewsRequestGuard`: 10/min per account, 30/min per IP) multipart upload (`FileInterceptor` via `@nestjs/platform-express`, 5 MiB limit). Accepts verified `PHOTO` (`image/jpeg`, `image/png`, `image/webp`) and `RECEIPT` (`application/pdf`, `image/jpeg`, `image/png`, `image/webp`) files.
-- `GET /api/discovery/:recordId/review-evidence/:evidenceId` — owner-only private download (`no-store`, `nosniff`, `Content-Security-Policy: default-src 'none'`). Returns `404` to non-owners including `ADMIN` pending OP20, and `404` on missing storage file (`ENOENT`).
-- `POST /api/discovery/:recordId/reviews` — authenticated, rate-limited (`ReviewsRequestGuard`: 10/min per account, 30/min per IP) review submission with `Idempotency-Key`, optional `evidenceIds`, and optional `publicEvidenceIds` (`PHOTO` images only; `RECEIPT`/PDF rejected with `400 PUBLIC_ATTACHMENT_NOT_ALLOWED`).
-- `GET /api/discovery/:recordId/reviews` — public review list, count, and average rating for `PUBLISHED` reviews, including optional author-consented public `PHOTO` references only.
-- `GET /api/discovery/:recordId/reviews/:reviewId/attachments/:attachmentId` — serves author-consented public `PHOTO` images while the parent review is `PUBLISHED` (`404` for receipts, PDFs, unconsented photos, or hidden/removed reviews).
+## Photo consent and publication
 
-Note: Admin hide/restore moderation is owned exclusively by PR #68's `ModerationModule` (`POST /api/admin/reviews/:reviewId/moderation`); duplicate moderation helpers have been removed from `ReviewsService`. AI review summaries are owned exclusively by PR #67's `ReviewSummaryModule` (`GET /api/v1/discovery/:recordId/review-summary`); the duplicate summary card and wrong `/discovery/:recordId/review-summary` helper have been removed from `DiscoveryReviewsSection` and `apps/web/src/reviews/api.ts`. `CatalogReviews` (`ExploreDiscoveryPanel.tsx`) now renders `DiscoveryReviewsSection` (`autoLoad={false}`) alongside `ReviewSummaryPanel` for real PostgreSQL `discovery_records`.
+Option B allows the author to list selected PHOTO IDs in `publicEvidenceIds`, a subset of `evidenceIds`. The public attachment route in the [API contract](contracts/openapi.json) requires an eligible record and a published parent review. Receipts, PDFs and unselected photos remain private. Pending OP20, even Admin receives 404 on another user's private download.
 
-## Verification Status
+OP19 remains open. The provisional default is `PUBLISHED`. Setting `REVIEW_PUBLICATION_POLICY=SUBMITTED` keeps new submissions out of public results. Admin hide and restore use the existing moderation endpoint. This change adds no deletion endpoint.
 
-- Documentation validation (`python tools/validate_docs.py`): **PASS** (158 Markdown files, 10 features, 23 user stories, 169 acceptance scenarios, 10 JSON API contracts).
-- Monorepo typecheck (`npm run typecheck`): **PASS**.
-- Monorepo lint (`npm run lint`): **PASS** (0 errors, 2 pre-existing warnings in `VietnamMap.tsx` and `maps-review/main.tsx`).
-- Production build (`npm run build -w @vivu/api` & `@vivu/web`): **PASS** (0 CSS syntax warnings).
-- Web unit tests (`npm test -w @vivu/web`): **PASS** (15/15 files, 89/89 tests after fixing `ReviewSummaryPanel.spec.tsx` with `autoLoad={false}`).
-- API HTTP boundary tests (`npm test -w @vivu/api -- reviews-http`): **PASS** (9/9 tests, including `429` rate limiting, `413` >5 MiB `FileInterceptor` upload, and `404` on `ENOENT`).
-- API PostgreSQL integration tests (`apps/api/test/reviews.spec.ts`, including cross-PR review → summary → admin `HIDE` test): **Not Run** in this sandbox (no PostgreSQL instance reachable at `127.0.0.1:55432`). Run locally against Compose PostgreSQL after `npm run db:migrate` to confirm full database acceptance before merging to `main`.
+OP08 remains open for retention, orphan cleanup and repeat visits. Uploads currently accept up to 5 MiB per file. Image decoding limits each side to 4096 pixels, total pixels to 16,777,216 and raw PNG scanlines to 32 MiB. Images are re-encoded asynchronously before local storage.
 
-## Open Points
+## Observed results
 
-- OP08 (file limits, retention, orphan cleanup, repeat-visit rules) — remains open.
-- OP19 (moderation reasons/appeals and initial review publication policy) — remains open.
-- OP20 (Admin provisioning, audit retention, and explicit private-evidence reviewer grants) — remains open; `ADMIN` has no implicit private attachment access.
+The PostgreSQL 18 run used disposable databases. Both `apps/api/test/reviews.spec.ts` and `apps/api/test/reviews-http.spec.ts` passed. The web tests used mocked HTTP responses in `Reviews.spec.tsx` and `ReviewSummaryPanel.spec.tsx`.
+
+| Scenario | Result | Observation |
+| --- | --- | --- |
+| US017-AC01 | Pass | The API stored text and a rating without an Activity or proof. |
+| US017-AC02 | Pass | Both omitted and empty evidence arrays returned 201. |
+| US017-AC03 | Pass | Foreign, incomplete and wrong-record attachments were rejected. |
+| US017-AC04 | Pass | Oversized, unsupported and corrupt files failed validation. A compressed PNG above the raw limit returned 400. The live form submitted text after upload failure. |
+| US017-AC05 | Pass | Anonymous writes and out-of-range or fractional ratings failed. |
+| US017-AC06 | Pass | Concurrent retries with attachments returned one review ID. A changed payload conflicted. |
+| US017-AC07 | Pass | Confirmation showed submission and publication separately. The public response lacked a verification badge. |
+| US017-AC08 | Pass | Private files stayed out of public results and summary inputs. JPEG, PNG and WebP re-encoding stripped EXIF. Both upload URL variants used the same account and IP quotas. |
+| US017-AC09 | Pass | Signed-in Explore opened place details and contact links without API writes. Itinerary activity creation worked without a review. |
+| US017-AC10 | Pass | Empty text and a preview slug were rejected. |
+| US018-AC01 | Pass | Both attachment-free reviews appeared with count 2 and mean 4.5. |
+| US018-AC02 | Pass | The UI displayed the mean and count. Explore loaded one list automatically and focused the source review from a summary. |
+| US018-AC03 | Pass | Submitted, rejected and hidden rows were excluded. |
+| US018-AC04 | Pass | The selected photo returned 200 without the source metadata marker. The unselected photo and receipt remained private. |
+| US018-AC05 | Pass | An unavailable record returned 404. A removed fixture was excluded. Admin hide refreshed the public list and summary. |
+| US018-AC06 | Pass | Hiding the 5 left count 1 and mean 4. |
+| US018-AC07 | Pass | With one removed fixture and the last public review hidden, the count was 0 and the mean was null. |
+| US018-AC08 | Pass | Restoring the 5 returned count 2 and mean 4.5 with a new summary version. |
+
+## Repository checks
+
+- `npm run verify` (Exit0) passed with 316 API tests and 93 web tests, zero skips and two existing map lint warnings.
+- `npm run build`, `npm run db:check`, two consecutive `npm run db:migrate` calls and `npm run db:seed` passed. PostgreSQL rejected unknown publication states and public photos with null or PDF formats.
+- `npm run format:check` passed on the staged LF checkout. The Windows working tree reported line-ending differences.
+- `python tools/test_validate_docs.py` passed all four tests.
+- `npm run test:e2e` passed 40 browser tests. Two pre-existing discovery cases marked `fixme` were skipped. In a separate run with those markers disabled in a temporary copy, anonymous API denial passed. The other case expected HTTP 404 for `/discover` and received 200. The active guest-access test confirmed the login screen appeared and no guest link was shown.

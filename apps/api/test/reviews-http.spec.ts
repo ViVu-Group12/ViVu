@@ -20,6 +20,7 @@ import { SessionGuard } from '../src/auth.js';
 import { AccountError } from '../src/accounts/errors.js';
 import { RateLimiter } from '../src/accounts/rate-limit.js';
 import { SessionService, unauthorized } from '../src/accounts/sessions.js';
+import type { Database } from '../src/database.js';
 import { DiscoveryRecordCatalog } from '../src/reviews/discovery-records.js';
 import { PrivateEvidenceStorage } from '../src/reviews/evidence-storage.js';
 import { ReviewsController } from '../src/reviews/reviews.controller.js';
@@ -100,7 +101,6 @@ describe('Reviews HTTP boundary, CSRF/multipart, and private evidence protection
     const module = await Test.createTestingModule({
       controllers: [ReviewsController],
       providers: [
-        DiscoveryRecordCatalog,
         PrivateEvidenceStorage,
         ReviewsRequestGuard,
         { provide: RateLimiter, useValue: mockRateLimiter },
@@ -303,17 +303,15 @@ describe('Reviews HTTP boundary, CSRF/multipart, and private evidence protection
     expect(mockReviewsService.submitReview).not.toHaveBeenCalled();
   });
 
-  it('recognizes canonical discovery catalog IDs and rejects unknown IDs with 404', async () => {
-    const catalog = new DiscoveryRecordCatalog();
-    expect(catalog.isAvailable('place-marble-mountains')).toBe(true);
-    expect(catalog.isAvailable('place-my-khe')).toBe(true);
-    expect(catalog.isAvailable('place-cham-museum')).toBe(true);
-    expect(catalog.isAvailable('non-existent-place-id')).toBe(false);
-    expect(() => catalog.assertAvailable('non-existent-place-id')).toThrow();
-    await expect(catalog.assertAvailableAsync('non-existent-place-id')).rejects.toMatchObject({
-      status: 404,
-    });
-  });
+  it.each(['dragon-bridge', 'place-my-khe', 'non-existent-place-id'])(
+    'rejects preview or unknown slug %s before querying',
+    async (id) => {
+      const query = jest.fn();
+      const catalog = new DiscoveryRecordCatalog({ pool: { query } } as unknown as Database);
+      await expect(catalog.assertAvailableAsync(id)).rejects.toMatchObject({ status: 404 });
+      expect(query).not.toHaveBeenCalled();
+    },
+  );
 
   it('serves consented public PHOTO attachments with nosniff and CSP headers', async () => {
     const reviewId = '22222222-2222-4222-8222-222222222222';
@@ -337,6 +335,23 @@ describe('Reviews HTTP boundary, CSRF/multipart, and private evidence protection
       reviewId,
       attachmentId,
     );
+  });
+
+  it.each(['', '/'])('uses both upload quotas for review-evidence%s', async (suffix) => {
+    mockRateLimiter.check.mockClear();
+    const form = new FormData();
+    form.append('kind', 'PHOTO');
+    form.append('file', new Blob([REAL_1X1_PNG], { type: 'image/png' }), 'photo.png');
+    const response = await fetch(origin + '/api/discovery/dragon-bridge/review-evidence' + suffix, {
+      method: 'POST',
+      headers: authHeaders(tokenTraveler),
+      body: form,
+    });
+    expect(response.status).toBe(201);
+    expect(mockRateLimiter.check.mock.calls).toEqual([
+      ['reviewEvidenceUpload', 'account:traveler-1'],
+      ['reviewEvidenceUploadIp', expect.stringMatching(/^ip:/)],
+    ]);
   });
 
   it('rate limits POST review-evidence and POST reviews before invoking handlers (429)', async () => {

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import sharp from 'sharp';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
@@ -138,26 +139,6 @@ function buildRealBaselineJpeg(): Buffer {
   return Buffer.concat([soi, app0, dqt, sof0, dhtDc, dhtAc, sos, eoi]);
 }
 
-/** Builds a real lossless 1x1 VP8L WebP image container. */
-function buildRealWebp(): Buffer {
-  // Minimal valid 1x1 lossless VP8L frame bitstream
-  const vp8lChunkData = Buffer.from([
-    0x2f, 0x00, 0x00, 0x00, 0x00, 0x07, 0x50, 0x68, 0x00, 0x15, 0x1e, 0x01,
-  ]);
-  const chunkSize = Buffer.alloc(4);
-  chunkSize.writeUInt32LE(vp8lChunkData.length, 0);
-  const riffSize = Buffer.alloc(4);
-  riffSize.writeUInt32LE(4 + 8 + vp8lChunkData.length, 0);
-  return Buffer.concat([
-    Buffer.from('RIFF', 'ascii'),
-    riffSize,
-    Buffer.from('WEBP', 'ascii'),
-    Buffer.from('VP8L', 'ascii'),
-    chunkSize,
-    vp8lChunkData,
-  ]);
-}
-
 /** Builds a real, minimal single-page PDF 1.4 document with Catalog, Pages, Page, xref, and EOF. */
 function buildRealPdfReceipt(): Buffer {
   const pdf = [
@@ -181,61 +162,100 @@ function buildRealPdfReceipt(): Buffer {
 
 const REAL_PNG = buildRealPng();
 const REAL_JPEG = buildRealBaselineJpeg();
-const REAL_WEBP = buildRealWebp();
+const REAL_WEBP = Buffer.from('UklGRhwAAABXRUJQVlA4TA8AAAAvAAAAAAcQ/Y/+ByKi/wEA', 'base64');
 const REAL_PDF = buildRealPdfReceipt();
 
 describe('Review evidence file decoding & receipt/photo validation (US017-AC04)', () => {
   it('decodes and accepts real PNG, baseline JPEG, WebP, repository PNG assets, and PDF receipts', async () => {
-    expect(detectAndValidateEvidenceFile(REAL_JPEG, 'PHOTO')).toEqual({
+    await expect(detectAndValidateEvidenceFile(REAL_JPEG, 'PHOTO')).resolves.toMatchObject({
       format: 'image/jpeg',
       extension: 'jpg',
     });
-    expect(detectAndValidateEvidenceFile(REAL_PNG, 'PHOTO')).toEqual({
+    await expect(detectAndValidateEvidenceFile(REAL_PNG, 'PHOTO')).resolves.toMatchObject({
       format: 'image/png',
       extension: 'png',
     });
-    expect(detectAndValidateEvidenceFile(REAL_WEBP, 'PHOTO')).toEqual({
+    await expect(detectAndValidateEvidenceFile(REAL_WEBP, 'PHOTO')).resolves.toMatchObject({
       format: 'image/webp',
       extension: 'webp',
     });
-    expect(detectAndValidateEvidenceFile(REAL_PDF, 'RECEIPT')).toEqual({
+    await expect(detectAndValidateEvidenceFile(REAL_PDF, 'RECEIPT')).resolves.toMatchObject({
       format: 'application/pdf',
       extension: 'pdf',
     });
-    expect(detectAndValidateEvidenceFile(REAL_JPEG, 'RECEIPT')).toEqual({
+    await expect(detectAndValidateEvidenceFile(REAL_JPEG, 'RECEIPT')).resolves.toMatchObject({
       format: 'image/jpeg',
       extension: 'jpg',
     });
 
     // Real 62 KB photographic JPEG asset stored with a .png filename in repo assets
     const repoPhoto = await readFile(resolve(ROOT, 'apps/web/src/assets/planner/hoian.png'));
-    expect(detectAndValidateEvidenceFile(repoPhoto, 'PHOTO')).toEqual({
+    await expect(detectAndValidateEvidenceFile(repoPhoto, 'PHOTO')).resolves.toMatchObject({
       format: 'image/jpeg',
       extension: 'jpg',
     });
   });
 
-  it('rejects header-only fake JPEGs, corrupt PNG/JPEG/WebP/PDF streams, PDF as PHOTO, and oversized files', () => {
+  it.each(['jpeg', 'png', 'webp'] as const)(
+    'removes EXIF including GPS from %s',
+    async (format) => {
+      const tagged = await sharp(REAL_PNG)
+        .withExif({
+          IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '16/1 4/1 0/1' },
+          IFD0: { ImageDescription: 'private GPS marker' },
+        })
+        .toFormat(format)
+        .toBuffer();
+      expect((await sharp(tagged).metadata()).exif).toBeDefined();
+      expect(tagged.includes('private GPS marker')).toBe(true);
+      const clean = await detectAndValidateEvidenceFile(tagged);
+      expect((await sharp(clean.buffer).metadata()).exif).toBeUndefined();
+      expect(clean.buffer.includes('private GPS marker')).toBe(false);
+    },
+  );
+
+  it('rejects compressed RGBA PNG over 32 MiB before decoding', async () => {
+    const header = Buffer.from(REAL_PNG.subarray(16, 29));
+    header.writeUInt32BE(4096, 0);
+    header.writeUInt32BE(2048, 4);
+    header[8] = 8;
+    header[9] = 6;
+    const bomb = Buffer.concat([
+      REAL_PNG.subarray(0, 8),
+      pngChunk('IHDR', header),
+      pngChunk('IDAT', deflateSync(Buffer.alloc(2048 * (4096 * 4 + 1)))),
+      pngChunk('IEND', Buffer.alloc(0)),
+    ]);
+    expect(bomb.length).toBeLessThan(100000);
+    await expect(detectAndValidateEvidenceFile(bomb)).rejects.toMatchObject({
+      status: 400,
+      message: expect.stringContaining('limits'),
+    });
+  });
+
+  it('rejects header-only fake JPEGs, corrupt PNG/JPEG/WebP/PDF streams, PDF as PHOTO, and oversized files', async () => {
     // Header-only JPEG with SOI + APP0 + EOI but no frame (SOF) or scan (SOS)
     const headerOnlyFakeJpeg = Buffer.concat([
       Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]),
       Buffer.alloc(6, 0),
       Buffer.from([0xff, 0xd9]),
     ]);
-    expect(() => detectAndValidateEvidenceFile(headerOnlyFakeJpeg, 'PHOTO')).toThrow(
+    await expect(detectAndValidateEvidenceFile(headerOnlyFakeJpeg, 'PHOTO')).rejects.toThrow(
       /no readable image scan|incomplete/i,
     );
 
     // JPEG with truncated entropy scan before EOI
     const truncatedJpeg = REAL_JPEG.subarray(0, REAL_JPEG.length - 3);
-    expect(() => detectAndValidateEvidenceFile(truncatedJpeg, 'PHOTO')).toThrow(
+    await expect(detectAndValidateEvidenceFile(truncatedJpeg, 'PHOTO')).rejects.toThrow(
       /truncated|EOI|incomplete/i,
     );
 
     // PNG with single-byte corruption inside IDAT (fails CRC-32 / zlib decode)
     const corruptPng = Buffer.from(REAL_PNG);
     corruptPng[corruptPng.length - 18] ^= 0xff;
-    expect(() => detectAndValidateEvidenceFile(corruptPng, 'PHOTO')).toThrow(/CRC|decoded/i);
+    await expect(detectAndValidateEvidenceFile(corruptPng, 'PHOTO')).rejects.toThrow(
+      /CRC|decoded/i,
+    );
 
     // PNG with valid CRC on IHDR/IEND but invalid zlib payload in IDAT
     const badZlibPng = Buffer.concat([
@@ -244,27 +264,27 @@ describe('Review evidence file decoding & receipt/photo validation (US017-AC04)'
       pngChunk('IDAT', Buffer.from([0xde, 0xad, 0xbe, 0xef])),
       pngChunk('IEND', Buffer.alloc(0)),
     ]);
-    expect(() => detectAndValidateEvidenceFile(badZlibPng, 'PHOTO')).toThrow(/decoded/i);
+    await expect(detectAndValidateEvidenceFile(badZlibPng, 'PHOTO')).rejects.toThrow(/decoded/i);
 
     // WebP container with mismatched RIFF length or empty VP8L bitstream
     const corruptWebp = Buffer.from(REAL_WEBP);
     corruptWebp.writeUInt32LE(999, 4);
-    expect(() => detectAndValidateEvidenceFile(corruptWebp, 'PHOTO')).toThrow(/RIFF/i);
+    await expect(detectAndValidateEvidenceFile(corruptWebp, 'PHOTO')).rejects.toThrow(/RIFF/i);
 
     // PDF rejected when uploaded as PHOTO, and corrupt PDF rejected when uploaded as RECEIPT
-    expect(() => detectAndValidateEvidenceFile(REAL_PDF, 'PHOTO')).toThrow(/RECEIPT/i);
-    expect(() =>
+    await expect(detectAndValidateEvidenceFile(REAL_PDF, 'PHOTO')).rejects.toThrow(/RECEIPT/i);
+    await expect(
       detectAndValidateEvidenceFile(Buffer.from('%PDF-1.4\ntruncated', 'ascii'), 'RECEIPT'),
-    ).toThrow(/corrupt|incomplete/i);
+    ).rejects.toThrow(/corrupt|incomplete/i);
 
     // Empty, SVG, and >5MB files rejected
-    expect(() => detectAndValidateEvidenceFile(Buffer.alloc(0), 'PHOTO')).toThrow(/empty/i);
-    expect(() =>
+    await expect(detectAndValidateEvidenceFile(Buffer.alloc(0), 'PHOTO')).rejects.toThrow(/empty/i);
+    await expect(
       detectAndValidateEvidenceFile(Buffer.from('<svg></svg>', 'utf8'), 'PHOTO'),
-    ).toThrow(/JPG, PNG, or WebP/i);
-    expect(() =>
+    ).rejects.toThrow(/JPG, PNG, or WebP/i);
+    await expect(
       detectAndValidateEvidenceFile(Buffer.alloc(MAX_EVIDENCE_BYTES + 1, 0x20), 'RECEIPT'),
-    ).toThrow(/5 MB/i);
+    ).rejects.toThrow(/5 MB/i);
   });
 });
 
@@ -278,7 +298,19 @@ describe('ReviewsService concurrent retries with attachments (serialization regr
     let storedReview: { id: string; payloadHash: string; publicationState: string } | null = null;
     let attachmentLinkedTo: string | null = null;
 
+    const recordId = randomUUID();
     const fakeDb = {
+      pool: {
+        query: async () => ({
+          rows: [
+            {
+              id: recordId,
+              provider_id: 'curated:' + recordId,
+              source_url: 'https://example.com/place',
+            },
+          ],
+        }),
+      },
       ormTransaction: async <T>(work: (tx: unknown) => Promise<T>): Promise<T> => {
         let releaseLock!: () => void;
         let acquired = false;
@@ -305,7 +337,7 @@ describe('ReviewsService concurrent retries with attachments (serialization regr
                     {
                       id: attachmentId,
                       ownerUserId: authorId,
-                      discoveryRecordId: 'dragon-bridge',
+                      discoveryRecordId: recordId,
                       uploadStatus: 'COMPLETED',
                       reviewId: attachmentLinkedTo,
                       kind: 'PHOTO',
@@ -351,7 +383,7 @@ describe('ReviewsService concurrent retries with attachments (serialization regr
 
     const service = new ReviewsService(
       fakeDb,
-      new DiscoveryRecordCatalog(),
+      new DiscoveryRecordCatalog(fakeDb),
       new PrivateEvidenceStorage(),
     );
 
@@ -363,8 +395,8 @@ describe('ReviewsService concurrent retries with attachments (serialization regr
     };
 
     const [res1, res2] = await Promise.all([
-      service.submitReview(principal, 'dragon-bridge', 'same-retry-key', dto),
-      service.submitReview(principal, 'dragon-bridge', 'same-retry-key', dto),
+      service.submitReview(principal, recordId, 'same-retry-key', dto),
+      service.submitReview(principal, recordId, 'same-retry-key', dto),
     ]);
 
     expect(res1).toEqual({
@@ -383,8 +415,10 @@ databaseDescribe(
     let app: INestApplication;
     let origin: string;
     let db: Database;
-    let catalog: DiscoveryRecordCatalog;
-    let reviewsService: ReviewsService;
+    const bridge = randomUUID(),
+      hoiAn = randomUUID(),
+      baNa = randomUUID();
+    let source: PgPublicReviewSource;
     let evidenceDir: string;
 
     let travelerAId: string;
@@ -504,19 +538,33 @@ databaseDescribe(
       configureApp(app);
       await app.listen(0, '127.0.0.1');
       origin = await app.getUrl();
-      catalog = module.get(DiscoveryRecordCatalog);
-      reviewsService = module.get(ReviewsService);
+      source = new PgPublicReviewSource(db);
+      for (const id of [bridge, hoiAn, baNa]) {
+        await db.orm.insert(discoveryRecords).values({
+          id,
+          providerId: 'curated:' + id,
+          name: 'Test place',
+          kind: 'RESTAURANT',
+          region: 'Da Nang',
+          address: 'Test address',
+          lat: 16,
+          lng: 108,
+          categories: ['cafe'],
+          sourceUrl: 'https://example.com/' + id,
+          fetchedAt: new Date(),
+          eligible: true,
+          searchText: 'test place',
+        });
+      }
     });
 
     beforeEach(async () => {
-      catalog.resetDefaults();
       delete process.env.REVIEW_PUBLICATION_POLICY;
       await db.orm.delete(reviewAttachments);
       await db.orm.delete(reviews);
     });
 
     afterEach(() => {
-      catalog?.resetDefaults();
       if (originalPolicy === undefined) delete process.env.REVIEW_PUBLICATION_POLICY;
       else process.env.REVIEW_PUBLICATION_POLICY = originalPolicy;
     });
@@ -536,8 +584,25 @@ databaseDescribe(
       else process.env.REVIEW_PUBLICATION_POLICY = originalPolicy;
     });
 
+    it('enforces publication state and public photo constraints in PostgreSQL', async () => {
+      await expect(
+        db.pool.query(
+          "insert into reviews(discovery_record_id,author_user_id,rating,content,publication_state) values($1,$2,4,'test','INVALID')",
+          [bridge, travelerAId],
+        ),
+      ).rejects.toMatchObject({ constraint: 'reviews_publication_state_check' });
+      for (const format of [null, 'application/pdf']) {
+        await expect(
+          db.pool.query(
+            "insert into review_attachments(owner_user_id,discovery_record_id,kind,private_storage_reference,detected_format,size_bytes,is_public) values($1,$2,'PHOTO','fixture',$3,1,true)",
+            [travelerAId, bridge, format],
+          ),
+        ).rejects.toMatchObject({ constraint: 'review_attachments_public_photo_check' });
+      }
+    });
+
     it('returns empty state with count 0 and null averageRating when no eligible reviews exist (US018)', async () => {
-      const response = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`);
+      const response = await fetch(`${origin}/api/discovery/${bridge}/reviews`);
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({
         reviews: [],
@@ -547,7 +612,7 @@ databaseDescribe(
     });
 
     it('submits valid reviews without evidence or omitted/empty evidenceIds and aggregates ratings (US017-AC01, US017-AC02, US018-AC01, US018-AC02)', async () => {
-      const first = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`, {
+      const first = await fetch(`${origin}/api/discovery/${bridge}/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenA, {
           'Content-Type': 'application/json',
@@ -566,7 +631,7 @@ databaseDescribe(
       });
       expect(firstBody.verified).toBeUndefined();
 
-      const second = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`, {
+      const second = await fetch(`${origin}/api/discovery/${bridge}/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenB, {
           'Content-Type': 'application/json',
@@ -580,7 +645,7 @@ databaseDescribe(
       });
       expect(second.status).toBe(201);
 
-      const listRes = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`);
+      const listRes = await fetch(`${origin}/api/discovery/${bridge}/reviews`);
       expect(listRes.status).toBe(200);
       const page = await listRes.json();
       expect(page.count).toBe(2);
@@ -592,7 +657,7 @@ databaseDescribe(
     });
 
     it('rejects unauthenticated requests, invalid ratings, empty body, and invalid discovery records (US017-AC05, US017-AC10)', async () => {
-      const unauth = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`, {
+      const unauth = await fetch(`${origin}/api/discovery/${bridge}/reviews`, {
         method: 'POST',
         headers: {
           Origin: 'http://127.0.0.1:5173',
@@ -605,7 +670,7 @@ databaseDescribe(
       expect(unauth.status).toBe(401);
 
       for (const badRating of [0, 6, 4.5, '5']) {
-        const badRatingRes = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`, {
+        const badRatingRes = await fetch(`${origin}/api/discovery/${bridge}/reviews`, {
           method: 'POST',
           headers: authHeaders(tokenA, {
             'Content-Type': 'application/json',
@@ -616,7 +681,7 @@ databaseDescribe(
         expect(badRatingRes.status).toBe(400);
       }
 
-      const emptyBodyRes = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`, {
+      const emptyBodyRes = await fetch(`${origin}/api/discovery/${bridge}/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenA, {
           'Content-Type': 'application/json',
@@ -626,7 +691,7 @@ databaseDescribe(
       });
       expect(emptyBodyRes.status).toBe(400);
 
-      const invalidRecordRes = await fetch(`${origin}/api/discovery/not-a-real-place/reviews`, {
+      const invalidRecordRes = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenA, {
           'Content-Type': 'application/json',
@@ -645,7 +710,7 @@ databaseDescribe(
       const photoForm = new FormData();
       photoForm.append('kind', 'PHOTO');
       photoForm.append('file', new Blob([REAL_PNG], { type: 'image/png' }), 'visit.png');
-      const uploadedRes = await fetch(`${origin}/api/discovery/hoi-an/review-evidence`, {
+      const uploadedRes = await fetch(`${origin}/api/discovery/${hoiAn}/review-evidence`, {
         method: 'POST',
         headers: authHeaders(tokenA),
         body: photoForm,
@@ -661,7 +726,7 @@ databaseDescribe(
       });
 
       const [r1, r2, r3] = await Promise.all([
-        fetch(`${origin}/api/discovery/hoi-an/reviews`, {
+        fetch(`${origin}/api/discovery/${hoiAn}/reviews`, {
           method: 'POST',
           headers: authHeaders(tokenA, {
             'Content-Type': 'application/json',
@@ -669,7 +734,7 @@ databaseDescribe(
           }),
           body: payload,
         }),
-        fetch(`${origin}/api/discovery/hoi-an/reviews`, {
+        fetch(`${origin}/api/discovery/${hoiAn}/reviews`, {
           method: 'POST',
           headers: authHeaders(tokenA, {
             'Content-Type': 'application/json',
@@ -677,7 +742,7 @@ databaseDescribe(
           }),
           body: payload,
         }),
-        fetch(`${origin}/api/discovery/hoi-an/reviews`, {
+        fetch(`${origin}/api/discovery/${hoiAn}/reviews`, {
           method: 'POST',
           headers: authHeaders(tokenA, {
             'Content-Type': 'application/json',
@@ -697,7 +762,7 @@ databaseDescribe(
       expect(body2.reviewId).toBe(body3.reviewId);
 
       // Reusing the same key with a changed payload returns 409 Conflict
-      const conflict = await fetch(`${origin}/api/discovery/hoi-an/reviews`, {
+      const conflict = await fetch(`${origin}/api/discovery/${hoiAn}/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenA, {
           'Content-Type': 'application/json',
@@ -711,7 +776,7 @@ databaseDescribe(
       expect(conflict.status).toBe(409);
 
       // Attempting to reuse the already-linked attachment on a DIFFERENT submission key fails with 400
-      const duplicateUse = await fetch(`${origin}/api/discovery/hoi-an/reviews`, {
+      const duplicateUse = await fetch(`${origin}/api/discovery/${hoiAn}/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenA, {
           'Content-Type': 'application/json',
@@ -740,7 +805,7 @@ databaseDescribe(
         }),
         'fake.jpg',
       );
-      const corruptUpload = await fetch(`${origin}/api/discovery/dragon-bridge/review-evidence`, {
+      const corruptUpload = await fetch(`${origin}/api/discovery/${bridge}/review-evidence`, {
         method: 'POST',
         headers: authHeaders(tokenA),
         body: corruptForm,
@@ -751,7 +816,7 @@ databaseDescribe(
       const receiptForm = new FormData();
       receiptForm.append('kind', 'RECEIPT');
       receiptForm.append('file', new Blob([REAL_PDF], { type: 'application/pdf' }), 'invoice.pdf');
-      const receiptUpload = await fetch(`${origin}/api/discovery/dragon-bridge/review-evidence`, {
+      const receiptUpload = await fetch(`${origin}/api/discovery/${bridge}/review-evidence`, {
         method: 'POST',
         headers: authHeaders(tokenA),
         body: receiptForm,
@@ -764,7 +829,7 @@ databaseDescribe(
       const photoForm = new FormData();
       photoForm.append('kind', 'PHOTO');
       photoForm.append('file', new Blob([REAL_JPEG], { type: 'image/jpeg' }), 'bridge.jpg');
-      const photoUpload = await fetch(`${origin}/api/discovery/dragon-bridge/review-evidence`, {
+      const photoUpload = await fetch(`${origin}/api/discovery/${bridge}/review-evidence`, {
         method: 'POST',
         headers: authHeaders(tokenA),
         body: photoForm,
@@ -773,7 +838,7 @@ databaseDescribe(
       const { evidenceId: photoId } = await photoUpload.json();
 
       // Traveler B cannot attach Traveler A's evidence
-      const foreignAttach = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`, {
+      const foreignAttach = await fetch(`${origin}/api/discovery/${bridge}/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenB, {
           'Content-Type': 'application/json',
@@ -788,7 +853,7 @@ databaseDescribe(
       expect(foreignAttach.status).toBe(400);
 
       // Traveler A cannot attach dragon-bridge evidence to hoi-an
-      const wrongRecordAttach = await fetch(`${origin}/api/discovery/hoi-an/reviews`, {
+      const wrongRecordAttach = await fetch(`${origin}/api/discovery/${hoiAn}/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenA, {
           'Content-Type': 'application/json',
@@ -807,7 +872,7 @@ databaseDescribe(
         .insert(reviewAttachments)
         .values({
           ownerUserId: travelerAId,
-          discoveryRecordId: 'dragon-bridge',
+          discoveryRecordId: bridge,
           kind: 'PHOTO',
           privateStorageReference: `ev_${randomUUID()}.jpg`,
           detectedFormat: 'image/jpeg',
@@ -816,7 +881,7 @@ databaseDescribe(
         })
         .returning({ id: reviewAttachments.id });
 
-      const unfinishedAttach = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`, {
+      const unfinishedAttach = await fetch(`${origin}/api/discovery/${bridge}/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenA, {
           'Content-Type': 'application/json',
@@ -831,7 +896,7 @@ databaseDescribe(
       expect(unfinishedAttach.status).toBe(400);
 
       // Traveler A submits review with BOTH private photo and private receipt
-      const submitWithEvidence = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`, {
+      const submitWithEvidence = await fetch(`${origin}/api/discovery/${bridge}/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenA, {
           'Content-Type': 'application/json',
@@ -847,7 +912,7 @@ databaseDescribe(
       const { reviewId } = await submitWithEvidence.json();
 
       // Public read exposes ONLY id, rating, content, submittedAt — NEVER photos, evidenceIds, storage paths, or verified badge
-      const publicRes = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`);
+      const publicRes = await fetch(`${origin}/api/discovery/${bridge}/reviews`);
       const publicText = await publicRes.text();
       expect(publicText).not.toContain(receiptId);
       expect(publicText).not.toContain(photoId);
@@ -865,42 +930,42 @@ databaseDescribe(
         'submittedAt',
       ]);
 
-      // Unauthenticated users CANNOT download attached photos or receipts (401), and removed public photo route is 404
+      // Unauthenticated users CANNOT download attached photos or receipts (401), and public attachment route is 404
       for (const id of [photoId, receiptId]) {
         const unauthDownload = await fetch(
-          `${origin}/api/discovery/dragon-bridge/review-evidence/${id}`,
+          `${origin}/api/discovery/${bridge}/review-evidence/${id}`,
         );
         expect(unauthDownload.status).toBe(401);
 
         const foreignDownload = await fetch(
-          `${origin}/api/discovery/dragon-bridge/review-evidence/${id}`,
+          `${origin}/api/discovery/${bridge}/review-evidence/${id}`,
           { headers: { Cookie: `vivu.sid=${tokenB}` } },
         );
         expect(foreignDownload.status).toBe(404);
 
         const publicPhotoRoute = await fetch(
-          `${origin}/api/discovery/dragon-bridge/reviews/${reviewId}/photos/${id}`,
+          `${origin}/api/discovery/${bridge}/reviews/${reviewId}/attachments/${id}`,
         );
         expect(publicPhotoRoute.status).toBe(404);
       }
 
       // Author IS permitted to read private evidence; other users including ADMIN are denied (US017-AC08, US027-AC03)
       const ownerPhotoRead = await fetch(
-        `${origin}/api/discovery/dragon-bridge/review-evidence/${photoId}`,
+        `${origin}/api/discovery/${bridge}/review-evidence/${photoId}`,
         { headers: { Cookie: `vivu.sid=${tokenA}` } },
       );
       expect(ownerPhotoRead.status).toBe(200);
       expect(ownerPhotoRead.headers.get('content-type')).toBe('image/jpeg');
 
       const adminReceiptRead = await fetch(
-        `${origin}/api/discovery/dragon-bridge/review-evidence/${receiptId}`,
+        `${origin}/api/discovery/${bridge}/review-evidence/${receiptId}`,
         { headers: { Cookie: `vivu.sid=${tokenAdmin}` } },
       );
       expect(adminReceiptRead.status).toBe(404);
 
       // Separate publication policy: when configured to SUBMITTED, new submissions stay nonpublic
       process.env.REVIEW_PUBLICATION_POLICY = 'SUBMITTED';
-      const pendingRes = await fetch(`${origin}/api/discovery/dragon-bridge/reviews`, {
+      const pendingRes = await fetch(`${origin}/api/discovery/${bridge}/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenB, {
           'Content-Type': 'application/json',
@@ -916,53 +981,51 @@ databaseDescribe(
         submissionStatus: 'SUBMITTED',
         publicationState: 'SUBMITTED',
       });
-      const afterPending = await (
-        await fetch(`${origin}/api/discovery/dragon-bridge/reviews`)
-      ).json();
+      const afterPending = await (await fetch(`${origin}/api/discovery/${bridge}/reviews`)).json();
       expect(afterPending.count).toBe(1);
       expect(afterPending.averageRating).toBe(5);
 
       // Summary snapshot includes submittedAt dates and excludes private files & nonpublic reviews
-      const summaryInputs = await reviewsService.getPublicSummaryInputs('dragon-bridge');
-      expect(summaryInputs.excerpts).toHaveLength(1);
-      expect(summaryInputs.excerpts[0].submittedAt).toBeTruthy();
+      const summaryInputs = await source.load(bridge);
+      expect(summaryInputs?.reviews).toHaveLength(1);
+      expect(summaryInputs?.reviews[0].submittedAt).toBeTruthy();
       expect(JSON.stringify(summaryInputs)).not.toContain(photoId);
       expect(JSON.stringify(summaryInputs)).not.toContain(receiptId);
     });
 
     it('coordinates versioned hide/restore moderation (WBS 3.9), removal, and unavailable records (US018-AC03, US018-AC05)', async () => {
       const r1 = await (
-        await fetch(`${origin}/api/discovery/ba-na/reviews`, {
+        await fetch(`${origin}/api/discovery/${baNa}/reviews`, {
           method: 'POST',
           headers: authHeaders(tokenA, {
             'Content-Type': 'application/json',
             'Idempotency-Key': 'mod-key-1',
           }),
-          body: JSON.stringify({ rating: 5, content: 'Amazing bridge in the clouds.' }),
+          body: JSON.stringify({ rating: 4, content: 'Amazing bridge in the clouds.' }),
         })
       ).json();
 
       const r2 = await (
-        await fetch(`${origin}/api/discovery/ba-na/reviews`, {
+        await fetch(`${origin}/api/discovery/${baNa}/reviews`, {
           method: 'POST',
           headers: authHeaders(tokenB, {
             'Content-Type': 'application/json',
             'Idempotency-Key': 'mod-key-2',
           }),
-          body: JSON.stringify({ rating: 3, content: 'Crowded in the afternoon.' }),
+          body: JSON.stringify({ rating: 5, content: 'Crowded in the afternoon.' }),
         })
       ).json();
 
       await db.orm.insert(reviews).values([
         {
-          discoveryRecordId: 'ba-na',
+          discoveryRecordId: baNa,
           authorUserId: travelerAId,
           rating: 1,
           content: 'Submitted nonpublic fixture',
           publicationState: 'SUBMITTED',
         },
         {
-          discoveryRecordId: 'ba-na',
+          discoveryRecordId: baNa,
           authorUserId: travelerBId,
           rating: 1,
           content: 'Rejected fixture',
@@ -970,9 +1033,9 @@ databaseDescribe(
         },
       ]);
 
-      const initial = await (await fetch(`${origin}/api/discovery/ba-na/reviews`)).json();
+      const initial = await (await fetch(`${origin}/api/discovery/${baNa}/reviews`)).json();
       expect(initial.count).toBe(2);
-      expect(initial.averageRating).toBe(4);
+      expect(initial.averageRating).toBe(4.5);
 
       // Non-admin cannot moderate via ModerationModule (#68)
       const nonAdminHide = await fetch(`${origin}/api/admin/reviews/${r2.reviewId}/moderation`, {
@@ -998,8 +1061,8 @@ databaseDescribe(
       });
       expect(staleHide.status).toBe(409);
 
-      // Admin hides r2 via ModerationModule (v1 -> v2): public average becomes 5, count becomes 1
-      const beforeHideSummary = await reviewsService.getPublicSummaryInputs('ba-na');
+      // Admin hides r2 via ModerationModule (v1 -> v2): public average becomes 4, count becomes 1
+      const beforeHideSummary = await source.load(baNa);
       const hiddenRes = await fetch(`${origin}/api/admin/reviews/${r2.reviewId}/moderation`, {
         method: 'POST',
         headers: authHeaders(tokenAdmin, { 'Content-Type': 'application/json' }),
@@ -1016,13 +1079,13 @@ databaseDescribe(
         audit: { resultingState: 'HIDDEN' },
       });
 
-      const afterHide = await (await fetch(`${origin}/api/discovery/ba-na/reviews`)).json();
+      const afterHide = await (await fetch(`${origin}/api/discovery/${baNa}/reviews`)).json();
       expect(afterHide.count).toBe(1);
-      expect(afterHide.averageRating).toBe(5);
-      const afterHideSummary = await reviewsService.getPublicSummaryInputs('ba-na');
-      expect(afterHideSummary.evidenceVersion).toBeGreaterThan(beforeHideSummary.evidenceVersion);
+      expect(afterHide.averageRating).toBe(4);
+      const afterHideSummary = await source.load(baNa);
+      expect(afterHideSummary?.version).not.toEqual(beforeHideSummary?.version);
 
-      // Admin restores r2 (v2 -> v3): public average returns to 4, count returns to 2
+      // Admin restores r2 (v2 -> v3): public average returns to 4.5, count returns to 2
       const restoredRes = await fetch(`${origin}/api/admin/reviews/${r2.reviewId}/moderation`, {
         method: 'POST',
         headers: authHeaders(tokenAdmin, { 'Content-Type': 'application/json' }),
@@ -1039,15 +1102,19 @@ databaseDescribe(
         audit: { resultingState: 'VISIBLE' },
       });
 
-      const afterRestore = await (await fetch(`${origin}/api/discovery/ba-na/reviews`)).json();
+      const afterRestore = await (await fetch(`${origin}/api/discovery/${baNa}/reviews`)).json();
+      expect((await source.load(baNa))?.version).not.toEqual(afterHideSummary?.version);
       expect(afterRestore.count).toBe(2);
-      expect(afterRestore.averageRating).toBe(4);
+      expect(afterRestore.averageRating).toBe(4.5);
 
-      // Author removes r1 -> last eligible review hidden -> count: 0, averageRating: null (US018-AC07)
-      await reviewsService.removeReview({ id: travelerAId, role: 'TRAVELER' }, r1.reviewId);
-      const afterRemove = await (await fetch(`${origin}/api/discovery/ba-na/reviews`)).json();
+      // Simulate an already removed row without introducing a deletion endpoint.
+      await db.orm
+        .update(reviews)
+        .set({ publicationState: 'REMOVED' })
+        .where(eq(reviews.id, r1.reviewId));
+      const afterRemove = await (await fetch(`${origin}/api/discovery/${baNa}/reviews`)).json();
       expect(afterRemove.count).toBe(1);
-      expect(afterRemove.averageRating).toBe(3);
+      expect(afterRemove.averageRating).toBe(5);
 
       const finalHideRes = await fetch(`${origin}/api/admin/reviews/${r2.reviewId}/moderation`, {
         method: 'POST',
@@ -1059,7 +1126,7 @@ databaseDescribe(
         }),
       });
       expect(finalHideRes.status).toBe(200);
-      const afterAllHidden = await (await fetch(`${origin}/api/discovery/ba-na/reviews`)).json();
+      const afterAllHidden = await (await fetch(`${origin}/api/discovery/${baNa}/reviews`)).json();
       expect(afterAllHidden).toEqual({ reviews: [], count: 0, averageRating: null });
 
       const [removedRow] = await db.orm
@@ -1068,12 +1135,15 @@ databaseDescribe(
         .where(eq(reviews.id, r1.reviewId));
       expect(removedRow.publicationState).toBe('REMOVED');
 
-      catalog.setAvailability('ba-na', false);
-      const unavailableRes = await fetch(`${origin}/api/discovery/ba-na/reviews`);
+      await db.orm
+        .update(discoveryRecords)
+        .set({ eligible: false })
+        .where(eq(discoveryRecords.id, baNa));
+      const unavailableRes = await fetch(`${origin}/api/discovery/${baNa}/reviews`);
       expect(unavailableRes.status).toBe(404);
     });
 
-    it('allows consented PHOTO images in publicEvidenceIds, rejects RECEIPT/PDF, and returns 404 when hidden/removed', async () => {
+    it('allows consented PHOTO images in publicEvidenceIds, rejects RECEIPT/PDF, and returns 404 when hidden', async () => {
       const upload = async (
         kind: 'PHOTO' | 'RECEIPT',
         buffer: Buffer,
@@ -1083,7 +1153,7 @@ databaseDescribe(
         const form = new FormData();
         form.append('kind', kind);
         form.append('file', new Blob([buffer], { type: mime }), name);
-        const res = await fetch(`${origin}/api/discovery/hoi-an/review-evidence`, {
+        const res = await fetch(`${origin}/api/discovery/${hoiAn}/review-evidence`, {
           method: 'POST',
           headers: authHeaders(tokenA),
           body: form,
@@ -1093,11 +1163,16 @@ databaseDescribe(
       };
 
       const receiptPdfId = await upload('RECEIPT', REAL_PDF, 'application/pdf', 'invoice.pdf');
-      const photoId = await upload('PHOTO', REAL_PNG, 'image/png', 'view.png');
+      const tagged = Buffer.concat([
+        REAL_PNG.subarray(0, 33),
+        pngChunk('tEXt', Buffer.from('Comment\0EXIF GPS secret')),
+        REAL_PNG.subarray(33),
+      ]);
+      const photoId = await upload('PHOTO', tagged, 'image/png', 'view.png');
       const privatePhotoId = await upload('PHOTO', REAL_PNG, 'image/png', 'private.png');
 
       // RECEIPT/PDF strictly rejected from publicEvidenceIds
-      const badConsent = await fetch(`${origin}/api/discovery/hoi-an/reviews`, {
+      const badConsent = await fetch(`${origin}/api/discovery/${hoiAn}/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenA, {
           'Content-Type': 'application/json',
@@ -1114,7 +1189,7 @@ databaseDescribe(
       expect(await badConsent.json()).toMatchObject({ code: 'PUBLIC_ATTACHMENT_NOT_ALLOWED' });
 
       // PHOTO consented is public; privatePhotoId stays private
-      const okRes = await fetch(`${origin}/api/discovery/hoi-an/reviews`, {
+      const okRes = await fetch(`${origin}/api/discovery/${hoiAn}/reviews`, {
         method: 'POST',
         headers: authHeaders(tokenA, {
           'Content-Type': 'application/json',
@@ -1130,7 +1205,7 @@ databaseDescribe(
       expect(okRes.status).toBe(201);
       const { reviewId } = await okRes.json();
 
-      const page = await (await fetch(`${origin}/api/discovery/hoi-an/reviews`)).json();
+      const page = await (await fetch(`${origin}/api/discovery/${hoiAn}/reviews`)).json();
       expect(page.reviews[0].attachments).toHaveLength(1);
       expect(page.reviews[0].attachments[0]).toMatchObject({
         id: photoId,
@@ -1140,13 +1215,14 @@ databaseDescribe(
 
       // Public consented photo returns 200; non-consented photo returns 404
       const pubPhotoRes = await fetch(
-        `${origin}/api/discovery/hoi-an/reviews/${reviewId}/attachments/${photoId}`,
+        `${origin}/api/discovery/${hoiAn}/reviews/${reviewId}/attachments/${photoId}`,
       );
       expect(pubPhotoRes.status).toBe(200);
+      expect(Buffer.from(await pubPhotoRes.arrayBuffer()).includes('EXIF GPS secret')).toBe(false);
       expect(pubPhotoRes.headers.get('content-type')).toContain('image/png');
 
       const privPhotoRes = await fetch(
-        `${origin}/api/discovery/hoi-an/reviews/${reviewId}/attachments/${privatePhotoId}`,
+        `${origin}/api/discovery/${hoiAn}/reviews/${reviewId}/attachments/${privatePhotoId}`,
       );
       expect(privPhotoRes.status).toBe(404);
 
@@ -1162,7 +1238,7 @@ databaseDescribe(
       });
       expect(hideRes.status).toBe(200);
       const hiddenPhotoRes = await fetch(
-        `${origin}/api/discovery/hoi-an/reviews/${reviewId}/attachments/${photoId}`,
+        `${origin}/api/discovery/${hoiAn}/reviews/${reviewId}/attachments/${photoId}`,
       );
       expect(hiddenPhotoRes.status).toBe(404);
     });

@@ -18,7 +18,7 @@ Account cookies cover /api, allowing existing /api/trips alongside /api/v1 accou
 routes. Browser mutations require the configured Origin and X-Vivu-Request: 1.
 Correctly shaped Bearer-only requests without a Cookie header are exempt from
 those browser CSRF checks; protected routes still validate the live session.
-Mutations declaring a body require JSON content type, including Bearer requests.
+Mutations with a request body use JSON except for multipart review evidence uploads.
 Bodyless logout and Trip deletion do not require a Content-Type header. Any
 Cookie header retains the browser CSRF checks, even when Bearer credentials are supplied.
 
@@ -77,3 +77,17 @@ root `.env`. Keep them out of `VITE_` variables.
 `npm run test:maps` and `npm run test:maps:browser` exercise that UI; fixture success
 does not certify live Goong data or saved activities.
 No deployment, remote CI result or live-provider success is claimed here.
+
+## US017 and US018 · Reviews and ratings
+
+Apply migration `0007_reviews_and_attachments.sql` using `npm run db:migrate`.
+Explore loads public reviews and ratings by discovery record UUID. A signed-in
+Traveler can submit text and a rating alone. The optional multipart upload
+accepts JPEG, PNG or WebP and also accepts PDF for receipts. Images are
+re-encoded before storage. Only explicitly selected photos on published
+reviews are public. The private download requires the owner's session.
+
+Set `REVIEW_EVIDENCE_DIR` to choose a private local directory. The default is
+`.private-storage/review-evidence`. The provisional publication policy is
+`PUBLISHED`. Set `REVIEW_PUBLICATION_POLICY=SUBMITTED` to hold new reviews
+outside public results. See [verification and open decisions](specs/review-rating/acceptance-evidence.md).

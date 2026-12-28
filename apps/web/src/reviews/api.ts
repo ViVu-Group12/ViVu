@@ -15,9 +15,13 @@ export function createIdempotencyKey(): string {
   return `rev-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
-export async function listPlaceReviews(recordId: string): Promise<PublicReviewPage> {
+export async function listPlaceReviews(
+  recordId: string,
+  signal?: AbortSignal,
+): Promise<PublicReviewPage> {
   const data = await api<Partial<PublicReviewPage>>(
     `/discovery/${encodeURIComponent(recordId)}/reviews`,
+    { signal },
   );
   const reviews: PublicReview[] = Array.isArray(data?.reviews)
     ? data.reviews

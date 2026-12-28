@@ -36,7 +36,7 @@ Read [scope authority](../../_shared/business/scope-update.md), [business rules]
 
 ## Data and Interfaces
 
-See the shared [data model](../data-model.md) and proposed [API contract](../contracts/openapi.json). Author identity is derived from the session. Public review text and private supporting attachments have separate access boundaries.
+See the shared [data model](../data-model.md) and proposed [API contract](../contracts/openapi.json). Author identity is derived from the session. Uploads start private. Only photos explicitly selected in `publicEvidenceIds` may appear on a published review. The public attachment endpoint serves re-encoded images without source metadata. Receipts, PDFs and unselected photos remain owner-only.
 
 ## Dependencies
 
@@ -45,4 +45,4 @@ See the shared [data model](../data-model.md) and proposed [API contract](../con
 
 ## Success Criteria
 
-Every US017-AC scenario must be verified on an identified build with actual outcomes. Application tests are Not Run; documentation validation is not application acceptance evidence.
+Every US017-AC scenario must be verified on an identified build with actual outcomes. See [acceptance evidence](../acceptance-evidence.md) for application test results.

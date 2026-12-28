@@ -251,101 +251,10 @@
   flex-wrap: wrap;
 }
 
-.rev-summary-card {
-  background: #f4f9f6;
-  border: 1px solid #cde2d6;
-  border-radius: 12px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.rev-summary-header {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.rev-summary-header h4,
-.rev-list-block h4,
-.rev-claim-group h4 {
+.rev-list-block h4 {
   margin: 0;
   font-size: 0.86rem;
   color: #053b30;
-}
-
-.rev-summary-body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.rev-claim-group ul {
-  list-style: none;
-  margin: 6px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rev-claim-item {
-  background: #ffffff;
-  border: 1px solid #dce9e1;
-  border-radius: 8px;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.83rem;
-}
-
-.rev-claim-head {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  flex-wrap: wrap;
-}
-
-.rev-polarity {
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 999px;
-}
-
-.rev-polarity--positive {
-  background: #dff2e6;
-  color: #0e5a38;
-}
-
-.rev-polarity--negative {
-  background: #fde8e4;
-  color: #8b2319;
-}
-
-.rev-polarity--mixed {
-  background: #fef5e7;
-  color: #855200;
-}
-
-.rev-evidence-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.rev-evidence-btn {
-  border: 1px solid #b9d3c4;
-  border-radius: 6px;
-  background: #f4f9f6;
-  color: #053b30;
-  padding: 3px 8px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
 }
 
 .rev-state-note {

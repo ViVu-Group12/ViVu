@@ -418,7 +418,58 @@ describe('Live DiscoveryReviewsSection & CatalogReviews wiring (US017-US018)', (
     expect(requestedUrls.some((url) => url.includes('/review-summary'))).toBe(false);
   });
 
-  it('mounts optional review loading and submission inside Explore CatalogReviews without eager fetch', async () => {
+  it.each([401, 503])(
+    'keeps the text form usable after a live upload fails with %s',
+    async (status) => {
+      const empty = { reviews: [], count: 0, averageRating: null };
+      const mock = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json(empty))
+        .mockResolvedValueOnce(Response.json({ message: 'Upload failed' }, { status }))
+        .mockResolvedValueOnce(
+          status === 401
+            ? Response.json({}, { status })
+            : Response.json({
+                reviewId: 'r',
+                submissionStatus: 'SUBMITTED',
+                publicationState: 'PUBLISHED',
+              }),
+        )
+        .mockResolvedValueOnce(
+          Response.json({
+            reviews: [{ id: 'r', rating: 5, content: 'Good trip' }],
+            count: 1,
+            averageRating: 5,
+          }),
+        );
+      vi.stubGlobal('fetch', mock);
+      renderLiveReviews();
+      await screen.findByText(/No public reviews yet \(0 reviews\)/);
+      fireEvent.click(screen.getByRole('button', { name: '+ Write a review (optional)' }));
+      fireEvent.change(screen.getByLabelText('Your experience'), {
+        target: { value: 'Good trip' },
+      });
+      fireEvent.change(screen.getByLabelText(/Optional attachment file/), {
+        target: { files: [new File(['image'], 'image.png', { type: 'image/png' })] },
+      });
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        status === 401 ? 'Sign in to upload a file.' : 'Upload failed',
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Submit review' }));
+      if (status === 401)
+        expect(await screen.findByText('Sign in to submit a review.')).toHaveAttribute(
+          'role',
+          'alert',
+        );
+      else expect(await screen.findByText(/Your review has been recorded/)).toBeInTheDocument();
+      expect(JSON.parse(String(mock.mock.calls[2][1]?.body))).toEqual({
+        rating: 5,
+        content: 'Good trip',
+      });
+    },
+  );
+
+  it('mounts optional review loading and submission inside Explore CatalogReviews with automatic loading', async () => {
     const placeUuid = 'c33a0000-0000-4000-8000-000000000099';
     const fetchMock = vi.fn(async () =>
       Response.json({
@@ -437,11 +488,7 @@ describe('Live DiscoveryReviewsSection & CatalogReviews wiring (US017-US018)', (
       </I18nProvider>,
     );
 
-    // No eager mount fetch inside CatalogReviews (preserves PR #67 lazy-load contract)
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(screen.getByText('Reviews not loaded yet')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Load reviews' }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Great coffee!')).toBeInTheDocument();
     expect(screen.getByText('★ 5.0')).toBeInTheDocument();
   });

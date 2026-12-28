@@ -1,5 +1,4 @@
 import type { Language } from '../i18n/useI18n';
-import type { ClaimPolarity } from '../sprint3/types';
 
 export type BiText = { en: string; vi: string };
 
@@ -9,12 +8,6 @@ export function t(language: Language, entry: BiText): string {
 
 export function tx(language: Language, en: string, vi: string): string {
   return language === 'vi' ? vi : en;
-}
-
-export function translatePolarity(polarity: ClaimPolarity, language: Language): string {
-  if (polarity === 'POSITIVE') return tx(language, 'Positive', 'Tích cực');
-  if (polarity === 'NEGATIVE') return tx(language, 'Watch out', 'Cần lưu ý');
-  return tx(language, 'Mixed', 'Đa chiều');
 }
 
 export const reviewTranslations = {
@@ -83,10 +76,6 @@ export const reviewTranslations = {
     en: 'Unsupported file type (JPG, PNG, WebP, or PDF receipt only). You can still submit your review without an attachment.',
     vi: 'Định dạng tệp không được hỗ trợ (chỉ nhận JPG, PNG, WebP hoặc hóa đơn PDF). Bạn vẫn có thể gửi đánh giá mà không cần đính kèm.',
   },
-  pdfRequiresReceiptError: {
-    en: 'PDF files are only accepted as Receipt attachments. Switch attachment type to Receipt or submit without an attachment.',
-    vi: 'Tệp PDF chỉ được chấp nhận cho loại Hóa đơn. Hãy chọn loại Hóa đơn hoặc gửi đánh giá không đính kèm.',
-  },
   emptyFileError: {
     en: 'The selected file is empty. You can still submit your review without an attachment.',
     vi: 'Tệp đã chọn đang trống. Bạn vẫn có thể gửi đánh giá mà không cần đính kèm.',
@@ -118,21 +107,6 @@ export const reviewTranslations = {
   submitting: { en: 'Submitting…', vi: 'Đang gửi…' },
   submitButton: { en: 'Submit review', vi: 'Gửi đánh giá' },
   cancelButton: { en: 'Cancel', vi: 'Bỏ qua' },
-  summaryTitle: { en: 'Evidence-linked review summary', vi: 'Tóm tắt đánh giá có dẫn chứng' },
-  updatedPrefix: { en: 'Updated', vi: 'Cập nhật' },
-  noReviewsSummaryNote: {
-    en: 'Not enough public reviews yet to generate a summary for this place.',
-    vi: 'Chưa có đủ đánh giá công khai để tạo bản tóm tắt cho địa điểm này.',
-  },
-  unavailableSummaryNote: {
-    en: 'Review summary is temporarily unavailable. You can still read all public reviews below.',
-    vi: 'Bản tóm tắt tạm thời chưa khả dụng. Bạn vẫn có thể xem toàn bộ đánh giá công khai bên dưới.',
-  },
-  overviewTitle: { en: 'Overview', vi: 'Tổng quan' },
-  prosTitle: { en: 'Common pros', vi: 'Điểm cộng phổ biến' },
-  consTitle: { en: 'Common cons', vi: 'Điểm trừ thường gặp' },
-  notableTitle: { en: 'Notable details', vi: 'Chi tiết đáng chú ý' },
-  viewEvidencePrefix: { en: 'View evidence #', vi: 'Xem dẫn chứng #' },
   emptyReviewsList: {
     en: 'No public reviews yet. Be the first to share your experience (optional).',
     vi: 'Chưa có đánh giá công khai nào. Hãy là người đầu tiên chia sẻ trải nghiệm (tùy chọn).',

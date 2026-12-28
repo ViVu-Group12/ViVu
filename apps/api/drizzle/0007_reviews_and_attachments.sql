@@ -10,12 +10,11 @@ CREATE TABLE "review_attachments" (
 	"upload_status" text DEFAULT 'UPLOADING' NOT NULL,
 	"is_public" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "review_attachments_review_id_id_key" UNIQUE("review_id","id"),
 	CONSTRAINT "review_attachments_kind_check" CHECK (kind in ('RECEIPT','PHOTO')),
 	CONSTRAINT "review_attachments_storage_check" CHECK (char_length(btrim(private_storage_reference)) > 0),
 	CONSTRAINT "review_attachments_size_check" CHECK (size_bytes >= 0),
 	CONSTRAINT "review_attachments_status_check" CHECK (upload_status in ('UPLOADING','COMPLETED','FAILED')),
-	CONSTRAINT "review_attachments_public_photo_check" CHECK (not is_public or kind = 'PHOTO')
+	CONSTRAINT "review_attachments_public_photo_check" CHECK (not is_public or (kind = 'PHOTO' and detected_format is not null and detected_format in ('image/jpeg','image/png','image/webp')))
 );
 --> statement-breakpoint
 CREATE TABLE "reviews" (
@@ -30,6 +29,7 @@ CREATE TABLE "reviews" (
 	"submission_key" text,
 	"payload_hash" text,
 	CONSTRAINT "reviews_discovery_record_id_check" CHECK (char_length(btrim(discovery_record_id)) between 1 and 1024),
+	CONSTRAINT "reviews_publication_state_check" CHECK (publication_state in ('PUBLISHED','SUBMITTED','HIDDEN','REJECTED','REMOVED')),
 	CONSTRAINT "reviews_rating_check" CHECK (rating between 1 and 5),
 	CONSTRAINT "reviews_content_check" CHECK (char_length(btrim(content)) > 0),
 	CONSTRAINT "reviews_evidence_version_check" CHECK (evidence_version >= 0)

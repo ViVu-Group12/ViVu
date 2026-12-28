@@ -1,6 +1,6 @@
 # Local Database Setup & Drizzle ORM Developer Guide
 
-This guide describes how to run and manage the ViVu PostgreSQL database locally, how Drizzle ORM is integrated into the backend architecture, and how developers write queries and migrations. For the complete 20-table schema diagram and constraint reference, see [Database ERD](./database-erd.md).
+This guide describes how to run and manage the ViVu PostgreSQL database locally, how Drizzle ORM is integrated into the backend architecture, and how developers write queries and migrations.
 
 ---
 
@@ -237,8 +237,7 @@ and `0003_discovery_catalog.sql` (`discovery_records`), `0004_content_moderation
 (`decision_audit` and `review_set_versions`), `0005_trip_invitations.sql`
 (`trip_invitations`), `0006_budget_expenses.sql` (`expenses` and `expense_shares`),
 and `0007_reviews_and_attachments.sql` (`reviews` and `review_attachments`, including `is_public`).
-The resulting schema has **20 active tables** and **eight Drizzle journal entries** (see
-[Database ERD](./database-erd.md)). Data normalization, session revocation and PostgreSQL
+The resulting schema has **20 active tables** and **eight Drizzle journal entries**. Data normalization, session revocation and PostgreSQL
 identity-trigger SQL remain custom migration steps. Drizzle's native
 migrator executes new migrations and writes `drizzle.__drizzle_migrations`.
 

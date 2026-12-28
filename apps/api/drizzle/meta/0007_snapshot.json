@@ -920,13 +920,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "review_attachments_review_id_id_key": {
-          "name": "review_attachments_review_id_id_key",
-          "nullsNotDistinct": false,
-          "columns": ["review_id", "id"]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "review_attachments_kind_check": {
@@ -947,7 +941,7 @@
         },
         "review_attachments_public_photo_check": {
           "name": "review_attachments_public_photo_check",
-          "value": "not is_public or kind = 'PHOTO'"
+          "value": "not is_public or (kind = 'PHOTO' and detected_format is not null and detected_format in ('image/jpeg','image/png','image/webp'))"
         }
       },
       "isRLSEnabled": false
@@ -1136,6 +1130,10 @@
         "reviews_evidence_version_check": {
           "name": "reviews_evidence_version_check",
           "value": "evidence_version >= 0"
+        },
+        "reviews_publication_state_check": {
+          "name": "reviews_publication_state_check",
+          "value": "publication_state in ('PUBLISHED','SUBMITTED','HIDDEN','REJECTED','REMOVED')"
         }
       },
       "isRLSEnabled": false

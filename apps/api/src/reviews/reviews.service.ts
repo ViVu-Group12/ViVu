@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -59,13 +58,6 @@ export type SubmitReviewResult = {
 export type UploadEvidenceResult = {
   evidenceId: string;
   uploadStatus: 'COMPLETE';
-};
-
-export type RemovalResult = {
-  reviewId: string;
-  discoveryRecordId: string;
-  publicationState: PublicationState;
-  evidenceVersion: number;
 };
 
 const ALLOWED_PUBLIC_PHOTO_MIMES = new Set<string>(['image/jpeg', 'image/png', 'image/webp']);
@@ -126,7 +118,7 @@ function calculateAverageRating(ratings: number[]): number | null {
 /**
  * Evaluates initial publication state separately from review submission.
  * Attachment presence never influences publication eligibility or grants verification.
- * Supporting evidence always remains private regardless of the review's publication state.
+ * Only explicitly consented photos can accompany a published review.
  */
 export function evaluateInitialPublicationPolicy(): PublicationState {
   const configured = process.env.REVIEW_PUBLICATION_POLICY?.trim().toUpperCase();
@@ -138,21 +130,11 @@ export function evaluateInitialPublicationPolicy(): PublicationState {
 
 @Injectable()
 export class ReviewsService {
-  private readonly summaryInvalidations = new Map<string, number>();
-
   constructor(
     private readonly db: Database,
     private readonly catalog: DiscoveryRecordCatalog,
     private readonly storage: PrivateEvidenceStorage,
   ) {}
-
-  getSummaryInvalidationCount(recordId: string): number {
-    return this.summaryInvalidations.get(recordId) ?? 0;
-  }
-
-  private invalidateSummary(recordId: string): void {
-    this.summaryInvalidations.set(recordId, (this.summaryInvalidations.get(recordId) ?? 0) + 1);
-  }
 
   async uploadEvidence(
     principal: Principal,
@@ -177,8 +159,8 @@ export class ReviewsService {
       });
     }
 
-    const detected = detectAndValidateEvidenceFile(file.buffer, kind);
-    const privateStorageReference = await this.storage.store(file.buffer, detected.extension);
+    const detected = await detectAndValidateEvidenceFile(file.buffer, kind);
+    const privateStorageReference = await this.storage.store(detected.buffer, detected.extension);
 
     try {
       const [created] = await this.db.orm
@@ -189,7 +171,7 @@ export class ReviewsService {
           kind,
           privateStorageReference,
           detectedFormat: detected.format,
-          sizeBytes: file.buffer.length,
+          sizeBytes: detected.buffer.length,
           uploadStatus: 'COMPLETED',
         })
         .returning({ id: reviewAttachments.id });
@@ -282,7 +264,7 @@ export class ReviewsService {
     const initialPublicationState = evaluateInitialPublicationPolicy();
 
     try {
-      const outcome = await this.db.ormTransaction(async (tx) => {
+      return await this.db.ormTransaction(async (tx) => {
         // Serialize concurrent requests for the same (author, Idempotency-Key) before reading
         // or locking attachments so retries with attachments return the original reviewId.
         await tx.execute(
@@ -310,12 +292,9 @@ export class ReviewsService {
             });
           }
           return {
-            result: {
-              reviewId: existing.id,
-              submissionStatus: 'SUBMITTED' as const,
-              publicationState: existing.publicationState as PublicationState,
-            },
-            created: false,
+            reviewId: existing.id,
+            submissionStatus: 'SUBMITTED' as const,
+            publicationState: existing.publicationState as PublicationState,
           };
         }
 
@@ -436,19 +415,11 @@ export class ReviewsService {
         }
 
         return {
-          result: {
-            reviewId: created.id,
-            submissionStatus: 'SUBMITTED' as const,
-            publicationState: created.publicationState as PublicationState,
-          },
-          created: true,
+          reviewId: created.id,
+          submissionStatus: 'SUBMITTED' as const,
+          publicationState: created.publicationState as PublicationState,
         };
       });
-
-      if (outcome.created && outcome.result.publicationState === PUBLIC_ELIGIBLE_STATE) {
-        this.invalidateSummary(recordId);
-      }
-      return outcome.result;
     } catch (error) {
       if (isUniqueViolation(error)) {
         const existingRows = await this.db.orm
@@ -654,104 +625,5 @@ export class ReviewsService {
       contentType,
       filename: `attachment-${attachment.id}.${extension}`,
     };
-  }
-
-  async removeReview(principal: Principal, reviewId: string): Promise<RemovalResult> {
-    const updated = await this.db.ormTransaction(async (tx) => {
-      const existing = await tx
-        .select({
-          id: reviews.id,
-          authorUserId: reviews.authorUserId,
-          discoveryRecordId: reviews.discoveryRecordId,
-        })
-        .from(reviews)
-        .where(eq(reviews.id, reviewId))
-        .for('update');
-
-      if (existing.length === 0) {
-        throw new NotFoundException({
-          code: 'REVIEW_NOT_FOUND',
-          message: 'Review not found.',
-        });
-      }
-
-      if (existing[0].authorUserId !== principal.id && principal.role !== 'ADMIN') {
-        throw new ForbiddenException({
-          code: 'FORBIDDEN',
-          message: 'Only the review author or an administrator can remove this review.',
-        });
-      }
-
-      const [next] = await tx
-        .update(reviews)
-        .set({
-          publicationState: 'REMOVED',
-          evidenceVersion: sql`${reviews.evidenceVersion} + 1`,
-        })
-        .where(eq(reviews.id, reviewId))
-        .returning({
-          id: reviews.id,
-          discoveryRecordId: reviews.discoveryRecordId,
-          publicationState: reviews.publicationState,
-          evidenceVersion: reviews.evidenceVersion,
-        });
-
-      return next;
-    });
-
-    this.invalidateSummary(updated.discoveryRecordId);
-    return {
-      reviewId: updated.id,
-      discoveryRecordId: updated.discoveryRecordId,
-      publicationState: updated.publicationState as PublicationState,
-      evidenceVersion: updated.evidenceVersion,
-    };
-  }
-
-  /**
-   * Produces a single consistent REPEATABLE READ snapshot of eligible public review text
-   * and dates for AI summary consumers (US021), strictly excluding private evidence.
-   */
-  async getPublicSummaryInputs(recordId: string): Promise<{
-    recordId: string;
-    evidenceVersion: number;
-    excerpts: Array<{ id: string; rating: number; content: string; submittedAt: string }>;
-  }> {
-    await this.catalog.assertAvailableAsync(recordId);
-
-    return this.db.transaction(async (client) => {
-      await client.query('set transaction isolation level repeatable read read only');
-
-      const versionRes = await client.query<{ total_version: number }>(
-        `select coalesce(sum(evidence_version), 0)::int as total_version
-         from reviews
-         where discovery_record_id = $1`,
-        [recordId],
-      );
-
-      const reviewsRes = await client.query<{
-        id: string;
-        rating: number;
-        content: string;
-        submitted_at: string | Date;
-      }>(
-        `select id, rating, content, submitted_at
-         from reviews
-         where discovery_record_id = $1 and publication_state = $2
-         order by submitted_at desc, id desc`,
-        [recordId, PUBLIC_ELIGIBLE_STATE],
-      );
-
-      return {
-        recordId,
-        evidenceVersion: versionRes.rows[0]?.total_version ?? 0,
-        excerpts: reviewsRes.rows.map((row) => ({
-          id: row.id,
-          rating: row.rating,
-          content: row.content,
-          submittedAt: new Date(row.submitted_at).toISOString(),
-        })),
-      };
-    });
   }
 }

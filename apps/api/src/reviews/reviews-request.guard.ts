@@ -11,7 +11,8 @@ export class ReviewsRequestGuard implements CanActivate {
   async canActivate(context: ExecutionContext) {
     // SessionGuard runs first, so anonymous requests cannot consume authenticated quota.
     const request = context.switchToHttp().getRequest<Request & { principal: Principal }>();
-    const isUpload = request.path.toLowerCase().endsWith('/review-evidence');
+    const normalizedPath = request.path.toLowerCase().replace(/\/+$/, '');
+    const isUpload = normalizedPath.endsWith('/review-evidence');
     const accountGroup = isUpload ? 'reviewEvidenceUpload' : 'reviewSubmit';
     const ipGroup = isUpload ? 'reviewEvidenceUploadIp' : 'reviewSubmitIp';
     await this.limits.check(accountGroup, `account:${request.principal.id}`);
