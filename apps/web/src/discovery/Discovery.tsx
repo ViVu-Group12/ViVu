@@ -1,5 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type MutableRefObject } from 'react';
 import { api } from '../api';
+import {
+  dedupeSearchItems,
+  describeActiveFilters,
+  fromNaturalFilters,
+} from '../explore/sharedDiscoveryState';
 import type {
   Block,
   Filters,
@@ -411,35 +416,66 @@ export function Discovery({
   anchor,
   onUseArea,
   initialQuestion = '',
+  sharedFilters,
+  onSharedFiltersChange,
+  onAiResult,
+  stateRevisionRef,
+  onBumpRevision,
 }: {
   anchor: string;
   onUseArea: (region: string) => void;
   initialQuestion?: string;
+  sharedFilters?: Filters;
+  onSharedFiltersChange?: (next: Filters, options?: { fromAi?: boolean }) => void;
+  onAiResult?: (
+    result: SearchResult | null,
+    meta: { filters: Filters; failed?: boolean; errorMessage?: string },
+  ) => void;
+  stateRevisionRef?: MutableRefObject<number>;
+  onBumpRevision?: () => number;
 }) {
   const [question, setQuestion] = useState(() => initialQuestion.slice(0, 500));
   const [latest, setLatest] = useState<SearchResult>();
-  const [filters, setFilters] = useState<Filters>({});
+  const [localFilters, setLocalFilters] = useState<Filters>({});
+  const filters = sharedFilters ?? localFilters;
+  const setFilters = (next: Filters, fromAi = false) => {
+    if (onSharedFiltersChange) onSharedFiltersChange(next, { fromAi });
+    else setLocalFilters(next);
+  };
   const [thread, setThread] = useState<string[]>([]);
   const [selected, setSelected] = useState<SearchItem>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [allergenReview, setAllergenReview] = useState(false);
-  const pending = useRef(false);
+  const localRevisionRef = useRef(0);
+  const activeRevisionRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const readRevision = () => (stateRevisionRef ?? localRevisionRef).current;
+  const bumpRevision = () => {
+    if (onBumpRevision) return onBumpRevision();
+    localRevisionRef.current += 1;
+    return localRevisionRef.current;
+  };
   const items = new Map(latest?.items.map((item) => [item.id, item]) ?? []);
 
   async function search(request: SearchRequest) {
-    if (pending.current) return;
-    pending.current = true;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const requestRevision = bumpRevision();
+    activeRevisionRef.current = requestRevision;
     setBusy(true);
     setError('');
     try {
-      const next = await api<SearchResult>(
+      const raw = await api<SearchResult>(
         '/discovery/search',
-        { method: 'POST', body: JSON.stringify(request) },
+        { method: 'POST', body: JSON.stringify(request), signal: controller.signal },
         isDiscoveryFallback,
       );
+      if (controller.signal.aborted || requestRevision !== readRevision()) return;
+      const next: SearchResult = { ...raw, items: dedupeSearchItems(raw.items) };
       setLatest(next);
-      setFilters(next.interpretedFilters);
+      setFilters(next.interpretedFilters, true);
       setAllergenReview(
         next.blocks.some((block) => block.type === 'question' && block.field === 'allergen'),
       );
@@ -452,11 +488,20 @@ export function Discovery({
         setThread((previous) => [...previous.slice(-2), request.query!]);
         setQuestion('');
       }
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Discovery request failed.');
+      const noticeMessage = next.blocks.find((block) => block.type === 'notice')?.text;
+      onAiResult?.(next, {
+        filters: next.interpretedFilters,
+        failed: next.status === 'unavailable',
+        ...(next.status === 'unavailable' && noticeMessage ? { errorMessage: noticeMessage } : {}),
+      });
+    } catch (err) {
+      if (controller.signal.aborted || requestRevision !== readRevision()) return;
+      const message = err instanceof Error ? err.message : 'Discovery request failed.';
+      setLatest(undefined);
+      setError(message);
+      onAiResult?.(null, { filters, failed: true, errorMessage: message });
     } finally {
-      pending.current = false;
-      setBusy(false);
+      if (activeRevisionRef.current === requestRevision) setBusy(false);
     }
   }
 
@@ -497,16 +542,23 @@ export function Discovery({
   }
 
   function reset() {
+    abortControllerRef.current?.abort();
+    bumpRevision();
     setThread([]);
-    setFilters({});
+    setFilters({}, false);
     setLatest(undefined);
     setSelected(undefined);
     setQuestion('');
     setAllergenReview(false);
     setError('');
+    setBusy(false);
+    onAiResult?.(null, { filters: {} });
   }
 
   const embed = selected ? embedPlace(selected) : undefined;
+  const activeFilterSummary = latest
+    ? describeActiveFilters(fromNaturalFilters(latest.interpretedFilters))
+    : [];
   return (
     <section className="panel discovery-panel" aria-labelledby="discovery-title" id="discovery">
       <div className="section-title">
@@ -563,7 +615,10 @@ export function Discovery({
       )}
       <FilterForm
         value={filters}
-        update={setFilters}
+        update={(next) => {
+          bumpRevision();
+          setFilters(next, false);
+        }}
         busy={busy}
         submit={submitFilters}
         awaiting={latest?.requiresClarification ?? false}
@@ -578,6 +633,9 @@ export function Discovery({
         <div className="discovery-layout">
           <div aria-live="polite">
             <h3>{labels[latest.status]}</h3>
+            {activeFilterSummary.length > 0 && (
+              <p className="discovery-unknown">Filters used: {activeFilterSummary.join(' · ')}</p>
+            )}
             {latest.status === 'no_matches' && (
               <p>Try another area or edit the filters. Known conflicts remain excluded.</p>
             )}

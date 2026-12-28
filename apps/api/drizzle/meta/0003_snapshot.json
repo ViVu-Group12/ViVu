@@ -1,5 +1,5 @@
 {
-  "id": "f91e6f01-930e-4493-a953-be275b9493a5",
+  "id": "6f698233-0146-4915-b52a-10960fe26074",
   "prevId": "b7a1e518-e536-4414-b79f-1aba681d25dd",
   "version": "7",
   "dialect": "postgresql",
@@ -147,6 +147,180 @@
       },
       "isRLSEnabled": false
     },
+    "public.discovery_records": {
+      "name": "discovery_records",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "region": {
+          "name": "region",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lat": {
+          "name": "lat",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lng": {
+          "name": "lng",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "categories": {
+          "name": "categories",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "indicative_price": {
+          "name": "indicative_price",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "website_url": {
+          "name": "website_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_url": {
+          "name": "source_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fetched_at": {
+          "name": "fetched_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_updated_at": {
+          "name": "source_updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "eligible": {
+          "name": "eligible",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "search_text": {
+          "name": "search_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "discovery_region_kind_idx": {
+          "name": "discovery_region_kind_idx",
+          "columns": [
+            {
+              "expression": "region",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "discovery_records_provider_id_unique": {
+          "name": "discovery_records_provider_id_unique",
+          "nullsNotDistinct": false,
+          "columns": ["provider_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "discovery_kind_check": {
+          "name": "discovery_kind_check",
+          "value": "kind in ('DESTINATION','FOOD','RESTAURANT','HOTEL')"
+        },
+        "discovery_coordinates_check": {
+          "name": "discovery_coordinates_check",
+          "value": "lat between 8 and 24 and lng between 102 and 118"
+        },
+        "discovery_price_check": {
+          "name": "discovery_price_check",
+          "value": "indicative_price is null or indicative_price >= 0"
+        },
+        "discovery_name_check": {
+          "name": "discovery_name_check",
+          "value": "char_length(btrim(name)) between 1 and 500"
+        },
+        "discovery_region_check": {
+          "name": "discovery_region_check",
+          "value": "char_length(btrim(region)) > 0"
+        },
+        "discovery_provider_id_check": {
+          "name": "discovery_provider_id_check",
+          "value": "char_length(btrim(provider_id)) > 0"
+        },
+        "discovery_source_url_check": {
+          "name": "discovery_source_url_check",
+          "value": "source_url ~* '^https?://[^[:space:][:cntrl:]]+$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.google_auth_flows": {
       "name": "google_auth_flows",
       "schema": "",
@@ -260,121 +434,6 @@
         "google_identities_subject_check": {
           "name": "google_identities_subject_check",
           "value": "char_length(\"google_identities\".\"subject\") between 1 and 255"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.provider_profiles": {
-      "name": "provider_profiles",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "owner_user_id": {
-          "name": "owner_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "business_name": {
-          "name": "business_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "contact_email": {
-          "name": "contact_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "website_url": {
-          "name": "website_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "phone": {
-          "name": "phone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "photo_urls": {
-          "name": "photo_urls",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "ARRAY[]::text[]"
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'DRAFT'"
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "last_decision_reason": {
-          "name": "last_decision_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "provider_profiles_owner_user_id_users_id_fk": {
-          "name": "provider_profiles_owner_user_id_users_id_fk",
-          "tableFrom": "provider_profiles",
-          "tableTo": "users",
-          "columnsFrom": ["owner_user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "provider_profiles_owner_user_id_unique": {
-          "name": "provider_profiles_owner_user_id_unique",
-          "nullsNotDistinct": false,
-          "columns": ["owner_user_id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "provider_profiles_status_check": {
-          "name": "provider_profiles_status_check",
-          "value": "\"provider_profiles\".\"status\" in ('DRAFT', 'PENDING', 'APPROVED', 'REJECTED')"
-        },
-        "provider_profiles_version_check": {
-          "name": "provider_profiles_version_check",
-          "value": "\"provider_profiles\".\"version\" >= 1"
         }
       },
       "isRLSEnabled": false

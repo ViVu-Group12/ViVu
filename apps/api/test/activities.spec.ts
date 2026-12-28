@@ -443,13 +443,13 @@ databaseDescribe('activity migration upgrade', () => {
         await readFile(resolve(ROOT, 'apps/api/drizzle/meta/_journal.json'), 'utf8'),
       );
       const migrations = journal.entries as { tag: string; when: number }[];
-      const schedulingIndex = migrations.findIndex(
+      const activityIndex = migrations.findIndex(
         (entry) => entry.tag === '0002_daily_activity_scheduling',
       );
-      expect(schedulingIndex).toBeGreaterThan(0);
-      const entries = migrations.slice(0, schedulingIndex);
+      expect(activityIndex).toBe(2);
+      const entries = migrations.slice(0, activityIndex);
       expect(entries.map((entry) => entry.tag)).toEqual(['0000_broken_ironclad', '0001_accounts']);
-      expect(migrations[schedulingIndex].when).toBeGreaterThan(entries.at(-1)!.when);
+      expect(migrations[activityIndex].when).toBeGreaterThan(entries.at(-1)!.when);
       await old.pool.query(
         'create schema drizzle; create table drizzle.__drizzle_migrations(id serial primary key,hash text not null,created_at bigint)',
       );

@@ -108,3 +108,33 @@ Goong requests. Run `npm run test:maps` and `npm run test:maps:browser` for its
 automated checks. The browser command starts its own fixture server. This harness
 checks UI behavior and cannot establish live provider or persisted scheduling
 success. Full application browser checks still require isolated databases.
+
+## Issue #35 — US007 local acceptance evidence
+
+Branch: `feat/35-itinerary-order-preview`.
+Date: `2026-12-24`.
+Source build SHA-256: `5bb944290f6024c91529727e7b19ce60a3b892e48cb082fd1449433fd6e80ee9`.
+Environment: Local review verification on Linux (mocked `OrderingSuggestionProvider` / mocked `fetch` for OpenAI unit boundary; no local PostgreSQL listening on `127.0.0.1:55432` during this follow-up pass, so DB-backed Jest cases in `activity-ordering.spec.ts` await re-run against PostgreSQL/CI). Prior PR #76 CI run `50426959323` on `2c9b773` passed `20/20` API suites (`230/230` tests, `0` skipped) on PostgreSQL 16. Live `api.openai.com` calls remain unverified under OP13.
+
+| Check | Actual outcome |
+|---|---|
+| `python3 tools/validate_docs.py` | Exit0: 155 Markdown files, 10 features, 23 user stories, 169 acceptance scenarios, 10 contracts passed. |
+| `python3 tools/test_validate_docs.py` | Exit0: 4/4 validator regression tests passed. |
+| `npm run format:check` | Exit0: all matched files conform to Prettier. |
+| `npm run lint` | Exit0: 0 errors, 2 pre-existing warnings (`VietnamMap.tsx`, `maps-review/main.tsx`). |
+| `npm run typecheck` | Exit0 across `@vivu/api` and `@vivu/web`. |
+| `npm test -w @vivu/web` (`happy-dom`) | Exit0: 10/10 files passed, 56/56 tests passed (`ItineraryOrdering.spec.tsx` 5/5). |
+| `npm test -w @vivu/api -- test/activity-ordering.spec.ts` | Exit0 (no `TEST_DATABASE_URL` locally): 1 passed (`OpenAiOrderingSuggestionProvider` unit boundary), 7 DB-backed tests skipped locally (re-run on PostgreSQL/CI required for new assertions). |
+| `npm run build` | Exit0: `@vivu/api` and `@vivu/web` built cleanly. |
+
+## US007 scenario mapping
+
+| Scenario | Verification and actual result |
+|---|---|
+| US007-AC01 | Pass (API DB suite verified on CI `2c9b773`; extended prompt-only/boundary/zero-mutation assertions added in `5bb94429...` awaiting PostgreSQL/CI re-run; UI `ItineraryOrdering.spec.tsx` Pass on `5bb94429...`). Rejects empty, single, duplicate, unknown, prompt-only, over-limit, and extra-property requests with `400` without calling the provider or mutating DB rows. |
+| US007-AC02 | Pass (`activity-ordering.spec.ts` on CI `2c9b773` + `ItineraryOrdering.spec.tsx` on `5bb94429...`). Valid selected IDs return a read-only `OrderingPreview` with exact IDs, `baseVersion`, rationale, warnings, and optional `routeHints` with unchanged `itineraryVersion`. |
+| US007-AC03 | Pass (`activity-ordering.spec.ts` on CI `2c9b773` + `ItineraryOrdering.spec.tsx` UI alert check on `5bb94429...`). Unknown, omitted, duplicate, blank-rationale, and unexpected-property outputs return `400 INVALID_ORDERING_OUTPUT` without modifying the day. |
+| US007-AC04 | Pass (`activity-ordering.spec.ts` on CI `2c9b773` + `ItineraryOrdering.spec.tsx` on `5bb94429...`). Preview dismissal triggers zero `PATCH` writes, and `503 ORDERING_ASSISTANCE_UNAVAILABLE` leaves manual **Move up / Move down** and `PATCH /activity-order` functional. |
+| US007-AC05 | Pass (`activity-ordering.spec.ts` on CI `2c9b773` + `ItineraryOrdering.spec.tsx` DOM-order check on `5bb94429...`; duplicate-position fallback & selected-version assertions added in `5bb94429...` awaiting PostgreSQL/CI re-run). Editor/Owner confirmation atomically reorders selected slots, increments `itineraryVersion` and selected `Activity.version`, and preserves unselected positions/versions/dates/times. |
+| US007-AC06 | Pass (`activity-ordering.spec.ts` on CI `2c9b773` + `ItineraryOrdering.spec.tsx` on `5bb94429...`; same-trip cross-day ID & zero-mutation assertions added in `5bb94429...` awaiting PostgreSQL/CI re-run). Enforces Viewer (`403`), outsider (`404`), foreign day (`404`), cross-day ID (`400`), mismatched permutation (`400`), stale version (`409 STALE_ITINERARY`), untrusted CSRF `Origin` (`403`), concurrent same-version `PATCH` (`[200, 409]`), and per-account/per-IP rate limits (`429`). |
+| US007-AC07 | Pass (`activity-ordering.spec.ts` on CI `2c9b773` + `ItineraryOrdering.spec.tsx` on `5bb94429...`). Manual ordering via `PATCH /activity-order` succeeds when `ORDERING_SUGGESTION_PROVIDER` is omitted (`OPENAI_API_KEY` / model unset). |

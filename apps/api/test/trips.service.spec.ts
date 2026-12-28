@@ -182,13 +182,18 @@ describe('TripsService US003/US004', () => {
       endDate: '2026-12-01',
       timezone: 'Asia/Ho_Chi_Minh',
       version: 0,
+      role: 'OWNER',
     };
-    const { service } = harness([{ rows: [{ total: 5 }] }, { rows: [trip] }]);
+    const { service } = harness([
+      { rows: [{ total: 5 }] },
+      { rows: [trip] },
+      { rows: [[tripId, 2]] },
+    ]);
     await expect(service.list(ownerId, 1, 20)).resolves.toEqual({
       page: 1,
       pageSize: 20,
       total: 5,
-      items: [trip],
+      items: [{ ...trip, memberCount: 2 }],
     });
   });
 
@@ -286,7 +291,11 @@ describe('TripsService US003/US004', () => {
   });
 
   it('deletes only the locked selected Trip', async () => {
-    const { service, query } = harness([{ rows: [{ owner_id: ownerId }] }, { rows: [] }]);
+    const { service, query } = harness([
+      { rows: [{ owner_id: ownerId }] },
+      { rows: [] },
+      { rows: [] },
+    ]);
     await expect(service.remove(ownerId, tripId, tripId)).resolves.toBeUndefined();
     const deleteCall = query.mock.calls.find((call) => {
       const text = typeof call[0] === 'string' ? call[0] : (call[0] as any)?.text;

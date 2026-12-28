@@ -17,6 +17,16 @@ const files = existsSync(environmentFile) ? parseEnv(readFileSync(environmentFil
 for (const [key, value] of Object.entries(files))
   if (process.env[key] === undefined) process.env[key] = value;
 
+export function reviewSummarySettings() {
+  return {
+    model:
+      process.env.VIVU_REVIEW_SUMMARY_MODEL?.trim() ||
+      process.env.OPENAI_MODEL?.trim() ||
+      'gpt-5.4-mini',
+    key: process.env.OPENAI_API_KEY?.trim(),
+  };
+}
+
 export function settings() {
   const origin = process.env.APP_ORIGIN ?? 'http://127.0.0.1:5173';
   if (new URL(origin).origin !== origin || !/^https?:/.test(origin))

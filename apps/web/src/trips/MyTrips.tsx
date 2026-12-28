@@ -4,6 +4,8 @@ import type { PlannerTrip } from './types';
 import { tripCover, tripDates, tripStatus } from './presentation';
 import arrow from '../assets/planner/arrow-right.svg';
 import { useFeatureNotice } from './futureFeature';
+import { JoinTripByCode } from '../collaboration/JoinTripByCode';
+import type { TripMemberRecord } from '../collaboration/api';
 
 export function MyTrips({
   trips,
@@ -17,6 +19,8 @@ export function MyTrips({
   onEdit,
   onDelete,
   onRefresh,
+  onJoined,
+  onExpired,
 }: {
   trips: PlannerTrip[];
   user?: User;
@@ -29,9 +33,12 @@ export function MyTrips({
   onEdit: (trip: PlannerTrip) => void;
   onDelete: (trip: PlannerTrip) => void;
   onRefresh: () => void;
+  onJoined?: (member: TripMemberRecord) => Promise<void> | void;
+  onExpired?: () => void;
 }) {
   const showFeature = useFeatureNotice();
   const [tab, setTab] = useState<'upcoming' | 'completed' | 'saved'>('upcoming');
+  const [joinOpen, setJoinOpen] = useState(false);
   const upcoming = trips.filter((t) => tripStatus(t) !== 'Completed'),
     completed = trips.filter((t) => tripStatus(t) === 'Completed');
   const list = tab === 'completed' ? completed : upcoming;
@@ -42,10 +49,30 @@ export function MyTrips({
           <h1>My Trips</h1>
           <p>Manage your upcoming itineraries, shared group budgets and saved stops.</p>
         </div>
-        <button className="planner-primary" onClick={onNew} disabled={saving}>
-          + Plan New Trip
-        </button>
+        <div className="planner-heading-actions">
+          <button
+            type="button"
+            className="planner-secondary"
+            aria-expanded={joinOpen}
+            onClick={() => setJoinOpen((open) => !open)}
+            disabled={saving}
+          >
+            Join with Code
+          </button>
+          <button className="planner-primary" onClick={onNew} disabled={saving}>
+            + Plan New Trip
+          </button>
+        </div>
       </div>
+      {joinOpen && (
+        <JoinTripByCode
+          onJoined={async (member) => {
+            await onJoined?.(member);
+          }}
+          onExpired={onExpired}
+          onClose={() => setJoinOpen(false)}
+        />
+      )}
       <div className="planner-tabs-stats">
         <div className="planner-tabs" role="tablist" aria-label="Trip lists">
           <button role="tab" aria-selected={tab === 'upcoming'} onClick={() => setTab('upcoming')}>
@@ -183,8 +210,8 @@ export function MyTrips({
         <div>
           <strong>Planning with friends or family?</strong>
           <p>
-            Invite group members by link to co-edit your map schedule and split expenses
-            automatically in VND.
+            Invite group members with a 6-character code to co-edit your map schedule and split
+            expenses automatically in VND.
           </p>
         </div>
         <button className="planner-primary" onClick={() => showFeature('group')}>

@@ -104,10 +104,10 @@ describe('Goong Vietnam map', () => {
     vi.stubGlobal('fetch', upstream);
     render(<VietnamMap />);
     act(() => sdk.events.load());
-    for (const name of ['All places', 'Restaurants', 'Cafes', 'Hotels', 'Attractions']) {
+    for (const name of ['Destination', 'Local food', 'Restaurant', 'Hotel']) {
       expect(screen.getByRole('button', { name })).toBeDisabled();
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Cafes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Local food' }));
     expect(upstream).not.toHaveBeenCalled();
   });
   it('refreshes results for another trip even when its query is identical', async () => {
@@ -187,9 +187,9 @@ describe('Goong Vietnam map', () => {
     const selected = vi.fn();
     const view = render(<VietnamMap onSelectPlace={selected} categoryFiltersEnabled />);
     act(() => sdk.events.load());
-    fireEvent.click(screen.getByRole('button', { name: 'Cafes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Local food' }));
     await waitFor(() => expect(sdk.coordinates).toHaveBeenCalledWith([105.85, 21.03]));
-    expect(String(upstream.mock.calls[0][0])).toContain('category=cafes');
+    expect(String(upstream.mock.calls[0][0])).toContain('category=local-food');
     expect(String(upstream.mock.calls[0][0])).toContain('lat=21.0285');
     expect(selected).not.toHaveBeenCalled();
     expect(screen.getByText(/Keyword matches/)).toBeInTheDocument();

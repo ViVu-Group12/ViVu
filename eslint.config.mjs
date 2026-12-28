@@ -67,5 +67,30 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
     },
   },
+  {
+    files: ['apps/*/src/**/*.{ts,tsx}'],
+    ignores: ['apps/api/src/migrations.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'node:module',
+              importNames: ['createRequire'],
+              message:
+                'Avoid createRequire in application source; declare and import dependencies explicitly.',
+            },
+            {
+              name: 'module',
+              importNames: ['createRequire'],
+              message:
+                'Avoid createRequire in application source; declare and import dependencies explicitly.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   eslintConfigPrettier,
 );

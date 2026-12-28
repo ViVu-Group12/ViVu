@@ -4,6 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const keywords: Record<string, string> = {
   restaurants: 'nhà hàng',
   cafes: 'cà phê',
+  'local-food': 'đặc sản',
   hotels: 'khách sạn',
   attractions: 'điểm tham quan',
 };

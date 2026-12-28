@@ -1,5 +1,6 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { catalog, specialtyNotes } from './catalog.js';
+import { CatalogDiscoveryService } from './catalog-discovery.service.js';
 import { DiscoveryProviders, mapsLink, matchesRegion } from './providers.js';
 import {
   interestTypes,
@@ -238,9 +239,27 @@ function groups(
   return blocks;
 }
 
+function dedupeDiscoveryRecords(records: DiscoveryRecord[]): DiscoveryRecord[] {
+  const byId = new Map<string, DiscoveryRecord>();
+  const seenIdentity = new Set<string>();
+  for (const record of records) {
+    if (byId.has(record.id)) continue;
+    const identityKey = `${normalize(record.name)}::${normalize(record.region)}`;
+    if (identityKey !== '::' && seenIdentity.has(identityKey)) continue;
+    byId.set(record.id, record);
+    if (identityKey !== '::') seenIdentity.add(identityKey);
+  }
+  return [...byId.values()];
+}
+
 @Injectable()
 export class DiscoveryService {
-  constructor(@Inject(DiscoveryProviders) private readonly providers: DiscoveryProviders) {}
+  constructor(
+    @Inject(DiscoveryProviders) private readonly providers: DiscoveryProviders,
+    @Optional()
+    @Inject(CatalogDiscoveryService)
+    private readonly catalogService?: CatalogDiscoveryService,
+  ) {}
 
   private async livePlaces(filters: Filters, terms: string[], warnings: string[]) {
     if (!filters.region || filters.kind === 'FOOD' || !process.env.VIVU_DISCOVERY_GOOGLE_PLACES_KEY)
@@ -256,10 +275,24 @@ export class DiscoveryService {
   }
 
   async search(request: SearchRequest): Promise<SearchResult> {
+    let cachedDbRecords: DiscoveryRecord[] | undefined;
+    const getSharedCatalog = async () => {
+      if (!cachedDbRecords) {
+        cachedDbRecords = this.catalogService
+          ? await this.catalogService.listEligibleForSearch()
+          : [];
+      }
+      return dedupeDiscoveryRecords([...cachedDbRecords, ...catalog]);
+    };
     const known = request.confirmedFilters ?? {};
-    const focused = catalog.find(
+    let focused = catalog.find(
       (item) => item.id === request.referencePlaceId && item.kind !== 'FOOD',
     );
+    if (!focused && request.referencePlaceId && this.catalogService) {
+      focused = (await getSharedCatalog()).find(
+        (item) => item.id === request.referencePlaceId && item.kind !== 'FOOD',
+      );
+    }
     const focus = focused ? { name: focused.name, region: focused.region } : undefined;
     const priorText = [request.previousQuery, request.query].filter(Boolean).join('\n');
     const priorAllergies = allergyClauses(request.previousQuery ?? '');
@@ -404,7 +437,7 @@ export class DiscoveryService {
     const firstCandidates = placesFirst ? await this.livePlaces(filters, [], warnings) : [];
     const matchBeforeLookup =
       placesFirst &&
-      [...catalog, ...firstCandidates].some((record) =>
+      [...(await getSharedCatalog()), ...firstCandidates].some((record) =>
         assess(record, filters).some((item) => item.match === 'MATCH'),
       );
     if (
@@ -454,10 +487,10 @@ export class DiscoveryService {
     }
     if (request.mode === 'natural' && !filters.region) return question('region');
 
-    const records = [
-      ...catalog,
+    const records = dedupeDiscoveryRecords([
+      ...(await getSharedCatalog()),
       ...(placesFirst ? firstCandidates : await this.livePlaces(filters, searchTerms, warnings)),
-    ];
+    ]);
 
     const recordsById = new Map(records.map((record) => [record.id, record]));
     const interests = filters.interests ?? [];
