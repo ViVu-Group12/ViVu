@@ -19,6 +19,7 @@ dist/
 .env.*
 !.env.example
 .local/
+.private-storage/
 test-results/
 playwright-report/
 .npm-cache/

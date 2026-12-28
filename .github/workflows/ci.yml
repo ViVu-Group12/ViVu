@@ -57,13 +57,15 @@ jobs:
         run: npm run build
       - name: Prepare isolated CI databases
         run: node tools/prepare-ci.cjs
+      - name: Verify Drizzle migration schema and journal
+        run: npm run db:check
       - name: Apply Drizzle migrations and verify replay
         run: |
           npm run db:migrate
           npm run db:migrate
           npm run db:seed
-      - name: Run API and web unit tests
-        run: npm test
+      - name: Run API and web unit tests (no skipped tests allowed)
+        run: node tools/verify-ci-tests.cjs
       - name: Install browser
         run: npx playwright install --with-deps chromium
       - name: Run account and Trip browser acceptance

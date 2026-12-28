@@ -18,16 +18,30 @@ Account cookies cover /api, allowing existing /api/trips alongside /api/v1 accou
 routes. Browser mutations require the configured Origin and X-Vivu-Request: 1.
 Correctly shaped Bearer-only requests without a Cookie header are exempt from
 those browser CSRF checks; protected routes still validate the live session.
-Mutations declaring a body require JSON content type, including Bearer requests.
+Mutations with a request body use JSON except for multipart review evidence uploads.
 Bodyless logout and Trip deletion do not require a Content-Type header. Any
 Cookie header retains the browser CSRF checks, even when Bearer credentials are supplied.
 
 Migrations are additive, transactional and replay/checksum protected. Existing Trip
 migration `001_trip_crud.sql` and Drizzle `0000_broken_ironclad.sql` are unchanged.
 The single account migration preserves users and Trip ownership, normalizes emails,
-and revokes old unproved sessions. The schema has 13 active tables and four Drizzle
+and revokes old unproved sessions. The schema has 16 active tables and six Drizzle
 journal entries: the baseline, `0001_accounts.sql`,
-`0002_daily_activity_scheduling.sql` and `0003_discovery_catalog.sql`.
+`0002_daily_activity_scheduling.sql`, `0003_discovery_catalog.sql`,
+`0004_content_moderation.sql` and `0005_trip_invitations.sql`.
+The collaboration API and UI (#53, #62) return a six-character code to the Owner once
+(`POST /api/v1/trips/:tripId/invitations`), store an email-bound keyed HMAC hash, and list
+active pending invitations without secret codes (`GET /api/v1/trips/:tripId/invitations`).
+The recipient signs in with the matching verified email and submits `{"code":"A1B2C3"}` to
+`POST /api/v1/invitations/accept` within seven days (`JoinTripByCode` in My Trips). The API
+limits acceptance to ten attempts per account per minute. Active members can read the Trip
+member list (`GET /api/v1/trips/:tripId/members`; emails are exposed only to the Trip Owner),
+and `GET /api/trips` returns each caller's `role` and active `memberCount`. Owners manage
+invitations, Editor/Viewer roles, and confirmed member deactivation from `TripCollaborationPanel`
+in the Itinerary Group drawer. Deactivation preserves `trip_members.id` for historical references
+and revokes outstanding invitations for that email on the same Trip. See
+[collaborative-planning evidence](specs/collaborative-planning/acceptance-evidence.md).
+
 The catalog migration adds UUID records with unique provider IDs and source/region constraints. The scheduling migration preserves existing
 activities and adds note/version fields and integrity checks. There are no migration
 hash-transition overrides; older private account histories require owner-controlled reconciliation.
@@ -63,3 +77,17 @@ root `.env`. Keep them out of `VITE_` variables.
 `npm run test:maps` and `npm run test:maps:browser` exercise that UI; fixture success
 does not certify live Goong data or saved activities.
 No deployment, remote CI result or live-provider success is claimed here.
+
+## US017 and US018 · Reviews and ratings
+
+Apply migration `0007_reviews_and_attachments.sql` using `npm run db:migrate`.
+Explore loads public reviews and ratings by discovery record UUID. A signed-in
+Traveler can submit text and a rating alone. The optional multipart upload
+accepts JPEG, PNG or WebP and also accepts PDF for receipts. Images are
+re-encoded before storage. Only explicitly selected photos on published
+reviews are public. The private download requires the owner's session.
+
+Set `REVIEW_EVIDENCE_DIR` to choose a private local directory. The default is
+`.private-storage/review-evidence`. The provisional publication policy is
+`PUBLISHED`. Set `REVIEW_PUBLICATION_POLICY=SUBMITTED` to hold new reviews
+outside public results. See [verification and open decisions](specs/review-rating/acceptance-evidence.md).

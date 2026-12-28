@@ -2,7 +2,7 @@
 
 Feature: [Collaborative Planning](../README.md)
 Story ID: US013
-Status: Draft, implementation and acceptance tests not run
+Status: Implemented and locally verified on PostgreSQL 16 (see acceptance evidence)
 Delivery: Sprint 3, Weeks 14–15
 
 ## User Story and Acceptance Scenarios
@@ -11,14 +11,14 @@ Delivery: Sprint 3, Weeks 14–15
 
 As a Trip Owner, I want to invite people by email with Editor or Viewer permissions, so that I can plan with selected companions.
 
-**Independent verification:** Accept matching token/email and reject expired, revoked, reused and wrong-email invitations.
+**Independent verification:** Accept a code with a matching verified email and reject expired, revoked, reused and wrong-email invitations.
 
 **Requirement mapping:** FR16–FR17.
-**Interface:** Invitation creation/revocation and POST /invitations/accept.
+**Interface:** GET/POST/DELETE /trips/{tripId}/invitations and POST /invitations/accept.
 
-- **US013-AC01:** Given Owner permission, when I create an invitation, then an email-bound single-use Editor/Viewer link is returned with seven-day expiry.
-- **US013-AC02:** Given a valid invitation and matching signed-in Traveler, when I accept, then one membership is created or reactivated and the token is consumed.
-- **US013-AC03:** Given wrong email, expired/revoked/used token, when I attempt acceptance, then the server rejects it.
+- **US013-AC01:** Given Owner permission, when I create an invitation, then an email-bound, single-use Editor/Viewer code is returned with seven-day expiry. Each random code has six characters, including at least one uppercase letter and one digit.
+- **US013-AC02:** Given a valid invitation and matching signed-in Traveler, when I accept, then one membership is created or reactivated and the code is consumed. Letters are case-insensitive on entry.
+- **US013-AC03:** Given wrong email, an invalid, expired, revoked or used code, when I attempt acceptance, then the server rejects it. Throttle repeated guesses per signed-in account.
 - **US013-AC04:** Given an existing active member, when I accept a repeated invitation, then membership is not duplicated.
 
 ## Business Context and Requirements
@@ -41,6 +41,7 @@ also contains other stories from this feature.
 
 ## Success Criteria
 
-Every US013-AC scenario is verified on an identified build with actual outcomes.
-NFR01–NFR06 and relevant global test cases apply. Documentation checks are not
-application acceptance evidence. No implementation or passing test result is claimed.
+Every US013-AC scenario is verified on an identified build with actual outcomes
+recorded in [acceptance evidence](../acceptance-evidence.md). NFR01–NFR06 and
+relevant global test cases apply. Documentation checks are not application
+acceptance evidence.

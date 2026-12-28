@@ -863,3 +863,117 @@
     max-height: none;
   }
 }
+.itinerary-ordering-bar {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--it-border);
+  border-radius: 10px;
+  background: var(--it-cream);
+  font-size: 12px;
+}
+.itinerary-ordering-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.itinerary-ordering-clear {
+  padding: 4px 8px;
+  border: 1px solid var(--it-border);
+  background: white;
+  color: var(--it-muted);
+}
+.itinerary-ordering-pref {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--it-muted);
+}
+.itinerary-ordering-pref select {
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--it-border);
+  background: white;
+  color: #151c22;
+}
+.itinerary-ordering-suggest {
+  border: 1px solid var(--it-brand);
+  background: var(--it-brand);
+  color: white;
+}
+.itinerary-order-preview {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1.5px solid var(--it-brand);
+  border-radius: 12px;
+  background: #f5faf7;
+  font-size: 12px;
+}
+.itinerary-order-preview-head {
+  display: grid;
+  gap: 2px;
+}
+.itinerary-order-preview-head span,
+.itinerary-order-preserve {
+  font-size: 11px;
+  color: var(--it-muted);
+}
+.itinerary-order-preview-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.itinerary-order-preview-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.itinerary-order-rationale {
+  color: #151c22;
+  line-height: 1.45;
+}
+.itinerary-order-notes {
+  margin: 0;
+  padding-left: 18px;
+  color: #7c4d00;
+  font-size: 11px;
+}
+.itinerary-order-notes--hints {
+  color: var(--it-teal);
+}
+.itinerary-activity-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px 10px;
+  border-top: 1px solid var(--it-border);
+  background: #fafaf7;
+}
+.itinerary-order-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--it-muted);
+  cursor: pointer;
+}
+.itinerary-move-buttons {
+  display: flex;
+  gap: 6px;
+}
+.itinerary-move-buttons button {
+  padding: 4px 8px;
+  border: 1px solid var(--it-border);
+  background: white;
+  color: #151c22;
+  font-size: 11px;
+}

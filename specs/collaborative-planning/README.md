@@ -10,6 +10,7 @@ Scope status: **ACTIVE**. Authority:
 
 Every `us-xxx-<story>/` folder contains one story in spec.md, its plan.md, tasks.md
 and a requirements checklist. Shared [data model](data-model.md),
-[research](research.md) and [contract](contracts/openapi.json) apply only within
+[research](research.md), [contract](contracts/openapi.json), and
+[acceptance evidence](acceptance-evidence.md) apply only within
 the stated scope status. Withdrawn/blocked records are traceability only, not
 implementation authorization. New/replacement estimates remain pending.

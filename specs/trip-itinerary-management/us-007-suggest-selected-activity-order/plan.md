@@ -1,7 +1,7 @@
 # Plan for US007 Review an order for places I selected
 
 ## Scope
-Implement only [this story](spec.md) under FR26–FR27. Priority P2; delivery: Pending OP13 refinement; no sprint or estimate assigned.
+Implement only [this story](spec.md) under FR26–FR27. Priority P2; local API and UI verification passed on `feat/35-itinerary-order-preview` (OP13 live vendor deployment configuration remains open).
 
 ## Architecture & Interfaces
 - System architecture & delivery rules: [architecture](../../_shared/design/architecture.md) and [working-with-specs](../../_shared/working-with-specs.md).

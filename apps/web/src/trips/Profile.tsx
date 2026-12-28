@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ProviderProfileForm } from '../providers/ProviderProfileForm';
 import type { User } from '../api';
 import { useFeatureNotice } from './futureFeature';
 import { ProviderServicesPanel } from '../provider/ProviderServicesPanel';
@@ -9,6 +10,7 @@ export function Profile({
   onLogout,
   signingOut,
   onEditName,
+  onExpired,
 }: {
   user?: User;
   tripCount: number;
@@ -16,10 +18,11 @@ export function Profile({
   onLogout?: () => void;
   signingOut?: boolean;
   onEditName?: () => void;
+  onExpired?: () => void;
 }) {
   const showFeature = useFeatureNotice();
   const [currency, setCurrency] = useState('VND (₫)'),
-    [language, setLanguage] = useState('English'),
+    [language, setLanguage] = useState<'English' | 'Tiếng Việt'>('English'),
     [showListings, setShowListings] = useState(false);
   const initials = (user?.displayName ?? 'Traveler')
     .split(/\s+/)
@@ -108,16 +111,13 @@ export function Profile({
               </div>
             </fieldset>
             <fieldset>
-              <legend>Interface Language</legend>
+              <legend>Business Profile Language</legend>
               <div>
-                {['English', 'Tiếng Việt'].map((value) => (
+                {(['English', 'Tiếng Việt'] as const).map((value) => (
                   <button
                     key={value}
                     aria-pressed={language === value}
-                    onClick={() => {
-                      setLanguage(value);
-                      showFeature('language');
-                    }}
+                    onClick={() => setLanguage(value)}
                   >
                     {value}
                   </button>
@@ -166,6 +166,7 @@ export function Profile({
           {showListings && <ProviderServicesPanel />}
         </section>
       </div>
+      {user && <ProviderProfileForm key={user.id} language={language} onExpired={onExpired} />}
     </main>
   );
 }
