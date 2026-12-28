@@ -36,6 +36,7 @@ imply that a Spec Kit CLI is installed.
 | [US005](trip-itinerary-management/us-005-manage-activities/spec.md) | Manage daily activities | trip-itinerary-management |
 | [US006](trip-itinerary-management/us-006-confirm-overlaps/spec.md) | Understand and confirm overlapping activities | trip-itinerary-management |
 | [US007](trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md) | Review an order for places I selected | trip-itinerary-management |
+| [US028](trip-itinerary-management/us-028-view-itinerary-routes/spec.md) | View saved itinerary routes and distances | trip-itinerary-management |
 | [US009](service-discovery/us-009-discover-services/spec.md) | Discover source-backed travel records | service-discovery |
 | [US013](collaborative-planning/us-013-invite-trip-members/spec.md) | Invite Travelers to my Trip | collaborative-planning |
 | [US014](collaborative-planning/us-014-manage-member-permissions/spec.md) | Enforce member permissions | collaborative-planning |
@@ -57,7 +58,7 @@ imply that a Spec Kit CLI is installed.
 
 US008 and US010–US012 are withdrawn and reserved; do not reuse them. Compact tombstones remain in [inventory.json](inventory.json). The removed Provider/booking specifications are available in Git history at commit `c7406e8`; they are not implementation inputs.
 
-The current tree contains ten active feature folders, 23 stories and 161 acceptance scenarios. `_shared/` holds required specification context and is not a feature or story folder.
+The current tree contains ten active feature folders, 24 stories and 176 acceptance scenarios. `_shared/` holds required specification context and is not a feature or story folder.
 
 Manual planning and selected-Activity ordering remain in scope; autonomous Trip
 generation is excluded. Natural-language discovery and review summarization are

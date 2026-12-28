@@ -10,6 +10,7 @@ Scope status: **ACTIVE**. Authority:
 | [US005](us-005-manage-activities/spec.md) | Manage daily activities | ACTIVE | P1 |
 | [US006](us-006-confirm-overlaps/spec.md) | Understand and confirm overlapping activities | ACTIVE | P1 |
 | [US007](us-007-suggest-selected-activity-order/spec.md) | Review an order for places I selected | ACTIVE | P2 |
+| [US028](us-028-view-itinerary-routes/spec.md) | View saved itinerary routes and distances | ACTIVE | P2 |
 
 Every `us-xxx-<story>/` folder contains one story in spec.md, its plan.md, tasks.md
 and a requirements checklist. Shared [data model](data-model.md),

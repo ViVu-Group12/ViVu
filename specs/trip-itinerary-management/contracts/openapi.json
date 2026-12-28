@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ViVu Trip and Itinerary Management",
-    "version": "0.1.0",
-    "description": "Trip CRUD, private itinerary reads, Activity CRUD, authenticated Goong lookups, and exact-selection itinerary ordering preview/apply run under /api. Catalog discovery/manual filters belong to the separate discovery contracts."
+    "version": "0.2.0",
+    "description": "Trip CRUD, private itinerary reads, Activity CRUD, authenticated Goong place and route lookups, and exact-selection itinerary ordering preview/apply run under /api. Catalog discovery/manual filters belong to the separate discovery contracts."
   },
   "servers": [
     {
@@ -1294,6 +1294,144 @@
           }
         }
       }
+    },
+    "/trips/{tripId}/days/{dayId}/routes/{activityId}": {
+      "get": {
+        "summary": "Read a saved road leg as an active Trip member",
+        "operationId": "us028_read_route_leg",
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "dayId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "vehicle",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "car",
+                "bike"
+              ]
+            }
+          },
+          {
+            "name": "expectedVersion",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Directions to the next located stop in saved order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteLeg"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid vehicle, identifier or version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hidden Trip, day or missing leg.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale itinerary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate or queue limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Directions unavailable or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Goong unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1345,6 +1483,22 @@
           "position": {
             "type": "integer",
             "minimum": 0
+          },
+          "lat": {
+            "type": "number",
+            "format": "double",
+            "minimum": -90,
+            "maximum": 90,
+            "nullable": true,
+            "description": "Latitude and longitude must be supplied together. Omit both to preserve on edit."
+          },
+          "lng": {
+            "type": "number",
+            "format": "double",
+            "minimum": -180,
+            "maximum": 180,
+            "nullable": true,
+            "description": "Latitude and longitude must be supplied together. Omit both to preserve on edit."
           }
         },
         "required": [
@@ -1445,6 +1599,22 @@
             "type": "boolean",
             "default": false,
             "description": "Explicit confirmation of the submitted time proposal. Overlap warnings save nothing; confirmation rechecks current membership, day version and times."
+          },
+          "lat": {
+            "type": "number",
+            "format": "double",
+            "minimum": -90,
+            "maximum": 90,
+            "nullable": false,
+            "description": "Latitude and longitude must be supplied together. Omit both to preserve on edit."
+          },
+          "lng": {
+            "type": "number",
+            "format": "double",
+            "minimum": -180,
+            "maximum": 180,
+            "nullable": false,
+            "description": "Latitude and longitude must be supplied together. Omit both to preserve on edit."
           }
         },
         "required": [
@@ -1863,6 +2033,31 @@
             "enum": [
               "Goong"
             ]
+          }
+        }
+      },
+      "RouteLeg": {
+        "type": "object",
+        "required": [
+          "distanceMeters",
+          "coordinates"
+        ],
+        "properties": {
+          "distanceMeters": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "coordinates": {
+            "type": "array",
+            "description": "Goong road geometry in longitude, latitude order. Empty for coincident stops.",
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              }
+            }
           }
         }
       }
