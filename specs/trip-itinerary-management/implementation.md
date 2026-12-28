@@ -6,6 +6,43 @@ This increment implements [US005](us-005-manage-activities/spec.md) and
 [US006](us-006-confirm-overlaps/spec.md). It depends on the existing account and
 Trip CRUD modules; it does not replace them.
 
+## Saved road routes (US028)
+
+[Issue #81](https://github.com/ViVu-Group12/ViVu/issues/81) adds the
+[route view](us-028-view-itinerary-routes/spec.md) to the existing Itinerary tab.
+See [local verification](route-acceptance-evidence.md) for results and limitations.
+Apply `npm run db:migrate` before starting the updated API. Migration
+`0009_activity_coordinates` leaves existing rows unlocated. Use the existing
+server-only `GOONG_API_KEY` with Directions access and the public
+`VITE_GOONG_MAPTILES_KEY`. There are no additional credentials.
+
+Choose **Find places on map**, select a result and **Add to day**, then save the
+Activity. Explore selections with coordinates also populate the draft. Repeat for
+another place on that day. The pin numbers match the schedule, even when a manual
+Activity has no location. Repeated visits at one point share a marker. Text entries
+and older Activities without coordinates stay editable and are excluded from distance.
+To include such a place, select and save its mapped location as an Activity.
+Editing the text or time preserves the saved point.
+
+The vehicle selector applies to all days in the current view and defaults to Car.
+Bicycle requests Goong's `bike` profile. This is separate from the AI order
+preference. Only committed order affects the blue line. Each day starts afresh.
+The Trip total sums metres before display rounding. An em dash means there is
+no pair of mapped stops. Identical consecutive points count as zero. Retry failed
+directions or reload a changed plan. A failed leg makes the corresponding daily
+and Trip totals unavailable while leaving successful lines and manual controls usable.
+
+The authenticated `GET /api/trips/{tripId}/days/{dayId}/routes/{activityId}`
+accepts `vehicle` and `expectedVersion`. It resolves the next located Activity
+inside that TripDay. It returns metres and decoded longitude/latitude pairs.
+The web view loads up to two legs concurrently and reuses successful responses
+for unchanged days in the current mode. A new mode or changed day can incur
+one Directions request per non-coincident leg. Rate limits are 60/account
+and 180/IP per minute, in addition to the shared Goong queue and timeout.
+A quota error stops the remaining queue. Retry after the rate window clears.
+Check the Drizzle sequence and snapshot parent again if another schema branch
+lands before this one.
+
 ## User workflow
 
 Sign in, create or locate a Trip, and choose **Open Map**, then the **Itinerary** tab. Select a day and
