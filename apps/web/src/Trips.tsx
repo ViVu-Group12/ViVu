@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ComponentProps } from 'react';
 import { api, ApiFailure } from './api';
+import type { PlacePoint } from './itinerary/types';
 import { Itinerary } from './itinerary/Itinerary';
 import { VietnamMapProvider } from './map/PersistentVietnamMap';
 import type { TripMapSummary } from './trips/TripMapHeader';
@@ -67,7 +68,10 @@ function TripsContent({
   const [place, setPlace] = useState<DesignPlace>(
     () => designPlaces.find((p) => p.id === location.hash.split('/')[1]) ?? designPlaces[0],
   );
-  const [activitySuggestion, setActivitySuggestion] = useState('');
+  const [activitySuggestion, setActivitySuggestion] = useState<{
+    title: string;
+    point?: PlacePoint;
+  }>();
   const [activeTripId, setActiveTripId] = useState(
     () => /^#(?:trip|explore)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? '',
   );
@@ -91,7 +95,7 @@ function TripsContent({
         history.pushState(null, '', `#trip/${active.tripId}`);
         return;
       }
-      setActivitySuggestion('');
+      setActivitySuggestion(undefined);
       setSelectedTrip(nextTrip);
       const nextActive = /^#(?:trip|explore)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
       if (nextActive) setActiveTripId(nextActive);
@@ -277,14 +281,14 @@ function TripsContent({
     setPlace(next);
     navigate('place', `place/${next.id}`);
   };
-  const addPlace = (next: Pick<DesignPlace, 'title' | 'subtitle'>) => {
+  const addPlace = (next: Pick<DesignPlace, 'title' | 'subtitle'>, point?: PlacePoint) => {
     if (!activeTrip) {
       newTrip();
       setDraft({ ...empty, destination: next.title });
       return;
     }
     setCreating(false);
-    setActivitySuggestion(next.subtitle);
+    setActivitySuggestion({ title: next.subtitle, point });
     history.pushState(null, '', `#trip/${activeTrip.id}`);
     setSelectedTrip(activeTrip.id);
   };
@@ -294,7 +298,7 @@ function TripsContent({
       newTrip();
       return;
     }
-    setActivitySuggestion('');
+    setActivitySuggestion(undefined);
     history.pushState(null, '', `#trip/${activeTrip.id}`);
     setSelectedTrip(activeTrip.id);
   };
@@ -317,10 +321,11 @@ function TripsContent({
             : undefined)
         }
         onSummaryChange={rememberSummary}
-        suggestedTitle={activitySuggestion}
+        suggestedTitle={activitySuggestion?.title}
+        suggestedPoint={activitySuggestion?.point}
         onNavigationGuard={registerNavigationGuard}
         onRecommended={() => {
-          setActivitySuggestion('');
+          setActivitySuggestion(undefined);
           setActiveTripId(selectedTrip);
           navigate('explore', `explore/${selectedTrip}`);
         }}
@@ -351,7 +356,7 @@ function TripsContent({
           setSelectedTrip(null);
           setPage('trips');
           setCreating(false);
-          setActivitySuggestion('');
+          setActivitySuggestion(undefined);
           void load();
         }}
       />
@@ -366,7 +371,7 @@ function TripsContent({
     setFieldErrors({});
   };
   const open = (trip: Trip) => {
-    setActivitySuggestion('');
+    setActivitySuggestion(undefined);
     setActiveTripId(trip.id);
     navigate('explore', `explore/${trip.id}`);
   };
@@ -421,7 +426,12 @@ function TripsContent({
           tripDestination={activeSummary?.destination ?? activeTrip?.destination}
           tripDays={activeSummary?.dayCount ?? (activeTrip ? tripDuration(activeTrip) : undefined)}
           initialQuery={query}
-          onAddPlace={(next) => addPlace({ title: next.name, subtitle: next.name })}
+          onAddPlace={(next) =>
+            addPlace(
+              { title: next.name, subtitle: next.name },
+              next.lat != null && next.lng != null ? { lat: next.lat, lng: next.lng } : undefined,
+            )
+          }
           discoveryAnchor={activeTrip?.id === activeTripId ? activeTrip?.destination : undefined}
           onUseDiscoveryArea={useDiscoveryArea}
         />

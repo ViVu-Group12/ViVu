@@ -235,3 +235,38 @@
     width: 100%;
   }
 }
+
+.itinerary-route-marker,
+.itinerary-route-label {
+  background: #1747c5;
+  color: white;
+  border: 2px solid white;
+  border-radius: 24px;
+  box-shadow: 0 2px 8px #0d21464d;
+  font:
+    700 14px/1.4 'Plus Jakarta Sans',
+    sans-serif;
+}
+.itinerary-route-marker {
+  min-width: 32px;
+  height: 32px;
+  padding: 4px 7px;
+  display: grid;
+  place-items: center;
+}
+.itinerary-route-label {
+  position: absolute;
+  top: 24px;
+  right: 84px;
+  z-index: 2;
+  padding: 8px 14px;
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .itinerary-route-label {
+    top: 10px;
+    right: 68px;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+}

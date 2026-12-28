@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { RoutePin } from '../itinerary/useItineraryRoutes';
 import type { ReactNode } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -52,6 +53,9 @@ export function VietnamMap({
   onPlaceDetails,
   onDemoDetails,
   onAddDemoPlace,
+  routePins,
+  routeLines,
+  routeLabel,
   discoveryPins,
   selectedPinId = null,
   onSelectPin,
@@ -71,6 +75,9 @@ export function VietnamMap({
   onPlaceDetails?: (place: SelectedPlace) => void;
   onDemoDetails?: (place: DemoPlace) => void;
   onAddDemoPlace?: (place: DemoPlace) => void;
+  routePins?: RoutePin[];
+  routeLines?: [number, number][][];
+  routeLabel?: string;
   discoveryPins?: DiscoveryMapPin[];
   selectedPinId?: string | null;
   onSelectPin?: (id: string) => void;
@@ -96,10 +103,10 @@ export function VietnamMap({
     resultCards,
     queryContext,
   );
-  const { selectResolved: setSelectedPlace } = search;
+  const { selectResolved: setSelectedPlace, category, changeCategory } = search;
   useEffect(() => {
-    if (!categoryFiltersEnabled && search.category !== 'all') search.changeCategory('all');
-  }, [categoryFiltersEnabled, search.category, search.changeCategory]);
+    if (!categoryFiltersEnabled && category !== 'all') changeCategory('all');
+  }, [categoryFiltersEnabled, category, changeCategory]);
   const selectResolved = useCallback(
     (place: SelectedPlace) => {
       setSelectedPlace(place);
@@ -217,6 +224,73 @@ export function VietnamMap({
   }, [leftPadding, applyMapPadding]);
 
   useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance || !mapActive || !routePins?.length) return;
+    const groups = new Map<string, RoutePin[]>();
+    for (const pin of routePins) {
+      const key = `${pin.lat},${pin.lng}`;
+      const group = groups.get(key) ?? [];
+      group.push(pin);
+      groups.set(key, group);
+    }
+    const markers = [...groups.values()].map((group) => {
+      const element = document.createElement('div');
+      element.className = 'itinerary-route-marker';
+      element.textContent = group.map((pin) => pin.number).join('·');
+      element.title = group.map((pin) => `${pin.number}. ${pin.title}`).join(', ');
+      element.setAttribute('role', 'img');
+      element.setAttribute('aria-label', element.title);
+      return new maplibregl.Marker({ element })
+        .setLngLat([group[0].lng, group[0].lat])
+        .addTo(instance);
+    });
+    return () => {
+      markers.forEach((item) => item.remove());
+    };
+  }, [ready, mapActive, routePins]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance || !mapActive || !routePins?.length) return;
+    const bounds = new maplibregl.LngLatBounds();
+    for (const pin of routePins) bounds.extend([pin.lng, pin.lat]);
+    for (const line of routeLines ?? []) for (const position of line) bounds.extend(position);
+    instance.fitBounds(bounds, {
+      padding: { top: 84, right: 80, left: 36, bottom: 48 },
+      maxZoom: 15,
+      duration: 0,
+    });
+    if (!routeLines?.length) return;
+    const source = 'itinerary-roads';
+    instance.addSource(source, {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'MultiLineString', coordinates: routeLines },
+      },
+    });
+    for (const [id, color, width] of [
+      ['itinerary-casing', '#ffffff', 9],
+      ['itinerary-line', '#2459e6', 6],
+    ] as const) {
+      instance.addLayer({
+        id,
+        source,
+        type: 'line',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': color, 'line-width': width },
+      });
+    }
+    return () => {
+      if (map.current !== instance) return;
+      instance.removeLayer('itinerary-line');
+      instance.removeLayer('itinerary-casing');
+      instance.removeSource(source);
+    };
+  }, [ready, mapActive, routePins, routeLines]);
+
+  useEffect(() => {
     if (!ready || !map.current || !discoveryPins) return;
     const instance = map.current;
     const markers = discoveryPins.map((pin) => {
@@ -236,7 +310,7 @@ export function VietnamMap({
     };
   }, [ready, discoveryPins, selectedPinId, onSelectPin]);
   useEffect(() => {
-    if (!ready || !map.current || discoveryPins) return;
+    if (!ready || !map.current || discoveryPins || !showSearch) return;
     const instance = map.current;
     const markers = search.pois.map((place) => {
       const element = document.createElement('button');
@@ -250,13 +324,13 @@ export function VietnamMap({
     return () => {
       markers.forEach((item) => item.remove());
     };
-  }, [ready, discoveryPins, search.pois, selectResolved]);
+  }, [ready, discoveryPins, search.pois, selectResolved, showSearch]);
   useEffect(() => {
-    if (!search.selected) {
+    if (!search.selected || !showSearch) {
       marker.current?.remove();
       marker.current = null;
     }
-  }, [search.selected]);
+  }, [search.selected, showSearch]);
   const choose = async (item: PlaceSuggestion) => {
     setActive(-1);
     const place = await search.resolve(item);
@@ -275,6 +349,7 @@ export function VietnamMap({
         aria-label="Interactive Vietnam map"
         aria-busy={!ready && !mapError}
       />
+      {routeLabel && <span className="itinerary-route-label">{routeLabel}</span>}
       {!hideSidebar && (
         <>
           <section

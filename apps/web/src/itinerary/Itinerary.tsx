@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { api, ApiFailure } from '../api';
+import { useItineraryRoutes } from './useItineraryRoutes';
 import { localTime, zonedInstant } from './time';
 import type {
   Activity,
   ActivityOrderResult,
   ItineraryData,
   OrderingPreview,
+  PlacePoint,
   TripDay,
 } from './types';
 import rail from '../assets/itinerary/DashedRail.svg';
@@ -20,6 +22,7 @@ import { TripExpensesPanel } from '../expenses/TripExpensesPanel';
 import { TripCollaborationPanel } from '../collaboration/TripCollaborationPanel';
 
 type Draft = {
+  point?: PlacePoint;
   id?: string;
   title: string;
   start: string;
@@ -42,6 +45,7 @@ export function Itinerary({
   onExpired,
   renderHeader,
   suggestedTitle,
+  suggestedPoint,
   onNavigationGuard,
   onRecommended,
   initialSummary,
@@ -52,6 +56,7 @@ export function Itinerary({
   onExpired: () => void;
   renderHeader?: (onBack: () => boolean) => ReactNode;
   suggestedTitle?: string;
+  suggestedPoint?: PlacePoint;
   onNavigationGuard?: (tripId: string, canLeave: (() => boolean) | null) => void;
   onRecommended?: () => void;
   initialSummary?: TripMapSummary;
@@ -100,6 +105,7 @@ export function Itinerary({
     setOrderPreview(null);
     setOrderError('');
   }, [tripId]);
+  const routes = useItineraryRoutes(data?.id === tripId ? data : null, dayId, onExpired);
   const canEdit = !!data && data.role !== 'VIEWER';
   const canLeave = useCallback(() => {
     if (saving || suggesting) return false;
@@ -164,12 +170,13 @@ export function Itinerary({
     }
     setDraft({
       title: suggestedTitle,
+      point: suggestedPoint,
       start: '09:00',
       end: '10:00',
       note: '',
       expectedVersion: day.itineraryVersion,
     });
-  }, [suggestedTitle, data, day, canEdit]);
+  }, [suggestedTitle, suggestedPoint, data, day, canEdit]);
   useEffect(() => {
     if (draftKey !== null) titleInput.current?.focus();
   }, [draftKey]);
@@ -181,11 +188,12 @@ export function Itinerary({
     }
     setError((e as Error).message);
   };
-  const openForm = (item?: Activity, title = '') => {
+  const openForm = (item?: Activity, title = '', point?: PlacePoint) => {
     if (!day || !data || !canEdit || suggesting) return;
     suggestGeneration.current++;
     setDraft({
       id: item?.id,
+      point,
       title: item?.title ?? title,
       start: item ? localTime(item.startAt, data.timezone) : '09:00',
       end: item ? localTime(item.endAt, data.timezone) : '10:00',
@@ -211,6 +219,7 @@ export function Itinerary({
     try {
       const payload = {
         title: draft.title,
+        ...draft.point,
         startAt: zonedInstant(day.date, draft.start, data.timezone),
         endAt: zonedInstant(day.date, draft.end, data.timezone),
         note: draft.note,
@@ -529,6 +538,47 @@ export function Itinerary({
                   stops
                 </span>
               </div>
+              <section className="itinerary-route" aria-label="Road distances">
+                <div aria-live="polite">
+                  <span>
+                    Day <strong>{routes.dayDistance}</strong>
+                  </span>
+                  <span>
+                    Trip <strong>{routes.tripDistance}</strong>
+                  </span>
+                </div>
+                <select
+                  aria-label="Route vehicle"
+                  value={routes.vehicle}
+                  onChange={(e) => routes.setVehicle(e.target.value === 'bike' ? 'bike' : 'car')}
+                >
+                  <option value="car">Car</option>
+                  <option value="bike">Bicycle</option>
+                </select>
+                {routes.excluded > 0 && (
+                  <small>
+                    Mapped stops only · {routes.excluded} without a location in this trip
+                  </small>
+                )}
+                {(routes.pins?.length ?? 0) < 2 && (
+                  <small>Two mapped stops are needed for a daily route.</small>
+                )}
+                {routes.stale ? (
+                  <button
+                    type="button"
+                    disabled={loading || saving || suggesting}
+                    onClick={() => void reload()}
+                  >
+                    Reload updated plan
+                  </button>
+                ) : (
+                  routes.failed && (
+                    <button type="button" onClick={routes.retry}>
+                      Retry directions
+                    </button>
+                  )
+                )}
+              </section>
               {canEdit && day && day.activities.length >= 2 && (
                 <div className="itinerary-ordering-bar" aria-label="Order selected activities">
                   <div className="itinerary-ordering-row">
@@ -679,7 +729,9 @@ export function Itinerary({
                     <span className="itinerary-time">
                       {data && shortTime(item.startAt, data.timezone)} –{' '}
                       {data && shortTime(item.endAt, data.timezone)}{' '}
-                      <span className="itinerary-chip">Activity</span>
+                      <span className="itinerary-chip">
+                        {item.lat != null ? 'Mapped' : 'Activity'}
+                      </span>
                     </span>
                     <strong>{item.title}</strong>
                     <span className="itinerary-note">
@@ -793,6 +845,13 @@ export function Itinerary({
       <main className="itinerary itinerary--unified" aria-label="Daily itinerary">
         <div className="itinerary-map-region">
           <VietnamMap
+            routePins={findingPlace ? undefined : routes.pins}
+            routeLines={findingPlace ? undefined : routes.lines}
+            routeLabel={
+              !findingPlace && routes.pins && routes.pins.length > 1
+                ? `${routes.vehicle === 'car' ? 'Car' : 'Bicycle'} · ${routes.dayDistance}`
+                : undefined
+            }
             header={schedulePanel}
             queryContext={tripId}
             initialQuery={data?.destination ?? ''}
@@ -808,7 +867,7 @@ export function Itinerary({
                     )
                       return;
                     setFindingPlace(false);
-                    openForm(undefined, place.name);
+                    openForm(undefined, place.name, { lat: place.lat, lng: place.lng });
                   }
                 : undefined
             }

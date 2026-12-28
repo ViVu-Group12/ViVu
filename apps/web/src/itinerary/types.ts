@@ -1,4 +1,7 @@
+export type PlacePoint = { lat: number; lng: number };
 export type Activity = {
+  lat?: number | null;
+  lng?: number | null;
   id: string;
   tripDayId: string;
   title: string;
