@@ -1,6 +1,17 @@
 import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { HttpException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { AccountError } from '../src/accounts/errors.js';
+import { RateLimiter } from '../src/accounts/rate-limit.js';
+import { SessionService } from '../src/accounts/sessions.js';
+import { ActivitiesController } from '../src/activities/activities.controller.js';
+import { ActivitiesService } from '../src/activities/activities.service.js';
+import { OrderingRequestGuard } from '../src/activities/ordering-request.guard.js';
+import { configureApp } from '../src/app.js';
+import { SessionGuard } from '../src/auth.js';
+import { MapsRequestGuard } from '../src/maps/maps-request.guard.js';
 import { MapsService } from '../src/maps/maps.service.js';
 
 const detail = {
@@ -215,5 +226,66 @@ describe('US028 Goong Directions V2', () => {
       .mockRejectedValueOnce(new Error('timeout'));
     await expect(service.directions(a, b, 'bike')).rejects.toMatchObject({ status: 429 });
     await expect(service.directions(a, b, 'bike')).rejects.toMatchObject({ status: 502 });
+  });
+  it('enforces session 401 and mapRoute 429 with Retry-After before touching itinerary or Goong', async () => {
+    const originalSecret = process.env.AUTH_SECRET;
+    process.env.AUTH_SECRET = originalSecret || 'test-auth-secret-at-least-32-characters-long';
+    const userId = randomUUID();
+    const current = jest.fn<() => Promise<{ id: string; role: 'TRAVELER' }>>();
+    const check = jest.fn<(group: string, client: string) => Promise<void>>();
+    const routeEndpoints = jest.fn(async () => ({ origin: a, destination: b }));
+    const directions = jest.fn(async () => ({
+      distanceMeters: 700,
+      coordinates: [
+        [105, 21],
+        [105.01, 21.01],
+      ],
+    }));
+    const module = await Test.createTestingModule({
+      controllers: [ActivitiesController],
+      providers: [
+        SessionGuard,
+        MapsRequestGuard,
+        OrderingRequestGuard,
+        { provide: SessionService, useValue: { current } },
+        { provide: RateLimiter, useValue: { check } },
+        { provide: ActivitiesService, useValue: { routeEndpoints } },
+        { provide: MapsService, useValue: { directions } },
+      ],
+    }).compile();
+    const app = module.createNestApplication();
+    try {
+      configureApp(app);
+      await app.listen(0, '127.0.0.1');
+      const url = `${await app.getUrl()}/api/trips/${randomUUID()}/days/${randomUUID()}/routes/${randomUUID()}?vehicle=car&expectedVersion=1`;
+      current.mockRejectedValueOnce(new AccountError(401, 'UNAUTHENTICATED', 'Sign in required.'));
+      const unauth = await fetch(url);
+      expect(unauth.status).toBe(401);
+      expect(check).not.toHaveBeenCalled();
+      expect(routeEndpoints).not.toHaveBeenCalled();
+      expect(directions).not.toHaveBeenCalled();
+
+      current.mockResolvedValue({ id: userId, role: 'TRAVELER' });
+      check.mockRejectedValueOnce(
+        new AccountError(429, 'RATE_LIMITED', 'Too many requests.', undefined, 42),
+      );
+      const limited = await fetch(url);
+      expect(limited.status).toBe(429);
+      expect(limited.headers.get('retry-after')).toBe('42');
+      expect(check).toHaveBeenCalledWith('mapRoute', `account:${userId}`);
+      expect(routeEndpoints).not.toHaveBeenCalled();
+      expect(directions).not.toHaveBeenCalled();
+
+      check.mockResolvedValue(undefined);
+      const ok = await fetch(url);
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get('cache-control')).toBe('private, no-store');
+      expect(check).toHaveBeenCalledWith('mapRouteIp', expect.stringMatching(/^ip:/));
+      expect(directions).toHaveBeenCalledTimes(1);
+    } finally {
+      await app.close();
+      if (originalSecret === undefined) delete process.env.AUTH_SECRET;
+      else process.env.AUTH_SECRET = originalSecret;
+    }
   });
 });

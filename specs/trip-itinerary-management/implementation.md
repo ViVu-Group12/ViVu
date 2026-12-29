@@ -12,7 +12,7 @@ Trip CRUD modules; it does not replace them.
 [route view](us-028-view-itinerary-routes/spec.md) to the existing Itinerary tab.
 See [local verification](route-acceptance-evidence.md) for results and limitations.
 Apply `npm run db:migrate` before starting the updated API. Migration
-`0010_activity_coordinates` leaves existing rows unlocated. Use the existing
+`0011_activity_coordinates` leaves existing rows unlocated. Use the existing
 server-only `GOONG_API_KEY` with Directions access and the public
 `VITE_GOONG_MAPTILES_KEY`. There are no additional credentials.
 
@@ -79,6 +79,7 @@ The implemented routes use `/api`, matching the existing Trip API:
 | `DELETE /trips/{tripId}/activities/{activityId}` | Delete using a JSON body containing `expectedVersion` |
 | `POST /trips/{tripId}/days/{dayId}/ordering-suggestions` | Read-only OpenAI ordering preview for `>= 2` selected same-day activities (`20/min` per account, `60/min` per IP) |
 | `PATCH /trips/{tripId}/days/{dayId}/activity-order` | Atomically apply a confirmed or manually chosen order for selected same-day activities |
+| `GET /trips/{tripId}/days/{dayId}/routes/{activityId}` | Read road distance and decoded Goong geometry to the next located activity in saved order (`60/min` per account, `180/min` per IP) |
 
 Write payloads and responses are defined in the [contract](contracts/openapi.json).
 Ordering suggestions read `OPENAI_API_KEY` and `VIVU_ORDERING_MODEL` (falling back
@@ -135,10 +136,11 @@ review fixture server uses synthetic data and does not call these live endpoints
 Selecting a POI changes only the map. Add to day opens an authorized Owner/Editor
 activity draft with the selected place name; the existing explicit Save action,
 version checks and overlap confirmation still govern persistence. Existing unsaved
-drafts require confirmation before replacement. Viewers can browse the map without
-activity write controls. No coordinates, unsupported ratings or prices are invented
-or persisted. Additional working specifications and evidence stay in ignored
-`.local/issue9-goong/`.
+drafts require confirmation before replacement. Viewers can browse the map without activity write controls. Unsupported ratings
+and prices are never invented or persisted, and manual text-only activities have
+no invented coordinates; selected map or Explore coordinates persist only on
+explicit Save (US028). Additional working specifications and evidence stay in
+ignored `.local/issue9-goong/`.
 
 Search and selection preserve the existing MapLibre map instance. Recommended and
 itinerary views use the same Figma A2/A3 header presentation.

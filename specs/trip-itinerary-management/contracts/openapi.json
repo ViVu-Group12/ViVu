@@ -1352,6 +1352,17 @@
         "responses": {
           "200": {
             "description": "Directions to the next located stop in saved order.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Prevents shared caching of private Trip route legs.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1401,7 +1412,16 @@
             }
           },
           "429": {
-            "description": "Rate or queue limit.",
+            "description": "RATE_LIMITED for account (60/min) or IP (180/min) route budgets, GOONG_BUSY for a full bounded queue, or GOONG_RATE_LIMIT from the provider.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until retry for account/IP budget rejections.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1490,7 +1510,7 @@
             "minimum": -90,
             "maximum": 90,
             "nullable": true,
-            "description": "Latitude and longitude must be supplied together. Omit both to preserve on edit."
+            "description": "Saved latitude in degrees for located places, or null for text-only and legacy activities."
           },
           "lng": {
             "type": "number",
@@ -1498,7 +1518,7 @@
             "minimum": -180,
             "maximum": 180,
             "nullable": true,
-            "description": "Latitude and longitude must be supplied together. Omit both to preserve on edit."
+            "description": "Saved longitude in degrees for located places, or null for text-only and legacy activities."
           }
         },
         "required": [
@@ -2038,6 +2058,7 @@
       },
       "RouteLeg": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
           "distanceMeters",
           "coordinates"
