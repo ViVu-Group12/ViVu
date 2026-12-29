@@ -12,7 +12,7 @@ Trip CRUD modules; it does not replace them.
 [route view](us-028-view-itinerary-routes/spec.md) to the existing Itinerary tab.
 See [local verification](route-acceptance-evidence.md) for results and limitations.
 Apply `npm run db:migrate` before starting the updated API. Migration
-`0009_activity_coordinates` leaves existing rows unlocated. Use the existing
+`0010_activity_coordinates` leaves existing rows unlocated. Use the existing
 server-only `GOONG_API_KEY` with Directions access and the public
 `VITE_GOONG_MAPTILES_KEY`. There are no additional credentials.
 
