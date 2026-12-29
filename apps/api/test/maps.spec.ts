@@ -1,6 +1,17 @@
 import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { HttpException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { AccountError } from '../src/accounts/errors.js';
+import { RateLimiter } from '../src/accounts/rate-limit.js';
+import { SessionService } from '../src/accounts/sessions.js';
+import { ActivitiesController } from '../src/activities/activities.controller.js';
+import { ActivitiesService } from '../src/activities/activities.service.js';
+import { OrderingRequestGuard } from '../src/activities/ordering-request.guard.js';
+import { configureApp } from '../src/app.js';
+import { SessionGuard } from '../src/auth.js';
+import { MapsRequestGuard } from '../src/maps/maps-request.guard.js';
 import { MapsService } from '../src/maps/maps.service.js';
 
 const detail = {
@@ -153,5 +164,128 @@ describe('Goong map boundary supporting explicit itinerary drafts', () => {
       .spyOn(globalThis, 'fetch')
       .mockRejectedValue(new Error('https://rsapi.goong.io/?api_key=server-secret'));
     await expect(service.detail('place-id')).rejects.toMatchObject({ status: 502 });
+  });
+});
+
+describe('US028 Goong Directions V2', () => {
+  const a = { lat: 21, lng: 105 },
+    b = { lat: 21.01, lng: 105.01 };
+  const result = (points: unknown, value: unknown = 1234) => ({
+    routes: [{ legs: [{ distance: { value } }], overview_polyline: { points } }],
+  });
+  it.each(['car', 'bike'] as const)(
+    'decodes a status-free %s route in GeoJSON order',
+    async (vehicle) => {
+      const upstream = jest
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(Response.json(result('_p~iF~ps|U_ulLnnqC')));
+      await expect(service.directions(a, b, vehicle)).resolves.toEqual({
+        distanceMeters: 1234,
+        coordinates: [
+          [-120.2, 38.5],
+          [-120.95, 40.7],
+        ],
+      });
+      const url = new URL(String(upstream.mock.calls[0][0]));
+      expect(url.origin + url.pathname).toBe('https://rsapi.goong.io/v2/direction');
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        origin: '21,105',
+        destination: '21.01,105.01',
+        vehicle,
+        api_key: 'server-secret',
+      });
+    },
+  );
+  it.each([
+    {},
+    { routes: [] },
+    result('???'),
+    result('~~~~~~~'),
+    result('!!!!'),
+    result('????', -1),
+    result('????', '100'),
+    { status: 'ZERO_RESULTS' },
+  ])('rejects broken directions %j', async (response) => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(response));
+    await expect(service.directions(a, b, 'car')).rejects.toMatchObject({ status: 502 });
+  });
+  it('avoids paid calls for repeated stops and missing credentials', async () => {
+    const upstream = jest.spyOn(globalThis, 'fetch');
+    delete process.env.GOONG_API_KEY;
+    await expect(service.directions(a, a, 'car')).resolves.toEqual({
+      distanceMeters: 0,
+      coordinates: [],
+    });
+    await expect(service.directions(a, b, 'car')).rejects.toMatchObject({ status: 503 });
+    expect(upstream).not.toHaveBeenCalled();
+  });
+  it('handles quota and transport failure', async () => {
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 429 }))
+      .mockRejectedValueOnce(new Error('timeout'));
+    await expect(service.directions(a, b, 'bike')).rejects.toMatchObject({ status: 429 });
+    await expect(service.directions(a, b, 'bike')).rejects.toMatchObject({ status: 502 });
+  });
+  it('enforces session 401 and mapRoute 429 with Retry-After before touching itinerary or Goong', async () => {
+    const originalSecret = process.env.AUTH_SECRET;
+    process.env.AUTH_SECRET = originalSecret || 'test-auth-secret-at-least-32-characters-long';
+    const userId = randomUUID();
+    const current = jest.fn<() => Promise<{ id: string; role: 'TRAVELER' }>>();
+    const check = jest.fn<(group: string, client: string) => Promise<void>>();
+    const routeEndpoints = jest.fn(async () => ({ origin: a, destination: b }));
+    const directions = jest.fn(async () => ({
+      distanceMeters: 700,
+      coordinates: [
+        [105, 21],
+        [105.01, 21.01],
+      ],
+    }));
+    const module = await Test.createTestingModule({
+      controllers: [ActivitiesController],
+      providers: [
+        SessionGuard,
+        MapsRequestGuard,
+        OrderingRequestGuard,
+        { provide: SessionService, useValue: { current } },
+        { provide: RateLimiter, useValue: { check } },
+        { provide: ActivitiesService, useValue: { routeEndpoints } },
+        { provide: MapsService, useValue: { directions } },
+      ],
+    }).compile();
+    const app = module.createNestApplication();
+    try {
+      configureApp(app);
+      await app.listen(0, '127.0.0.1');
+      const url = `${await app.getUrl()}/api/trips/${randomUUID()}/days/${randomUUID()}/routes/${randomUUID()}?vehicle=car&expectedVersion=1`;
+      current.mockRejectedValueOnce(new AccountError(401, 'UNAUTHENTICATED', 'Sign in required.'));
+      const unauth = await fetch(url);
+      expect(unauth.status).toBe(401);
+      expect(check).not.toHaveBeenCalled();
+      expect(routeEndpoints).not.toHaveBeenCalled();
+      expect(directions).not.toHaveBeenCalled();
+
+      current.mockResolvedValue({ id: userId, role: 'TRAVELER' });
+      check.mockRejectedValueOnce(
+        new AccountError(429, 'RATE_LIMITED', 'Too many requests.', undefined, 42),
+      );
+      const limited = await fetch(url);
+      expect(limited.status).toBe(429);
+      expect(limited.headers.get('retry-after')).toBe('42');
+      expect(check).toHaveBeenCalledWith('mapRoute', `account:${userId}`);
+      expect(routeEndpoints).not.toHaveBeenCalled();
+      expect(directions).not.toHaveBeenCalled();
+
+      check.mockResolvedValue(undefined);
+      const ok = await fetch(url);
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get('cache-control')).toBe('private, no-store');
+      expect(check).toHaveBeenCalledWith('mapRouteIp', expect.stringMatching(/^ip:/));
+      expect(directions).toHaveBeenCalledTimes(1);
+    } finally {
+      await app.close();
+      if (originalSecret === undefined) delete process.env.AUTH_SECRET;
+      else process.env.AUTH_SECRET = originalSecret;
+    }
   });
 });

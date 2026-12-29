@@ -15,6 +15,8 @@ const limits = {
   reviewEvidenceUploadIp: 30,
   reviewSubmit: 10,
   reviewSubmitIp: 30,
+  mapRoute: 60,
+  mapRouteIp: 180,
   mapSearch: 20,
   mapDetail: 60,
   mapSearchIp: 60,

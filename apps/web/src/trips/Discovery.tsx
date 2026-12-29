@@ -33,7 +33,9 @@ type Props = {
   initialQuery?: string;
   queryContext?: string;
   onSelectPlace?: (place: SelectedPlace) => void;
-  onAddPlace?: (place: Pick<SelectedPlace, 'name'>) => void;
+  onAddPlace?: (
+    place: Pick<SelectedPlace, 'name'> & Partial<Pick<SelectedPlace, 'lat' | 'lng'>>,
+  ) => void;
 };
 export function DesignPreview() {
   return (

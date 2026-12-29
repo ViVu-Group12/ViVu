@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Itinerary } from '../../src/itinerary/Itinerary';
 import { VietnamMap } from '../../src/map/VietnamMap';
 import { TripMapHeader } from '../../src/trips/TripMapHeader';
 import type { SelectedPlace } from '../../src/map/goong';
@@ -12,9 +13,15 @@ import '@fontsource/plus-jakarta-sans/600.css';
 import '@fontsource/plus-jakarta-sans/700.css';
 import './review.css';
 
-function MapReview() {
+export function MapReview() {
   const [selected, setSelected] = useState<SelectedPlace | null>(null);
   const [draft, setDraft] = useState<SelectedPlace | null>(null);
+  if (location.search === '?routes')
+    return (
+      <div className="trip-shell">
+        <Itinerary tripId="fixture" onBack={() => {}} onExpired={() => {}} />
+      </div>
+    );
   return (
     <div className="trip-shell map-review">
       <header className="review-notice">

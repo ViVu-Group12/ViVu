@@ -7,7 +7,7 @@ test('search, selection and explicit draft work locally without credentials or e
   await page.goto('/');
   await expect(page.getByLabel('Interactive Vietnam map')).toHaveAttribute('aria-busy', 'false');
   await expect(page.locator('.vietnam-poi-results li')).toHaveCount(3);
-  await expect(page.getByRole('button', { name: 'Cafes', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Restaurant', exact: true })).toBeDisabled();
   await page.getByRole('searchbox', { name: 'Search Vietnam places' }).fill('cafe');
   await expect(page.locator('.vietnam-poi-results li')).toHaveCount(1);
   await page.getByRole('button', { name: 'Show Demo Hanoi Cafe on map', exact: true }).last().click();

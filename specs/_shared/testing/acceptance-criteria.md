@@ -1,7 +1,7 @@
 # Product Acceptance Coverage
 
 Issue: [#1 — update traveler stories and testable acceptance criteria](https://github.com/VuxLaan156/ViVu/issues/1).
-The linked spec.md files own the exact Given/When/Then scenarios; this is the execution index, not a second requirements source. US001-US002 local results are recorded in the [account evidence](../../user-management/acceptance-evidence.md). US005-US006 final local review results and US007 mocked-provider API/UI results are recorded in the [scheduling evidence](../../trip-itinerary-management/acceptance-evidence.md). US009, US019, and US020 partial local results are recorded in the [service-discovery evidence](../../service-discovery/acceptance-evidence.md) and [discovery/contact evidence](../../discovery-and-external-contact/acceptance-evidence.md). US013-US014 local PostgreSQL 16 API/UI results are recorded in the [collaborative-planning evidence](../../collaborative-planning/acceptance-evidence.md). US015-US016 local PostgreSQL 18 API/UI/E2E results are recorded in the [budget-expense evidence](../../budget-expense-management/acceptance-evidence.md). Other application acceptance remains Not Run in this index.
+The linked spec.md files own the exact Given/When/Then scenarios; this is the execution index, not a second requirements source. US001-US002 local results are recorded in the [account evidence](../../user-management/acceptance-evidence.md). US005-US006 final local review results and US007 mocked-provider API/UI results are recorded in the [scheduling evidence](../../trip-itinerary-management/acceptance-evidence.md). US028 route verification results are recorded in the [route evidence](../../trip-itinerary-management/route-acceptance-evidence.md). US009, US019, and US020 partial local results are recorded in the [service-discovery evidence](../../service-discovery/acceptance-evidence.md) and [discovery/contact evidence](../../discovery-and-external-contact/acceptance-evidence.md). US013-US014 local PostgreSQL 16 API/UI results are recorded in the [collaborative-planning evidence](../../collaborative-planning/acceptance-evidence.md). US015-US016 local PostgreSQL 18 API/UI/E2E results are recorded in the [budget-expense evidence](../../budget-expense-management/acceptance-evidence.md). Other application acceptance remains Not Run in this index.
 
 ## Scenario Inventory
 
@@ -14,6 +14,7 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US005](../../trip-itinerary-management/us-005-manage-activities/spec.md) | Manage daily activities | US005-AC01–US005-AC08 | 8 | Local Pass on PostgreSQL 16.16; CI Pass for `c80dd9c` |
 | [US006](../../trip-itinerary-management/us-006-confirm-overlaps/spec.md) | Understand and confirm overlapping activities | US006-AC01–US006-AC07 | 7 | Local Pass on PostgreSQL 16.16; CI Pass for `c80dd9c` |
 | [US007](../../trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md) | Review an order for places I selected | US007-AC01–US007-AC07 | 7 | Local/CI Pass (mocked OpenAI provider); live OP13 vendor config Pending |
+| [US028](../../trip-itinerary-management/us-028-view-itinerary-routes/spec.md) | View saved itinerary routes and distances | US028-AC01–US028-AC07 | 7 | [Local Pass](../../trip-itinerary-management/route-acceptance-evidence.md) |
 | [US009](../../service-discovery/us-009-discover-services/spec.md) | Discover source-backed travel records | US009-AC01–US009-AC08 | 8 | Partial; baseline AC01–AC03 and shared Explore controls Local Pass; Provider AC04–AC08 pending |
 | [US013](../../collaborative-planning/us-013-invite-trip-members/spec.md) | Invite Travelers to my Trip | US013-AC01–US013-AC04 | 4 | Local Pass on PostgreSQL 16 (API + Vitest UI); browser E2E pending |
 | [US014](../../collaborative-planning/us-014-manage-member-permissions/spec.md) | Enforce member permissions | US014-AC01–US014-AC05 | 5 | Local Pass on PostgreSQL 16 (AC05 verified via synthetic FK pending US015–US016); browser E2E pending |
@@ -31,7 +32,7 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US026](../../admin-moderation/us-026-approve-moderate-listings/spec.md) | Approve and moderate service listings | US026-AC01–US026-AC06 | 6 | Local unit/UI Pass; CI PostgreSQL integration pending (see [admin-moderation evidence](../../admin-moderation/acceptance-evidence.md)) |
 | [US027](../../admin-moderation/us-027-moderate-reviews/spec.md) | Moderate reviews and refresh public feedback | US027-AC01–US027-AC06 | 6 | Not Run |
 
-There are 169 active scenarios across 23 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
+There are 176 active scenarios across 24 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
 
 ## Reproducible Fixtures and Oracles
 
