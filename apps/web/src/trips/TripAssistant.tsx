@@ -3,22 +3,28 @@ import type { ReactNode } from 'react';
 import './trip-assistant.css';
 import compass from '../assets/explore/assistant-compass.svg';
 import launcherCompass from '../assets/explore/launcher-compass.svg';
-import send from '../assets/explore/send.svg';
 import minimize from '../assets/explore/minimize.svg';
 import close from '../assets/explore/close.svg';
 
 export function TripAssistant({
-  initiallyOpen = true,
+  initiallyOpen = false,
+  open: controlledOpen,
+  onOpenChange,
   context = 'Your travel companion',
   children,
 }: {
   initiallyOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   context?: string;
   children?: ReactNode;
 }) {
-  const [open, setOpen] = useState(initiallyOpen);
-  const [message, setMessage] = useState('');
-  const [attempted, setAttempted] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(initiallyOpen);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
   return (
     <>
       <aside className="trip-assistant" aria-label="Trip Assistant" hidden={!open}>
@@ -30,57 +36,24 @@ export function TripAssistant({
             <strong>Trip Assistant</strong>
             <small>{context}</small>
           </div>
-          <button aria-label="Minimize Trip Assistant" onClick={() => setOpen(false)}>
+          <button type="button" aria-label="Minimize Trip Assistant" onClick={() => setOpen(false)}>
             <img src={minimize} alt="" />
           </button>
-          <button aria-label="Close Trip Assistant" onClick={() => setOpen(false)}>
+          <button type="button" aria-label="Close Trip Assistant" onClick={() => setOpen(false)}>
             <img src={close} alt="" />
           </button>
         </header>
         <div className="assistant-conversation">
           {children ?? (
-            <>
-              <p className="assistant-message">
-                Welcome! Find places on the map and add the stops you choose to your trip.
-              </p>
-              <p className="assistant-offline">
-                AI not connected yet. You can plan activities manually.
-              </p>
-              {attempted && (
-                <p role="status" className="assistant-message">
-                  AI is not connected yet. Your message has not been sent.
-                </p>
-              )}
-            </>
+            <p className="assistant-message">
+              Ask a travel question or search for places to explore and add to your trip.
+            </p>
           )}
         </div>
-        {!children && (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              setAttempted(true);
-            }}
-          >
-            <label htmlFor="trip-assistant-message">Message Trip Assistant</label>
-            <textarea
-              id="trip-assistant-message"
-              value={message}
-              maxLength={2000}
-              rows={1}
-              placeholder="Ask about places, timing, routes…"
-              onChange={(event) => {
-                setMessage(event.target.value);
-                setAttempted(false);
-              }}
-            />
-            <button type="submit" aria-label="Send message" disabled={!message.trim()}>
-              <img src={send} alt="" />
-            </button>
-          </form>
-        )}
       </aside>
       {!open && (
         <button
+          type="button"
           className="trip-assistant-launcher"
           aria-label="Open Trip Assistant"
           onClick={() => setOpen(true)}

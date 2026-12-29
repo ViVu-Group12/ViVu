@@ -440,6 +440,8 @@ export class DiscoveryService {
       [...(await getSharedCatalog()), ...firstCandidates].some((record) =>
         assess(record, filters).some((item) => item.match === 'MATCH'),
       );
+    const webLookupWarning =
+      'Some public information could not be retrieved or used for place search.';
     if (
       topic &&
       !specialties &&
@@ -466,12 +468,28 @@ export class DiscoveryService {
           );
         }
       } catch {
-        warnings.push('Some public information could not be retrieved or used for place search.');
+        warnings.push(webLookupWarning);
       }
     }
     if (interpretation.clarification) return question(interpretation.clarification);
     if (interpretation.intent === 'knowledge') {
-      const found = blocks.some((block) => block.type === 'sources');
+      let found = blocks.some((block) => block.type === 'sources');
+      if (!found && request.query?.trim()) {
+        try {
+          const text = await this.providers.answer(
+            request.query.trim(),
+            filters.region ?? request.anchor,
+          );
+          if (text) {
+            blocks.push({ type: 'answer', text });
+            found = true;
+            const warningIndex = warnings.indexOf(webLookupWarning);
+            if (warningIndex >= 0) warnings.splice(warningIndex, 1);
+          }
+        } catch {
+          // Fall through to the verified-source notice below.
+        }
+      }
       if (!found)
         blocks.push({
           type: 'notice',

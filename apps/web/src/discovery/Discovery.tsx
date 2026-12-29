@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type MutableRefObject } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react';
 import { api } from '../api';
 import {
   dedupeSearchItems,
@@ -14,6 +14,14 @@ import type {
   SearchRequest,
   SearchResult,
 } from '../../../api/src/discovery/types';
+import sendIcon from '../assets/explore/send.svg';
+import {
+  MAX_CHAT_TURNS,
+  clearAssistantChat,
+  readAssistantChat,
+  saveAssistantChat,
+  type ChatTurn,
+} from './chatStorage';
 import './discovery.css';
 
 const interests: Record<Interest, string> = {
@@ -38,7 +46,7 @@ const labels: Record<SearchResult['status'], string> = {
 const examples = [
   'Tìm đặc sản Hải Phòng',
   'Mình muốn tìm hiểu văn hóa và chụp ảnh ở Đà Nẵng',
-  'Tìm chỗ đi dạo nhẹ nhàng ở Đà Nẵng',
+  'Thời tiết Đà Nẵng tháng 5 thế nào?',
 ];
 const areaPlaceholder = 'City or region';
 const embedKey = import.meta.env.VITE_GOOGLE_MAPS_EMBED_KEY?.trim();
@@ -133,12 +141,16 @@ function FilterForm({
   busy,
   submit,
   awaiting,
+  open,
+  onToggle,
 }: {
   value: Filters;
   update: (next: Filters) => void;
   busy: boolean;
   submit: (event: FormEvent) => void;
   awaiting: SearchResult['requiresClarification'];
+  open: boolean;
+  onToggle: () => void;
 }) {
   function toggle(interest: Interest) {
     const current = value.interests ?? [];
@@ -152,8 +164,15 @@ function FilterForm({
   }
 
   return (
-    <details className="discovery-filters" open>
-      <summary>Editable filters</summary>
+    <details className="discovery-filters" open={open}>
+      <summary
+        onClick={(event) => {
+          event.preventDefault();
+          onToggle();
+        }}
+      >
+        Editable filters
+      </summary>
       <form onSubmit={submit}>
         <div className="discovery-filter-grid">
           <label>
@@ -306,39 +325,62 @@ function PlaceCard({
   place,
   selected,
   select,
+  onSelectPlace,
+  placeActionLabel,
 }: {
   place: SearchItem;
   selected: boolean;
   select: (place: SearchItem) => void;
+  onSelectPlace?: (place: SearchItem) => void;
+  placeActionLabel?: string;
 }) {
+  const handleSelectPlace = () => {
+    if (place.mapsUrl) select(place);
+    onSelectPlace?.(place);
+  };
   return (
     <li className={'discovery-card' + (place.provider === 'GOOGLE' ? ' discovery-google' : '')}>
-      {place.provider === 'GOOGLE' && (
-        <small translate="no" className="google-attribution">
-          Google Maps
-        </small>
-      )}
-      <h4>{place.name}</h4>
-      <p>{place.address ?? place.region}</p>
+      <div className="discovery-card-head">
+        {onSelectPlace ? (
+          <h4>
+            <button type="button" className="discovery-card-title-btn" onClick={handleSelectPlace}>
+              {place.name}
+            </button>
+          </h4>
+        ) : (
+          <h4>{place.name}</h4>
+        )}
+        {place.provider === 'GOOGLE' && (
+          <small translate="no" className="google-attribution">
+            Google Maps
+          </small>
+        )}
+      </div>
+      <p className="discovery-card-address">{place.address ?? place.region}</p>
       {place.match === 'UNVERIFIED' && (
         <small className="discovery-unknown">Unverified · {place.unknown.join(', ')}</small>
       )}
       <div className="discovery-links">
-        {place.evidence.map((source) => (
-          <a key={source.sourceId} href={safeUrl(source.url)} target="_blank" rel="noreferrer">
-            {source.title}
-          </a>
-        ))}
+        {onSelectPlace && (
+          <button type="button" className="discovery-card-action" onClick={handleSelectPlace}>
+            {placeActionLabel ?? 'Open place'}
+          </button>
+        )}
         {place.mapsUrl && (
           <button
             type="button"
-            className="secondary"
+            className="secondary discovery-map-btn"
             aria-pressed={selected}
             onClick={() => select(place)}
           >
             {selected ? 'Selected on map' : 'Select on map'}
           </button>
         )}
+        {place.evidence.map((source) => (
+          <a key={source.sourceId} href={safeUrl(source.url)} target="_blank" rel="noreferrer">
+            {source.title}
+          </a>
+        ))}
       </div>
     </li>
   );
@@ -349,11 +391,15 @@ function ResultBlock({
   items,
   selected,
   select,
+  onSelectPlace,
+  placeActionLabel,
 }: {
   block: Block;
   items: Map<string, SearchItem>;
   selected: string | undefined;
   select: (place: SearchItem) => void;
+  onSelectPlace?: (place: SearchItem) => void;
+  placeActionLabel?: string;
 }) {
   switch (block.type) {
     case 'places':
@@ -362,13 +408,20 @@ function ResultBlock({
           className="discovery-group"
           aria-label={block.interest ? interests[block.interest] : 'Places'}
         >
-          {block.interest && <h3>{interests[block.interest]}</h3>}
+          {block.interest && <h3 className="discovery-group-title">{interests[block.interest]}</h3>}
           <ul className="discovery-cards">
             {block.ids.map((id) => {
               const place = items.get(id);
               return (
                 place && (
-                  <PlaceCard key={id} place={place} selected={selected === id} select={select} />
+                  <PlaceCard
+                    key={id}
+                    place={place}
+                    selected={selected === id}
+                    select={select}
+                    onSelectPlace={onSelectPlace}
+                    placeActionLabel={placeActionLabel}
+                  />
                 )
               );
             })}
@@ -378,7 +431,7 @@ function ResultBlock({
     case 'sources':
       return (
         <section className="discovery-group">
-          <h3>Local knowledge</h3>
+          <h3 className="discovery-group-title">Local knowledge</h3>
           <ul className="discovery-sources">
             {block.items.map((source) => (
               <li key={source.sourceId}>
@@ -395,8 +448,95 @@ function ResultBlock({
       return <p className="discovery-question">{block.text}</p>;
     case 'notice':
     case 'answer':
-      return <p>{block.text}</p>;
+      return <p className="discovery-answer">{block.text}</p>;
   }
+}
+
+function ResultReply({
+  reply,
+  compact,
+  selected,
+  select,
+  onSelectPlace,
+  placeActionLabel,
+  onOpenRecommended,
+}: {
+  reply: SearchResult;
+  compact: boolean;
+  selected: string | undefined;
+  select: (place: SearchItem) => void;
+  onSelectPlace?: (place: SearchItem) => void;
+  placeActionLabel?: string;
+  onOpenRecommended?: () => void;
+}) {
+  const items = new Map(reply.items.map((item) => [item.id, item]));
+  const isPureAnswer = reply.status === 'information' && reply.items.length === 0;
+  const activeFilterSummary = isPureAnswer
+    ? []
+    : describeActiveFilters(fromNaturalFilters(reply.interpretedFilters));
+  const hasPlaceBlocks = reply.blocks.some((block) => block.type === 'places');
+  return (
+    <div className="discovery-reply">
+      {(!compact || !isPureAnswer) && (
+        <h3 className={compact ? 'discovery-reply-label' : undefined}>
+          {compact && reply.items.length > 0
+            ? `Found ${reply.items.length} ${reply.items.length === 1 ? 'place' : 'places'}`
+            : labels[reply.status]}
+        </h3>
+      )}
+      {!compact && activeFilterSummary.length > 0 && (
+        <p className="discovery-unknown">Filters used: {activeFilterSummary.join(' · ')}</p>
+      )}
+      {reply.status === 'no_matches' && (
+        <p className="discovery-answer">
+          Try another area or edit the filters. Known conflicts remain excluded.
+        </p>
+      )}
+      {reply.blocks.map((block, index) => (
+        <ResultBlock
+          key={index}
+          block={block}
+          items={items}
+          selected={selected}
+          select={select}
+          onSelectPlace={onSelectPlace}
+          placeActionLabel={placeActionLabel}
+        />
+      ))}
+      {!hasPlaceBlocks && reply.items.length > 0 && (
+        <section className="discovery-group" aria-label="Places">
+          <ul className="discovery-cards">
+            {reply.items.map((place) => (
+              <PlaceCard
+                key={place.id}
+                place={place}
+                selected={selected === place.id}
+                select={select}
+                onSelectPlace={onSelectPlace}
+                placeActionLabel={placeActionLabel}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      {onOpenRecommended && reply.items.length > 0 && (
+        <div className="discovery-reply-footer">
+          <button
+            type="button"
+            className="secondary discovery-recommended-btn"
+            onClick={onOpenRecommended}
+          >
+            View in Recommended
+          </button>
+        </div>
+      )}
+      {reply.warnings.map((warning) => (
+        <p key={warning} className="discovery-unknown">
+          {warning}
+        </p>
+      ))}
+    </div>
+  );
 }
 
 function cleanFilters(value: Filters): Filters {
@@ -416,15 +556,21 @@ export function Discovery({
   anchor,
   onUseArea,
   initialQuestion = '',
+  storageKey,
   sharedFilters,
   onSharedFiltersChange,
   onAiResult,
   stateRevisionRef,
   onBumpRevision,
+  compactFilters = false,
+  onSelectPlace,
+  placeActionLabel,
+  onOpenRecommended,
 }: {
   anchor: string;
   onUseArea: (region: string) => void;
   initialQuestion?: string;
+  storageKey?: string;
   sharedFilters?: Filters;
   onSharedFiltersChange?: (next: Filters, options?: { fromAi?: boolean }) => void;
   onAiResult?: (
@@ -433,30 +579,68 @@ export function Discovery({
   ) => void;
   stateRevisionRef?: MutableRefObject<number>;
   onBumpRevision?: () => number;
+  compactFilters?: boolean;
+  onSelectPlace?: (place: SearchItem) => void;
+  placeActionLabel?: string;
+  onOpenRecommended?: () => void;
 }) {
-  const [question, setQuestion] = useState(() => initialQuestion.slice(0, 500));
-  const [latest, setLatest] = useState<SearchResult>();
-  const [localFilters, setLocalFilters] = useState<Filters>({});
+  const [initialStored] = useState(() => readAssistantChat(storageKey));
+  const [question, setQuestion] = useState(() =>
+    (initialStored?.question || initialQuestion).slice(0, 500),
+  );
+  const [latest, setLatest] = useState<SearchResult | undefined>(() => initialStored?.latest);
+  const [turns, setTurns] = useState<ChatTurn[]>(() => initialStored?.turns ?? []);
+  const [localFilters, setLocalFilters] = useState<Filters>(() => initialStored?.filters ?? {});
+  const [filtersOpen, setFiltersOpen] = useState(!compactFilters);
   const filters = sharedFilters ?? localFilters;
   const setFilters = (next: Filters, fromAi = false) => {
     if (onSharedFiltersChange) onSharedFiltersChange(next, { fromAi });
     else setLocalFilters(next);
   };
-  const [thread, setThread] = useState<string[]>([]);
   const [selected, setSelected] = useState<SearchItem>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [allergenReview, setAllergenReview] = useState(false);
+  const [allergenReview, setAllergenReview] = useState(
+    () => initialStored?.allergenReview ?? false,
+  );
+  const turnSeqRef = useRef(
+    (initialStored?.turns ?? []).reduce((max, entry) => Math.max(max, entry.id), 0),
+  );
   const localRevisionRef = useRef(0);
   const activeRevisionRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const readRevision = () => (stateRevisionRef ?? localRevisionRef).current;
   const bumpRevision = () => {
     if (onBumpRevision) return onBumpRevision();
     localRevisionRef.current += 1;
     return localRevisionRef.current;
   };
-  const items = new Map(latest?.items.map((item) => [item.id, item]) ?? []);
+  const recentQueries = turns
+    .map((entry) => entry.query)
+    .filter((entry): entry is string => Boolean(entry))
+    .slice(-3);
+
+  useEffect(() => {
+    if (!storageKey) return;
+    if (!turns.length && !question.trim()) {
+      clearAssistantChat(storageKey);
+      return;
+    }
+    saveAssistantChat(storageKey, {
+      turns,
+      latest,
+      question,
+      allergenReview,
+      filters,
+    });
+  }, [storageKey, turns, latest, question, allergenReview, filters]);
+
+  useEffect(() => {
+    if (!compactFilters) return;
+    const scroller = chatScrollRef.current;
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  }, [compactFilters, turns.length, busy, selected?.id]);
 
   async function search(request: SearchRequest) {
     abortControllerRef.current?.abort();
@@ -474,31 +658,48 @@ export function Discovery({
       );
       if (controller.signal.aborted || requestRevision !== readRevision()) return;
       const next: SearchResult = { ...raw, items: dedupeSearchItems(raw.items) };
+      const isInfoOnly =
+        request.mode === 'natural' && next.status === 'information' && next.items.length === 0;
       setLatest(next);
-      setFilters(next.interpretedFilters, true);
-      setAllergenReview(
-        next.blocks.some((block) => block.type === 'question' && block.field === 'allergen'),
-      );
-      setSelected((current) =>
-        next.status === 'information' || next.requiresClarification
-          ? current
-          : next.items.find((item) => current?.id === item.id),
-      );
-      if (request.query) {
-        setThread((previous) => [...previous.slice(-2), request.query!]);
-        setQuestion('');
+      turnSeqRef.current += 1;
+      setTurns((previous) => [
+        ...previous.slice(-(MAX_CHAT_TURNS - 1)),
+        { id: turnSeqRef.current, query: request.query, result: next },
+      ]);
+      if (request.query) setQuestion('');
+
+      if (!isInfoOnly) {
+        setFilters(next.interpretedFilters, true);
+        const needsAllergen = next.blocks.some(
+          (block) => block.type === 'question' && block.field === 'allergen',
+        );
+        setAllergenReview(needsAllergen);
+        if (compactFilters && (next.status === 'unavailable' || needsAllergen)) {
+          setFiltersOpen(true);
+        }
+        setSelected((current) =>
+          next.requiresClarification ? current : next.items.find((item) => current?.id === item.id),
+        );
+        const noticeMessage = next.blocks.find((block) => block.type === 'notice')?.text;
+        onAiResult?.(next, {
+          filters: next.interpretedFilters,
+          failed: next.status === 'unavailable',
+          ...(next.status === 'unavailable' && noticeMessage
+            ? { errorMessage: noticeMessage }
+            : {}),
+        });
       }
-      const noticeMessage = next.blocks.find((block) => block.type === 'notice')?.text;
-      onAiResult?.(next, {
-        filters: next.interpretedFilters,
-        failed: next.status === 'unavailable',
-        ...(next.status === 'unavailable' && noticeMessage ? { errorMessage: noticeMessage } : {}),
-      });
     } catch (err) {
       if (controller.signal.aborted || requestRevision !== readRevision()) return;
       const message = err instanceof Error ? err.message : 'Discovery request failed.';
       setLatest(undefined);
       setError(message);
+      turnSeqRef.current += 1;
+      setTurns((previous) => [
+        ...previous.slice(-(MAX_CHAT_TURNS - 1)),
+        { id: turnSeqRef.current, query: request.query, error: message },
+      ]);
+      if (compactFilters) setFiltersOpen(true);
       onAiResult?.(null, { filters, failed: true, errorMessage: message });
     } finally {
       if (activeRevisionRef.current === requestRevision) setBusy(false);
@@ -509,7 +710,7 @@ export function Discovery({
     event.preventDefault();
     const query = question.trim();
     if (!query) return;
-    const previousQuery = thread.join('\n').slice(-500) || undefined;
+    const previousQuery = recentQueries.join('\n').slice(-500) || undefined;
     const confirmedFilters = cleanFilters(filters);
     const hasFilters = Object.values(confirmedFilters).some((value) =>
       Array.isArray(value) ? value.length > 0 : value !== undefined,
@@ -544,7 +745,8 @@ export function Discovery({
   function reset() {
     abortControllerRef.current?.abort();
     bumpRevision();
-    setThread([]);
+    clearAssistantChat(storageKey);
+    setTurns([]);
     setFilters({}, false);
     setLatest(undefined);
     setSelected(undefined);
@@ -556,9 +758,196 @@ export function Discovery({
   }
 
   const embed = selected ? embedPlace(selected) : undefined;
-  const activeFilterSummary = latest
-    ? describeActiveFilters(fromNaturalFilters(latest.interpretedFilters))
-    : [];
+  const hasMappedPlace = turns.some((turn) => turn.result?.items.some((place) => place.mapsUrl));
+  const showMapSelection = compactFilters ? Boolean(selected) : Boolean(selected || hasMappedPlace);
+
+  const mapSelectionCard = showMapSelection && (
+    <aside aria-label="Map selection" className="discovery-selection-map">
+      <div className="discovery-selection-map-head">
+        <h3>Map selection</h3>
+        {compactFilters && selected && (
+          <button
+            type="button"
+            className="text"
+            aria-label="Close map selection"
+            onClick={() => setSelected(undefined)}
+          >
+            ×
+          </button>
+        )}
+      </div>
+      {selected ? (
+        <>
+          <p>
+            <strong>{selected.name}</strong>
+            <br />
+            {selected.address ?? selected.region}
+          </p>
+          {embed && (
+            <iframe
+              title={'Map of ' + selected.name}
+              src={embed}
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+          )}
+          <div className="discovery-links">
+            <a href={safeUrl(selected.mapsUrl)} target="_blank" rel="noreferrer">
+              Open on Google Maps
+            </a>
+            <a href={externalDirections(selected)} target="_blank" rel="noreferrer">
+              Open directions
+            </a>
+            <button className="secondary" type="button" onClick={() => onUseArea(selected.region)}>
+              Use area in Trip form
+            </button>
+          </div>
+        </>
+      ) : (
+        <p>Select a place to inspect its location or open directions.</p>
+      )}
+    </aside>
+  );
+
+  if (compactFilters) {
+    return (
+      <section
+        className="discovery-panel discovery-panel--compact"
+        aria-labelledby="discovery-title"
+        id="discovery"
+      >
+        <h2 id="discovery-title" className="discovery-sr-only">
+          Ask about a destination
+        </h2>
+        {(anchor || turns.length > 0) && (
+          <div className="discovery-chat-bar">
+            {anchor ? (
+              <p className="discovery-context">
+                Search context from your Trip selection: <strong>{anchor}</strong>
+              </p>
+            ) : (
+              <span />
+            )}
+            <button
+              type="button"
+              className="discovery-new-chat"
+              disabled={busy || !turns.length}
+              onClick={reset}
+            >
+              New conversation
+            </button>
+          </div>
+        )}
+        <div className="discovery-chat-scroll" ref={chatScrollRef}>
+          {!turns.length && (
+            <div className="discovery-welcome">
+              <div className="discovery-assistant-bubble">
+                <p className="discovery-answer">
+                  Hi! Ask me any travel question or search for places. Matching places appear right
+                  here and stay synced with Recommended.
+                </p>
+              </div>
+              <div className="discovery-chips" aria-label="Example questions">
+                {examples.map((example) => (
+                  <button
+                    key={example}
+                    type="button"
+                    className="discovery-chip"
+                    onClick={() => setQuestion(example)}
+                  >
+                    {example}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {turns.length > 0 && (
+            <ol className="discovery-chat" aria-label="Your recent messages" aria-live="polite">
+              {turns.map((turn) => (
+                <li key={turn.id} className="discovery-turn">
+                  {turn.query && <p className="discovery-user-bubble">{turn.query}</p>}
+                  {turn.result && (
+                    <div className="discovery-assistant-bubble">
+                      <ResultReply
+                        reply={turn.result}
+                        compact
+                        selected={selected?.id}
+                        select={setSelected}
+                        onSelectPlace={onSelectPlace}
+                        placeActionLabel={placeActionLabel}
+                        onOpenRecommended={onOpenRecommended}
+                      />
+                    </div>
+                  )}
+                  {turn.error && (
+                    <p role="alert" className="error">
+                      {turn.error}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+          {busy && (
+            <p role="status" className="discovery-typing">
+              Looking for relevant sources and places…
+            </p>
+          )}
+          {error && !turns.some((turn) => turn.error === error) && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          {mapSelectionCard}
+        </div>
+        <div className="discovery-chat-dock">
+          <FilterForm
+            value={filters}
+            update={(next) => {
+              bumpRevision();
+              setFilters(next, false);
+            }}
+            busy={busy}
+            submit={submitFilters}
+            awaiting={latest?.requiresClarification ?? false}
+            open={filtersOpen}
+            onToggle={() => setFiltersOpen((current) => !current)}
+          />
+          <form className="discovery-composer" onSubmit={send}>
+            <label
+              htmlFor="discovery-query"
+              className={
+                latest?.requiresClarification ? 'discovery-clarify-label' : 'discovery-sr-only'
+              }
+            >
+              {latest?.requiresClarification ? 'Reply to continue' : 'Natural-language search'}
+            </label>
+            <div className="discovery-composer-row">
+              <input
+                id="discovery-query"
+                placeholder={
+                  latest?.requiresClarification ? 'Reply to continue…' : 'Message Trip Assistant…'
+                }
+                maxLength={500}
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+              />
+              <button
+                className="discovery-send-btn"
+                aria-label="Ask"
+                disabled={busy || !question.trim()}
+                type="submit"
+              >
+                <img src={sendIcon} alt="" />
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="panel discovery-panel" aria-labelledby="discovery-title" id="discovery">
       <div className="section-title">
@@ -566,52 +955,66 @@ export function Discovery({
           <p className="eyebrow">ViVu · Explore</p>
           <h2 id="discovery-title">Ask about a destination</h2>
         </div>
-        <button type="button" className="text" disabled={busy || !thread.length} onClick={reset}>
+        <button type="button" className="text" disabled={busy || !turns.length} onClick={reset}>
           New conversation
         </button>
       </div>
       {anchor && (
-        <p>
+        <p className="discovery-context">
           Search context from your Trip selection: <strong>{anchor}</strong>
         </p>
       )}
-      {thread.length > 0 && (
-        <ol className="discovery-thread" aria-label="Your recent messages">
-          {thread.map((entry, index) => (
-            <li key={index}>{entry}</li>
-          ))}
-        </ol>
+      {!turns.length && (
+        <div className="discovery-welcome">
+          <div className="discovery-chips" aria-label="Example questions">
+            {examples.map((example) => (
+              <button
+                key={example}
+                type="button"
+                className="discovery-chip"
+                onClick={() => setQuestion(example)}
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
-      <form className="discovery-question-form" onSubmit={send}>
-        <label htmlFor="discovery-query">
-          {latest?.requiresClarification ? 'Reply to continue' : 'Natural-language search'}
-        </label>
-        <div className="actions">
-          <input
-            id="discovery-query"
-            placeholder="Ask about food, culture, scenery or a place"
-            maxLength={500}
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-          />
-          <button disabled={busy || !question.trim()} type="submit">
-            Ask
-          </button>
+      {turns.length > 0 && (
+        <div className="discovery-layout">
+          <ol className="discovery-chat" aria-label="Your recent messages" aria-live="polite">
+            {turns.map((turn) => (
+              <li key={turn.id} className="discovery-turn">
+                {turn.query && <p className="discovery-user-bubble">{turn.query}</p>}
+                {turn.result && (
+                  <div className="discovery-assistant-bubble">
+                    <ResultReply
+                      reply={turn.result}
+                      compact={false}
+                      selected={selected?.id}
+                      select={setSelected}
+                      onSelectPlace={onSelectPlace}
+                      placeActionLabel={placeActionLabel}
+                      onOpenRecommended={onOpenRecommended}
+                    />
+                  </div>
+                )}
+                {turn.error && (
+                  <p role="alert" className="error">
+                    {turn.error}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+          {mapSelectionCard}
         </div>
-      </form>
-      {!thread.length && (
-        <div className="discovery-chips" aria-label="Example questions">
-          {examples.map((example) => (
-            <button
-              key={example}
-              type="button"
-              className="discovery-chip"
-              onClick={() => setQuestion(example)}
-            >
-              {example}
-            </button>
-          ))}
-        </div>
+      )}
+      {busy && <p role="status">Looking for relevant sources and places…</p>}
+      {error && !turns.some((turn) => turn.error === error) && (
+        <p role="alert" className="error">
+          {error}
+        </p>
       )}
       <FilterForm
         value={filters}
@@ -622,80 +1025,26 @@ export function Discovery({
         busy={busy}
         submit={submitFilters}
         awaiting={latest?.requiresClarification ?? false}
+        open={filtersOpen}
+        onToggle={() => setFiltersOpen((current) => !current)}
       />
-      {busy && <p role="status">Looking for relevant sources and places…</p>}
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      {latest && (
-        <div className="discovery-layout">
-          <div aria-live="polite">
-            <h3>{labels[latest.status]}</h3>
-            {activeFilterSummary.length > 0 && (
-              <p className="discovery-unknown">Filters used: {activeFilterSummary.join(' · ')}</p>
-            )}
-            {latest.status === 'no_matches' && (
-              <p>Try another area or edit the filters. Known conflicts remain excluded.</p>
-            )}
-            {latest.blocks.map((block, index) => (
-              <ResultBlock
-                key={index}
-                block={block}
-                items={items}
-                selected={selected?.id}
-                select={setSelected}
-              />
-            ))}
-            {latest.warnings.map((warning) => (
-              <p key={warning} className="discovery-unknown">
-                {warning}
-              </p>
-            ))}
-          </div>
-          {(selected || latest.items.some((place) => place.mapsUrl)) && (
-            <aside aria-label="Map selection" className="discovery-selection-map">
-              <h3>Map selection</h3>
-              {selected ? (
-                <>
-                  <p>
-                    <strong>{selected.name}</strong>
-                    <br />
-                    {selected.address ?? selected.region}
-                  </p>
-                  {embed && (
-                    <iframe
-                      title={'Map of ' + selected.name}
-                      src={embed}
-                      loading="lazy"
-                      referrerPolicy="strict-origin-when-cross-origin"
-                      allowFullScreen
-                    />
-                  )}
-                  <div className="discovery-links">
-                    <a href={safeUrl(selected.mapsUrl)} target="_blank" rel="noreferrer">
-                      Open on Google Maps
-                    </a>
-                    <a href={externalDirections(selected)} target="_blank" rel="noreferrer">
-                      Open directions
-                    </a>
-                    <button
-                      className="secondary"
-                      type="button"
-                      onClick={() => onUseArea(selected.region)}
-                    >
-                      Use area in Trip form
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <p>Select a place to inspect its location or open directions.</p>
-              )}
-            </aside>
-          )}
+      <form className="discovery-question-form" onSubmit={send}>
+        <label htmlFor="discovery-query">
+          {latest?.requiresClarification ? 'Reply to continue' : 'Natural-language search'}
+        </label>
+        <div className="actions">
+          <input
+            id="discovery-query"
+            placeholder="Ask a travel question or search for places…"
+            maxLength={500}
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+          />
+          <button disabled={busy || !question.trim()} type="submit">
+            Ask
+          </button>
         </div>
-      )}
+      </form>
     </section>
   );
 }

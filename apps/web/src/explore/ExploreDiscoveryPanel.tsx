@@ -108,7 +108,7 @@ type Props = {
   initialQuery?: string;
   hidden?: boolean;
   goongPlace?: SelectedPlace | null;
-  onAddPlace?: (place: { name: string }) => void;
+  onAddPlace?: (place: { name: string; lat?: number; lng?: number }) => void;
   sharedFilters?: SharedDiscoveryFilters;
   onSharedFiltersChange?: (next: SharedDiscoveryFilters) => void;
   activeSource?: 'catalog' | 'ai';
@@ -536,15 +536,33 @@ export function ExploreDiscoveryPanel({
                                 {tx('Details', 'Chi tiết')}
                               </button>
                             ) : (
-                              onUseArea && (
-                                <button
-                                  type="button"
-                                  className="explore-details-btn"
-                                  onClick={() => onUseArea(place.region)}
-                                >
-                                  {tx('Use area in Trip form', 'Dùng khu vực cho chuyến đi')}
-                                </button>
-                              )
+                              <div className="explore-chip-row">
+                                {onAddPlace && place.kind !== 'FOOD' && (
+                                  <button
+                                    type="button"
+                                    className="explore-details-btn"
+                                    onClick={() =>
+                                      onAddPlace({
+                                        name: place.name,
+                                        ...(place.point
+                                          ? { lat: place.point.lat, lng: place.point.lng }
+                                          : {}),
+                                      })
+                                    }
+                                  >
+                                    {tx('Add to Trip', 'Thêm vào chuyến đi')}
+                                  </button>
+                                )}
+                                {onUseArea && (
+                                  <button
+                                    type="button"
+                                    className="explore-details-btn"
+                                    onClick={() => onUseArea(place.region)}
+                                  >
+                                    {tx('Use area in Trip form', 'Dùng khu vực cho chuyến đi')}
+                                  </button>
+                                )}
+                              </div>
                             )}
                           </div>
                         </div>

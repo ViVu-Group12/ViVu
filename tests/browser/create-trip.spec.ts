@@ -79,7 +79,9 @@ async function fill(page: import('@playwright/test').Page) {
 test('US019 Explore searches the catalog and opens an unsaved Trip form', async ({ page }) => {
   await goongFixture(page);
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Trip Assistant' }).click();
   const assistant = page.getByRole('complementary', { name: 'Trip Assistant' });
+  await assistant.getByText('Editable filters').click();
   await assistant.getByLabel('Search area').fill('Đà Nẵng');
   await assistant.getByLabel('Exact place types').selectOption('museum');
   const responsePromise = page.waitForResponse((response) =>
@@ -216,7 +218,7 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   await openExploreSearch(page);
   await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
   await expect(page.locator('.vietnam-poi-results li:not(.goong-demo-place)')).toHaveCount(1);
-  await expect(page.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open Trip Assistant' })).toBeVisible();
   await page.screenshot({ path: 'test-results/figma-a2-live-desktop.png', fullPage: true });
   const originalCanvas = await page.locator('.maplibregl-canvas').elementHandle();
   const originalHeading = (await page.locator('.trip-map-heading').textContent())!;
@@ -265,10 +267,17 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   );
   await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
   await page.getByRole('button', { name: 'Open Trip Assistant' }).click();
-  await expect(page.getByRole('complementary', { name: 'Trip Assistant' })).toContainText(
-    'AI not connected yet',
+  const unifiedAssistant = page.getByRole('complementary', { name: 'Trip Assistant' });
+  await expect(unifiedAssistant).toBeVisible();
+  await expect(unifiedAssistant).not.toContainText('AI not connected yet');
+  await unifiedAssistant.getByLabel('Natural-language search').fill('Best time to visit Hoi An?');
+  await page.getByRole('tab', { name: 'Recommended', exact: true }).click();
+  await expect(unifiedAssistant).toBeVisible();
+  await expect(unifiedAssistant.getByLabel('Natural-language search')).toHaveValue(
+    'Best time to visit Hoi An?',
   );
-  await page.getByRole('button', { name: 'Close Trip Assistant' }).click();
+  await unifiedAssistant.getByRole('button', { name: 'Close Trip Assistant' }).click();
+  await expect(page.getByRole('button', { name: 'Open Trip Assistant' })).toBeVisible();
 });
 
 test('Goong search uses the real MapLibre worker, marker and safe popup', async ({ page }) => {

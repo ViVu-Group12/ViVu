@@ -130,7 +130,9 @@ describe('US019 discovery surface', () => {
     history.replaceState(null, '', '#explore');
     render(<App />);
 
-    const assistant = await screen.findByRole('complementary', { name: 'Trip Assistant' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Trip Assistant' }));
+    const assistant = screen.getByRole('complementary', { name: 'Trip Assistant' });
+    fireEvent.click(within(assistant).getByText('Editable filters'));
     fireEvent.change(within(assistant).getByLabelText('Search area'), {
       target: { value: 'Đà Nẵng' },
     });

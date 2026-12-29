@@ -489,6 +489,7 @@ describe('US019 discovery', () => {
         excerpt: 'Information about the museum.',
       },
     ]);
+    const answer = jest.spyOn(providers, 'answer');
     const places = jest.spyOn(providers, 'places');
     const reply = await service.search({ mode: 'natural', query: 'What is Cham sculpture?' });
     expect(reply.status).toBe('information');
@@ -496,7 +497,77 @@ describe('US019 discovery', () => {
       type: 'sources',
       items: [expect.objectContaining({ sourceId: 'museum' })],
     });
+    expect(answer).not.toHaveBeenCalled();
     expect(places).not.toHaveBeenCalled();
+  });
+
+  it('answers general travel questions directly when web lookup is unavailable', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      VIVU_DISCOVERY_OPENAI_WEB_SEARCH: '0',
+    });
+    try {
+      const { service, providers } = setup({
+        intent: 'knowledge',
+        topic: 'Best time to visit Da Nang',
+        filters: { region: 'Đà Nẵng' },
+      });
+      const answer = jest
+        .spyOn(providers, 'answer')
+        .mockResolvedValue(
+          'Dry season from February to August is usually best for Da Nang beaches.',
+        );
+      const places = jest.spyOn(providers, 'places');
+      const reply = await service.search({
+        mode: 'natural',
+        query: 'Best time to visit Da Nang?',
+      });
+      expect(answer).toHaveBeenCalledWith('Best time to visit Da Nang?', 'Đà Nẵng');
+      expect(places).not.toHaveBeenCalled();
+      expect(reply).toMatchObject({
+        status: 'information',
+        items: [],
+        warnings: [],
+        blocks: [
+          {
+            type: 'answer',
+            text: 'Dry season from February to August is usually best for Da Nang beaches.',
+          },
+        ],
+      });
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('falls back to a notice when both web lookup and direct answer fail', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      VIVU_DISCOVERY_OPENAI_WEB_SEARCH: '0',
+    });
+    try {
+      const { service, providers } = setup({
+        intent: 'knowledge',
+        topic: 'Weather in Da Nang',
+        filters: { region: 'Đà Nẵng' },
+      });
+      jest.spyOn(providers, 'answer').mockRejectedValue(new Error('OpenAI is unavailable'));
+      const reply = await service.search({
+        mode: 'natural',
+        query: 'How is the weather in Da Nang?',
+      });
+      expect(reply.status).toBe('unavailable');
+      expect(reply.items).toEqual([]);
+      expect(reply.blocks).toContainEqual({
+        type: 'notice',
+        text: 'No source excerpt for this question could be verified.',
+      });
+      expect(reply.warnings).toEqual([
+        'Some public information could not be retrieved or used for place search.',
+      ]);
+    } finally {
+      env.restore();
+    }
   });
 
   it('honors tool order and conditionally searches public knowledge after zero eligible candidates (AC08)', async () => {
@@ -652,6 +723,42 @@ describe('OpenAI adapter', () => {
           },
         },
         input: JSON.stringify(input),
+      });
+    } finally {
+      spy.mockRestore();
+      if (previous === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = previous;
+    }
+  });
+
+  it('sends plain-text Q&A requests with store disabled', async () => {
+    const previous = process.env.OPENAI_API_KEY;
+    process.env.OPENAI_API_KEY = 'mock-key';
+    const spy = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: 'completed',
+          output: [
+            {
+              type: 'message',
+              content: [{ type: 'output_text', text: 'Bring light rain gear in October.' }],
+            },
+          ],
+        }),
+      ),
+    );
+    try {
+      expect(await new DiscoveryProviders().answer('What should I pack?', 'Đà Nẵng')).toBe(
+        'Bring light rain gear in October.',
+      );
+      expect(spy).toHaveBeenCalledTimes(1);
+      const [url, init] = spy.mock.calls[0];
+      expect(url).toBe('https://api.openai.com/v1/responses');
+      expect(init?.headers).toMatchObject({ Authorization: 'Bearer mock-key' });
+      expect(JSON.parse(String(init?.body))).toMatchObject({
+        store: false,
+        max_output_tokens: 450,
+        input: JSON.stringify({ query: 'What should I pack?', region: 'Đà Nẵng' }),
       });
     } finally {
       spy.mockRestore();

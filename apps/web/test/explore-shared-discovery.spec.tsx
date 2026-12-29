@@ -19,9 +19,10 @@ function renderExplore() {
       </VietnamMapProvider>
     </FeatureProvider>,
   );
-  // Open both Explore search and Filters & place details so shared controls are visible together.
+  // Open Explore search, Filters & place details, and Trip Assistant so shared controls are visible together.
   fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
   fireEvent.click(screen.getByRole('button', { name: 'Filters & place details' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
   return { ...view, onUseDiscoveryArea };
 }
 
