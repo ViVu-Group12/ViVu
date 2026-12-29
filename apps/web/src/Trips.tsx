@@ -519,6 +519,7 @@ function TripsContent({
       ) : (
         <MyTrips
           user={user}
+          activeTripId={activeTripId || selectedTrip}
           trips={trips.map((trip) =>
             trip.role || !joinedRoles[trip.id] ? trip : { ...trip, role: joinedRoles[trip.id] },
           )}
