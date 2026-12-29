@@ -284,9 +284,9 @@ export function VietnamMap({
     }
     return () => {
       if (map.current !== instance) return;
-      instance.removeLayer('itinerary-line');
-      instance.removeLayer('itinerary-casing');
-      instance.removeSource(source);
+      if (instance.getLayer('itinerary-line')) instance.removeLayer('itinerary-line');
+      if (instance.getLayer('itinerary-casing')) instance.removeLayer('itinerary-casing');
+      if (instance.getSource(source)) instance.removeSource(source);
     };
   }, [ready, mapActive, routePins, routeLines]);
 

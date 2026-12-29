@@ -108,7 +108,8 @@ export class ActivitiesService {
     expectedVersion: number,
   ) {
     return this.db.ormTransaction(async (tx) => {
-      await this.authorize(tx, userId, tripId, false);
+      await tx.execute(sql`set transaction isolation level repeatable read read only`);
+      await this.authorize(tx, userId, tripId, false, 'none');
       await this.lockDay(tx, tripId, dayId, expectedVersion, false);
       const located = await tx
         .select({ id: activities.id, lat: activities.lat, lng: activities.lng })

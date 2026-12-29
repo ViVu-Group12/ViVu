@@ -17,9 +17,9 @@ function buildPlan(data: ItineraryData | null, vehicle: Vehicle) {
     const legs = pins.slice(1).flatMap((to, i) => {
       const from = pins[i];
       if (from.lat === to.lat && from.lng === to.lng) return [];
-      return [
-        `/trips/${data.id}/days/${day.id}/routes/${from.id}?vehicle=${vehicle}&expectedVersion=${day.itineraryVersion}`,
-      ];
+      const pathFor = (mode: Vehicle) =>
+        `/trips/${data.id}/days/${day.id}/routes/${from.id}?vehicle=${mode}&expectedVersion=${day.itineraryVersion}`;
+      return [{ path: pathFor(vehicle), alternate: pathFor(vehicle === 'car' ? 'bike' : 'car') }];
     });
     return { id: day.id, pins, legs, excluded: day.activities.length - pins.length };
   });
@@ -55,7 +55,9 @@ export function useItineraryRoutes(
     const retained = new Map<string, Leg>();
     for (const day of plan) {
       const values: DayResults = new Map();
-      for (const path of day.legs) {
+      for (const { path, alternate } of day.legs) {
+        const other = completed.current.get(alternate);
+        if (other) retained.set(alternate, other);
         const cached = completed.current.get(path);
         if (cached) {
           values.set(path, cached);
@@ -128,10 +130,10 @@ export function useItineraryRoutes(
   const current = plan.find((day) => day.id === dayId);
   const dayResults = results.get(dayId);
   const legs = useMemo(
-    () => current?.legs.map((path) => dayResults?.get(path)) ?? [],
+    () => current?.legs.map(({ path }) => dayResults?.get(path)) ?? [],
     [current, dayResults],
   );
-  const all = plan.flatMap((day) => day.legs.map((path) => results.get(day.id)?.get(path)));
+  const all = plan.flatMap((day) => day.legs.map(({ path }) => results.get(day.id)?.get(path)));
   const hasPair = plan.some((day) => day.pins.length > 1);
   const dayDistance = distance(legs, (current?.pins.length ?? 0) > 1);
   const tripDistance = distance(all, hasPair);

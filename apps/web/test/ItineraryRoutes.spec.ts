@@ -64,6 +64,33 @@ describe('US028 saved road legs', () => {
     expect(result.current.dayDistance).toBe('603 m');
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+  it('reuses both vehicles until the saved day version changes', async () => {
+    const fetcher = vi.fn();
+    for (const meters of [100, 200, 300, 400]) fetcher.mockResolvedValueOnce(response(meters));
+    vi.stubGlobal('fetch', fetcher);
+    const expired = vi.fn();
+    const { result, rerender } = renderHook((data) => useItineraryRoutes(data, 'd0', expired), {
+      initialProps: trip([21, 22]),
+    });
+    await waitFor(() => expect(result.current.dayDistance).toBe('100 m'));
+    act(() => result.current.setVehicle('bike'));
+    await waitFor(() => expect(result.current.dayDistance).toBe('200 m'));
+    act(() => result.current.setVehicle('car'));
+    await waitFor(() => expect(result.current.dayDistance).toBe('100 m'));
+    expect(fetcher).toHaveBeenCalledTimes(2);
+
+    const next = trip([21, 22]);
+    next.days[0].itineraryVersion++;
+    rerender(next);
+    await waitFor(() => expect(result.current.dayDistance).toBe('300 m'));
+    act(() => result.current.setVehicle('bike'));
+    await waitFor(() => expect(result.current.dayDistance).toBe('400 m'));
+    expect(fetcher.mock.calls.slice(2).map(([url]) => url)).toEqual(
+      ['car', 'bike'].map(
+        (mode) => `/api/trips/t/days/d0/routes/a0?vehicle=${mode}&expectedVersion=4`,
+      ),
+    );
+  });
   it('never sends empty, single or coincident stops to Goong', async () => {
     const data = trip([], [null, 21], [22, 22]);
     const fetcher = vi.fn(),
