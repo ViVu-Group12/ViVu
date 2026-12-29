@@ -39,6 +39,8 @@ import { ProviderProfileController } from './providers/provider-profile.controll
 import { ProviderProfileService } from './providers/provider-profile.service.js';
 import { ReviewSummaryModule } from './review-summary/review-summary.module.js';
 import { PgPublicReviewSource } from './review-summary/pg-public-review.source.js';
+import { AdminApprovalController } from './admin-approval/admin-approval.controller.js';
+import { AdminApprovalService } from './admin-approval/admin-approval.service.js';
 @Module({
   imports: [
     AccountsModule,
@@ -56,6 +58,7 @@ import { PgPublicReviewSource } from './review-summary/pg-public-review.source.j
     ExpensesController,
     ProviderProfileController,
     ProviderServicesController,
+    AdminApprovalController,
   ],
   providers: [
     SessionGuard,
@@ -78,6 +81,7 @@ import { PgPublicReviewSource } from './review-summary/pg-public-review.source.j
     ProviderProfileService,
     { provide: PLACE_MATCH_LOOKUP, useValue: null },
     ProviderServicesService,
+    AdminApprovalService,
   ],
 })
 export class AppModule {}

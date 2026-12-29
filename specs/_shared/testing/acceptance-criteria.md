@@ -28,8 +28,8 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US022](../../provider-management/us-022-manage-provider-profile/spec.md) | Manage a Provider profile | US022-AC01–US022-AC06 | 6 | Not Run |
 | [US023](../../provider-management/us-023-manage-owned-service-listings/spec.md) | Manage owned service listings | US023-AC01–US023-AC09 | 9 | Not Run |
 | [US024](../../provider-management/us-024-submit-listings-view-decisions/spec.md) | Submit listings and view decisions | US024-AC01–US024-AC06 | 6 | Not Run |
-| [US025](../../admin-moderation/us-025-approve-provider-profiles/spec.md) | Approve or reject Provider profiles | US025-AC01–US025-AC06 | 6 | Not Run |
-| [US026](../../admin-moderation/us-026-approve-moderate-listings/spec.md) | Approve and moderate service listings | US026-AC01–US026-AC06 | 6 | Not Run |
+| [US025](../../admin-moderation/us-025-approve-provider-profiles/spec.md) | Approve or reject Provider profiles | US025-AC01–US025-AC06 | 6 | Local unit/UI Pass; CI PostgreSQL integration pending (see [admin-moderation evidence](../../admin-moderation/acceptance-evidence.md)) |
+| [US026](../../admin-moderation/us-026-approve-moderate-listings/spec.md) | Approve and moderate service listings | US026-AC01–US026-AC06 | 6 | Local unit/UI Pass; CI PostgreSQL integration pending (see [admin-moderation evidence](../../admin-moderation/acceptance-evidence.md)) |
 | [US027](../../admin-moderation/us-027-moderate-reviews/spec.md) | Moderate reviews and refresh public feedback | US027-AC01–US027-AC06 | 6 | Not Run |
 
 There are 176 active scenarios across 24 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
