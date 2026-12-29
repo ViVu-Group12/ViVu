@@ -70,7 +70,10 @@ export const users = pgTable(
       'users_credential_kind',
       sql`(auth_method='password' and password_hash is not null) or (auth_method in ('google','legacy') and password_hash is null)`,
     ),
-    check('users_role_check', sql`role = ANY (ARRAY['TRAVELER'::text, 'ADMIN'::text])`),
+    check(
+      'users_role_check',
+      sql`role = ANY (ARRAY['TRAVELER'::text, 'PROVIDER'::text, 'ADMIN'::text])`,
+    ),
   ],
 );
 

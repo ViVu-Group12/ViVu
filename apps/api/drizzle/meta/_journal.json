@@ -71,6 +71,13 @@
       "when": 1798480624333,
       "tag": "0009_provider_service_listings",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798527516217,
+      "tag": "0010_provider_role",
+      "breakpoints": true
     }
   ]
 }

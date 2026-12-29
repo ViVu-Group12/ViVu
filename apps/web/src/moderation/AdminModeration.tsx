@@ -122,9 +122,10 @@ type Props = {
   isAdmin: boolean;
   onExpired?: () => void;
   embedded?: boolean;
+  active?: boolean;
 };
 
-export function AdminModeration({ isAdmin, onExpired, embedded = false }: Props) {
+export function AdminModeration({ isAdmin, onExpired, embedded = false, active = true }: Props) {
   const [tab, setTab] = useState<QueueTab>('services');
 
   // Services queue state
@@ -249,12 +250,14 @@ export function AdminModeration({ isAdmin, onExpired, embedded = false }: Props)
   }, [isAdmin, reviewPage, reviewStatus, onExpired]);
 
   useEffect(() => {
+    if (!active) return;
     void loadServices();
-  }, [loadServices]);
+  }, [active, loadServices]);
 
   useEffect(() => {
+    if (!active) return;
     void loadReviews();
-  }, [loadReviews]);
+  }, [active, loadReviews]);
 
   const Wrapper = embedded ? 'div' : 'main';
   const wrapperClass = embedded ? 'mod-page' : 'planner-page mod-page';

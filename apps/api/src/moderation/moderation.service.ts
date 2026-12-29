@@ -142,8 +142,12 @@ export class ModerationService {
         version: item.version,
         lastDecisionReason: item.lastDecisionReason,
         updatedAt: item.updatedAt,
-        menuItems: item.menuItems?.map(({ name, priceVnd }) => ({ name, priceVnd })),
-        indicativeNightlyPriceVnd: item.indicativeNightlyPriceVnd,
+        menuItems:
+          item.kind === 'RESTAURANT'
+            ? item.menuItems?.map(({ name, priceVnd }) => ({ name, priceVnd }))
+            : undefined,
+        indicativeNightlyPriceVnd:
+          item.kind === 'HOTEL' ? item.indicativeNightlyPriceVnd : undefined,
         photoUrls: item.photoUrls?.filter((url) => safeWebsite(url)?.startsWith('https://')),
       })),
     };

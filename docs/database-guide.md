@@ -94,6 +94,9 @@ apps/api/
 │   ├── 0005_trip_invitations.sql
 │   ├── 0006_budget_expenses.sql
 │   ├── 0007_reviews_and_attachments.sql
+│   ├── 0008_provider_profiles.sql
+│   ├── 0009_provider_service_listings.sql
+│   ├── 0010_provider_role.sql
 │   └── meta/_journal.json
 ├── scripts/
 │   ├── migrate.cjs          # Programmatic migration runner

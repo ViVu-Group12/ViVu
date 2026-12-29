@@ -12,9 +12,18 @@
   flex-wrap: wrap;
 }
 
-.mod-header h1 {
+.mod-header h1,
+.mod-header h2 {
   margin: 0;
+  color: #053b30;
+}
+
+.mod-header h1 {
   font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.mod-header h2 {
+  font-size: 1.25rem;
 }
 
 .mod-subtitle {

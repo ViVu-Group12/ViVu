@@ -14,10 +14,14 @@ export type AuditEntry = {
 
 @Injectable()
 export class ModerationPersistence {
-  async recordAudit(client: PoolClient, entry: AuditEntry) {
+  async recordAudit(
+    client: PoolClient,
+    entry: AuditEntry,
+    conflictCode = 'STALE_MODERATION_VERSION',
+  ) {
     const {
       rows: [audit],
-    } = await client.query<{ id: string; decided_at: Date }>(
+    } = await client.query<{ id: string; decided_at: Date | string }>(
       `insert into public.decision_audit
         (actor_user_id, target_type, target_id, target_version, action, reason, previous_state, resulting_state)
         values ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -36,10 +40,14 @@ export class ModerationPersistence {
     );
     if (!audit)
       throw new ConflictException({
-        code: 'STALE_MODERATION_VERSION',
+        code: conflictCode,
         message: 'A decision already exists for this version.',
       });
-    return { ...entry, id: audit.id, decidedAt: audit.decided_at.toISOString() };
+    const decidedAt =
+      audit.decided_at instanceof Date
+        ? audit.decided_at.toISOString()
+        : new Date(audit.decided_at).toISOString();
+    return { ...entry, id: audit.id, decidedAt };
   }
 
   async advanceReviewSet(client: PoolClient, recordId: string) {

@@ -25,10 +25,11 @@ Cookie header retains the browser CSRF checks, even when Bearer credentials are 
 Migrations are additive, transactional and replay/checksum protected. Existing Trip
 migration `001_trip_crud.sql` and Drizzle `0000_broken_ironclad.sql` are unchanged.
 The single account migration preserves users and Trip ownership, normalizes emails,
-and revokes old unproved sessions. The schema has 16 active tables and six Drizzle
-journal entries: the baseline, `0001_accounts.sql`,
-`0002_daily_activity_scheduling.sql`, `0003_discovery_catalog.sql`,
-`0004_content_moderation.sql` and `0005_trip_invitations.sql`.
+and revokes old unproved sessions. The schema has 22 active tables and 11 Drizzle
+journal entries: the baseline (`0000_broken_ironclad.sql`) through
+`0010_provider_role.sql` (adding `decision_audit`, `trip_invitations`, `expenses`,
+`reviews`/`review_attachments`, `provider_profiles`, `service_listings`, and the
+server-controlled `PROVIDER` role grant).
 The collaboration API and UI (#53, #62) return a six-character code to the Owner once
 (`POST /api/v1/trips/:tripId/invitations`), store an email-bound keyed HMAC hash, and list
 active pending invitations without secret codes (`GET /api/v1/trips/:tripId/invitations`).
@@ -91,3 +92,16 @@ Set `REVIEW_EVIDENCE_DIR` to choose a private local directory. The default is
 `.private-storage/review-evidence`. The provisional publication policy is
 `PUBLISHED`. Set `REVIEW_PUBLICATION_POLICY=SUBMITTED` to hold new reviews
 outside public results. See [verification and open decisions](specs/review-rating/acceptance-evidence.md).
+
+## US025 and US026 · Admin Provider approval and service moderation
+
+Apply migration `0010_provider_role.sql` using `npm run db:migrate` to allow server-controlled
+`PROVIDER` role grants alongside `TRAVELER` and `ADMIN`. Signed-in Admins access the shared
+`#admin` Management workspace (`AdminWorkspace`), which hosts both Provider/Listing approvals
+(`AdminApproval`: `GET /api/admin/providers`, `POST /api/admin/providers/:profileId/decisions`,
+`POST /api/admin/services/:serviceId/decisions`) and Content moderation (`AdminModeration`:
+`GET /api/admin/services`, `GET /api/admin/reviews`, `POST /api/admin/services/:serviceId/moderation`,
+`POST /api/admin/reviews/:reviewId/moderation`). Listing approval links confirmed `LINK_GOONG`
+records non-destructively so `CatalogDiscoveryService`'s `RESOLVED_CATALOG_CTE` overlays
+approved Provider fields and cleanly reverts if hidden, rejected, or archived. See
+[admin-moderation evidence](specs/admin-moderation/acceptance-evidence.md).
