@@ -3,7 +3,7 @@
   "info": {
     "title": "ViVu Trip and Itinerary Management",
     "version": "0.1.0",
-    "description": "Trip CRUD, private itinerary reads, Activity CRUD and authenticated Goong lookups for explicit itinerary drafts run under /api. Ordering interfaces remain draft. Catalog discovery/manual filters belong to the separate discovery contracts."
+    "description": "Trip CRUD, private itinerary reads, Activity CRUD, authenticated Goong lookups, and exact-selection itinerary ordering preview/apply run under /api. Catalog discovery/manual filters belong to the separate discovery contracts."
   },
   "servers": [
     {
@@ -842,6 +842,24 @@
               }
             }
           },
+          "429": {
+            "description": "Per-account (20/min) or per-IP (60/min) ordering assistance rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the current rate-limit window resets.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Assistance unavailable; manual planning unchanged",
             "content": {
@@ -891,7 +909,7 @@
         },
         "responses": {
           "200": {
-            "description": "Validated result; preview never mutates.",
+            "description": "Selected activity positions updated atomically and day itineraryVersion incremented.",
             "content": {
               "application/json": {
                 "schema": {
@@ -901,7 +919,7 @@
             }
           },
           "400": {
-            "description": "Empty/invalid selection or model output",
+            "description": "Empty, invalid, or mismatched activity selection or order permutation",
             "content": {
               "application/json": {
                 "schema": {
@@ -1374,6 +1392,7 @@
           "selectedActivityIds": {
             "type": "array",
             "minItems": 2,
+            "maxItems": 50,
             "uniqueItems": true,
             "items": {
               "type": "string",
@@ -1383,6 +1402,7 @@
           "orderedActivityIds": {
             "type": "array",
             "minItems": 2,
+            "maxItems": 50,
             "uniqueItems": true,
             "items": {
               "type": "string",
@@ -1512,6 +1532,7 @@
           "selectedActivityIds": {
             "type": "array",
             "minItems": 2,
+            "maxItems": 50,
             "uniqueItems": true,
             "items": {
               "type": "string",
@@ -1524,6 +1545,7 @@
           },
           "transportPreference": {
             "type": "string",
+            "maxLength": 80,
             "description": "Optional preference; no verified routing guarantee."
           }
         }

@@ -22,3 +22,14 @@ export type ItineraryData = {
   role: 'OWNER' | 'EDITOR' | 'VIEWER';
   days: TripDay[];
 };
+export type OrderingPreview = {
+  orderedActivityIds: string[];
+  baseVersion: number;
+  rationale: string;
+  warnings: string[];
+  routeHints?: string[];
+};
+export type ActivityOrderResult = {
+  orderedActivityIds: string[];
+  itineraryVersion: number;
+};

@@ -11,8 +11,6 @@ function parsePositiveIntegerQuery({ value }: { value: unknown }): unknown {
 }
 
 export type ProviderQueueStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
-export type ServiceQueueStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ARCHIVED';
-export type ServiceVisibility = 'VISIBLE' | 'HIDDEN';
 export type ApprovalAction = 'APPROVE' | 'REJECT';
 
 export class AdminProviderQueueQueryDto {
@@ -33,30 +31,6 @@ export class AdminProviderQueueQueryDto {
   @IsOptional()
   @IsIn(['PENDING', 'APPROVED', 'REJECTED'])
   status?: ProviderQueueStatus;
-}
-
-export class AdminServiceQueueQueryDto {
-  @IsOptional()
-  @Transform(parsePositiveIntegerQuery)
-  @IsInt()
-  @Min(1)
-  @Max(1_000_000)
-  page = 1;
-
-  @IsOptional()
-  @Transform(parsePositiveIntegerQuery)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  pageSize = 20;
-
-  @IsOptional()
-  @IsIn(['PENDING', 'APPROVED', 'REJECTED', 'ARCHIVED'])
-  status?: ServiceQueueStatus;
-
-  @IsOptional()
-  @IsIn(['VISIBLE', 'HIDDEN'])
-  visibility?: ServiceVisibility;
 }
 
 export class ApprovalDecisionDto {

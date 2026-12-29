@@ -17,13 +17,8 @@ import {
   safeWebsite,
   toIsoTimestamp,
 } from '../discovery/discovery-validation.js';
-import type {
-  AdminProviderQueueQueryDto,
-  AdminServiceQueueQueryDto,
-  ApprovalAction,
-  ApprovalDecisionDto,
-} from './dto.js';
-import { DecisionAuditWriter, type DecisionAuditRecord } from './decision-audit.writer.js';
+import { ModerationPersistence, type AuditEntry } from '../moderation/moderation.persistence.js';
+import type { AdminProviderQueueQueryDto, ApprovalAction, ApprovalDecisionDto } from './dto.js';
 
 type ProviderProfileRow = {
   id: string;
@@ -58,6 +53,8 @@ type ServiceListingRow = {
   visibility: 'VISIBLE' | 'HIDDEN';
   version: number;
   last_decision_reason: string | null;
+  goong_match_choice: 'UNDECIDED' | 'LINK_GOONG' | 'NEW_PLACE';
+  linked_goong_place_id: string | null;
   updated_at: Date | string;
 };
 
@@ -76,25 +73,9 @@ export type AdminProviderProfileResponse = {
   photoUrls: string[];
 };
 
-export type AdminServiceListingResponse = {
+export type DecisionAuditRecord = AuditEntry & {
   id: string;
-  providerProfileId: string;
-  discoveryRecordId: string | null;
-  name: string;
-  kind: 'RESTAURANT' | 'HOTEL';
-  region: string;
-  address: string;
-  description: string;
-  websiteUrl: string | null;
-  phone: string | null;
-  status: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'ARCHIVED';
-  visibility: 'VISIBLE' | 'HIDDEN';
-  version: number;
-  lastDecisionReason: string | null;
-  updatedAt: string;
-  menuItems?: ListingMenuItem[];
-  indicativeNightlyPriceVnd?: number;
-  photoUrls: string[];
+  decidedAt: string;
 };
 
 export type DecisionResultResponse = {
@@ -105,24 +86,88 @@ export type DecisionResultResponse = {
 
 const MAX_PG_INT = 2_147_483_647;
 
+// Covers all 63 Vietnamese provinces/centrally-governed cities plus major tourist town aliases.
 const REGION_COORDINATES: Array<[string, { lat: number; lng: number }]> = [
   ['ha noi', { lat: 21.0285, lng: 105.8542 }],
   ['hanoi', { lat: 21.0285, lng: 105.8542 }],
   ['ho chi minh', { lat: 10.7769, lng: 106.7009 }],
   ['saigon', { lat: 10.7769, lng: 106.7009 }],
+  ['sai gon', { lat: 10.7769, lng: 106.7009 }],
+  ['tp hcm', { lat: 10.7769, lng: 106.7009 }],
   ['da nang', { lat: 16.0544, lng: 108.2022 }],
+  ['danang', { lat: 16.0544, lng: 108.2022 }],
+  ['hai phong', { lat: 20.8449, lng: 106.6881 }],
+  ['can tho', { lat: 10.0452, lng: 105.7469 }],
   ['hoi an', { lat: 15.8801, lng: 108.338 }],
-  ['hue', { lat: 16.4637, lng: 107.5909 }],
-  ['ha long', { lat: 20.9101, lng: 107.1839 }],
+  ['phu quoc', { lat: 10.2899, lng: 103.984 }],
   ['nha trang', { lat: 12.2388, lng: 109.1967 }],
   ['da lat', { lat: 11.9404, lng: 108.4583 }],
-  ['phu quoc', { lat: 10.2899, lng: 103.984 }],
-  ['can tho', { lat: 10.0452, lng: 105.7469 }],
+  ['ha long', { lat: 20.9101, lng: 107.1839 }],
   ['sa pa', { lat: 22.3364, lng: 103.8438 }],
   ['sapa', { lat: 22.3364, lng: 103.8438 }],
-  ['ninh binh', { lat: 20.2506, lng: 105.9745 }],
   ['quy nhon', { lat: 13.783, lng: 109.2197 }],
   ['vung tau', { lat: 10.4114, lng: 107.1362 }],
+  ['phan thiet', { lat: 10.9289, lng: 108.1021 }],
+  ['mui ne', { lat: 10.9333, lng: 108.2872 }],
+  ['hue', { lat: 16.4637, lng: 107.5909 }],
+  ['thua thien hue', { lat: 16.4637, lng: 107.5909 }],
+  ['an giang', { lat: 10.5216, lng: 105.1259 }],
+  ['ba ria', { lat: 10.5417, lng: 107.243 }],
+  ['bac giang', { lat: 21.2819, lng: 106.1975 }],
+  ['bac kan', { lat: 22.147, lng: 105.8348 }],
+  ['bac lieu', { lat: 9.294, lng: 105.7216 }],
+  ['bac ninh', { lat: 21.1861, lng: 106.0763 }],
+  ['ben tre', { lat: 10.2434, lng: 106.3756 }],
+  ['binh dinh', { lat: 13.783, lng: 109.2197 }],
+  ['binh duong', { lat: 11.3254, lng: 106.477 }],
+  ['binh phuoc', { lat: 11.7512, lng: 106.7235 }],
+  ['binh thuan', { lat: 10.9289, lng: 108.1021 }],
+  ['ca mau', { lat: 9.1768, lng: 105.1524 }],
+  ['cao bang', { lat: 22.6657, lng: 106.2579 }],
+  ['dak lak', { lat: 12.6667, lng: 108.05 }],
+  ['dak nong', { lat: 12.0042, lng: 107.6907 }],
+  ['dien bien', { lat: 21.386, lng: 103.023 }],
+  ['dong nai', { lat: 10.9574, lng: 106.8427 }],
+  ['dong thap', { lat: 10.4938, lng: 105.6882 }],
+  ['gia lai', { lat: 13.9833, lng: 108.0 }],
+  ['ha giang', { lat: 22.8233, lng: 104.9836 }],
+  ['ha nam', { lat: 20.5411, lng: 105.9229 }],
+  ['ha tinh', { lat: 18.3428, lng: 105.9057 }],
+  ['hai duong', { lat: 20.9373, lng: 106.3146 }],
+  ['hau giang', { lat: 9.7579, lng: 105.6413 }],
+  ['hoa binh', { lat: 20.8133, lng: 105.3383 }],
+  ['hung yen', { lat: 20.6464, lng: 106.0511 }],
+  ['khanh hoa', { lat: 12.2585, lng: 109.0526 }],
+  ['kien giang', { lat: 10.0125, lng: 105.0809 }],
+  ['kon tum', { lat: 14.3497, lng: 108.0005 }],
+  ['lai chau', { lat: 22.3864, lng: 103.4703 }],
+  ['lam dong', { lat: 11.9404, lng: 108.4583 }],
+  ['lang son', { lat: 21.8537, lng: 106.7615 }],
+  ['lao cai', { lat: 22.4809, lng: 103.9755 }],
+  ['long an', { lat: 10.5359, lng: 106.4137 }],
+  ['nam dinh', { lat: 20.4388, lng: 106.1621 }],
+  ['nghe an', { lat: 18.6796, lng: 105.6813 }],
+  ['ninh binh', { lat: 20.2506, lng: 105.9745 }],
+  ['ninh thuan', { lat: 11.5643, lng: 108.9886 }],
+  ['phu tho', { lat: 21.3227, lng: 105.402 }],
+  ['phu yen', { lat: 13.0955, lng: 109.3209 }],
+  ['quang binh', { lat: 17.4689, lng: 106.6223 }],
+  ['quang nam', { lat: 15.5394, lng: 108.0191 }],
+  ['quang ngai', { lat: 15.1214, lng: 108.8044 }],
+  ['quang ninh', { lat: 21.0064, lng: 107.2925 }],
+  ['quang tri', { lat: 16.8163, lng: 107.1003 }],
+  ['soc trang', { lat: 9.6037, lng: 105.98 }],
+  ['son la', { lat: 21.3256, lng: 103.9188 }],
+  ['tay ninh', { lat: 11.3352, lng: 106.1099 }],
+  ['thai binh', { lat: 20.4463, lng: 106.3366 }],
+  ['thai nguyen', { lat: 21.5672, lng: 105.8252 }],
+  ['thanh hoa', { lat: 19.8067, lng: 105.7852 }],
+  ['tien giang', { lat: 10.36, lng: 106.36 }],
+  ['tra vinh', { lat: 9.9347, lng: 106.3453 }],
+  ['tuyen quang', { lat: 21.8236, lng: 105.2142 }],
+  ['vinh long', { lat: 10.2537, lng: 105.9722 }],
+  ['vinh phuc', { lat: 21.3089, lng: 105.6049 }],
+  ['yen bai', { lat: 21.7168, lng: 104.8986 }],
 ];
 
 function regionCoordinates(region: string): { lat: number; lng: number } {
@@ -130,7 +175,7 @@ function regionCoordinates(region: string): { lat: number; lng: number } {
   for (const [key, coords] of REGION_COORDINATES) {
     if (normalized.includes(key)) return coords;
   }
-  return { lat: 21.0285, lng: 105.8542 };
+  return { lat: 16.0544, lng: 108.2022 };
 }
 
 function requireAdmin(principal: Principal | undefined): asserts principal is Principal {
@@ -197,6 +242,13 @@ function normalizeDecision(dto: ApprovalDecisionDto): {
   };
 }
 
+function safeHttpsPhotoUrls(urls: string[] | null): string[] {
+  if (!Array.isArray(urls)) return [];
+  return urls
+    .map((url) => safeWebsite(url))
+    .filter((url): url is string => url !== null && url.startsWith('https://'));
+}
+
 function toProviderProfileResponse(row: ProviderProfileRow): AdminProviderProfileResponse {
   return {
     id: row.id,
@@ -210,7 +262,7 @@ function toProviderProfileResponse(row: ProviderProfileRow): AdminProviderProfil
     version: row.version,
     lastDecisionReason: row.last_decision_reason,
     updatedAt: toIsoTimestamp(row.updated_at) ?? new Date(0).toISOString(),
-    photoUrls: Array.isArray(row.photo_urls) ? [...row.photo_urls] : [],
+    photoUrls: safeHttpsPhotoUrls(row.photo_urls),
   };
 }
 
@@ -235,35 +287,6 @@ function normalizeMenuItems(raw: unknown): ListingMenuItem[] | undefined {
   return items;
 }
 
-function toServiceListingResponse(row: ServiceListingRow): AdminServiceListingResponse {
-  const menuItems = row.kind === 'RESTAURANT' ? normalizeMenuItems(row.menu_items) : undefined;
-  const response: AdminServiceListingResponse = {
-    id: row.id,
-    providerProfileId: row.provider_profile_id,
-    discoveryRecordId: row.discovery_record_id,
-    name: row.name,
-    kind: row.kind,
-    region: row.region,
-    address: row.address,
-    description: row.description,
-    websiteUrl: row.website_url,
-    phone: row.phone,
-    status: row.status,
-    visibility: row.visibility,
-    version: row.version,
-    lastDecisionReason: row.last_decision_reason,
-    updatedAt: toIsoTimestamp(row.updated_at) ?? new Date(0).toISOString(),
-    photoUrls: Array.isArray(row.photo_urls) ? [...row.photo_urls] : [],
-  };
-  if (row.kind === 'RESTAURANT' && menuItems !== undefined) {
-    response.menuItems = menuItems;
-  }
-  if (row.kind === 'HOTEL' && typeof row.indicative_nightly_price_vnd === 'number') {
-    response.indicativeNightlyPriceVnd = row.indicative_nightly_price_vnd;
-  }
-  return response;
-}
-
 function computeIndicativePrice(row: ServiceListingRow): number | null {
   if (row.kind === 'HOTEL') {
     return typeof row.indicative_nightly_price_vnd === 'number' &&
@@ -283,19 +306,17 @@ function buildSearchText(row: ServiceListingRow): string {
   return fold([row.name, row.region, row.address, row.description, row.kind].join(' '));
 }
 
-function isUniqueAuditViolation(error: unknown): boolean {
+function pgUniqueConstraint(error: unknown): string | null {
   const pgError = error as { code?: string; constraint?: string } | null;
-  return (
-    pgError?.code === '23505' &&
-    (!pgError.constraint || pgError.constraint === 'decision_audit_target_version_key')
-  );
+  if (pgError?.code !== '23505') return null;
+  return pgError.constraint ?? '';
 }
 
 @Injectable()
 export class AdminApprovalService {
   constructor(
     @Inject(Database) private readonly db: Database,
-    @Inject(DecisionAuditWriter) private readonly auditWriter: DecisionAuditWriter,
+    @Inject(ModerationPersistence) private readonly persistence: ModerationPersistence,
   ) {}
 
   async listProfiles(principal: Principal, query: AdminProviderQueueQueryDto) {
@@ -412,16 +433,20 @@ export class AdminApprovalService {
           }
         }
 
-        const audit = await this.auditWriter.record(client, {
-          actorUserId: principal.id,
-          targetType: 'PROFILE',
-          targetId: current.id,
-          targetVersion: current.version,
-          action,
-          reason,
-          previousState: current.status,
-          resultingState: nextStatus,
-        });
+        const audit = await this.persistence.recordAudit(
+          client,
+          {
+            actorUserId: principal.id,
+            targetType: 'PROFILE',
+            targetId: current.id,
+            targetVersion: current.version,
+            action,
+            reason,
+            previousState: current.status,
+            resultingState: nextStatus,
+          },
+          'STALE_VERSION',
+        );
 
         return {
           targetId: current.id,
@@ -430,7 +455,8 @@ export class AdminApprovalService {
         };
       });
     } catch (error) {
-      if (isUniqueAuditViolation(error)) {
+      const constraint = pgUniqueConstraint(error);
+      if (constraint === '' || constraint === 'decision_audit_target_version_key') {
         throw new ConflictException({
           code: 'STALE_VERSION',
           message: 'A decision for this provider profile version has already been recorded.',
@@ -438,48 +464,6 @@ export class AdminApprovalService {
       }
       throw error;
     }
-  }
-
-  async listServices(principal: Principal, query: AdminServiceQueueQueryDto) {
-    requireAdmin(principal);
-    const page = query.page ?? 1;
-    const pageSize = query.pageSize ?? 20;
-    const offset = (page - 1) * pageSize;
-
-    return this.db.transaction(async (client) => {
-      await client.query('set transaction isolation level repeatable read, read only');
-      const conditions = ["status <> 'DRAFT'"];
-      const values: unknown[] = [];
-      if (query.status) {
-        values.push(query.status);
-        conditions.push(`status = $${values.length}`);
-      }
-      if (query.visibility) {
-        values.push(query.visibility);
-        conditions.push(`visibility = $${values.length}`);
-      }
-      const where = conditions.join(' and ');
-
-      const countResult = await client.query<{ total: number }>(
-        `select count(*)::int as total from service_listings where ${where}`,
-        values,
-      );
-      const total = countResult.rows[0]?.total ?? 0;
-
-      const listValues = [...values, pageSize, offset];
-      const rows = await client.query<ServiceListingRow>(
-        `select * from service_listings
-         where ${where}
-         order by case when status = 'PENDING' then 0 else 1 end, updated_at desc, id asc
-         limit $${values.length + 1} offset $${values.length + 2}`,
-        listValues,
-      );
-      return {
-        items: rows.rows.map(toServiceListingResponse),
-        page,
-        total,
-      };
-    });
   }
 
   async decideService(
@@ -592,16 +576,20 @@ export class AdminApprovalService {
           });
         }
 
-        const audit = await this.auditWriter.record(client, {
-          actorUserId: principal.id,
-          targetType: 'LISTING',
-          targetId: listing.id,
-          targetVersion: listing.version,
-          action,
-          reason,
-          previousState: listing.status,
-          resultingState: nextStatus,
-        });
+        const audit = await this.persistence.recordAudit(
+          client,
+          {
+            actorUserId: principal.id,
+            targetType: 'LISTING',
+            targetId: listing.id,
+            targetVersion: listing.version,
+            action,
+            reason,
+            previousState: listing.status,
+            resultingState: nextStatus,
+          },
+          'STALE_VERSION',
+        );
 
         return {
           targetId: listing.id,
@@ -610,7 +598,14 @@ export class AdminApprovalService {
         };
       });
     } catch (error) {
-      if (isUniqueAuditViolation(error)) {
+      const constraint = pgUniqueConstraint(error);
+      if (constraint === 'service_listings_active_discovery_record_idx') {
+        throw new ConflictException({
+          code: 'DISCOVERY_RECORD_ALREADY_LINKED',
+          message: 'Another active service listing is already linked to this discovery place.',
+        });
+      }
+      if (constraint === '' || constraint === 'decision_audit_target_version_key') {
         throw new ConflictException({
           code: 'STALE_VERSION',
           message: 'A decision for this service listing version has already been recorded.',
@@ -630,12 +625,14 @@ export class AdminApprovalService {
     const providerKey = `provider:${listing.id}`;
 
     if (action === 'REJECT') {
+      // Only withdraw a provider-owned discovery row. Curated/Goong base records stay intact
+      // and CatalogDiscoveryService's RESOLVED_CATALOG_CTE stops overlaying rejected listings.
       if (listing.discovery_record_id) {
         const existing = await client.query<{ id: string; provider_id: string }>(
           'select id, provider_id from discovery_records where id = $1 for update',
           [listing.discovery_record_id],
         );
-        if (existing.rows[0]?.provider_id.startsWith('provider:')) {
+        if (existing.rows[0]?.provider_id === providerKey) {
           await client.query(
             'update discovery_records set eligible = false, source_updated_at = now() where id = $1',
             [listing.discovery_record_id],
@@ -645,6 +642,62 @@ export class AdminApprovalService {
       return listing.discovery_record_id;
     }
 
+    // Confirmed Goong match: link non-destructively to an existing curated/Goong discovery record
+    // without overwriting its base fields, letting CatalogDiscoveryService's RESOLVED_CATALOG_CTE
+    // overlay approved Provider fields and cleanly revert if hidden, rejected, or archived.
+    if (listing.goong_match_choice === 'LINK_GOONG' && listing.linked_goong_place_id) {
+      const matched = await client.query<{ id: string; provider_id: string }>(
+        `select id, provider_id from discovery_records
+         where provider_id not like 'provider:%'
+           and (
+             provider_id = $1
+             or provider_id = 'goong:' || $1
+             or provider_id = 'curated:' || $1
+           )
+         order by case
+           when provider_id = 'goong:' || $1 then 0
+           when provider_id = 'curated:' || $1 then 1
+           else 2
+         end, id asc
+         limit 1
+         for update`,
+        [listing.linked_goong_place_id],
+      );
+      const goongRecord = matched.rows[0];
+      if (goongRecord) {
+        const conflict = await client.query<{ id: string }>(
+          `select id from service_listings
+           where discovery_record_id = $1 and status <> 'ARCHIVED' and id <> $2
+           limit 1`,
+          [goongRecord.id, listing.id],
+        );
+        if (conflict.rows[0]) {
+          throw new ConflictException({
+            code: 'DISCOVERY_RECORD_ALREADY_LINKED',
+            message: 'Another active service listing is already linked to this discovery place.',
+          });
+        }
+        // Withdraw any prior standalone provider:<id> record if this listing switched to LINK_GOONG.
+        await client.query(
+          'update discovery_records set eligible = false, source_updated_at = now() where provider_id = $1',
+          [providerKey],
+        );
+        return goongRecord.id;
+      }
+      // Fallback: no matching base Goong row exists in discovery_records yet; publish as provider:<id>.
+    }
+
+    // Pre-linked non-provider base record (when not switching to NEW_PLACE): preserve non-destructively.
+    if (listing.discovery_record_id && listing.goong_match_choice !== 'NEW_PLACE') {
+      const existing = await client.query<{ id: string; provider_id: string }>(
+        'select id, provider_id from discovery_records where id = $1 for update',
+        [listing.discovery_record_id],
+      );
+      if (existing.rows[0] && !existing.rows[0].provider_id.startsWith('provider:')) {
+        return existing.rows[0].id;
+      }
+    }
+
     const indicativePrice = computeIndicativePrice(listing);
     const websiteUrl = safeWebsite(listing.website_url) ?? safeWebsite(parent.website_url);
     const phone = safePhone(listing.phone) ?? safePhone(parent.phone);
@@ -652,71 +705,44 @@ export class AdminApprovalService {
     const categories = [listing.kind === 'HOTEL' ? 'accommodation' : 'catering'];
     const searchText = buildSearchText(listing);
 
-    if (listing.discovery_record_id) {
-      const existing = await client.query<{ id: string; provider_id: string }>(
-        'select id, provider_id from discovery_records where id = $1 for update',
-        [listing.discovery_record_id],
+    // Reuse an existing provider:<listing.id> row if one was created on an earlier approval.
+    const existingProviderRow = await client.query<{ id: string }>(
+      'select id from discovery_records where provider_id = $1 for update',
+      [providerKey],
+    );
+    const providerRecord = existingProviderRow.rows[0];
+    if (providerRecord) {
+      await client.query(
+        `update discovery_records
+         set name = $2,
+             kind = $3,
+             region = $4,
+             address = $5,
+             categories = $6,
+             indicative_price = $7,
+             website_url = $8,
+             phone = $9,
+             source_url = $10,
+             source_updated_at = now(),
+             eligible = $11,
+             search_text = $12
+         where id = $1`,
+        [
+          providerRecord.id,
+          listing.name,
+          listing.kind,
+          listing.region,
+          listing.address,
+          categories,
+          indicativePrice,
+          websiteUrl,
+          phone,
+          sourceUrl,
+          shouldBePublic,
+          searchText,
+        ],
       );
-      const record = existing.rows[0];
-      if (record) {
-        if (record.provider_id.startsWith('provider:')) {
-          await client.query(
-            `update discovery_records
-             set name = $2,
-                 kind = $3,
-                 region = $4,
-                 address = $5,
-                 categories = $6,
-                 indicative_price = $7,
-                 website_url = $8,
-                 phone = $9,
-                 source_url = $10,
-                 source_updated_at = now(),
-                 eligible = $11,
-                 search_text = $12
-             where id = $1`,
-            [
-              record.id,
-              listing.name,
-              listing.kind,
-              listing.region,
-              listing.address,
-              categories,
-              indicativePrice,
-              websiteUrl,
-              phone,
-              sourceUrl,
-              shouldBePublic,
-              searchText,
-            ],
-          );
-        } else if (shouldBePublic) {
-          // Confirmed Goong/curated linked record: preserve base provenance and overlay approved fields.
-          await client.query(
-            `update discovery_records
-             set name = $2,
-                 region = $3,
-                 address = $4,
-                 indicative_price = coalesce($5, indicative_price),
-                 website_url = coalesce($6, website_url),
-                 phone = coalesce($7, phone),
-                 source_updated_at = now(),
-                 search_text = $8
-             where id = $1`,
-            [
-              record.id,
-              listing.name,
-              listing.region,
-              listing.address,
-              indicativePrice,
-              websiteUrl,
-              phone,
-              searchText,
-            ],
-          );
-        }
-        return record.id;
-      }
+      return providerRecord.id;
     }
 
     const coords = regionCoordinates(listing.region);

@@ -30,6 +30,7 @@ export type AdminProviderProfile = {
 export type AdminServiceListing = {
   id: string;
   providerProfileId: string;
+  providerProfileStatus?: ProviderProfileStatus;
   discoveryRecordId: string | null;
   name: string;
   kind: 'RESTAURANT' | 'HOTEL';

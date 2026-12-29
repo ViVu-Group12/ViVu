@@ -1,0 +1,103 @@
+.provider-profile-form {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid #e2e6e3;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.provider-profile-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.provider-profile-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #053b30;
+}
+
+.provider-profile-status {
+  display: inline-flex;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef0f2;
+  color: #4a5560;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.provider-profile-status[data-state='PENDING'] {
+  background: #fef5e7;
+  color: #855200;
+}
+
+.provider-profile-status[data-state='APPROVED'] {
+  background: #dff2e6;
+  color: #0e5a38;
+}
+
+.provider-profile-status[data-state='REJECTED'] {
+  background: #fde8e4;
+  color: #8b2319;
+}
+
+.provider-profile-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.provider-profile-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 10px;
+}
+
+.provider-profile-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #2f3e39;
+}
+
+.provider-profile-fields .provider-profile-full {
+  grid-column: 1 / -1;
+}
+
+.provider-profile-fields input,
+.provider-profile-fields textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #c9d2cc;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.provider-profile-fields textarea {
+  resize: vertical;
+}
+
+.provider-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 11px;
+}
+
+@media (max-width: 600px) {
+  .provider-profile-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

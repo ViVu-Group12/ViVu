@@ -10,17 +10,18 @@ import { Database } from '../src/database.js';
 import { migrate } from '../src/migrations.js';
 import type { Principal } from '../src/auth.js';
 import { AdminApprovalService } from '../src/admin-approval/admin-approval.service.js';
-import { DecisionAuditWriter } from '../src/admin-approval/decision-audit.writer.js';
+import { ModerationPersistence } from '../src/moderation/moderation.persistence.js';
 import { CatalogDiscoveryService } from '../src/discovery/catalog-discovery.service.js';
 import { databaseDescribe, isolatedDatabase } from './db-helper.js';
 
 const UUID_1 = '11111111-1111-4111-8111-111111111111';
+const UUID_MISSING = '99999999-9999-4999-8999-999999999999';
 
 describe('AdminApprovalService unit validation and authorization', () => {
   const unusedDb = {
     transaction: jest.fn(),
   } as unknown as Database;
-  const service = new AdminApprovalService(unusedDb, new DecisionAuditWriter());
+  const service = new AdminApprovalService(unusedDb, new ModerationPersistence());
 
   const traveler: Principal = { id: UUID_1, role: 'TRAVELER' };
   const provider: Principal = { id: UUID_1, role: 'PROVIDER' };
@@ -37,9 +38,6 @@ describe('AdminApprovalService unit validation and authorization', () => {
       ).rejects.toMatchObject({ status: 403 });
       await expect(
         service.decideProfile(principal, UUID_1, { expectedVersion: 1, action: 'APPROVE' }),
-      ).rejects.toMatchObject({ status: 403 });
-      await expect(
-        service.listServices(principal, { page: 1, pageSize: 20 }),
       ).rejects.toMatchObject({ status: 403 });
       await expect(
         service.decideService(principal, UUID_1, {
@@ -181,6 +179,8 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
       visibility: 'VISIBLE' | 'HIDDEN';
       version: number;
       discoveryRecordId: string | null;
+      goongMatchChoice: 'UNDECIDED' | 'LINK_GOONG' | 'NEW_PLACE';
+      linkedGoongPlaceId: string | null;
     }> = {},
   ) {
     const kind = overrides.kind ?? 'RESTAURANT';
@@ -222,8 +222,10 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
         photo_urls,
         status,
         visibility,
-        version
-      ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15)
+        version,
+        goong_match_choice,
+        linked_goong_place_id
+      ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16, $17)
       returning id, version, status, visibility`,
       [
         providerProfileId,
@@ -241,6 +243,8 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
         overrides.status ?? 'PENDING',
         overrides.visibility ?? 'VISIBLE',
         overrides.version ?? 2,
+        overrides.goongMatchChoice ?? 'NEW_PLACE',
+        overrides.linkedGoongPlaceId ?? null,
       ],
     );
     return row;
@@ -278,14 +282,17 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
     fixture = await isolatedDatabase();
     await migrate(fixture.pool);
 
-    const realWriter = new DecisionAuditWriter();
-    const controllableWriter: DecisionAuditWriter = {
-      record(client: PoolClient, entry) {
+    const realPersistence = new ModerationPersistence();
+    const controllablePersistence: ModerationPersistence = {
+      recordAudit(client: PoolClient, entry, conflictCode) {
         if (failNextAudit) {
           failNextAudit = false;
           throw new Error('Injected audit write failure');
         }
-        return realWriter.record(client, entry);
+        return realPersistence.recordAudit(client, entry, conflictCode);
+      },
+      advanceReviewSet(client: PoolClient, recordId: string) {
+        return realPersistence.advanceReviewSet(client, recordId);
       },
     };
 
@@ -297,8 +304,8 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
     })
       .overrideProvider(Database)
       .useValue(testDb)
-      .overrideProvider(DecisionAuditWriter)
-      .useValue(controllableWriter)
+      .overrideProvider(ModerationPersistence)
+      .useValue(controllablePersistence)
       .compile();
 
     app = moduleRef.createNestApplication();
@@ -333,8 +340,10 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
     const traveler = await createUserAndSession('traveler@vivu.vn', 'TRAVELER');
     const provider = await createUserAndSession('provider@vivu.vn', 'PROVIDER');
     const profile = await insertProfile(traveler.id, { status: 'PENDING', version: 2 });
+    const listing = await insertListing(profile.id, { status: 'PENDING', version: 2 });
 
     expect((await requestJson('/api/admin/providers')).status).toBe(401);
+    expect((await requestJson('/api/admin/services')).status).toBe(401);
     expect(
       (
         await requestJson(`/api/admin/providers/${profile.id}/decisions`, {
@@ -343,27 +352,56 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
         })
       ).status,
     ).toBe(401);
+    expect(
+      (
+        await requestJson(`/api/admin/services/${listing.id}/decisions`, {
+          method: 'POST',
+          body: { expectedVersion: 2, action: 'APPROVE' },
+        })
+      ).status,
+    ).toBe(401);
 
     for (const nonAdmin of [traveler, provider]) {
-      const listRes = await requestJson('/api/admin/providers', { cookie: nonAdmin.cookie });
-      expect(listRes.status).toBe(403);
-      const decideRes = await requestJson(`/api/admin/providers/${profile.id}/decisions`, {
-        method: 'POST',
-        cookie: nonAdmin.cookie,
-        body: { expectedVersion: 2, action: 'APPROVE' },
-      });
-      expect(decideRes.status).toBe(403);
+      expect((await requestJson('/api/admin/providers', { cookie: nonAdmin.cookie })).status).toBe(
+        403,
+      );
+      expect((await requestJson('/api/admin/services', { cookie: nonAdmin.cookie })).status).toBe(
+        403,
+      );
+      expect(
+        (
+          await requestJson(`/api/admin/providers/${profile.id}/decisions`, {
+            method: 'POST',
+            cookie: nonAdmin.cookie,
+            body: { expectedVersion: 2, action: 'APPROVE' },
+          })
+        ).status,
+      ).toBe(403);
+      expect(
+        (
+          await requestJson(`/api/admin/services/${listing.id}/decisions`, {
+            method: 'POST',
+            cookie: nonAdmin.cookie,
+            body: { expectedVersion: 2, action: 'APPROVE' },
+          })
+        ).status,
+      ).toBe(403);
     }
 
-    // Missing CSRF header/origin on Admin write must be denied.
-    const csrfRes = await requestJson(`/api/admin/providers/${profile.id}/decisions`, {
-      method: 'POST',
-      cookie: admin.cookie,
-      includeCsrf: false,
-      body: { expectedVersion: 2, action: 'APPROVE' },
-    });
-    expect(csrfRes.status).toBe(403);
-    expect((await csrfRes.json()).code).toBe('CSRF_REJECTED');
+    // Missing CSRF header/origin on Admin writes must be denied.
+    for (const path of [
+      `/api/admin/providers/${profile.id}/decisions`,
+      `/api/admin/services/${listing.id}/decisions`,
+    ]) {
+      const csrfRes = await requestJson(path, {
+        method: 'POST',
+        cookie: admin.cookie,
+        includeCsrf: false,
+        body: { expectedVersion: 2, action: 'APPROVE' },
+      });
+      expect(csrfRes.status).toBe(403);
+      expect((await csrfRes.json()).code).toBe('CSRF_REJECTED');
+    }
 
     // No state change or audit row was created by denied requests.
     const dbProfile = (
@@ -372,6 +410,12 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
       ])
     ).rows[0];
     expect(dbProfile).toEqual({ status: 'PENDING', version: 2 });
+    const dbListing = (
+      await fixture.pool.query('select status, version from service_listings where id = $1', [
+        listing.id,
+      ])
+    ).rows[0];
+    expect(dbListing).toEqual({ status: 'PENDING', version: 2 });
     expect(
       (await fixture.pool.query('select count(*)::int as c from decision_audit')).rows[0].c,
     ).toBe(0);
@@ -548,6 +592,34 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
     });
     expect(nonPending.status).toBe(409);
 
+    // DRAFT profile -> 409 INVALID_STATE_TRANSITION, missing valid UUID -> 404, zero extra audits.
+    const draftApplicant = await createUserAndSession('draft-applicant@vivu.vn', 'TRAVELER');
+    const draftProfile = await insertProfile(draftApplicant.id, { status: 'DRAFT', version: 1 });
+    const draftDecide = await requestJson(`/api/admin/providers/${draftProfile.id}/decisions`, {
+      method: 'POST',
+      cookie: admin.cookie,
+      body: { expectedVersion: 1, action: 'APPROVE' },
+    });
+    expect(draftDecide.status).toBe(409);
+    expect((await draftDecide.json()).code).toBe('INVALID_STATE_TRANSITION');
+    expect(
+      (
+        await requestJson(`/api/admin/providers/${UUID_MISSING}/decisions`, {
+          method: 'POST',
+          cookie: admin.cookie,
+          body: { expectedVersion: 1, action: 'APPROVE' },
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await fixture.pool.query(
+          'select count(*)::int as c from decision_audit where target_id in ($1, $2)',
+          [travelerProfile.id, draftProfile.id],
+        )
+      ).rows[0].c,
+    ).toBe(1);
+
     // Approving an Admin's own profile preserves ADMIN role (never downgrades to PROVIDER).
     const adminApprove = await requestJson(`/api/admin/providers/${adminProfile.id}/decisions`, {
       method: 'POST',
@@ -673,7 +745,26 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
       version: 1,
     });
 
-    // Listing queue excludes DRAFT and returns category fields.
+    // Listing queue excludes DRAFT, rejects ?status=DRAFT (400), supports visibility/pagination,
+    // and returns providerProfileStatus + category-specific fields.
+    expect(
+      (await requestJson('/api/admin/services?status=DRAFT', { cookie: admin.cookie })).status,
+    ).toBe(400);
+    const hiddenQueue = await (
+      await requestJson('/api/admin/services?visibility=HIDDEN', { cookie: admin.cookie })
+    ).json();
+    expect(hiddenQueue.total).toBe(1);
+    expect(hiddenQueue.items[0].id).toBe(hiddenResubmitted.id);
+
+    const pagedQueue = await (
+      await requestJson('/api/admin/services?status=PENDING&page=2&pageSize=1', {
+        cookie: admin.cookie,
+      })
+    ).json();
+    expect(pagedQueue.total).toBe(3);
+    expect(pagedQueue.page).toBe(2);
+    expect(pagedQueue.items).toHaveLength(1);
+
     const queueRes = await requestJson('/api/admin/services?status=PENDING', {
       cookie: admin.cookie,
     });
@@ -681,14 +772,36 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
     const queue = await queueRes.json();
     expect(queue.total).toBe(3);
     const hotelItem = queue.items.find((item: { id: string }) => item.id === hotel.id);
+    expect(hotelItem.providerProfileStatus).toBe('PENDING');
     expect(hotelItem.indicativeNightlyPriceVnd).toBe(1450000);
     expect(hotelItem.menuItems).toBeUndefined();
     const restItem = queue.items.find((item: { id: string }) => item.id === restaurant.id);
+    expect(restItem.providerProfileStatus).toBe('PENDING');
     expect(restItem.menuItems).toEqual([
       { name: 'Pho Bo', priceVnd: 65000 },
       { name: 'Bun Cha', priceVnd: 75000 },
     ]);
     expect(restItem.indicativeNightlyPriceVnd).toBeUndefined();
+
+    // Missing UUID -> 404; blank reject reason -> 400; DRAFT listing -> 409 without mutations.
+    expect(
+      (
+        await requestJson(`/api/admin/services/${UUID_MISSING}/decisions`, {
+          method: 'POST',
+          cookie: admin.cookie,
+          body: { expectedVersion: 1, action: 'APPROVE' },
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await requestJson(`/api/admin/services/${hotel.id}/decisions`, {
+          method: 'POST',
+          cookie: admin.cookie,
+          body: { expectedVersion: 2, action: 'REJECT', reason: '   ' },
+        })
+      ).status,
+    ).toBe(400);
 
     // Cannot approve listing while parent profile is still PENDING.
     const blockedApprove = await requestJson(`/api/admin/services/${restaurant.id}/decisions`, {
@@ -903,5 +1016,177 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
         )
       ).rows[0].c,
     ).toBe(0);
+  });
+
+  it('links confirmed LINK_GOONG listings non-destructively, blocks duplicate active links, falls back when unseeded, and withdraws rejected provider records (US026-AC01, AC02, AC04)', async () => {
+    const admin = await createUserAndSession('admin-goong@vivu.vn', 'ADMIN');
+    const owner1 = await createUserAndSession('owner-goong-1@vivu.vn', 'PROVIDER');
+    const owner2 = await createUserAndSession('owner-goong-2@vivu.vn', 'PROVIDER');
+    const profile1 = await insertProfile(owner1.id, { status: 'APPROVED', version: 2 });
+    const profile2 = await insertProfile(owner2.id, { status: 'APPROVED', version: 2 });
+
+    const goongRecordId = randomUUID();
+    await fixture.pool.query(
+      `insert into discovery_records
+        (id, provider_id, name, kind, region, address, lat, lng, categories, indicative_price, website_url, phone, source_url, fetched_at, search_text, eligible)
+       values
+        ($1, 'curated:goong-match-1', 'Base Goong Bistro', 'RESTAURANT', 'Đà Nẵng', '10 Bach Dang', 16.06, 108.22, array['catering'], 90000, 'https://base-goong.example.com', '+842363000111', 'https://catalog.example.com/1', now(), 'base goong bistro da nang 10 bach dang', true)`,
+      [goongRecordId],
+    );
+
+    const linkedListing = await insertListing(profile1.id, {
+      name: 'Provider Upgraded Bistro',
+      region: 'Đà Nẵng',
+      address: '10 Bach Dang Street',
+      phone: null,
+      websiteUrl: 'https://provider-upgraded.example.com',
+      goongMatchChoice: 'LINK_GOONG',
+      linkedGoongPlaceId: 'goong-match-1',
+      status: 'PENDING',
+      visibility: 'VISIBLE',
+      version: 2,
+    });
+    const duplicateLinkedListing = await insertListing(profile2.id, {
+      name: 'Duplicate Claim Bistro',
+      region: 'Đà Nẵng',
+      goongMatchChoice: 'LINK_GOONG',
+      linkedGoongPlaceId: 'goong-match-1',
+      status: 'PENDING',
+      visibility: 'VISIBLE',
+      version: 2,
+    });
+    const unseededGoongListing = await insertListing(profile2.id, {
+      name: 'Unseeded Goong Cafe',
+      region: 'Hà Giang',
+      goongMatchChoice: 'LINK_GOONG',
+      linkedGoongPlaceId: 'goong-not-in-db',
+      status: 'PENDING',
+      visibility: 'VISIBLE',
+      version: 2,
+    });
+
+    // Approving linkedListing links to goongRecordId WITHOUT mutating the base Goong row.
+    const approveLinked = await requestJson(`/api/admin/services/${linkedListing.id}/decisions`, {
+      method: 'POST',
+      cookie: admin.cookie,
+      body: { expectedVersion: 2, action: 'APPROVE' },
+    });
+    expect(approveLinked.status).toBe(200);
+
+    const dbLinked = (
+      await fixture.pool.query(
+        'select status, discovery_record_id, version from service_listings where id = $1',
+        [linkedListing.id],
+      )
+    ).rows[0];
+    expect(dbLinked).toEqual({
+      status: 'APPROVED',
+      discovery_record_id: goongRecordId,
+      version: 3,
+    });
+    // Base Goong row stays untouched in discovery_records.
+    const baseRow = (
+      await fixture.pool.query('select name, address, phone from discovery_records where id = $1', [
+        goongRecordId,
+      ])
+    ).rows[0];
+    expect(baseRow).toEqual({
+      name: 'Base Goong Bistro',
+      address: '10 Bach Dang',
+      phone: '+842363000111',
+    });
+
+    // Public catalog overlays Provider name/website while falling back to Goong phone.
+    const detailOverlaid = await (
+      await requestJson(`/api/v1/discovery/${goongRecordId}`, { cookie: owner1.cookie })
+    ).json();
+    expect(detailOverlaid).toMatchObject({
+      id: goongRecordId,
+      name: 'Provider Upgraded Bistro',
+      websiteUrl: 'https://provider-upgraded.example.com/',
+      phone: '+842363000111',
+    });
+
+    // Second active listing targeting the same Goong record -> 409 DISCOVERY_RECORD_ALREADY_LINKED, zero mutation.
+    const dupRes = await requestJson(`/api/admin/services/${duplicateLinkedListing.id}/decisions`, {
+      method: 'POST',
+      cookie: admin.cookie,
+      body: { expectedVersion: 2, action: 'APPROVE' },
+    });
+    expect(dupRes.status).toBe(409);
+    expect((await dupRes.json()).code).toBe('DISCOVERY_RECORD_ALREADY_LINKED');
+    expect(
+      (
+        await fixture.pool.query(
+          'select status, version, discovery_record_id from service_listings where id = $1',
+          [duplicateLinkedListing.id],
+        )
+      ).rows[0],
+    ).toEqual({ status: 'PENDING', version: 2, discovery_record_id: null });
+
+    // Hiding linkedListing via moderation cleanly reverts public catalog to unmodified Base Goong Bistro.
+    const hideRes = await requestJson(`/api/admin/services/${linkedListing.id}/moderation`, {
+      method: 'POST',
+      cookie: admin.cookie,
+      body: { expectedVersion: 3, action: 'HIDE', reason: 'Temporary review' },
+    });
+    expect(hideRes.status).toBe(200);
+    const detailReverted = await (
+      await requestJson(`/api/v1/discovery/${goongRecordId}`, { cookie: owner1.cookie })
+    ).json();
+    expect(detailReverted).toMatchObject({
+      id: goongRecordId,
+      name: 'Base Goong Bistro',
+      address: '10 Bach Dang',
+      phone: '+842363000111',
+    });
+
+    // Unseeded LINK_GOONG falls back to creating provider:<id> with Ha Giang coordinates (not Hanoi).
+    const approveFallback = await requestJson(
+      `/api/admin/services/${unseededGoongListing.id}/decisions`,
+      {
+        method: 'POST',
+        cookie: admin.cookie,
+        body: { expectedVersion: 2, action: 'APPROVE' },
+      },
+    );
+    expect(approveFallback.status).toBe(200);
+    const fallbackRecord = (
+      await fixture.pool.query(
+        'select id, provider_id, lat, lng, eligible from discovery_records where provider_id = $1',
+        [`provider:${unseededGoongListing.id}`],
+      )
+    ).rows[0];
+    expect(fallbackRecord).toMatchObject({
+      provider_id: `provider:${unseededGoongListing.id}`,
+      eligible: true,
+    });
+    expect(fallbackRecord.lat).toBeCloseTo(22.8233, 2);
+
+    // Rejecting a previously published provider:<id> listing after resubmission withdraws eligibility.
+    await fixture.pool.query(
+      "update service_listings set status = 'PENDING', version = 4 where id = $1",
+      [unseededGoongListing.id],
+    );
+    const rejectResubmitted = await requestJson(
+      `/api/admin/services/${unseededGoongListing.id}/decisions`,
+      {
+        method: 'POST',
+        cookie: admin.cookie,
+        body: { expectedVersion: 4, action: 'REJECT', reason: 'Menu prices incomplete' },
+      },
+    );
+    expect(rejectResubmitted.status).toBe(200);
+    expect(
+      (
+        await fixture.pool.query('select eligible from discovery_records where id = $1', [
+          fallbackRecord.id,
+        ])
+      ).rows[0].eligible,
+    ).toBe(false);
+    expect(
+      (await requestJson(`/api/v1/discovery/${fallbackRecord.id}`, { cookie: owner2.cookie }))
+        .status,
+    ).toBe(404);
   });
 });

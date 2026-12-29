@@ -613,13 +613,10 @@ databaseDescribe('Source-backed discovery HTTP (PostgreSQL)', () => {
       expect((await db.pool.query('select id,email from users')).rows).toEqual([
         { id: userId, email: 'upgrade-kept@example.com' },
       ]);
-      const expectedMigrationCount = JSON.parse(
-        await readFile(resolve(ROOT, 'apps/api/drizzle/meta/_journal.json'), 'utf8'),
-      ).entries.length;
       expect(
         (await db.pool.query('select count(*)::int as n from drizzle.__drizzle_migrations')).rows[0]
           .n,
-      ).toBe(expectedMigrationCount);
+      ).toBe(journal.entries.length);
       const idType = (
         await db.pool.query(
           "select data_type from information_schema.columns where table_schema='public' and table_name='discovery_records' and column_name='id'",

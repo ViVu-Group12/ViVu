@@ -2,8 +2,8 @@
 
 Feature: [Admin Moderation](../README.md)
 Story ID: US026
-Status: Draft, active user-confirmed scope; implementation and acceptance tests Not Run.
-Delivery: Sprint 3, Weeks 14-15, WBS 3.8, 3.9; story points TBD pending team capacity review.
+Status: Active scope; local API and UI verification updated on `feat/60-admin-provider-approval` (combining Admin approval decisions with merged `ModerationModule` hide/restore in `#admin`). See [evidence](../acceptance-evidence.md).
+Delivery: Sprint 3, Weeks 14-15, WBS 3.8, 3.9; local implementation verified on `feat/60-admin-provider-approval`.
 
 ## User Story and Acceptance Scenarios
 

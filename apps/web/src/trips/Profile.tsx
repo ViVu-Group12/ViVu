@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { ProviderProfileForm } from '../providers/ProviderProfileForm';
 import type { User } from '../api';
 import { useFeatureNotice } from './futureFeature';
+import { ProviderServicesPanel } from '../providers/ProviderServicesPanel';
 export function Profile({
   user,
   tripCount,
@@ -8,6 +10,7 @@ export function Profile({
   onLogout,
   signingOut,
   onEditName,
+  onExpired,
 }: {
   user?: User;
   tripCount: number;
@@ -15,10 +18,12 @@ export function Profile({
   onLogout?: () => void;
   signingOut?: boolean;
   onEditName?: () => void;
+  onExpired?: () => void;
 }) {
   const showFeature = useFeatureNotice();
   const [currency, setCurrency] = useState('VND (₫)'),
-    [language, setLanguage] = useState('English');
+    [language, setLanguage] = useState<'English' | 'Tiếng Việt'>('English'),
+    [showListings, setShowListings] = useState(false);
   const initials = (user?.displayName ?? 'Traveler')
     .split(/\s+/)
     .slice(0, 2)
@@ -41,7 +46,9 @@ export function Profile({
           <span className="profile-avatar">{initials}</span>
           <h2>{user?.displayName ?? 'Traveler'}</h2>
           <p>{user?.email}</p>
-          <span className="planner-chip">{user?.role === 'ADMIN' ? 'Admin' : 'Traveler'}</span>
+          <span className="planner-chip">
+            {user?.role === 'ADMIN' ? 'Admin' : user?.role === 'PROVIDER' ? 'Provider' : 'Traveler'}
+          </span>
           <div className="profile-counts">
             <div>
               <strong>{tripCount}</strong>
@@ -104,16 +111,13 @@ export function Profile({
               </div>
             </fieldset>
             <fieldset>
-              <legend>Interface Language</legend>
+              <legend>Business Profile Language</legend>
               <div>
-                {['English', 'Tiếng Việt'].map((value) => (
+                {(['English', 'Tiếng Việt'] as const).map((value) => (
                   <button
                     key={value}
                     aria-pressed={language === value}
-                    onClick={() => {
-                      setLanguage(value);
-                      showFeature('language');
-                    }}
+                    onClick={() => setLanguage(value)}
                   >
                     {value}
                   </button>
@@ -155,9 +159,16 @@ export function Profile({
             <button className="planner-primary" onClick={() => showFeature('preferences')}>
               Save Preferences
             </button>
+            <button type="button" onClick={() => setShowListings((prev) => !prev)}>
+              {showListings ? 'Hide Service Listings' : 'Manage Service Listings'}
+            </button>
           </div>
+          {showListings && (
+            <ProviderServicesPanel key={user?.id} language={language} onExpired={onExpired} />
+          )}
         </section>
       </div>
+      {user && <ProviderProfileForm key={user.id} language={language} onExpired={onExpired} />}
     </main>
   );
 }

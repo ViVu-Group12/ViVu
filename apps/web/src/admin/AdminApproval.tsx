@@ -53,6 +53,8 @@ const copy = {
   nonPendingServiceNote: 'Only pending service listings can be approved or rejected.',
   hiddenReapprovalNote:
     'Visibility is HIDDEN: approving updates approval status while keeping this listing hidden from public discovery until a separate moderation restore.',
+  parentPendingNote: (status: string) =>
+    `Parent provider profile is ${status}: approve the provider profile before approving this listing.`,
   providerApprovedSuccess: (name: string) =>
     `Approved provider profile "${name}". The applicant now has the PROVIDER role; unapproved listings remain nonpublic.`,
   providerRejectedSuccess: (name: string) => `Rejected provider profile "${name}".`,
@@ -65,6 +67,8 @@ const copy = {
     'This submission changed on the server (409 conflict). The latest version has been loaded and your entered reason was kept so you can review and retry.',
   parentNotApprovedConflict:
     'The parent provider profile is not approved yet (409 conflict). Approve the provider profile first; your entered reason was preserved.',
+  discoveryAlreadyLinkedConflict:
+    'Another active service listing is already linked to this discovery place (409 conflict). Review the linked place before retrying.',
   invalidTransitionConflict:
     'This submission is no longer pending (409 conflict). The queue has been refreshed.',
   forbiddenError: 'Administrator permission required (403 Forbidden).',
@@ -99,9 +103,10 @@ type Props = {
   isAdmin: boolean;
   onExpired?: () => void;
   embedded?: boolean;
+  active?: boolean;
 };
 
-export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
+export function AdminApproval({ isAdmin, onExpired, embedded = false, active = true }: Props) {
   const [tab, setTab] = useState<QueueTab>('providers');
 
   // Provider profiles queue state
@@ -167,6 +172,10 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
       );
       if (!mountedRef.current || controller.signal.aborted || seq !== providerSeqRef.current)
         return;
+      if (response.items.length === 0 && response.total > 0 && providerPage > 1) {
+        setProviderPage(Math.max(1, Math.ceil(response.total / PAGE_SIZE)));
+        return;
+      }
       setProviders(response.items);
       setProvidersTotal(response.total);
     } catch (error) {
@@ -208,6 +217,10 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
         { signal: controller.signal },
       );
       if (!mountedRef.current || controller.signal.aborted || seq !== serviceSeqRef.current) return;
+      if (response.items.length === 0 && response.total > 0 && servicePage > 1) {
+        setServicePage(Math.max(1, Math.ceil(response.total / PAGE_SIZE)));
+        return;
+      }
       setServices(response.items);
       setServicesTotal(response.total);
     } catch (error) {
@@ -229,12 +242,14 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
   }, [isAdmin, servicePage, serviceStatus, serviceVisibility, onExpired]);
 
   useEffect(() => {
+    if (!active) return;
     void loadProviders();
-  }, [loadProviders]);
+  }, [active, loadProviders]);
 
   useEffect(() => {
+    if (!active) return;
     void loadServices();
-  }, [loadServices]);
+  }, [active, loadServices]);
 
   const Wrapper = embedded ? 'div' : 'main';
   const wrapperClass = embedded ? 'admin-page' : 'planner-page admin-page';
@@ -364,9 +379,11 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
         const suffix =
           error.code === 'PARENT_PROFILE_NOT_APPROVED'
             ? copy.parentNotApprovedConflict
-            : error.code === 'INVALID_STATE_TRANSITION'
-              ? copy.invalidTransitionConflict
-              : copy.staleConflict;
+            : error.code === 'DISCOVERY_RECORD_ALREADY_LINKED'
+              ? copy.discoveryAlreadyLinkedConflict
+              : error.code === 'INVALID_STATE_TRANSITION'
+                ? copy.invalidTransitionConflict
+                : copy.staleConflict;
         setConflictBanner(error.message ? `${error.message} ${suffix}` : suffix);
         return;
       }
@@ -380,6 +397,7 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
   const pendingServicesCount = services.filter((item) => item.status === 'PENDING').length;
   const providerTotalPages = Math.max(1, Math.ceil(providersTotal / PAGE_SIZE));
   const serviceTotalPages = Math.max(1, Math.ceil(servicesTotal / PAGE_SIZE));
+  const anyBusy = busyKey !== null;
 
   return (
     <Wrapper className={wrapperClass} aria-label={copy.title}>
@@ -490,7 +508,7 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
             </label>
           </div>
 
-          {loadingProviders && (
+          {loadingProviders && providers.length === 0 && (
             <p className="admin-empty" role="status">
               {copy.loadingProviders}
             </p>
@@ -513,7 +531,7 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
             <p className="admin-empty">{copy.emptyProviders}</p>
           )}
 
-          {!loadingProviders && !providersError && providers.length > 0 && (
+          {!providersError && providers.length > 0 && (
             <ul className="admin-list">
               {providers.map((profile) => {
                 const isExpanded = Boolean(expandedProviderIds[profile.id]);
@@ -615,7 +633,7 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
                           <button
                             type="button"
                             className="admin-btn-primary"
-                            disabled={isBusy}
+                            disabled={anyBusy}
                             onClick={() => void submitProviderDecision(profile, 'APPROVE')}
                           >
                             {isBusy ? copy.saving : copy.approve}
@@ -623,7 +641,7 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
                           <button
                             type="button"
                             className="admin-btn-danger"
-                            disabled={isBusy}
+                            disabled={anyBusy}
                             onClick={() => void submitProviderDecision(profile, 'REJECT')}
                           >
                             {isBusy ? copy.saving : copy.reject}
@@ -703,7 +721,7 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
             </div>
           </div>
 
-          {loadingServices && (
+          {loadingServices && services.length === 0 && (
             <p className="admin-empty" role="status">
               {copy.loadingServices}
             </p>
@@ -726,7 +744,7 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
             <p className="admin-empty">{copy.emptyServices}</p>
           )}
 
-          {!loadingServices && !servicesError && services.length > 0 && (
+          {!servicesError && services.length > 0 && (
             <ul className="admin-list">
               {services.map((listing) => {
                 const isExpanded = Boolean(expandedServiceIds[listing.id]);
@@ -753,12 +771,27 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
                         >
                           {listing.visibility}
                         </span>
+                        {listing.providerProfileStatus && (
+                          <span
+                            className={`admin-badge admin-badge--${listing.providerProfileStatus.toLowerCase()}`}
+                          >
+                            Provider: {listing.providerProfileStatus}
+                          </span>
+                        )}
                       </div>
                     </div>
 
                     <p className="admin-item-meta">
                       {listing.region} · {listing.address}
                     </p>
+
+                    {canDecide &&
+                      listing.providerProfileStatus &&
+                      listing.providerProfileStatus !== 'APPROVED' && (
+                        <p className="admin-notice">
+                          {copy.parentPendingNote(listing.providerProfileStatus)}
+                        </p>
+                      )}
 
                     {canDecide && listing.visibility === 'HIDDEN' && (
                       <p className="admin-notice">{copy.hiddenReapprovalNote}</p>
@@ -856,7 +889,7 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
                           <button
                             type="button"
                             className="admin-btn-primary"
-                            disabled={isBusy}
+                            disabled={anyBusy}
                             onClick={() => void submitServiceDecision(listing, 'APPROVE')}
                           >
                             {isBusy ? copy.saving : copy.approve}
@@ -864,7 +897,7 @@ export function AdminApproval({ isAdmin, onExpired, embedded = false }: Props) {
                           <button
                             type="button"
                             className="admin-btn-danger"
-                            disabled={isBusy}
+                            disabled={anyBusy}
                             onClick={() => void submitServiceDecision(listing, 'REJECT')}
                           >
                             {isBusy ? copy.saving : copy.reject}

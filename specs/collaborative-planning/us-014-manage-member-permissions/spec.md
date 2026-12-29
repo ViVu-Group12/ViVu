@@ -2,7 +2,7 @@
 
 Feature: [Collaborative Planning](../README.md)
 Story ID: US014
-Status: Draft, implementation and acceptance tests not run
+Status: Implemented and locally verified on PostgreSQL 16 (US014-AC05 verified via synthetic FK pending US015–US016; see acceptance evidence)
 Delivery: Sprint 3, Weeks 14–15
 
 ## User Story and Acceptance Scenarios
@@ -14,7 +14,7 @@ As a Trip Owner, I want to manage Editor and Viewer permissions, so that each co
 **Independent verification:** Editor saves Activity; Viewer writes fail; removed member's next request fails.
 
 **Requirement mapping:** FR18.
-**Interface:** PATCH/DELETE /trips/{tripId}/members/{memberId}.
+**Interface:** GET /trips/{tripId}/members and PATCH/DELETE /trips/{tripId}/members/{memberId}.
 
 - **US014-AC01:** Given Editor membership, when I edit an Activity, then the server permits a valid itinerary update.
 - **US014-AC02:** Given Viewer membership, when I send a direct API write request, then the server denies it.
@@ -42,6 +42,8 @@ also contains other stories from this feature.
 
 ## Success Criteria
 
-Every US014-AC scenario is verified on an identified build with actual outcomes.
+Every US014-AC scenario is verified on an identified build with actual outcomes
+recorded in [acceptance evidence](../acceptance-evidence.md) (US014-AC05 currently
+verified against a test-only financial FK pending US015–US016 expense tables).
 NFR01–NFR06 and relevant global test cases apply. Documentation checks are not
-application acceptance evidence. No implementation or passing test result is claimed.
+application acceptance evidence.

@@ -1,11 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentPrincipal, SessionGuard } from '../auth.js';
 import type { Principal } from '../auth.js';
-import {
-  AdminProviderQueueQueryDto,
-  AdminServiceQueueQueryDto,
-  ApprovalDecisionDto,
-} from './dto.js';
+import { AdminProviderQueueQueryDto, ApprovalDecisionDto } from './dto.js';
 import { AdminApprovalService } from './admin-approval.service.js';
 
 @Controller('admin')
@@ -29,14 +25,6 @@ export class AdminApprovalController {
     @Body() dto: ApprovalDecisionDto,
   ) {
     return this.approvals.decideProfile(principal, profileId, dto);
-  }
-
-  @Get('services')
-  listServices(
-    @CurrentPrincipal() principal: Principal,
-    @Query() query: AdminServiceQueueQueryDto,
-  ) {
-    return this.approvals.listServices(principal, query);
   }
 
   @Post('services/:serviceId/decisions')

@@ -2,8 +2,8 @@
 
 Feature: [Trip and Itinerary Management](../README.md)
 Story ID: US007
-Status: Draft, implementation and acceptance tests not run
-Delivery: Pending OP13 refinement; no sprint or estimate assigned
+Status: Active scope; local API and UI verification passed (open OP13 live deployment vendor config remains open)
+Delivery: Local implementation verified on `feat/35-itinerary-order-preview`
 
 ## User Story and Acceptance Scenarios
 
@@ -47,4 +47,6 @@ also contains other stories from this feature.
 
 Every US007-AC scenario is verified on an identified build with actual outcomes.
 NFR01–NFR06 and relevant global test cases apply. Documentation checks are not
-application acceptance evidence. No implementation or passing test result is claimed.
+application acceptance evidence. Local and mocked-provider API/UI results are
+recorded in [acceptance evidence](../acceptance-evidence.md); live OP13 vendor
+deployment configuration remains open and no production deployment is claimed.

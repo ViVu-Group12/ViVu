@@ -8,10 +8,17 @@ type Props = {
   isAdmin: boolean;
   onExpired?: () => void;
   moderationPanel?: ReactNode;
+  renderModerationPanel?: (active: boolean) => ReactNode;
 };
 
-export function AdminWorkspace({ isAdmin, onExpired, moderationPanel }: Props) {
+export function AdminWorkspace({
+  isAdmin,
+  onExpired,
+  moderationPanel,
+  renderModerationPanel,
+}: Props) {
   const [section, setSection] = useState<AdminSection>('approvals');
+  const hasModeration = Boolean(moderationPanel || renderModerationPanel);
 
   if (!isAdmin) {
     return (
@@ -27,6 +34,9 @@ export function AdminWorkspace({ isAdmin, onExpired, moderationPanel }: Props) {
     );
   }
 
+  const approvalsActive = !hasModeration || section === 'approvals';
+  const moderationActive = hasModeration && section === 'moderation';
+
   return (
     <main className="planner-page admin-page" aria-label="Admin Management">
       <div className="admin-header">
@@ -38,12 +48,12 @@ export function AdminWorkspace({ isAdmin, onExpired, moderationPanel }: Props) {
         </div>
       </div>
 
-      {moderationPanel && (
+      {hasModeration && (
         <div className="admin-workspace-tabs" role="tablist" aria-label="Admin workspace sections">
           <button
             type="button"
             role="tab"
-            className="admin-tab"
+            className="admin-workspace-tab"
             aria-selected={section === 'approvals'}
             onClick={() => setSection('approvals')}
           >
@@ -52,7 +62,7 @@ export function AdminWorkspace({ isAdmin, onExpired, moderationPanel }: Props) {
           <button
             type="button"
             role="tab"
-            className="admin-tab"
+            className="admin-workspace-tab"
             aria-selected={section === 'moderation'}
             onClick={() => setSection('moderation')}
           >
@@ -61,10 +71,13 @@ export function AdminWorkspace({ isAdmin, onExpired, moderationPanel }: Props) {
         </div>
       )}
 
-      {section === 'approvals' || !moderationPanel ? (
-        <AdminApproval isAdmin={isAdmin} onExpired={onExpired} embedded />
-      ) : (
-        moderationPanel
+      <div className="admin-tabpanel" role="tabpanel" hidden={!approvalsActive}>
+        <AdminApproval isAdmin={isAdmin} onExpired={onExpired} embedded active={approvalsActive} />
+      </div>
+      {hasModeration && (
+        <div className="admin-tabpanel" role="tabpanel" hidden={!moderationActive}>
+          {renderModerationPanel ? renderModerationPanel(moderationActive) : moderationPanel}
+        </div>
       )}
     </main>
   );

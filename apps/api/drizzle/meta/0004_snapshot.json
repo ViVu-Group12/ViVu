@@ -1,5 +1,5 @@
 {
-  "id": "b9b77e5b-f803-4a71-8a25-6bcf13fe7586",
+  "id": "4c35d4eb-c89a-4804-acf7-93973f963441",
   "prevId": "6f698233-0146-4915-b52a-10960fe26074",
   "version": "7",
   "dialect": "postgresql",
@@ -215,7 +215,17 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "decision_audit_actor_user_id_users_id_fk": {
+          "name": "decision_audit_actor_user_id_users_id_fk",
+          "tableFrom": "decision_audit",
+          "tableTo": "users",
+          "columnsFrom": ["actor_user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "decision_audit_target_version_key": {
@@ -532,327 +542,33 @@
       },
       "isRLSEnabled": false
     },
-    "public.provider_profiles": {
-      "name": "provider_profiles",
+    "public.review_set_versions": {
+      "name": "review_set_versions",
       "schema": "",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
+        "record_id": {
+          "name": "record_id",
+          "type": "text",
           "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "owner_user_id": {
-          "name": "owner_user_id",
-          "type": "uuid",
-          "primaryKey": false,
           "notNull": true
-        },
-        "business_name": {
-          "name": "business_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "contact_email": {
-          "name": "contact_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "website_url": {
-          "name": "website_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "phone": {
-          "name": "phone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "photo_urls": {
-          "name": "photo_urls",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "ARRAY[]::text[]"
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'DRAFT'"
         },
         "version": {
           "name": "version",
-          "type": "integer",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": true,
-          "default": 1
-        },
-        "last_decision_reason": {
-          "name": "last_decision_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "default": "1"
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "provider_profiles_owner_user_id_users_id_fk": {
-          "name": "provider_profiles_owner_user_id_users_id_fk",
-          "tableFrom": "provider_profiles",
-          "tableTo": "users",
-          "columnsFrom": ["owner_user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "provider_profiles_owner_user_id_unique": {
-          "name": "provider_profiles_owner_user_id_unique",
-          "nullsNotDistinct": false,
-          "columns": ["owner_user_id"]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "provider_profiles_status_check": {
-          "name": "provider_profiles_status_check",
-          "value": "\"provider_profiles\".\"status\" in ('DRAFT', 'PENDING', 'APPROVED', 'REJECTED')"
-        },
-        "provider_profiles_version_check": {
-          "name": "provider_profiles_version_check",
-          "value": "\"provider_profiles\".\"version\" >= 1"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.service_listings": {
-      "name": "service_listings",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "provider_profile_id": {
-          "name": "provider_profile_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "discovery_record_id": {
-          "name": "discovery_record_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "region": {
-          "name": "region",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "website_url": {
-          "name": "website_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "phone": {
-          "name": "phone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "menu_items": {
-          "name": "menu_items",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "indicative_nightly_price_vnd": {
-          "name": "indicative_nightly_price_vnd",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "photo_urls": {
-          "name": "photo_urls",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "ARRAY[]::text[]"
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'DRAFT'"
-        },
-        "visibility": {
-          "name": "visibility",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'VISIBLE'"
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "last_decision_reason": {
-          "name": "last_decision_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "service_listings_profile_idx": {
-          "name": "service_listings_profile_idx",
-          "columns": [
-            {
-              "expression": "provider_profile_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "service_listings_status_idx": {
-          "name": "service_listings_status_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "visibility",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "service_listings_provider_profile_id_provider_profiles_id_fk": {
-          "name": "service_listings_provider_profile_id_provider_profiles_id_fk",
-          "tableFrom": "service_listings",
-          "tableTo": "provider_profiles",
-          "columnsFrom": ["provider_profile_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "service_listings_discovery_record_id_discovery_records_id_fk": {
-          "name": "service_listings_discovery_record_id_discovery_records_id_fk",
-          "tableFrom": "service_listings",
-          "tableTo": "discovery_records",
-          "columnsFrom": ["discovery_record_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "service_listings_discovery_record_id_unique": {
-          "name": "service_listings_discovery_record_id_unique",
-          "nullsNotDistinct": false,
-          "columns": ["discovery_record_id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "service_listings_kind_check": {
-          "name": "service_listings_kind_check",
-          "value": "\"service_listings\".\"kind\" in ('RESTAURANT', 'HOTEL')"
-        },
-        "service_listings_status_check": {
-          "name": "service_listings_status_check",
-          "value": "\"service_listings\".\"status\" in ('DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'ARCHIVED')"
-        },
-        "service_listings_visibility_check": {
-          "name": "service_listings_visibility_check",
-          "value": "\"service_listings\".\"visibility\" in ('VISIBLE', 'HIDDEN')"
-        },
-        "service_listings_version_check": {
-          "name": "service_listings_version_check",
-          "value": "\"service_listings\".\"version\" >= 1"
-        },
-        "service_listings_price_check": {
-          "name": "service_listings_price_check",
-          "value": "\"service_listings\".\"indicative_nightly_price_vnd\" is null or \"service_listings\".\"indicative_nightly_price_vnd\" >= 0"
+        "review_set_versions_positive": {
+          "name": "review_set_versions_positive",
+          "value": "\"review_set_versions\".\"version\" > 0"
         }
       },
       "isRLSEnabled": false
@@ -1506,7 +1222,7 @@
         },
         "users_role_check": {
           "name": "users_role_check",
-          "value": "role = ANY (ARRAY['TRAVELER'::text, 'PROVIDER'::text, 'ADMIN'::text])"
+          "value": "role = ANY (ARRAY['TRAVELER'::text, 'ADMIN'::text])"
         }
       },
       "isRLSEnabled": false
