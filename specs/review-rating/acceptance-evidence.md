@@ -48,3 +48,12 @@ The PostgreSQL 18 run used disposable databases. Both `apps/api/test/reviews.spe
 - `npm run format:check` passed on the staged LF checkout. The Windows working tree reported line-ending differences.
 - `python tools/test_validate_docs.py` passed all four tests.
 - `npm run test:e2e` passed 40 browser tests. Two pre-existing discovery cases marked `fixme` were skipped. In a separate run with those markers disabled in a temporary copy, anonymous API denial passed. The other case expected HTTP 404 for `/discover` and received 200. The active guest-access test confirmed the login screen appeared and no guest link was shown.
+
+
+## Issue #89 regression (30 December 2026)
+
+Windows, Node 22.22.3, local PostgreSQL 18.6. Source build SHA-256: `f766fa8746c5810127a26d99bcb34637b606fc25904a2c25ffb279c33833ccb9`.
+
+| Scenario | Outcome | Evidence |
+|---|---|---|
+| US018-AC09 | Pass | DestinationReviews.spec.tsx and Reviews.spec.tsx passed 17 tests including ambiguous results, aborted lookup and retry. Chromium create-trip.spec.ts passed with catalog and review fixtures, opening the optional review form from Hoi An. |

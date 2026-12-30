@@ -379,13 +379,28 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   await expect(page.getByRole('heading', { name: 'Ba Na Hills', exact: true })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
-  await page.getByRole('button', { name: 'Details', exact: true }).first().click();
-  await expect(page.getByRole('button', { name: '+ Write a Review', exact: true })).toHaveCount(0);
+  const id = 'c33a0000-0000-4000-8000-000000000003';
+  await page.route('**/api/v1/discovery/records?*', (route) =>
+    route.fulfill({
+      json: {
+        items: [{ id, name: 'Phố cổ Hội An', region: 'Hội An', kind: 'DESTINATION' }],
+        total: 1,
+      },
+    }),
+  );
+  await page.route(`**/api/discovery/${id}/reviews`, (route) =>
+    route.fulfill({ json: { count: 0, averageRating: null, reviews: [] } }),
+  );
+  await page
+    .locator('.destination-card')
+    .filter({ hasText: 'Hoi An Ancient Town' })
+    .getByRole('button', { name: 'Details' })
+    .click();
   await page.getByRole('button', { name: 'View Reviews', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Sprint 3');
-  await expect(page.getByRole('dialog')).toContainText('This feature is being worked on');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'View Reviews', exact: true })).toBeFocused();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText(/No public reviews yet \(0 reviews\)/)).toBeVisible();
+  await page.getByRole('button', { name: '+ Write a review (optional)' }).click();
+  await expect(page.getByLabel('Your experience')).toBeVisible();
   await page.screenshot({ path: 'test-results/buttons-place-detail.png', fullPage: true });
   await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Account & Travel Preferences' })).toBeVisible();

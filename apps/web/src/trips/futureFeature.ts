@@ -4,7 +4,7 @@ export type FutureFeature =
   | 'invite'
   | 'import'
   | 'expenses'
-  | 'reviews'
+  | 'reports'
   | 'saved'
   | 'preferences'
   | 'language'

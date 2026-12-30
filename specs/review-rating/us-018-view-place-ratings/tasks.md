@@ -7,3 +7,7 @@
 - [x] T005 [US018] Implement and verify US018-AC06 through US018-AC08 with Admin approval/moderation fixtures, current eligibility/version checks and recorded actual outcomes.
 
 Acceptance evidence: [Application test results](../acceptance-evidence.md)
+
+## Issue #89 (US018-AC09)
+
+Verify Hoi An read and optional submission controls, missing and ambiguous matches, failed requests and a destination change during loading in DestinationReviews.spec.tsx and create-trip.spec.ts.

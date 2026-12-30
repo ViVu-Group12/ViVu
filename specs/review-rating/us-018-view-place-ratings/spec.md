@@ -26,6 +26,8 @@ As a visitor comparing places, I want to read eligible public reviews with their
 - **US018-AC07:** Given no eligible reviews after moderation, when I request ratings, then return count zero and an unrated null mean rather than a stale aggregate.
 - **US018-AC08:** Given an otherwise eligible review hidden by Admin, when Admin restores it with a reason and current version, then include it exactly once and invalidate summaries against the new review-set version.
 
+- **US018-AC09:** Given a curated destination, when I choose View Reviews, then one unambiguous live destination opens the shared reviews panel and an unmatched or ambiguous result offers Explore without binding reviews to an example ID.
+
 ## Business Context and Requirements
 
 Reviewing is optional. Authenticated Travelers may review an available discovery record without evidence, a booking or an itinerary Activity. Receipts/invoices and photos are optional attachments. Attachment presence does not establish authenticity. Publication/moderation rules, supported formats and size/count limits, review length, repeat-visit rules and retention require explicit decisions before implementation; they are not reasons to restore the old booking gate.
