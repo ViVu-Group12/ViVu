@@ -1,25 +1,6 @@
 import type { MenuAllergy } from '../../../api/src/discovery/types';
 import './menu-warning.css';
-
-const vietnamese: Record<string, string> = {
-  peanut: 'đậu phộng',
-  almond: 'hạnh nhân',
-  cashew: 'hạt điều',
-  walnut: 'óc chó',
-  'tree nut': 'hạt cây',
-  shrimp: 'tôm',
-  crab: 'cua',
-  crustacean: 'giáp xác',
-  mollusc: 'nhuyễn thể',
-  fish: 'cá',
-  egg: 'trứng',
-  milk: 'sữa',
-  soy: 'đậu nành',
-  wheat: 'lúa mì',
-  sesame: 'mè',
-  seafood: 'hải sản',
-  shellfish: 'động vật có vỏ',
-};
+import { allergenLabel } from './allergenLabel';
 
 export function MenuWarning({
   profile,
@@ -31,7 +12,7 @@ export function MenuWarning({
   dishIndex?: number;
 }) {
   if (!profile) return null;
-  const label = (key: string) => (vi ? (vietnamese[key] ?? key) : key);
+  const label = (key: string) => allergenLabel(key, vi);
   if (dishIndex !== undefined) {
     const mentions = profile.evidence.filter((e) => e.dishIndex === dishIndex);
     return (

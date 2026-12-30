@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0a3240"/>
+      <stop offset="55%" stop-color="#0f5c4c"/>
+      <stop offset="100%" stop-color="#2c7a72"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <circle cx="520" cy="78" r="56" fill="#f7cda3" fill-opacity="0.45"/>
+  <path d="M0 284 Q160 256 320 278 T640 260 L640 360 L0 360 Z" fill="#05242c" fill-opacity="0.5"/>
+  <g transform="translate(320 172)">
+    <circle cx="0" cy="0" r="68" fill="#faf9f5" fill-opacity="0.12" stroke="#f7cda3" stroke-opacity="0.45" stroke-width="2"/>
+    <rect x="-34" y="-34" width="68" height="76" rx="6" fill="#faf9f5"/>
+    <rect x="-42" y="38" width="84" height="6" rx="3" fill="#f7cda3"/>
+    <rect x="-22" y="-22" width="12" height="12" rx="2" fill="#0f5c4c"/>
+    <rect x="10" y="-22" width="12" height="12" rx="2" fill="#0f5c4c"/>
+    <rect x="-22" y="-2" width="12" height="12" rx="2" fill="#0f5c4c"/>
+    <rect x="10" y="-2" width="12" height="12" rx="2" fill="#0f5c4c"/>
+    <path d="M-10 42 V22 C-10 17 10 17 10 22 V42 Z" fill="#f7cda3"/>
+  </g>
+  <rect x="28" y="24" width="104" height="30" rx="15" fill="#faf9f5" fill-opacity="0.16"/>
+  <text x="80" y="44" text-anchor="middle" fill="#faf9f5" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="0.4">HOTEL</text>
+  <text x="320" y="286" text-anchor="middle" fill="#faf9f5" fill-opacity="0.92" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="15" font-weight="500">ViVu Stay · Placeholder image</text>
+</svg>

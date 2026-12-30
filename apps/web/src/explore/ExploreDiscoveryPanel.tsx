@@ -1,4 +1,5 @@
 import { MenuWarning } from '../discovery/MenuWarning';
+import { allergenLabel } from '../discovery/allergenLabel';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../api';
@@ -7,10 +8,15 @@ import type { Kind, SearchResult } from '../../../api/src/discovery/types';
 import danang from '../assets/planner/danang.png';
 import halong from '../assets/planner/halong.png';
 import hoian from '../assets/planner/hoian.png';
+import placeholderRestaurant from '../assets/explore/placeholder-restaurant.svg';
+import placeholderFood from '../assets/explore/placeholder-food.svg';
+import placeholderHotel from '../assets/explore/placeholder-hotel.svg';
+import placeholderDestination from '../assets/explore/placeholder-destination.svg';
 import { demoPlaces, matchDemoPlaces } from './demoPlaces';
 import { CatalogReviews } from '../reviews/CatalogReviews';
 import { DemoPlaceDetails } from './DemoPlaceDetails';
 import { exploreTranslations, t } from './demoDetailTranslations';
+import { getMockPlaceFeedback } from './mockPlaceFeedback';
 import {
   dedupeSearchItems,
   describeActiveFilters,
@@ -73,6 +79,15 @@ const regionalPhotos = new Map([
   ['Hạ Long', halong],
   ['Hội An', hoian],
 ]);
+const kindPlaceholderPhotos: Record<keyof typeof kinds, string> = {
+  DESTINATION: placeholderDestination,
+  FOOD: placeholderFood,
+  RESTAURANT: placeholderRestaurant,
+  HOTEL: placeholderHotel,
+};
+function placeCardPhoto(kind: keyof typeof kinds, region: string) {
+  return regionalPhotos.get(region) ?? kindPlaceholderPhotos[kind];
+}
 
 type Remote<T> = { state: 'loading' | 'error' } | { state: 'ready'; data: T };
 
@@ -638,21 +653,12 @@ export function ExploreDiscoveryPanel({
                   <ul className="explore-card-list">
                     {records.map((place) => (
                       <li className="explore-card" key={place.id}>
-                        {regionalPhotos.has(place.region) ? (
-                          <img
-                            className="explore-card-thumb"
-                            src={regionalPhotos.get(place.region)}
-                            alt=""
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div
-                            aria-hidden="true"
-                            className="explore-card-thumb explore-card-thumb--empty"
-                          >
-                            ⌖
-                          </div>
-                        )}
+                        <img
+                          className="explore-card-thumb"
+                          src={placeCardPhoto(place.kind, place.region)}
+                          alt=""
+                          loading="lazy"
+                        />
                         <div className="explore-card-body">
                           <div className="explore-card-top">
                             <span className="explore-kind-badge">{kindLabel(place)}</span>
@@ -765,6 +771,10 @@ function CatalogDetails({
   const lang = language ? 'vi' : 'en';
   const tx = (en: string, vi: string) => (language ? vi : en);
   const [result, retry] = useCatalogData<CatalogPlace>(endpoint + '/' + encodeURIComponent(id));
+  const [liveStats, setLiveStats] = useState<{ count: number; averageRating: number | null }>({
+    count: 0,
+    averageRating: null,
+  });
   const place = result.state === 'ready' ? result.data : null;
   useEffect(() => {
     heading.current?.focus();
@@ -773,12 +783,31 @@ function CatalogDetails({
   const curated = place?.curated;
   const profile = curated?.menuAllergy ?? place?.menuAllergy;
   const menu = curated?.menu ?? [];
-  const regionalPhoto = place ? regionalPhotos.get(place.region) : undefined;
+  const placeholderImg = place ? placeCardPhoto(place.kind, place.region) : undefined;
   const metaAddress = place
     ? place.address.endsWith(place.region)
       ? place.address
       : `${place.region} · ${place.address}`
     : '';
+  const mockFeedback = useMemo(
+    () =>
+      place
+        ? getMockPlaceFeedback(
+            { id: place.id, name: place.name, kind: place.kind, region: place.region },
+            lang,
+          )
+        : null,
+    [place, lang],
+  );
+  const ratingDisplay = place
+    ? place.rating !== null
+      ? `★ ${Number(place.rating).toFixed(1)}`
+      : liveStats.averageRating !== null
+        ? `★ ${liveStats.averageRating.toFixed(1)}`
+        : mockFeedback
+          ? `★ ${mockFeedback.rating.toFixed(1)} (${tx('Sample', 'Mẫu')})`
+          : tx('Unknown', 'Chưa rõ')
+    : tx('Unknown', 'Chưa rõ');
 
   const renderMenuList = (items: typeof menu, offset = 0) => (
     <ul className="explore-menu-list">
@@ -795,8 +824,8 @@ function CatalogDetails({
               )}
             </span>
             <strong className="explore-menu-item-price">
-              {item.originalPrice && <del>{item.originalPrice}</del>}
               {item.price ?? t(lang, exploreTranslations.unknownInfo)}
+              {item.originalPrice && <del>{item.originalPrice}</del>}
             </strong>
           </li>
         );
@@ -805,7 +834,7 @@ function CatalogDetails({
   );
 
   return (
-    <div className="explore-detail">
+    <div className="explore-detail explore-venue">
       {/* 1. Toolbar */}
       <div className="explore-detail-toolbar">
         <button className="explore-back-btn" type="button" onClick={onBack}>
@@ -823,7 +852,7 @@ function CatalogDetails({
         )}
       </div>
 
-      {/* 2. Photo */}
+      {/* 2. Photo or category placeholder */}
       {place &&
         (curated?.photo ? (
           <figure className="explore-venue-photo">
@@ -835,10 +864,8 @@ function CatalogDetails({
             />
             <figcaption>{curated.photo.credit}</figcaption>
           </figure>
-        ) : regionalPhoto ? (
-          <img className="explore-detail-photo" src={regionalPhoto} alt={place.name} />
         ) : (
-          <div className="explore-photo-fallback">{t(lang, exploreTranslations.noPhoto)}</div>
+          <img className="explore-detail-photo" src={placeholderImg} alt={place.name} />
         ))}
 
       {/* 3. Title & Meta */}
@@ -893,7 +920,7 @@ function CatalogDetails({
               </div>
               <div>
                 <dt>{tx('Rating', 'Đánh giá')}</dt>
-                <dd>{place.rating ?? tx('Unknown', 'Chưa rõ')}</dd>
+                <dd>{ratingDisplay}</dd>
               </div>
               <div>
                 <dt>{tx('Source date', 'Ngày đăng nguồn')}</dt>
@@ -944,14 +971,18 @@ function CatalogDetails({
                     <dt>{tx('Menu mentions', 'Thực đơn có nhắc đến')}</dt>
                     <dd>
                       {profile.knownAllergens.length
-                        ? profile.knownAllergens.join(', ')
+                        ? profile.knownAllergens.map((a) => allergenLabel(a, !!language)).join(', ')
                         : t(lang, exploreTranslations.unknownInfo)}
                     </dd>
                   </div>
                   {profile.possibleAllergens.length > 0 && (
                     <div>
                       <dt>{tx('Needs review', 'Cần kiểm tra')}</dt>
-                      <dd>{profile.possibleAllergens.join(', ')}</dd>
+                      <dd>
+                        {profile.possibleAllergens
+                          .map((a) => allergenLabel(a, !!language))
+                          .join(', ')}
+                      </dd>
                     </div>
                   )}
                   <div>
@@ -990,7 +1021,7 @@ function CatalogDetails({
 
           {/* 6. Indicative Menu (when available) */}
           {menu.length > 0 && (
-            <section className="explore-detail-section">
+            <section className="explore-detail-section explore-venue-menu">
               <h3>{t(lang, exploreTranslations.menuHeading)}</h3>
               {renderMenuList(menu.slice(0, 5), 0)}
               {menu.length > 5 && (
@@ -1014,7 +1045,14 @@ function CatalogDetails({
           <PlaceContact language={language} website={place.websiteUrl} phone={place.phone} />
 
           {/* 8. Public Reviews & Summary */}
-          <CatalogReviews recordId={place.id} recordName={place.name} />
+          <CatalogReviews
+            recordId={place.id}
+            recordName={place.name}
+            fallbackReviewPage={mockFeedback?.reviewPage}
+            fallbackSummary={mockFeedback?.summary}
+            language={lang}
+            onLiveStatsChange={setLiveStats}
+          />
         </>
       )}
     </div>

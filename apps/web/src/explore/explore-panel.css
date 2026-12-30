@@ -775,3 +775,80 @@
   height: 100%;
   object-fit: cover;
 }
+
+.explore-venue {
+  overflow-wrap: anywhere;
+}
+.explore-venue > * {
+  flex-shrink: 0;
+}
+.explore-venue-photo {
+  position: relative;
+  margin: 0;
+}
+.explore-venue-photo img {
+  display: block;
+}
+.explore-venue-photo figcaption {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  max-width: 90%;
+  font-size: 0.72rem;
+  color: white;
+  background: #0c251fc9;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.explore-venue .explore-facts a,
+.explore-venue-menu summary {
+  color: #053b30;
+  font-weight: 600;
+}
+.explore-venue-menu li {
+  gap: 12px;
+  align-items: baseline;
+}
+.explore-venue-menu li strong {
+  max-width: 46%;
+  text-align: right;
+  flex-shrink: 0;
+}
+.explore-venue-menu li small,
+.explore-venue-menu del {
+  display: block;
+  margin-top: 4px;
+  color: #54635f;
+  font-weight: 400;
+}
+.explore-venue-menu .menu-evidence {
+  color: #71430b;
+}
+.explore-venue-menu summary {
+  font-size: 0.83rem;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.explore-venue-menu details[open] summary {
+  margin-bottom: 6px;
+}
+.explore-venue .rev-summary-card p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #54635f;
+}
+.explore-venue .rev-claim-item summary {
+  width: fit-content;
+}
+.rev-claim-item summary.rev-evidence-btn {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .explore-venue .explore-facts div {
+    grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
+  }
+  .explore-venue .explore-detail-toolbar {
+    flex-wrap: wrap;
+  }
+}

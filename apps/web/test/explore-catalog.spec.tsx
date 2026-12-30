@@ -185,17 +185,21 @@ it('passes catalog coordinates when adding a curated place to a trip and follows
     'Indicative Menu',
     'Contact Information',
   ]);
-  // Photo fallback appears before the place title; Reviews appear after Contact Information.
-  const photoFallback = detail.querySelector('.explore-photo-fallback')!;
+  // Placeholder photo appears before the place title; styled review summary card sits inside Public Reviews & Summary.
+  const detailPhoto = detail.querySelector('.explore-detail-photo')!;
   const title = screen.getByRole('heading', { name: 'Café Hà Nội' });
   const contact = screen.getByRole('heading', { name: 'Contact Information' });
   const reviewsHeading = screen.getByRole('heading', { name: 'Public Reviews & Summary' });
+  const reviewSection = detail.querySelector('.rev-section')!;
+  expect(reviewSection.querySelector('.rev-summary-card')).not.toBeNull();
   expect(
-    photoFallback.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
+    detailPhoto.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   expect(
     contact.compareDocumentPosition(reviewsHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
+  // Sample rating fallback is clearly labeled when live rating is absent.
+  expect(screen.getByText(/★ \d\.\d \(Sample\)/)).toBeVisible();
 
   fireEvent.click(screen.getByRole('button', { name: 'Add to Trip' }));
   expect(onAddPlace).toHaveBeenCalledWith({

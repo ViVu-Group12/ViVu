@@ -13,6 +13,7 @@ const ALLOWED_EVIDENCE_TYPES = [...ALLOWED_IMAGE_TYPES, 'application/pdf'];
 const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
 
 type Props = {
+  summary?: React.ReactNode;
   recordId: string;
   recordName: string;
   useLiveApi?: boolean;
@@ -20,6 +21,8 @@ type Props = {
   focusTarget?: { id?: string };
   onPublished?: () => void;
   initialReviewPage?: PublicReviewPage;
+  fallbackReviewPage?: PublicReviewPage;
+  languageOverride?: Language;
   simulateUploadError?: boolean;
   onExpired?: () => void;
   onReviewPageChange?: (page: PublicReviewPage) => void;
@@ -53,6 +56,7 @@ function inferMimeFromFile(file: File): string {
 }
 
 export function DiscoveryReviewsSection({
+  summary,
   recordId,
   recordName,
   useLiveApi = false,
@@ -60,11 +64,14 @@ export function DiscoveryReviewsSection({
   focusTarget,
   onPublished,
   initialReviewPage,
+  fallbackReviewPage,
+  languageOverride,
   simulateUploadError = false,
   onExpired,
   onReviewPageChange,
 }: Props) {
-  const { language } = useI18n();
+  const { language: contextLanguage } = useI18n();
+  const language = languageOverride ?? contextLanguage;
   const [reviewPage, setReviewPage] = useState<PublicReviewPage>(
     () =>
       initialReviewPage ??
@@ -311,6 +318,10 @@ export function DiscoveryReviewsSection({
     }
   }
 
+  const showingFallback =
+    Boolean(fallbackReviewPage) && reviewsLoaded && !loadError && reviewPage.count === 0;
+  const displayedReviewPage = showingFallback ? fallbackReviewPage! : reviewPage;
+
   return (
     <section
       className="rev-section"
@@ -324,13 +335,13 @@ export function DiscoveryReviewsSection({
               <span>{t(language, reviewTranslations.loadingReviews)}</span>
             ) : loadError ? (
               <span>{tx(language, 'Ratings unavailable', 'Chưa thể tải điểm đánh giá')}</span>
-            ) : reviewPage.count > 0 && reviewPage.averageRating !== null ? (
+            ) : displayedReviewPage.count > 0 && displayedReviewPage.averageRating !== null ? (
               <>
-                <strong>★ {reviewPage.averageRating.toFixed(1)}</strong> ·{' '}
+                <strong>★ {displayedReviewPage.averageRating.toFixed(1)}</strong> ·{' '}
                 {tx(
                   language,
-                  `${reviewPage.count} public ${reviewPage.count === 1 ? 'review' : 'reviews'}`,
-                  `${reviewPage.count} đánh giá công khai`,
+                  `${displayedReviewPage.count} ${showingFallback ? 'sample' : 'public'} ${displayedReviewPage.count === 1 ? 'review' : 'reviews'}`,
+                  `${displayedReviewPage.count} đánh giá ${showingFallback ? 'mẫu' : 'công khai'}`,
                 )}
               </>
             ) : (
@@ -352,6 +363,18 @@ export function DiscoveryReviewsSection({
             : t(language, reviewTranslations.writeReview)}
         </button>
       </div>
+
+      {summary}
+
+      {showingFallback && (
+        <p className="rev-muted">
+          {tx(
+            language,
+            'Sample rating and reviews shown until travelers submit live reviews.',
+            'Hiển thị điểm đánh giá và nhận xét mẫu cho đến khi có đánh giá thực tế.',
+          )}
+        </p>
+      )}
 
       <p className="rev-muted">{t(language, reviewTranslations.optionalNotice)}</p>
 
@@ -535,8 +558,8 @@ export function DiscoveryReviewsSection({
           {reviewsLoaded
             ? tx(
                 language,
-                `Public reviews (${reviewPage.count})`,
-                `Danh sách đánh giá công khai (${reviewPage.count})`,
+                `${showingFallback ? 'Sample reviews' : 'Public reviews'} (${displayedReviewPage.count})`,
+                `${showingFallback ? 'Đánh giá mẫu' : 'Danh sách đánh giá công khai'} (${displayedReviewPage.count})`,
               )
             : tx(language, 'Public reviews', 'Danh sách đánh giá công khai')}
         </h4>
@@ -557,11 +580,11 @@ export function DiscoveryReviewsSection({
               {tx(language, 'Retry', 'Thử lại')}
             </button>
           </div>
-        ) : reviewPage.reviews.length === 0 ? (
+        ) : displayedReviewPage.reviews.length === 0 ? (
           <p className="rev-state-note">{t(language, reviewTranslations.emptyReviewsList)}</p>
         ) : (
           <ul className="rev-list">
-            {reviewPage.reviews.map((review) => (
+            {displayedReviewPage.reviews.map((review) => (
               <li key={review.id} id={`review-${review.id}`} tabIndex={-1} className="rev-item">
                 <div className="rev-item-head">
                   <strong>
