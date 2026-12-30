@@ -444,12 +444,12 @@ deployment, live email or live Google sign-in was performed during local verific
 
 Baseline PR commit `33c0c0a` passed full GitHub Actions CI (`52771488188`, Ubuntu/PostgreSQL 16, CI build SHA-256 `b863586457c3c2f178fb789ec2ff9e7c1e4d76c265c5c05cee8e86ceaddbecfa`), including `npm run test:e2e` (40 Playwright Chromium cases) and `node tools/verify-ci-tests.cjs` (356 API + 123 web tests, zero skipped). Author's local Windows run (`Node 22.22.3`, PostgreSQL 18.6) recorded Windows-checkout SHA-256 `3e9b68fb6e9c86fd3cdb2e907303e0b1e2fd7809e702ee864213025f8c1eef88`.
 
-PR #96 review follow-up verification (Linux, Node `v26.13.0`, without local PostgreSQL). Source build SHA-256: `bf127026c60b4e71d3e6864432403d9162889613a9d7882b325913f6ef19e6f7`.
+PR #96 review follow-up & `origin/main` (`cbce7b0`) sync verification (Linux, Node `v26.13.0`, without local PostgreSQL). Source build SHA-256: `a6d364d620c18cc3b6b71266163db754552d8b48d01e7eaa5b3ee45d9461f02f`.
 
 | Command/check | Actual result |
 |---|---|
-| `npm run format:check` | Exit0; all matched files conform |
-| `npm run verify` (`validate_docs.py`, `lint`, `typecheck`, `test`) | Exit0; 177 active scenarios validated, lint/typecheck clean, 20 web test files / 124 tests passed (`Profile.spec.tsx` 3, `provider-profile.spec.tsx` 2, `ProviderServicesPanel.spec.tsx` 5); API unit tests 185 passed / 171 DB-backed skipped (`TEST_DATABASE_URL` unset locally) |
+| `npm run format:check` | Exit0; all matched files conform (including merged `futureFeature.ts`) |
+| `npm run verify` (`validate_docs.py`, `lint`, `typecheck`, `test`) | Exit0; 179 active scenarios validated, lint/typecheck clean, 20 web test files / 129 tests passed (`Profile.spec.tsx` 3, `provider-profile.spec.tsx` 2, `ProviderServicesPanel.spec.tsx` 5); API unit tests 185 passed / 171 DB-backed skipped (`TEST_DATABASE_URL` unset locally) |
 | `npm run build -w @vivu/web` | Exit0 |
 | `python3 tools/test_validate_docs.py` | Exit0; 4 tests passed |
 | `npm run test:e2e` (updated `create-trip.spec.ts` assertions) | Pending CI run after push (no local PostgreSQL in review workspace; baseline `33c0c0a` passed 40/40 in CI run `52771488188`) |

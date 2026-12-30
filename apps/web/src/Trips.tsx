@@ -211,7 +211,7 @@ function TripsContent({
       setNotice(
         editing
           ? 'Trip updated. Your itinerary is ready.'
-          : 'Trip created. Open its itinerary to start planning.',
+          : 'Trip created. To invite members, choose Open Map, expand the places panel, then select Itinerary and open Group.',
       );
     } catch (e) {
       setError((e as Error).message);
@@ -519,6 +519,7 @@ function TripsContent({
       ) : (
         <MyTrips
           user={user}
+          activeTripId={activeTripId || selectedTrip}
           trips={trips.map((trip) =>
             trip.role || !joinedRoles[trip.id] ? trip : { ...trip, role: joinedRoles[trip.id] },
           )}

@@ -221,13 +221,16 @@
   font-size: 11px;
 }
 .trip-shell .itinerary-days {
-  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: white;
   gap: 6px;
-  padding-bottom: 10px;
+  padding: 6px 0 8px;
 }
 .trip-shell .itinerary-days button {
-  padding: 8px 10px;
-  flex-basis: 90px;
+  padding: 6px 8px;
+  flex-basis: 88px;
   border-radius: 8px;
 }
 .trip-shell .itinerary-days button small {
@@ -238,23 +241,54 @@
   flex: 1;
   max-height: none;
   min-height: 0;
-  padding-top: 8px;
+  padding-top: 0;
+}
+.trip-shell .itinerary-day-meta {
+  padding: 6px 0 8px;
+}
+.trip-shell .itinerary-route {
+  padding: 8px 10px;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.trip-shell .itinerary-route strong {
+  display: inline;
+  margin-left: 4px;
+  font-size: 13px;
+}
+.trip-shell .itinerary-route select {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.trip-shell .itinerary-ordering-bar {
+  gap: 6px;
+  padding: 7px 10px;
+  margin-bottom: 8px;
 }
 .trip-shell .itinerary-empty {
   padding: 24px 8px;
 }
 .trip-shell .itinerary-panel-footer {
   flex-shrink: 0;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
+  gap: 6px;
+  padding-top: 10px;
 }
 .trip-shell .itinerary-panel-footer > span {
   grid-column: 1 / -1;
 }
+.trip-shell .itinerary-panel-footer .itinerary-primary {
+  min-height: 36px;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
 .trip-shell .itinerary-group {
-  padding: 9px 16px;
+  padding: 8px 10px;
   border: 1px solid #e2e6e3;
   background: #faf9f5;
   color: #053b30;
+  white-space: nowrap;
 }
 .trip-shell .itinerary--unified > .itinerary-detail {
   width: 272px;
@@ -290,9 +324,13 @@
     .itinerary-panel:not(.itinerary-panel--search) {
     height: auto;
   }
+  .trip-shell .itinerary-days {
+    position: static;
+  }
   .trip-shell .itinerary--unified .itinerary-timeline {
     flex: none;
-    max-height: 360px;
+    max-height: none;
+    overflow-y: visible;
   }
   .trip-shell .map-sidebar-toggle {
     display: none;
