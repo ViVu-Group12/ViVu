@@ -309,7 +309,10 @@ Cloudflare Workers Static Assets serves `apps/web/dist` with unlimited free band
   - `GOOGLE_CLIENT_ID` *(optional)* = `<google-oauth-client-id>`
   - `OPENAI_MODEL` *(optional, default `gpt-5.4-mini`)* = `<openai-model>`
   - `VIVU_ORDERING_MODEL` *(optional)* = `<ordering-model>`
+  - `VIVU_REVIEW_SUMMARY_MODEL` *(optional override for signed-in review summaries)* = `<review-summary-model>`
   - `VIVU_DISCOVERY_OPENAI_WEB_SEARCH` *(optional, `0` or `1`)* = `0`
+  - `REVIEW_EVIDENCE_DIR` *(optional; defaults to container-local `/app/.private-storage/review-evidence`, set e.g. `/mnt/review-evidence` when mounting a Cloud Run GCS volume)* = `<writable-dir>`
+  - `REVIEW_PUBLICATION_POLICY` *(optional, `PUBLISHED` default or `SUBMITTED`)* = `PUBLISHED`
   - `VITE_GOONG_MAPTILES_KEY` *(optional public key, HTTP-referrer restricted)* = `<goong-maptiles-key>`
   - `VITE_GOOGLE_MAPS_EMBED_KEY` *(optional public key, HTTP-referrer restricted)* = `<google-maps-embed-key>`
 - **Secrets:**
@@ -331,7 +334,10 @@ Cloudflare Workers Static Assets serves `apps/web/dist` with unlimited free band
   - `GOOGLE_CLIENT_ID` *(optional)* = `<google-oauth-client-id>`
   - `OPENAI_MODEL` *(optional, default `gpt-5.4-mini`)* = `<openai-model>`
   - `VIVU_ORDERING_MODEL` *(optional)* = `<ordering-model>`
+  - `VIVU_REVIEW_SUMMARY_MODEL` *(optional override for signed-in review summaries)* = `<review-summary-model>`
   - `VIVU_DISCOVERY_OPENAI_WEB_SEARCH` *(optional, `0` or `1`)* = `0`
+  - `REVIEW_EVIDENCE_DIR` *(optional; defaults to container-local `/app/.private-storage/review-evidence`, set e.g. `/mnt/review-evidence` when mounting a Cloud Run GCS volume)* = `<writable-dir>`
+  - `REVIEW_PUBLICATION_POLICY` *(optional, `PUBLISHED` default or `SUBMITTED`)* = `PUBLISHED`
 - **Secrets:**
   - `CLOUDFLARE_API_TOKEN` = `<scoped-workers-edit-token>`
 
@@ -373,9 +379,25 @@ CLOUDFLARE_API_TOKEN="<TOKEN>" CLOUDFLARE_ACCOUNT_ID="<ACCOUNT_ID>" \
 
 Alternatively, re-run **`CD - Promote to Production`** on `main` with a previous `staging_run_id` and **`allow_rollback=true`** to roll back both API and Frontend together.
 
-### 8.4 Database Recovery & Secret Hygiene
+### 8.4 Database Recovery, Catalog Seeding & Storage Hygiene
 
 - **Migrations:** Always author **expand-and-contract** Drizzle migrations so previous API revisions stay compatible with newly applied schema changes. For catastrophic data loss, use **Neon Point-in-Time Restore** in the Neon Console.
+- **One-off Discovery Catalog Seeding:** The API container image ships `apps/api/scripts/seed-catalog.cjs` and `catalog-places.json`. To populate or refresh the curated Vietnam catalog in Staging or Production without opening local DB credentials, run it as a Cloud Run Job using the currently deployed `vivu-api` digest:
+  ```bash
+  IMAGE_DIGEST="$(gcloud run services describe vivu-api --project="<PROJECT_ID>" --region=asia-southeast1 --format='value(spec.template.spec.containers[0].image)')"
+  gcloud run jobs deploy vivu-seed-catalog \
+    --project="<PROJECT_ID>" \
+    --region=asia-southeast1 \
+    --image="${IMAGE_DIGEST}" \
+    --command=node \
+    --args=apps/api/scripts/seed-catalog.cjs \
+    --max-retries=0 \
+    --service-account="vivu-api-runtime@<PROJECT_ID>.iam.gserviceaccount.com" \
+    --set-secrets=DATABASE_URL=DATABASE_URL:latest \
+    --update-env-vars=NODE_ENV=production
+  gcloud run jobs execute vivu-seed-catalog --project="<PROJECT_ID>" --region=asia-southeast1 --wait
+  ```
+- **Review Evidence Storage (`PrivateEvidenceStorage`):** By default, uploaded review photos and receipts are stored inside the container at `/app/.private-storage/review-evidence` (writable by `USER node`, but **ephemeral** on Cloud Run when instances scale to zero or recycle). For persistent review evidence across restarts and instances, create a private Cloud Storage bucket, grant `vivu-api-runtime` `roles/storage.objectAdmin` on that bucket, mount it on `vivu-api` via Cloud Run GCS FUSE (`--add-volume=name=review-evidence,type=cloud-storage,bucket=<BUCKET> --add-volume-mount=volume=review-evidence,mount-path=/mnt/review-evidence`), and set `vars.REVIEW_EVIDENCE_DIR=/mnt/review-evidence` in the target GitHub Environment.
 - **Secret version cleanup:** When rotating `DATABASE_URL`, `AUTH_SECRET`, or `GMAIL_PASSWORD`, destroy superseded versions so active versions stay within GCP's 6 free slots:
   ```bash
   gcloud secrets versions destroy <OLD_VERSION> --secret="<SECRET_NAME>" --project="<PROJECT_ID>"

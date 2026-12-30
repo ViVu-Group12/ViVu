@@ -26,6 +26,11 @@ COPY --from=builder --chown=node:node /app/apps/api/scripts/migrate.cjs ./apps/a
 COPY --from=builder --chown=node:node /app/apps/api/scripts/environment.cjs ./apps/api/scripts/environment.cjs
 COPY --from=builder --chown=node:node /app/apps/api/scripts/migration-runner.cjs ./apps/api/scripts/migration-runner.cjs
 COPY --from=builder --chown=node:node /app/apps/api/scripts/legacy-schema.cjs ./apps/api/scripts/legacy-schema.cjs
+COPY --from=builder --chown=node:node /app/apps/api/scripts/seed-catalog.cjs ./apps/api/scripts/seed-catalog.cjs
+COPY --from=builder --chown=node:node /app/apps/api/scripts/discovery-source.cjs ./apps/api/scripts/discovery-source.cjs
+COPY --from=builder --chown=node:node /app/apps/api/scripts/catalog-places.json ./apps/api/scripts/catalog-places.json
+
+RUN mkdir -p /app/.private-storage/review-evidence && chown -R node:node /app/.private-storage
 
 ENV NODE_ENV=production
 USER node

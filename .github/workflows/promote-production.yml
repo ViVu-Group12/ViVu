@@ -219,7 +219,10 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
           VIVU_ORDERING_MODEL: ${{ vars.VIVU_ORDERING_MODEL }}
+          VIVU_REVIEW_SUMMARY_MODEL: ${{ vars.VIVU_REVIEW_SUMMARY_MODEL }}
           VIVU_DISCOVERY_OPENAI_WEB_SEARCH: ${{ vars.VIVU_DISCOVERY_OPENAI_WEB_SEARCH }}
+          REVIEW_EVIDENCE_DIR: ${{ vars.REVIEW_EVIDENCE_DIR }}
+          REVIEW_PUBLICATION_POLICY: ${{ vars.REVIEW_PUBLICATION_POLICY }}
         run: |
           set -euo pipefail
           RUNTIME_SA="vivu-api-runtime@${GCP_PROJECT_ID}.iam.gserviceaccount.com"
@@ -251,8 +254,25 @@ jobs:
           if [[ -n "${VIVU_ORDERING_MODEL}" ]]; then
             ENV_VARS="${ENV_VARS},VIVU_ORDERING_MODEL=${VIVU_ORDERING_MODEL}"
           fi
+          if [[ -n "${VIVU_REVIEW_SUMMARY_MODEL}" ]]; then
+            ENV_VARS="${ENV_VARS},VIVU_REVIEW_SUMMARY_MODEL=${VIVU_REVIEW_SUMMARY_MODEL}"
+          fi
           if [[ -n "${VIVU_DISCOVERY_OPENAI_WEB_SEARCH}" ]]; then
             ENV_VARS="${ENV_VARS},VIVU_DISCOVERY_OPENAI_WEB_SEARCH=${VIVU_DISCOVERY_OPENAI_WEB_SEARCH}"
+          fi
+          if [[ -n "${REVIEW_EVIDENCE_DIR}" ]]; then
+            ENV_VARS="${ENV_VARS},REVIEW_EVIDENCE_DIR=${REVIEW_EVIDENCE_DIR}"
+          fi
+          if [[ -n "${REVIEW_PUBLICATION_POLICY}" ]]; then
+            case "${REVIEW_PUBLICATION_POLICY^^}" in
+              PUBLISHED|SUBMITTED)
+                ENV_VARS="${ENV_VARS},REVIEW_PUBLICATION_POLICY=${REVIEW_PUBLICATION_POLICY^^}"
+                ;;
+              *)
+                echo "Invalid vars.REVIEW_PUBLICATION_POLICY: ${REVIEW_PUBLICATION_POLICY} (expected PUBLISHED or SUBMITTED)" >&2
+                exit 1
+                ;;
+            esac
           fi
 
           SERVICE_EXISTS=false

@@ -1,6 +1,7 @@
 .git
 .github
 .local
+.private-storage
 .specify
 .superpowers
 .vscode

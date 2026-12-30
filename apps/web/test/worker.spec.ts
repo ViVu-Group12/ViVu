@@ -167,4 +167,70 @@ describe('Cloudflare Worker static assets + /api proxy', () => {
     expect(response.status).toBe(200);
     expect(assets.fetch).toHaveBeenCalledTimes(1);
   });
+
+  it('forwards multipart/form-data uploads and binary attachment downloads with security headers intact', async () => {
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const uploadFetch = vi.fn<typeof fetch>(
+      async () =>
+        new Response(JSON.stringify({ evidenceId: 'ev-1' }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    );
+
+    const boundary = '----vivuBoundary123';
+    const uploadReq = new Request(
+      'https://vivu-staging.example.workers.dev/api/discovery/dragon-bridge/review-evidence',
+      {
+        method: 'POST',
+        headers: {
+          Origin: 'https://vivu-staging.example.workers.dev',
+          'X-Vivu-Request': '1',
+          'Content-Type': `multipart/form-data; boundary=${boundary}`,
+        },
+        body: pngBytes,
+      },
+    );
+
+    const uploadRes = await handleRequest(
+      uploadReq,
+      { ASSETS: makeAssets(), API_ORIGIN: 'https://vivu-api.a.run.app' },
+      uploadFetch as unknown as typeof fetch,
+    );
+
+    expect(uploadRes.status).toBe(201);
+    const [, uploadInit] = uploadFetch.mock.calls[0]!;
+    const uploadHeaders = new Headers(uploadInit?.headers);
+    expect(uploadHeaders.get('content-type')).toBe(`multipart/form-data; boundary=${boundary}`);
+    expect(uploadInit?.body).toBeDefined();
+
+    const downloadFetch = vi.fn<typeof fetch>(
+      async () =>
+        new Response(pngBytes, {
+          status: 200,
+          headers: {
+            'Content-Type': 'image/png',
+            'Content-Disposition': 'inline; filename="photo.png"',
+            'Content-Security-Policy': "default-src 'none'",
+            'X-Content-Type-Options': 'nosniff',
+          },
+        }),
+    );
+
+    const downloadRes = await handleRequest(
+      new Request(
+        'https://vivu-staging.example.workers.dev/api/discovery/dragon-bridge/reviews/rev-1/attachments/att-1',
+      ),
+      { ASSETS: makeAssets(), API_ORIGIN: 'https://vivu-api.a.run.app' },
+      downloadFetch as unknown as typeof fetch,
+    );
+
+    expect(downloadRes.status).toBe(200);
+    expect(downloadRes.headers.get('content-type')).toBe('image/png');
+    expect(downloadRes.headers.get('content-disposition')).toBe('inline; filename="photo.png"');
+    expect(downloadRes.headers.get('content-security-policy')).toBe("default-src 'none'");
+    expect(downloadRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(downloadRes.headers.get('cache-control')).toBe('no-store');
+    expect(new Uint8Array(await downloadRes.arrayBuffer())).toEqual(pngBytes);
+  });
 });
