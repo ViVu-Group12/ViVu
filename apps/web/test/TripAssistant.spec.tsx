@@ -25,7 +25,7 @@ const trip = {
 
 const catalogPlaceId = 'c33a0000-0000-4000-8000-000000000002';
 
-function makeFetchMock() {
+function makeFetchMock(pendingSearch?: Promise<void>) {
   return vi.fn(async (input: string, init?: RequestInit) => {
     if (input.includes('/itinerary')) {
       return Response.json({
@@ -81,6 +81,7 @@ function makeFetchMock() {
       });
     }
     if (input.includes('/api/discovery/search')) {
+      if (pendingSearch) await pendingSearch;
       const body = JSON.parse(String(init?.body ?? '{}'));
       if (String(body.query ?? '').includes('Thời tiết')) {
         return Response.json({
@@ -140,6 +141,33 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('preserves a follow-up typed while the previous answer is pending', async () => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal('fetch', makeFetchMock(pending));
+    render(<Trips user={user} onExpired={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Map' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
+    const chat = within(screen.getByRole('complementary', { name: 'Trip Assistant' }));
+    const input = chat.getByLabelText('Natural-language search');
+    const ask = chat.getByRole('button', { name: 'Ask' });
+    fireEvent.change(input, { target: { value: 'Thời tiết tháng 5?' } });
+    fireEvent.click(ask);
+    expect(ask).toBeDisabled();
+    fireEvent.change(input, { target: { value: 'What about June?' } });
+
+    release();
+    await chat.findByText(/Tháng 5 ở Đà Nẵng thường nắng ráo/);
+    expect(input).toHaveValue('What about June?');
+    expect(ask).toBeEnabled();
+
+    fireEvent.click(ask);
+    await chat.findByRole('button', { name: 'Bảo tàng Mỹ thuật Đà Nẵng' });
+    expect(input).toHaveValue('');
   });
 
   it('starts closed, preserves open/closed across Recommended <-> Itinerary, keeps chat history in sessionStorage across navigation/reload, isolates accounts, and clears on New conversation', async () => {

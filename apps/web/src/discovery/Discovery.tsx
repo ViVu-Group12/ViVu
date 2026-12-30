@@ -588,6 +588,11 @@ export function Discovery({
   const [question, setQuestion] = useState(() =>
     (initialStored?.question || initialQuestion).slice(0, 500),
   );
+  const draftRevision = useRef(0);
+  function editQuestion(value: string) {
+    draftRevision.current += 1;
+    setQuestion(value);
+  }
   const [latest, setLatest] = useState<SearchResult | undefined>(() => initialStored?.latest);
   const [turns, setTurns] = useState<ChatTurn[]>(() => initialStored?.turns ?? []);
   const [localFilters, setLocalFilters] = useState<Filters>(() => initialStored?.filters ?? {});
@@ -646,6 +651,7 @@ export function Discovery({
     abortControllerRef.current?.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    const submittedRevision = draftRevision.current;
     const requestRevision = bumpRevision();
     activeRevisionRef.current = requestRevision;
     setBusy(true);
@@ -666,7 +672,7 @@ export function Discovery({
         ...previous.slice(-(MAX_CHAT_TURNS - 1)),
         { id: turnSeqRef.current, query: request.query, result: next },
       ]);
-      if (request.query) setQuestion('');
+      if (request.query && draftRevision.current === submittedRevision) setQuestion('');
 
       if (!isInfoOnly) {
         setFilters(next.interpretedFilters, true);
@@ -854,7 +860,7 @@ export function Discovery({
                     key={example}
                     type="button"
                     className="discovery-chip"
-                    onClick={() => setQuestion(example)}
+                    onClick={() => editQuestion(example)}
                   >
                     {example}
                   </button>
@@ -931,7 +937,7 @@ export function Discovery({
                 }
                 maxLength={500}
                 value={question}
-                onChange={(event) => setQuestion(event.target.value)}
+                onChange={(event) => editQuestion(event.target.value)}
               />
               <button
                 className="discovery-send-btn"
@@ -972,7 +978,7 @@ export function Discovery({
                 key={example}
                 type="button"
                 className="discovery-chip"
-                onClick={() => setQuestion(example)}
+                onClick={() => editQuestion(example)}
               >
                 {example}
               </button>
@@ -1038,7 +1044,7 @@ export function Discovery({
             placeholder="Ask a travel question or search for places…"
             maxLength={500}
             value={question}
-            onChange={(event) => setQuestion(event.target.value)}
+            onChange={(event) => editQuestion(event.target.value)}
           />
           <button disabled={busy || !question.trim()} type="submit">
             Ask
