@@ -11,7 +11,7 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US002](../../user-management/us-002-manage-session/spec.md) | Sign in and manage my session | US002-AC01–US002-AC10 | 10 | Local Pass; live Google Pending |
 | [US003](../../trip-itinerary-management/us-003-create-trip/spec.md) | Create and view a private Trip | US003-AC01–US003-AC07 | 7 | Not Run |
 | [US004](../../trip-itinerary-management/us-004-update-delete-trip/spec.md) | Update or delete my Trip safely | US004-AC01–US004-AC07 | 7 | Not Run |
-| [US005](../../trip-itinerary-management/us-005-manage-activities/spec.md) | Manage daily activities | US005-AC01–US005-AC08 | 8 | Local Pass on PostgreSQL 16.16; CI Pass for `c80dd9c` |
+| [US005](../../trip-itinerary-management/us-005-manage-activities/spec.md) | Manage daily activities | US005-AC01–US005-AC09 | 9 | Local Pass on PostgreSQL 16.16 (AC01–AC08 CI Pass for `c80dd9c`; AC09 CI Pass for `be3c6b7`, follow-up mobile fix verified locally) |
 | [US006](../../trip-itinerary-management/us-006-confirm-overlaps/spec.md) | Understand and confirm overlapping activities | US006-AC01–US006-AC07 | 7 | Local Pass on PostgreSQL 16.16; CI Pass for `c80dd9c` |
 | [US007](../../trip-itinerary-management/us-007-suggest-selected-activity-order/spec.md) | Review an order for places I selected | US007-AC01–US007-AC07 | 7 | Local/CI Pass (mocked OpenAI provider); live OP13 vendor config Pending |
 | [US028](../../trip-itinerary-management/us-028-view-itinerary-routes/spec.md) | View saved itinerary routes and distances | US028-AC01–US028-AC07 | 7 | [Local Pass](../../trip-itinerary-management/route-acceptance-evidence.md) |
@@ -32,7 +32,7 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US026](../../admin-moderation/us-026-approve-moderate-listings/spec.md) | Approve and moderate service listings | US026-AC01–US026-AC06 | 6 | Local unit/UI Pass; CI PostgreSQL integration pending (see [admin-moderation evidence](../../admin-moderation/acceptance-evidence.md)) |
 | [US027](../../admin-moderation/us-027-moderate-reviews/spec.md) | Moderate reviews and refresh public feedback | US027-AC01–US027-AC06 | 6 | Not Run |
 
-There are 176 active scenarios across 24 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
+There are 177 active scenarios across 24 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
 
 ## Reproducible Fixtures and Oracles
 

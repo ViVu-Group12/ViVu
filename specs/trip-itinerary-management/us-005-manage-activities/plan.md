@@ -14,4 +14,4 @@ Run all US005-AC scenarios and track tasks in [tasks.md](tasks.md).
 
 ## Issue #88 (US005-AC09)
 
-Use the existing timeline scroll container for the entire day body. Keep header and footer outside it and preserve the horizontal day picker.
+Use the existing timeline scroll container for the day body (compact road distances, ordering controls, previews, and activities) with a desktop sticky horizontal day selector. Keep header/tabs and a compact single-row action footer outside it, and allow mobile (`<= 760px`) panels to expand without a 360px inner scroll clip.

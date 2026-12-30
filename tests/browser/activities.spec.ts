@@ -154,15 +154,24 @@ test('US005-AC09 scrolls the full day between tabs and actions on a laptop', asy
 
   const body = page.locator('.itinerary-timeline');
   const tab = page.getByRole('tab', { name: 'Itinerary', exact: true });
+  const dayNav = page.getByRole('navigation', { name: 'Trip days' });
   const addButton = page.getByRole('button', { name: '+ Add Activity', exact: true });
   const distances = page.getByRole('region', { name: 'Road distances' });
+  const ordering = page.getByLabel('Order selected activities');
+  await expect(dayNav).toBeInViewport({ ratio: 1 });
   await expect(distances).toBeInViewport();
+  await expect(ordering).toBeInViewport();
+  await expect(page.locator('.itinerary-select').first()).toBeInViewport();
   await expect(addButton).toBeInViewport({ ratio: 1 });
   const tabPosition = await tab.boundingBox();
+  const dayNavPosition = await dayNav.boundingBox();
   const actionPosition = await addButton.boundingBox();
   await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
   await expect(distances).not.toBeInViewport();
+  await expect(ordering).not.toBeInViewport();
   await expect(page.locator('.itinerary-select').last()).toBeInViewport({ ratio: 1 });
+  await expect(dayNav).toBeInViewport({ ratio: 1 });
+  expect(await dayNav.boundingBox()).toEqual(dayNavPosition);
   expect(await tab.boundingBox()).toEqual(tabPosition);
   expect(await addButton.boundingBox()).toEqual(actionPosition);
 
@@ -368,7 +377,13 @@ test('US005 activity forms and day controls remain usable on a narrow phone', as
   await page.setViewportSize({ width: 390, height: 844 });
   await start(page);
   await add(page, 'A quiet coffee');
-  await expect(page.locator('.itinerary-select')).toContainText('A quiet coffee');
+  await add(page, 'Riverfront walk', '11:00', '12:00');
+  await expect(page.locator('.itinerary-select').first()).toContainText('A quiet coffee');
+  await expect(page.locator('.itinerary-select').last()).toContainText('Riverfront walk');
+  await expect(page.getByLabel('Order selected activities')).toBeVisible();
+  expect(
+    await page.locator('.itinerary-timeline').evaluate((el) => el.scrollHeight <= el.clientHeight),
+  ).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );

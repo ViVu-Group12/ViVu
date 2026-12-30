@@ -142,8 +142,9 @@ Environment: Local review verification on Linux (mocked `OrderingSuggestionProvi
 
 ## Issue #88 regression (30 December 2026)
 
-Windows, Node 22.22.3, local PostgreSQL 18.6. Source build SHA-256: `e93d8cc5d7a143de668a2a5947afc7cc6d02415897e253282797a6cd78ccef56`.
+- Initial PR #94 commit `be3c6b7` (CI run `52771098805`, Ubuntu / PostgreSQL 16.16, LF Source build SHA-256 `247034abfac7709ba571a031b6e49c54a8705cfc4b747d4b43e16e99e0f91335`): Exit0 across `validate_docs.py` (177 scenarios), `format:check`, `lint`, `typecheck`, `build`, `db:check`, `db:migrate` (×2), `356/356` API Jest tests, `121/121` web Vitest tests, and `41 passed / 2 pre-existing fixme skipped` Playwright browser tests (including all 9 `activities.spec.ts` tests).
+- Follow-up layout & mobile scroll refinement (Linux, Docker PostgreSQL 16-alpine, LF Source build SHA-256: `10baaa3b0e2e8ea0f50b87ca80475ace90da24daedad3b26de91eb445c6ea5d5`): Exit0 across `validate_docs.py` (177 scenarios), `format:check`, `lint`, `typecheck`, `122/122` web Vitest tests (including DOM container verification in `ItineraryMap.spec.tsx`), and `23/23` Chromium Playwright tests across `activities.spec.ts` (9/9), `create-trip.spec.ts` (12/12), and `expenses.spec.ts` (2/2), verifying 1366 × 720 sticky day selector + above-the-fold first stop + scrolling distances/ordering/stops + single-row footer and 390 × 844 multi-stop mobile rendering without a 360px inner scroll clip.
 
 | Scenario | Outcome | Evidence |
 |---|---|---|
-| US005-AC09 | Pass | Chromium activities.spec.ts passed all three targeted tests with local fonts, including the 1366 × 720 three-stop scrolling test, the save/edit/remove journey and narrow phone layout. |
+| US005-AC09 | Pass | Chromium `tests/browser/activities.spec.ts` (`9/9`), `create-trip.spec.ts` (`12/12`), and `expenses.spec.ts` (`2/2`) passed locally on build `10baaa3b...` (and CI run `52771098805` on `be3c6b7`), plus `122/122` web Vitest tests verifying 1366 × 720 sticky day selector, above-the-fold first stop, scrolling road distances/ordering/activities, stationary tabs & single-row action footer, empty-day switching, and 390 × 844 multi-stop mobile rendering without a 360px inner scroll clip. |
