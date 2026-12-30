@@ -355,7 +355,7 @@ jobs:
           SERVICE_EXISTS=false
           if DESCRIBE_ERR="$(gcloud run services describe vivu-api --project="${GCP_PROJECT_ID}" --region=asia-southeast1 --format='value(metadata.name)' 2>&1)"; then
             SERVICE_EXISTS=true
-          elif grep -qiE 'not found|NOT_FOUND' <<<"${DESCRIBE_ERR}"; then
+          elif grep -qiE 'not found|NOT_FOUND|cannot find service' <<<"${DESCRIBE_ERR}"; then
             SERVICE_EXISTS=false
           else
             echo "Failed to inspect Cloud Run service vivu-api: ${DESCRIBE_ERR}" >&2
