@@ -527,9 +527,7 @@
   margin-bottom: 6px;
 }
 .planner-form-field input,
-.planner-form-field select,
-.group-invite-row input,
-.group-invite-row select {
+.planner-form-field select {
   width: 100%;
   min-width: 0;
   border: 1px solid #dce3e0;
@@ -579,16 +577,6 @@
   color: #a33b2c;
   margin: 4px 0;
 }
-.group-invite-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 100px 86px;
-  gap: 10px;
-}
-.group-invite-row > button {
-  font-size: 12px;
-  white-space: nowrap;
-  padding: 10px 8px;
-}
 .group-member-grid {
   margin: 16px 0;
 }
@@ -618,25 +606,6 @@
   margin-left: auto;
   font-size: 11px;
   color: #00483b;
-}
-.group-share-link {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  align-items: center;
-  background: #f3f7f4;
-  border: 1px dashed #bad1c6;
-  border-radius: 8px;
-  padding: 10px;
-  font-size: 10px;
-  color: #60716e;
-}
-.group-share-link button {
-  font-size: 11px;
-  white-space: nowrap;
-  background: white;
-  color: #00483b;
-  border: 1px solid #bad1c6;
 }
 .planner-feature-note {
   font-size: 11px;
@@ -896,16 +865,6 @@
   }
   .group-date-row {
     grid-template-columns: 1fr 1fr;
-  }
-  .group-invite-row {
-    grid-template-columns: minmax(0, 1fr) 90px;
-  }
-  .group-invite-row > button {
-    grid-column: 1/-1;
-  }
-  .group-share-link {
-    flex-direction: column;
-    align-items: flex-start;
   }
   .planner-card-heading {
     flex-wrap: wrap;

@@ -153,26 +153,11 @@ export function CreateTripForm({
             <div className="planner-card-heading">
               <div>
                 <h2>2. Invite Members</h2>
-                <small>Invite friends by email or share an instant join link</small>
+                <small>
+                  {editing ? 'After saving, ' : 'After creating your trip, '}choose Open Map in My
+                  Trips, expand the places panel, then select Itinerary and open Group.
+                </small>
               </div>
-              <span className="planner-chip">1 traveler ready</span>
-            </div>
-            <div className="group-invite-row">
-              <input
-                aria-label="Invite email"
-                placeholder="Enter friend's email (e.g. huy.tran@gmail.com)…"
-              />
-              <select aria-label="Invitation role" defaultValue="Editor">
-                <option>Editor</option>
-                <option>Viewer</option>
-              </select>
-              <button
-                type="button"
-                className="planner-primary"
-                onClick={() => showFeature('invite')}
-              >
-                + Invite
-              </button>
             </div>
             <div className="group-member-grid">
               <div className="group-member">
@@ -184,13 +169,10 @@ export function CreateTripForm({
                 <span className="group-owner-role">Owner</span>
               </div>
             </div>
-            <div className="group-share-link">
-              <span>Share join link: available after invitations are enabled</span>
-              <button type="button" onClick={() => showFeature('invite')}>
-                Copy Invite Link
-              </button>
-            </div>
-            <p className="planner-feature-note">Group invitations are not available yet.</p>
+            <p className="planner-feature-note">
+              Enter your friend’s email, choose Editor or Viewer and select Create Code. Share the
+              one-time code directly with your friend.
+            </p>
           </section>
         </div>
         <aside className="planner-surface group-import" aria-label="Import plan">
@@ -289,7 +271,7 @@ export function CreateTripForm({
             </div>
           )}
           <div className="group-create-summary">
-            <span>Summary: 1 member · 0 stops imported</span>
+            <span>{editing ? 'Keep current members' : 'Summary: 1 member · 0 stops imported'}</span>
             <strong>Budget not set</strong>
           </div>
           {latest && (
