@@ -9,10 +9,16 @@ const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vivu-ci-tests-'));
 
 function runSuite(label, args, reportPath) {
-  const result = spawnSync(npmCmd, args, {
-    stdio: 'inherit',
-    env: process.env,
-  });
+  const result =
+    process.platform === 'win32'
+      ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', npmCmd, ...args], {
+          stdio: 'inherit',
+          env: process.env,
+        })
+      : spawnSync(npmCmd, args, {
+          stdio: 'inherit',
+          env: process.env,
+        });
 
   if (result.error) {
     throw result.error;
