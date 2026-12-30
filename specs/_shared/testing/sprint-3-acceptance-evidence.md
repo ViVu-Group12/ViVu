@@ -25,10 +25,11 @@ The original WBS 3.10 issue description pinned links to an older commit (`73accd
 | `python tools/test_validate_docs.py` | 4/4 validator regression tests | Pass |
 | `npm run lint` | 0 errors | Pass |
 | `npm run typecheck` | `@vivu/api` and `@vivu/web` (`tsc --noEmit`) clean | Pass |
+| `npm run build` | `@vivu/api` (`nest build`) and `@vivu/web` (`tsc -b && vite build`) built cleanly | Pass |
 | `npm run db:check` | `drizzle-kit check` matched schema, snapshot, and migrations | Pass |
 | `node tools/verify-ci-tests.cjs` — API Jest (PostgreSQL) | 35/35 suites passed, 359/359 tests passed, 0 failed, 0 skipped, 0 todo (80.9s) | Pass |
 | `node tools/verify-ci-tests.cjs` — Web Vitest (`happy-dom`) | 19/19 files passed, 121/121 tests passed, 0 failed, 0 skipped, 0 todo (5.0s) | Pass |
-| `npm run test:e2e` (Playwright browser) | Not executed in this WBS 3.10 pass | Not Run |
+| `npm run test:e2e` (Playwright browser, `vivu_browser`) | 40 passed, 0 failed, 2 pre-existing `test.fixme` skipped in `discovery-requirements.spec.ts` (1.2m) | Pass (with 2 pre-existing `fixme`) |
 | Live third-party vendors (Gmail, Google Sign-In, OpenAI, Goong/Google Places, device `tel:`) | Mocked or local preview used in automated suites; live vendor certification pending | Pending |
 
 ## New WBS 3.10 Tests Added
@@ -43,7 +44,7 @@ The original WBS 3.10 issue description pinned links to an older commit (`73accd
 | Area / Story | Scenarios | Automated Suites Executed | Actual Result | Notes / Feature Evidence |
 |---|---|---|---|---|
 | **Trip membership & permissions** (`US013–US014`, #53/#62) | `US013-AC01–AC04`, `US014-AC01–AC05` | `collaboration.spec.ts` (PG), `sprint3-wbs310-integration.spec.ts` (PG), `Collaboration.spec.tsx` (6/6) | Pass (API + Web) | Email-bound 6-char codes, Owner/Editor/Viewer enforcement, sole-Owner `409`, deactivation preserves historical shares & revokes invites. No dedicated Playwright E2E spec yet. See [collaborative-planning evidence](../../collaborative-planning/acceptance-evidence.md). |
-| **Budgets & VND reconciliation** (`US015–US016`, #54) | `US015-AC01–AC04`, `US016-AC01–AC05` | `expenses.spec.ts` (PG), `sprint3-wbs310-integration.spec.ts` (PG), `TripExpensesPanel.spec.tsx` (5/5) | Pass (API + Web) | Exact BigInt VND allocation, `groupNet === "0"` across pages, Owner-only financial writes (`403`), stale budget version (`409`), deactivated historical participants preserved. Browser E2E exists in `tests/browser/expenses.spec.ts` (Not Run in this pass). See [budget-expense evidence](../../budget-expense-management/acceptance-evidence.md). |
+| **Budgets & VND reconciliation** (`US015–US016`, #54) | `US015-AC01–AC04`, `US016-AC01–AC05` | `expenses.spec.ts` (PG), `sprint3-wbs310-integration.spec.ts` (PG), `TripExpensesPanel.spec.tsx` (5/5), `tests/browser/expenses.spec.ts` (2/2) | Pass (API + Web + E2E) | Exact BigInt VND allocation, `groupNet === "0"` across pages, Owner-only financial writes (`403`), stale budget version (`409`), deactivated historical participants preserved. See [budget-expense evidence](../../budget-expense-management/acceptance-evidence.md). |
 | **Optional reviews, private uploads & ratings** (`US017–US018`, #55) | `US017-AC01–AC10`, `US018-AC01–AC08` | `reviews.spec.ts` (PG), `reviews-http.spec.ts`, `sprint3-wbs310-integration.spec.ts` (PG), `Reviews.spec.tsx` (10/10) | Pass (API + Web) | Attachment-free reviews, EXIF-stripped public photos vs private receipts (`404` even for Admin pending OP20), mean/count recalculation on hide/restore (`US018-AC06–AC08`). No dedicated Playwright E2E spec yet. See [review-rating evidence](../../review-rating/acceptance-evidence.md). |
 | **Evidence-linked review summaries** (`US021`, #56) | `US021-AC01–AC17` | `review-summary.spec.ts`, `review-summary-http.spec.ts` (PG), `openai-review-summary.spec.ts`, `sprint3-wbs310-integration.spec.ts` (PG), `ReviewSummaryPanel.spec.tsx` (8/8) | Pass (API + Web, mocked LLM) | Positive/negative highlights, source grounding, injection/unverifiable-reference rejection, cache/version invalidation on moderation. Live OpenAI tests gated by live env config. |
 | **Provider profile & owned listings** (`US022–US024`, #57/#59) | `US022-AC01–AC06`, `US023-AC01–AC09`, `US024-AC01–AC06` | `provider-profile.spec.ts`, `provider-profile-http.spec.ts` (PG), `provider-services.spec.ts` (PG), `provider-services-unit.spec.ts`, `sprint3-wbs310-integration.spec.ts` (PG), `provider-profile.spec.tsx` (2/2), `ProviderServicesPanel.spec.tsx` (5/5) | Pass (API + Web) | Full HTTP + PostgreSQL coverage for `US022–US024`, two-owner `404` isolation, unapproved drafts stay private, stale `expectedVersion` (`409`), Goong place-match confirmation. No dedicated Playwright E2E spec yet. See [provider-management evidence](../../provider-management/acceptance-evidence.md). |
@@ -63,7 +64,8 @@ The original WBS 3.10 issue description pinned links to an older commit (`73accd
 
 ## Coverage Gaps, Defects, and Open Release Gates
 
-- **Automated defects observed in this run:** None (0 failed tests across 359 API tests and 121 Web tests).
+- **Automated defects observed in this run:** None (0 failed tests across 359 API tests, 121 Web tests, and 40 active Playwright E2E tests).
+- **Playwright local env note:** `tests/browser/expenses.spec.ts`, `activities.spec.ts`, and `create-trip.spec.ts` read `process.env.BROWSER_DATABASE_URL` directly in the worker process; running locally requires exporting `BROWSER_DATABASE_URL` in the shell (CI already sets it in `.github/workflows/ci.yml`).
 - **Browser E2E gap for Sprint 3:** Among Sprint 3 stories (`US013–US018`, `US021–US027`), only `US015–US016` (`tests/browser/expenses.spec.ts`) currently has a Playwright E2E spec; `US013–US014`, `US017–US018`, `US021`, `US022–US024`, and `US025–US027` are covered by PostgreSQL HTTP integration tests and Vitest UI tests, with browser E2E pending.
 - **Pending external/policy verification:**
   - Live external provider checks (Gmail SMTP, Google Sign-In, OpenAI, Goong/Google Places, and real device `tel:` handler) remain pending vendor configuration.
