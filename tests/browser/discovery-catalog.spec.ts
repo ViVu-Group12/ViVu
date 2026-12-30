@@ -197,7 +197,11 @@ test('US009/US020 signed-in Explore filters, UTC source date, unknown states, an
       exact: true,
     }),
   ).toBeVisible();
-  await expect(detail.locator('.explore-facts dd')).toHaveText(['Unknown', 'Unknown', 'Unknown']);
+  for (const label of ['Indicative price', 'Rating', 'Source date']) {
+    await expect(detail.locator('.explore-facts div', { hasText: label }).locator('dd')).toHaveText(
+      'Unknown',
+    );
+  }
   await expect(detail.getByText(/No information available\./)).toBeVisible();
 
   const website = detail.getByRole('link', { name: 'Open website', exact: true });

@@ -368,6 +368,19 @@
   cursor: pointer;
 }
 
+.explore-venue-photo {
+  flex-shrink: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.explore-venue-photo figcaption {
+  font-size: 0.75rem;
+  color: #54635f;
+}
+
 .explore-detail-photo {
   flex-shrink: 0;
   width: 100%;
@@ -377,6 +390,7 @@
 }
 
 .explore-photo-fallback {
+  flex-shrink: 0;
   width: 100%;
   height: 120px;
   border-radius: 12px;
@@ -458,10 +472,52 @@
 .explore-menu-list li {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
   font-size: 0.85rem;
   padding: 6px 8px;
   border-radius: 8px;
   background: #f8f8f4;
+}
+
+.explore-menu-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.explore-menu-item-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.explore-menu-item-price del {
+  font-weight: 400;
+  color: #54635f;
+  font-size: 0.78rem;
+}
+
+.explore-menu-more {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.explore-menu-more summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #053b30;
+}
+
+.explore-source-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .explore-contact-links {

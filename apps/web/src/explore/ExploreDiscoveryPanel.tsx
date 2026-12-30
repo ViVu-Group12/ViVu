@@ -1,5 +1,4 @@
 import { MenuWarning } from '../discovery/MenuWarning';
-import { CuratedDetails } from '../map/CuratedDetails';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../api';
@@ -11,6 +10,7 @@ import hoian from '../assets/planner/hoian.png';
 import { demoPlaces, matchDemoPlaces } from './demoPlaces';
 import { CatalogReviews } from '../reviews/CatalogReviews';
 import { DemoPlaceDetails } from './DemoPlaceDetails';
+import { exploreTranslations, t } from './demoDetailTranslations';
 import {
   dedupeSearchItems,
   describeActiveFilters,
@@ -762,14 +762,51 @@ function CatalogDetails({
   language: number;
   heading: React.RefObject<HTMLHeadingElement>;
 }) {
+  const lang = language ? 'vi' : 'en';
   const tx = (en: string, vi: string) => (language ? vi : en);
   const [result, retry] = useCatalogData<CatalogPlace>(endpoint + '/' + encodeURIComponent(id));
   const place = result.state === 'ready' ? result.data : null;
   useEffect(() => {
     heading.current?.focus();
   }, [result.state, heading]);
+
+  const curated = place?.curated;
+  const profile = curated?.menuAllergy ?? place?.menuAllergy;
+  const menu = curated?.menu ?? [];
+  const regionalPhoto = place ? regionalPhotos.get(place.region) : undefined;
+  const metaAddress = place
+    ? place.address.endsWith(place.region)
+      ? place.address
+      : `${place.region} · ${place.address}`
+    : '';
+
+  const renderMenuList = (items: typeof menu, offset = 0) => (
+    <ul className="explore-menu-list">
+      {items.map((item, i) => {
+        const dishIndex = offset + i;
+        const hasDishEvidence = profile?.evidence.some((e) => e.dishIndex === dishIndex);
+        return (
+          <li key={dishIndex}>
+            <span className="explore-menu-item-info">
+              <span>{item.name}</span>
+              {item.description && <small className="explore-muted">{item.description}</small>}
+              {hasDishEvidence && (
+                <MenuWarning profile={profile} vi={!!language} dishIndex={dishIndex} />
+              )}
+            </span>
+            <strong className="explore-menu-item-price">
+              {item.originalPrice && <del>{item.originalPrice}</del>}
+              {item.price ?? t(lang, exploreTranslations.unknownInfo)}
+            </strong>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   return (
     <div className="explore-detail">
+      {/* 1. Toolbar */}
       <div className="explore-detail-toolbar">
         <button className="explore-back-btn" type="button" onClick={onBack}>
           {tx('Back to results', 'Quay lại kết quả')}
@@ -785,6 +822,26 @@ function CatalogDetails({
           </button>
         )}
       </div>
+
+      {/* 2. Photo */}
+      {place &&
+        (curated?.photo ? (
+          <figure className="explore-venue-photo">
+            <img
+              className="explore-detail-photo"
+              src={curated.photo.url}
+              alt={place.name}
+              referrerPolicy="no-referrer"
+            />
+            <figcaption>{curated.photo.credit}</figcaption>
+          </figure>
+        ) : regionalPhoto ? (
+          <img className="explore-detail-photo" src={regionalPhoto} alt={place.name} />
+        ) : (
+          <div className="explore-photo-fallback">{t(lang, exploreTranslations.noPhoto)}</div>
+        ))}
+
+      {/* 3. Title & Meta */}
       <h2 className="explore-detail-title" tabIndex={-1} ref={heading}>
         {place?.name ?? tx('Place details', 'Chi tiết địa điểm')}
       </h2>
@@ -806,57 +863,158 @@ function CatalogDetails({
       )}
       {place && (
         <>
-          <p className="explore-detail-meta">
-            {place.region} · {place.address}
-          </p>
-          {place.curated && <CuratedDetails place={place.curated} vi={!!language} />}
-          <dl className="explore-facts">
-            <div>
-              <dt>{tx('Indicative price', 'Giá tham khảo')}</dt>
-              <dd>
-                {place.indicativePrice === null
-                  ? tx('Unknown', 'Chưa rõ')
-                  : new Intl.NumberFormat(language ? 'vi-VN' : 'en-VN').format(
-                      Number(place.indicativePrice),
-                    ) + ' VND'}
-              </dd>
-            </div>
-            <div>
-              <dt>{tx('Rating', 'Đánh giá')}</dt>
-              <dd>{place.rating ?? tx('Unknown', 'Chưa rõ')}</dd>
-            </div>
-            <div>
-              <dt>{tx('Source date', 'Ngày đăng nguồn')}</dt>
-              <dd>
-                {place.updatedAt ? sourceDate(place.updatedAt, language) : tx('Unknown', 'Chưa rõ')}
-              </dd>
-            </div>
-          </dl>
-          {!place.curated?.menuAllergy && (
-            <div className="explore-detail-section explore-safety-box">
-              <h3>{tx('Ingredients & cross-contact', 'Thành phần & tiếp xúc chéo')}</h3>
-              <p>
-                {tx(
-                  'No information available. Contact the establishment directly about dietary requirements.',
-                  'Chưa có thông tin. Hãy liên hệ trực tiếp với cơ sở về yêu cầu ăn uống.',
-                )}
-              </p>
-            </div>
+          <p className="explore-detail-meta">{metaAddress}</p>
+
+          {/* 4. Basic Information & Indicative Price */}
+          <section className="explore-detail-section">
+            <h3>{t(lang, exploreTranslations.basicInfoHeading)}</h3>
+            <dl className="explore-facts">
+              <div>
+                <dt>{t(lang, exploreTranslations.placeType)}</dt>
+                <dd>{kinds[place.kind][language]}</dd>
+              </div>
+              <div>
+                <dt>{t(lang, exploreTranslations.address)}</dt>
+                <dd>{place.address}</dd>
+              </div>
+              <div>
+                <dt>{t(lang, exploreTranslations.indicativePrice)}</dt>
+                <dd>
+                  {place.indicativePrice !== null
+                    ? new Intl.NumberFormat(language ? 'vi-VN' : 'en-VN').format(
+                        Number(place.indicativePrice),
+                      ) + ' VND'
+                    : curated?.priceLabel
+                      ? curated.priceLabel
+                      : menu.length > 0
+                        ? tx('See individual menu prices below', 'Xem giá từng món bên dưới')
+                        : tx('Unknown', 'Chưa rõ')}
+                </dd>
+              </div>
+              <div>
+                <dt>{tx('Rating', 'Đánh giá')}</dt>
+                <dd>{place.rating ?? tx('Unknown', 'Chưa rõ')}</dd>
+              </div>
+              <div>
+                <dt>{tx('Source date', 'Ngày đăng nguồn')}</dt>
+                <dd>
+                  {place.updatedAt
+                    ? sourceDate(place.updatedAt, language)
+                    : tx('Unknown', 'Chưa rõ')}
+                </dd>
+              </div>
+              {(place.evidence.length > 0 || curated?.sourceUrl) && (
+                <div>
+                  <dt>{t(lang, exploreTranslations.dataSource)}</dt>
+                  <dd className="explore-source-links">
+                    {place.evidence.length > 0 ? (
+                      place.evidence.map((source) => (
+                        <a
+                          key={source.sourceId}
+                          href={source.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {source.sourceId.startsWith('curated:')
+                            ? tx('Official catalog source', 'Nguồn catalog chính thức')
+                            : source.sourceId.startsWith('goong:') ||
+                                source.sourceId.startsWith('vivu:')
+                              ? tx('ViVu catalog', 'Dữ liệu ViVu')
+                              : 'Geoapify · OpenStreetMap'}
+                        </a>
+                      ))
+                    ) : curated?.sourceUrl ? (
+                      <a href={curated.sourceUrl} target="_blank" rel="noopener noreferrer">
+                        {tx('ViVu catalog', 'Dữ liệu ViVu')}
+                      </a>
+                    ) : null}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+
+          {/* 5. Ingredients & Allergy Safety */}
+          <section className="explore-detail-section explore-safety-box">
+            <h3>{t(lang, exploreTranslations.safetyHeading)}</h3>
+            {profile ? (
+              <>
+                <dl className="explore-facts">
+                  <div>
+                    <dt>{tx('Menu mentions', 'Thực đơn có nhắc đến')}</dt>
+                    <dd>
+                      {profile.knownAllergens.length
+                        ? profile.knownAllergens.join(', ')
+                        : t(lang, exploreTranslations.unknownInfo)}
+                    </dd>
+                  </div>
+                  {profile.possibleAllergens.length > 0 && (
+                    <div>
+                      <dt>{tx('Needs review', 'Cần kiểm tra')}</dt>
+                      <dd>{profile.possibleAllergens.join(', ')}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>{t(lang, exploreTranslations.crossContact)}</dt>
+                    <dd>{tx('Unknown', 'Chưa rõ')}</dd>
+                  </div>
+                </dl>
+                <small className="explore-muted">
+                  {tx(
+                    'Ingredient lists may be incomplete. Confirm ingredients and cross-contact with the restaurant.',
+                    'Thành phần có thể chưa đầy đủ. Hãy hỏi nhà hàng về nguyên liệu và nguy cơ tiếp xúc chéo.',
+                  )}
+                </small>
+              </>
+            ) : (
+              <>
+                <dl className="explore-facts">
+                  <div>
+                    <dt>{t(lang, exploreTranslations.ingredients)}</dt>
+                    <dd>{t(lang, exploreTranslations.unknownInfo)}</dd>
+                  </div>
+                  <div>
+                    <dt>{t(lang, exploreTranslations.crossContact)}</dt>
+                    <dd>{t(lang, exploreTranslations.unknownInfo)}</dd>
+                  </div>
+                </dl>
+                <p className="explore-muted">
+                  {tx(
+                    'No information available. Contact the establishment directly about dietary requirements.',
+                    'Chưa có thông tin. Hãy liên hệ trực tiếp với cơ sở về yêu cầu ăn uống.',
+                  )}
+                </p>
+              </>
+            )}
+          </section>
+
+          {/* 6. Indicative Menu (when available) */}
+          {menu.length > 0 && (
+            <section className="explore-detail-section">
+              <h3>{t(lang, exploreTranslations.menuHeading)}</h3>
+              {renderMenuList(menu.slice(0, 5), 0)}
+              {menu.length > 5 && (
+                <details className="explore-menu-more">
+                  <summary>
+                    {tx(
+                      `Show ${menu.length - 5} more dishes (${menu.length} total)`,
+                      `Xem thêm ${menu.length - 5} món (tổng ${menu.length} món)`,
+                    )}
+                  </summary>
+                  {renderMenuList(menu.slice(5), 5)}
+                </details>
+              )}
+              <small className="explore-muted">
+                {tx('Prices are indicative and may change.', 'Giá tham khảo, có thể thay đổi.')}
+              </small>
+            </section>
           )}
+
+          {/* 7. Contact Information */}
           <PlaceContact language={language} website={place.websiteUrl} phone={place.phone} />
+
+          {/* 8. Public Reviews & Summary */}
           <CatalogReviews recordId={place.id} recordName={place.name} />
-          <div className="explore-detail-section">
-            <h3>{tx('Source', 'Nguồn')}</h3>
-            {place.evidence.map((source) => (
-              <a key={source.sourceId} href={source.url} target="_blank" rel="noopener noreferrer">
-                {source.sourceId.startsWith('curated:')
-                  ? tx('Official catalog source', 'Nguồn catalog chính thức')
-                  : source.sourceId.startsWith('goong:') || source.sourceId.startsWith('vivu:')
-                    ? 'ViVu catalog'
-                    : 'Geoapify · OpenStreetMap'}
-              </a>
-            ))}
-          </div>
         </>
       )}
     </div>
@@ -872,10 +1030,11 @@ function PlaceContact({
   website?: string | null;
   phone?: string | null;
 }) {
+  const lang = language ? 'vi' : 'en';
   const tx = (en: string, vi: string) => (language ? vi : en);
   return (
-    <div className="explore-detail-section">
-      <h3>{tx('Contact', 'Liên hệ')}</h3>
+    <section className="explore-detail-section">
+      <h3>{t(lang, exploreTranslations.contactHeading)}</h3>
       <div className="explore-contact-links">
         {website ? (
           <a className="explore-link-btn" href={website} target="_blank" rel="noopener noreferrer">
@@ -896,6 +1055,9 @@ function PlaceContact({
           </span>
         )}
       </div>
-    </div>
+      <small className="explore-muted">
+        {t(lang, exploreTranslations.directContactDisclaimer)}
+      </small>
+    </section>
   );
 }

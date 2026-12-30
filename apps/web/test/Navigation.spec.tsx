@@ -448,7 +448,7 @@ describe('Figma traveler button interactions', () => {
       'planner-outline',
     );
   });
-  it('cycles Explore panel toggle stages and rotates the arrow icon for collapsed and search stages', async () => {
+  it('toggles Explore panel between collapsed and catalog stages and rotates the arrow icon', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: unknown) => {
@@ -474,16 +474,9 @@ describe('Figma traveler button interactions', () => {
       );
 
       fireEvent.click(collapsedToggle);
-      const searchToggle = screen.getByRole('button', { name: 'Filters & place details' });
-      expect(searchToggle).toHaveClass('explore-expand-launcher', 'explore-stage-search');
-      expect(searchToggle).not.toHaveClass('explore-stage-collapsed', 'explore-stage-catalog');
-      expect(searchToggle).toHaveAttribute('aria-expanded', 'true');
-      expect(getComputedStyle(searchToggle.querySelector('img')!).transform).toBe('rotate(180deg)');
-
-      fireEvent.click(searchToggle);
       const catalogToggle = screen.getByRole('button', { name: 'Collapse places panel' });
       expect(catalogToggle).toHaveClass('explore-expand-launcher', 'explore-stage-catalog');
-      expect(catalogToggle).not.toHaveClass('explore-stage-collapsed', 'explore-stage-search');
+      expect(catalogToggle).not.toHaveClass('explore-stage-collapsed');
       expect(catalogToggle).toHaveAttribute('aria-expanded', 'true');
       expect(['', 'none']).toContain(
         getComputedStyle(catalogToggle.querySelector('img')!).transform,

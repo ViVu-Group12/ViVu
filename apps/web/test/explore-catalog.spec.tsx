@@ -140,19 +140,64 @@ it.each([
   },
 );
 
-it('passes catalog coordinates when adding a curated place to a trip', async () => {
+it('passes catalog coordinates when adding a curated place to a trip and follows the 8-section detail order', async () => {
+  const placeWithMenu = {
+    ...place,
+    evidence: [
+      { sourceId: 'curated:hanoi-cafe', url: 'https://example.com/source', observedAt: null },
+    ],
+    curated: {
+      id: 'vivu:cafe-hanoi',
+      name: place.name,
+      address: place.address,
+      category: 'restaurants',
+      lat: place.lat,
+      lng: place.lng,
+      source: 'ViVu',
+      sourceUrl: 'https://example.com/source',
+      checkedAt: '2026-12-30',
+      menu: [{ category: 'Drinks', name: 'Cà phê trứng', price: '45.000đ' }],
+      menuAllergy: {
+        knownAllergens: ['egg', 'milk'],
+        possibleAllergens: [],
+        evidence: [{ dishIndex: 0, allergen: 'egg', confidence: 'known' }],
+      },
+    },
+  };
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: string) => {
       if (input.endsWith('/regions')) return Response.json({ items: [place.region] });
-      if (input.endsWith(`/${placeId}`)) return Response.json(place);
+      if (input.endsWith(`/${placeId}`)) return Response.json(placeWithMenu);
       return Response.json({ items: [place], total: 1 });
     }),
   );
   const onAddPlace = vi.fn();
   render(<Panel onAddPlace={onAddPlace} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Details for Café Hà Nội' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Add to Trip' }));
+  await screen.findByRole('heading', { name: 'Basic Information & Indicative Price' });
+
+  const detail = screen.getByRole('heading', { name: 'Café Hà Nội' }).closest('.explore-detail')!;
+  const sectionHeadings = Array.from(detail.querySelectorAll('h3')).map((el) => el.textContent);
+  expect(sectionHeadings.slice(0, 4)).toEqual([
+    'Basic Information & Indicative Price',
+    'Ingredients & Allergy Safety',
+    'Indicative Menu',
+    'Contact Information',
+  ]);
+  // Photo fallback appears before the place title; Reviews appear after Contact Information.
+  const photoFallback = detail.querySelector('.explore-photo-fallback')!;
+  const title = screen.getByRole('heading', { name: 'Café Hà Nội' });
+  const contact = screen.getByRole('heading', { name: 'Contact Information' });
+  const reviewsHeading = screen.getByRole('heading', { name: 'Public Reviews & Summary' });
+  expect(
+    photoFallback.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    contact.compareDocumentPosition(reviewsHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Add to Trip' }));
   expect(onAddPlace).toHaveBeenCalledWith({
     name: place.name,
     lat: place.lat,

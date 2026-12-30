@@ -656,19 +656,26 @@ test('Trusted Hanoi restaurant keeps its priced menu in Explore and Itinerary', 
   await panel.getByRole('searchbox', { name: 'Search places' }).fill('Meat Plus');
   await panel.getByRole('button', { name: 'Search', exact: true }).click();
   await panel.getByRole('button', { name: 'Details for ' + name }).click();
-  const menu = page.getByRole('region', { name: 'ViVu catalog' });
-  await menu.locator('summary').click();
-  await expect(menu).toContainText('~405.000đ');
-  await expect(menu).toContainText('Menu mentions: soy');
-  await expect(menu).toContainText('Needs review · wheat');
-  await expect(menu).toContainText('cross-contact');
+  const detail = panel.locator('.explore-detail');
+  await expect(
+    detail.getByRole('heading', { name: 'Basic Information & Indicative Price', exact: true }),
+  ).toBeVisible();
+  await expect(
+    detail.getByRole('heading', { name: 'Ingredients & Allergy Safety', exact: true }),
+  ).toBeVisible();
+  await expect(detail.getByRole('heading', { name: 'Indicative Menu', exact: true })).toBeVisible();
+  await expect(detail).toContainText('~405.000đ');
+  await expect(detail).toContainText('soy');
+  await expect(detail).toContainText('wheat');
+  await expect(detail).toContainText('cross-contact');
   await panel.getByRole('button', { name: 'Back to results', exact: true }).click();
   await panel.getByRole('tab', { name: 'Itinerary', exact: true }).click();
   await page.getByRole('button', { name: 'Find places on map' }).click();
   await page.getByRole('combobox', { name: 'Search Vietnam places' }).fill('meat plus ho tay');
   await page.getByRole('option').filter({ hasText: name }).click();
-  await menu.locator('summary').click();
-  await expect(menu).toContainText('Dẻ sườn Hoàng Đế');
+  const itineraryMenu = page.getByRole('region', { name: 'ViVu catalog' });
+  await itineraryMenu.locator('summary').click();
+  await expect(itineraryMenu).toContainText('Dẻ sườn Hoàng Đế');
   await page.getByRole('button', { name: 'Add to day', exact: true }).click();
   await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue(name);
   await expect(page.locator('.itinerary-select')).toHaveCount(0);
