@@ -25,6 +25,8 @@ As a Trip Owner, I want to edit dates or delete my Trip with explicit confirmati
 - **US004-AC06:** Given the delete confirmation dialog, when I cancel it, then no delete request is sent and the Trip remains available.
 - **US004-AC07:** Given a date range whose start is after its end, when I update a Trip, then validation rejects it without changing dates, days or activities.
 
+- **US004-AC08:** Given an outdated Trip card, when the Owner starts editing, then the form reads the current Trip and saves against its version. A later conflict preserves the draft and requires review and another explicit save.
+
 ## Business Context and Requirements
 
 Requirements: FR03, FR06.

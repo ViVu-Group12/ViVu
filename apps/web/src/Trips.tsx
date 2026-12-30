@@ -5,6 +5,7 @@ import type { PlacePoint } from './itinerary/types';
 import { Itinerary } from './itinerary/Itinerary';
 import { VietnamMapProvider } from './map/PersistentVietnamMap';
 import type { TripMapSummary } from './trips/TripMapHeader';
+import type { TripDraft as Draft } from './trips/CreateTripForm';
 import { CreateTripForm } from './trips/CreateTripForm';
 import { parseTripDate } from './trips/dates';
 import { tripDuration } from './trips/presentation';
@@ -28,13 +29,10 @@ import './trips/navigation.css';
 import './trips/explore-figma.css';
 
 type Trip = PlannerTrip;
-type Draft = {
-  title: string;
-  destination: string;
-  startDate: string;
-  endDate: string;
-  timezone: string;
-};
+function tripDetails({ title, destination, startDate, endDate, timezone }: Trip): Draft {
+  return { title, destination, startDate, endDate, timezone };
+}
+
 const empty: Draft = {
   title: '',
   destination: '',
@@ -129,6 +127,7 @@ function TripsContent({
   const [saving, setSaving] = useState(false),
     [fieldErrors, setFieldErrors] = useState<Record<string, string>>({}),
     [notice, setNotice] = useState('');
+  const [editStatus, setEditStatus] = useState<'current' | 'stale' | 'review'>('current');
   const mutationPending = useRef(false);
   const activeTrip = trips.find((trip) => trip.id === activeTripId) ?? trips[0];
   const activeSummary = activeTrip ? mapSummaries[activeTrip.id] : undefined;
@@ -158,7 +157,7 @@ function TripsContent({
   }, [load]);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (mutationPending.current || busy) return;
+    if (mutationPending.current || busy || (editing && editStatus === 'stale')) return;
     setError('');
     setNotice('');
     const fields: Record<string, string> = {};
@@ -215,29 +214,46 @@ function TripsContent({
       );
     } catch (e) {
       setError((e as Error).message);
-      if (e instanceof ApiFailure) setFieldErrors(e.fieldErrors);
+      if (e instanceof ApiFailure) {
+        setFieldErrors(e.fieldErrors);
+        if (editing && e.status === 409 && e.code === 'STALE_TRIP_VERSION') setEditStatus('stale');
+      }
     } finally {
       mutationPending.current = false;
       setSaving(false);
     }
   };
-  const edit = (trip: Trip) => {
-    if (mutationPending.current) return;
+  const edit = async (trip: Trip, reviewing = false) => {
+    if (mutationPending.current || busy) return;
+    mutationPending.current = true;
+    setBusy(true);
     setError('');
-    setFieldErrors({});
     setNotice('');
-    setEditing(trip);
-    setCreating(true);
-    setDraft(
-      readTripDraft(user?.id, trip.id) ?? {
-        title: trip.title,
-        destination: trip.destination,
-        startDate: trip.startDate,
-        endDate: trip.endDate,
-        timezone: trip.timezone,
-      },
-    );
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setFieldErrors({});
+    try {
+      const latest = await request<Trip>(`/trips/${trip.id}`, { cache: 'no-store' });
+      const next = tripDetails(latest);
+      if (reviewing) {
+        // Keep the owner's edits, but adopt concurrent changes to untouched fields.
+        for (const key of Object.keys(next) as (keyof Draft)[]) {
+          if (draft[key] !== trip[key]) next[key] = draft[key];
+        }
+        setDraft(next);
+        setEditStatus('review');
+      } else {
+        const saved = readTripDraft(user?.id, trip.id);
+        setDraft(saved?.draft ?? next);
+        setEditStatus(saved && saved.version !== latest.version ? 'review' : 'current');
+        setCreating(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      setEditing(latest);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      mutationPending.current = false;
+      setBusy(false);
+    }
   };
   const remove = async (trip: Trip) => {
     if (mutationPending.current) return;
@@ -266,7 +282,7 @@ function TripsContent({
     setError('');
   };
   const newTrip = () => {
-    setDraft(readTripDraft(user?.id) ?? empty);
+    setDraft(readTripDraft(user?.id)?.draft ?? empty);
     setEditing(null);
     setCreating(true);
     setPage('trips');
@@ -464,7 +480,7 @@ function TripsContent({
         />
       ) : creating ? (
         <main className="planner-page create-group-page">
-          <button className="planner-back" onClick={back} disabled={saving}>
+          <button className="planner-back" onClick={back} disabled={saving || busy}>
             ← Back to My Trips
           </button>
           <div className="planner-page-heading">
@@ -481,7 +497,12 @@ function TripsContent({
                   return;
                 }
                 try {
-                  saveTripDraft(user.id, draft, editing?.id);
+                  saveTripDraft(
+                    user.id,
+                    draft,
+                    editing?.id,
+                    editStatus === 'current' ? editing?.version : undefined,
+                  );
                   back();
                   setNotice(
                     `Draft saved in this browser session. Choose ${editing ? 'Edit this trip' : 'Plan New Trip'} to continue.`,
@@ -502,6 +523,10 @@ function TripsContent({
             trips={trips}
             draft={draft}
             editing={!!editing}
+            onRefreshTrip={
+              editing && editStatus === 'stale' ? () => void edit(editing, true) : undefined
+            }
+            latest={editing && editStatus === 'review' ? editing : undefined}
             busy={busy}
             saving={saving}
             error={error}
@@ -528,7 +553,7 @@ function TripsContent({
           notice={notice}
           onNew={newTrip}
           onOpen={open}
-          onEdit={edit}
+          onEdit={(trip) => void edit(trip)}
           onDelete={(trip) => void remove(trip)}
           onRefresh={() => void load()}
           onJoined={async (member: TripMemberRecord) => {

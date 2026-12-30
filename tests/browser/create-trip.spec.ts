@@ -535,6 +535,46 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
 });
+test('US004-AC08 reloads after a budget change and preserves edits across a concurrent update', async ({
+  page,
+}) => {
+  await fill(page);
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  const actions = page.getByLabel('Actions for A few days in Hoi An');
+  await expect(actions).toBeVisible();
+  const {
+    items: [trip],
+  } = await (await page.request.get('/api/trips')).json();
+  const path = `/api/trips/${trip.id}`;
+  const budget = await page.request.patch(`/api/v1/trips/${trip.id}/budget`, {
+    headers,
+    data: { budget: '800000', expectedVersion: trip.version },
+  });
+  expect(budget.ok()).toBe(true);
+  await actions.click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const name = page.getByLabel('Group name', { exact: true });
+  await name.fill('Lantern weekend');
+  const update = await page.request.patch(path, {
+    headers,
+    data: { destination: 'Hue', expectedVersion: trip.version + 1 },
+  });
+  expect(update.ok()).toBe(true);
+  const save = page.getByRole('button', { name: 'Save changes', exact: true });
+  await save.click();
+  await page.getByRole('button', { name: 'Review latest trip' }).click();
+  await expect(page.getByLabel('Destination', { exact: true })).toHaveValue('Hue');
+  await expect(name).toHaveValue('Lantern weekend');
+  expect((await (await page.request.get(path)).json()).title).toBe(trip.title);
+  await save.click();
+  await expect(page.locator('.planner-trip-card h2')).toHaveText('Lantern weekend');
+  expect(await (await page.request.get(path)).json()).toMatchObject({
+    title: 'Lantern weekend',
+    destination: 'Hue',
+    version: trip.version + 3,
+  });
+});
+
 test('Figma Trip form remains usable on phones and preserves a failed draft', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await fill(page);

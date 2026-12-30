@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { jest } from '@jest/globals';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { TripsService } from '../src/trips/trips.service.js';
@@ -238,9 +238,10 @@ describe('TripsService US003/US004', () => {
         ],
       },
     ]);
-    await expect(service.update(ownerId, tripId, { expectedVersion: 1 })).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(service.update(ownerId, tripId, { expectedVersion: 1 })).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'STALE_TRIP_VERSION' },
+    });
   });
 
   it('updates trip partially without shifting dates', async () => {

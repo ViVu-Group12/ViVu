@@ -18,6 +18,8 @@ export type TripDraft = {
 type Props = {
   draft: TripDraft;
   editing: boolean;
+  onRefreshTrip?: () => void;
+  latest?: TripDraft;
   busy: boolean;
   saving: boolean;
   error: string;
@@ -31,6 +33,8 @@ type Props = {
 export function CreateTripForm({
   draft,
   editing,
+  onRefreshTrip,
+  latest,
   busy,
   saving,
   error,
@@ -98,7 +102,7 @@ export function CreateTripForm({
               <h2>1. Group Details</h2>
               <small>Shared trip workspace &amp; default currency</small>
             </div>
-            <fieldset disabled={saving}>
+            <fieldset disabled={saving || (editing && busy)}>
               <div className="planner-form-row">
                 {field('title', 'Group name', 'text', 'Name your travel group')}
                 {field('destination', 'Destination', 'text', 'Where are you heading?')}
@@ -288,15 +292,36 @@ export function CreateTripForm({
             <span>Summary: 1 member · 0 stops imported</span>
             <strong>Budget not set</strong>
           </div>
+          {latest && (
+            <div className="planner-notice" role="status">
+              <strong>Review your changes before saving.</strong>
+              <p>
+                Currently saved: {latest.title} · {latest.destination}
+              </p>
+              <p>
+                {latest.startDate} – {latest.endDate} · {latest.timezone}
+              </p>
+            </div>
+          )}
           {error && (
             <div className="planner-error" role="alert">
               {error}
             </div>
           )}
+          {onRefreshTrip && (
+            <button
+              type="button"
+              className="planner-outline"
+              disabled={busy}
+              onClick={onRefreshTrip}
+            >
+              {busy ? 'Loading…' : 'Review latest trip'}
+            </button>
+          )}
           <button
             className="planner-primary group-create-button"
             type="submit"
-            disabled={busy || saving}
+            disabled={busy || saving || !!onRefreshTrip}
           >
             {saving
               ? 'Saving…'
