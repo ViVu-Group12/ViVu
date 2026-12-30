@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ProviderProfileForm } from '../providers/ProviderProfileForm';
 import type { User } from '../api';
-import { useFeatureNotice } from './futureFeature';
+import { useI18n } from '../i18n/useI18n';
 import { ProviderServicesPanel } from '../providers/ProviderServicesPanel';
 export function Profile({
   user,
@@ -20,10 +20,9 @@ export function Profile({
   onEditName?: () => void;
   onExpired?: () => void;
 }) {
-  const showFeature = useFeatureNotice();
-  const [currency, setCurrency] = useState('VND (₫)'),
-    [language, setLanguage] = useState<'English' | 'Tiếng Việt'>('English'),
-    [showListings, setShowListings] = useState(false);
+  const { language, setLanguage } = useI18n();
+  const providerLanguage = language === 'vi' ? 'Tiếng Việt' : 'English';
+  const [showListings, setShowListings] = useState(false);
   const initials = (user?.displayName ?? 'Traveler')
     .split(/\s+/)
     .slice(0, 2)
@@ -35,7 +34,7 @@ export function Profile({
       <div className="planner-page-heading">
         <div>
           <h1>Account &amp; Travel Preferences</h1>
-          <p>Customize your currency, language, notifications and Trip Assistant preferences.</p>
+          <p>Manage your account and choose the interface language for this browser.</p>
         </div>
         <button className="profile-signout" onClick={onLogout} disabled={signingOut}>
           {signingOut ? 'Signing out…' : 'Sign Out'}
@@ -68,9 +67,6 @@ export function Profile({
           </button>
         </aside>
         <section className="planner-surface profile-preferences">
-          <p className="planner-feature-note">
-            Saving preferences and notifications is being worked on for Sprint 3.
-          </p>
           <h2>Personal Information</h2>
           {onEditName && (
             <button className="profile-signout" disabled={signingOut} onClick={onEditName}>
@@ -86,89 +82,53 @@ export function Profile({
               Email address
               <input value={user?.email ?? ''} readOnly />
             </label>
-            <label>
-              Home city
-              <input placeholder="Add your home city" />
-            </label>
           </div>
           <h3>Regional &amp; Budget Settings</h3>
           <div className="profile-settings-row">
             <fieldset>
               <legend>Default Currency</legend>
               <div>
-                {['VND (₫)', 'USD ($)'].map((value) => (
-                  <button
-                    key={value}
-                    aria-pressed={currency === value}
-                    onClick={() => {
-                      setCurrency(value);
-                      showFeature('preferences');
-                    }}
-                  >
-                    {value}
-                  </button>
-                ))}
+                <strong className="profile-currency">VND (₫)</strong>
               </div>
             </fieldset>
             <fieldset>
-              <legend>Business Profile Language</legend>
+              <legend>Interface Language</legend>
               <div>
-                {(['English', 'Tiếng Việt'] as const).map((value) => (
+                {(['en', 'vi'] as const).map((value) => (
                   <button
+                    type="button"
                     key={value}
+                    lang={value}
                     aria-pressed={language === value}
                     onClick={() => setLanguage(value)}
                   >
-                    {value}
+                    {value === 'vi' ? 'Tiếng Việt' : 'English'}
                   </button>
                 ))}
               </div>
             </fieldset>
           </div>
-          <h3>Trip &amp; Group Notifications</h3>
-          {[
-            [
-              'Group Expense Updates',
-              'Notify when a member adds a VND expense or marks a settlement.',
-            ],
-            [
-              'Itinerary Schedule Reminders',
-              'Send day-of alerts 30 minutes before each scheduled stop.',
-            ],
-            [
-              'Seasonal Destination Spotlights',
-              'Occasional travel guides and partner offers across Vietnam.',
-            ],
-          ].map(([title, description], i) => (
-            <div className="profile-notification" key={title}>
-              <div>
-                <strong>{title}</strong>
-                <small>{description}</small>
-              </div>
-              <button
-                role="switch"
-                aria-checked={i < 2}
-                aria-label={title}
-                onClick={() => showFeature('preferences')}
-              >
-                <span />
-              </button>
-            </div>
-          ))}
           <div className="profile-save">
-            <button className="planner-primary" onClick={() => showFeature('preferences')}>
-              Save Preferences
-            </button>
-            <button type="button" onClick={() => setShowListings((prev) => !prev)}>
+            <button
+              type="button"
+              className="planner-primary"
+              onClick={() => setShowListings((prev) => !prev)}
+            >
               {showListings ? 'Hide Service Listings' : 'Manage Service Listings'}
             </button>
           </div>
           {showListings && (
-            <ProviderServicesPanel key={user?.id} language={language} onExpired={onExpired} />
+            <ProviderServicesPanel
+              key={user?.id}
+              language={providerLanguage}
+              onExpired={onExpired}
+            />
           )}
         </section>
       </div>
-      {user && <ProviderProfileForm key={user.id} language={language} onExpired={onExpired} />}
+      {user && (
+        <ProviderProfileForm key={user.id} language={providerLanguage} onExpired={onExpired} />
+      )}
     </main>
   );
 }

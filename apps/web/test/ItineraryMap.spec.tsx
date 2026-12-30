@@ -152,4 +152,62 @@ describe('US005 explicit Goong place selection', () => {
     expect(screen.queryByLabelText('Activity name')).not.toBeInTheDocument();
     expect(calls).toEqual(['GET']);
   });
+  it('places day controls, distances, ordering, and stops inside the timeline scroll container while keeping tabs and footer outside', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              id: 'trip',
+              title: 'My trip',
+              destination: 'Hanoi',
+              timezone: 'Asia/Ho_Chi_Minh',
+              role: 'OWNER',
+              days: [
+                {
+                  id: 'day-1',
+                  date: '2026-12-02',
+                  itineraryVersion: 2,
+                  activities: [
+                    {
+                      id: 'act-1',
+                      tripDayId: 'day-1',
+                      title: 'Morning market',
+                      startAt: '2026-12-02T02:00:00.000Z',
+                      endAt: '2026-12-02T03:00:00.000Z',
+                      note: '',
+                      position: 0,
+                      version: 0,
+                    },
+                    {
+                      id: 'act-2',
+                      tripDayId: 'day-1',
+                      title: 'Lake walk',
+                      startAt: '2026-12-02T04:00:00.000Z',
+                      endAt: '2026-12-02T05:00:00.000Z',
+                      note: '',
+                      position: 1,
+                      version: 0,
+                    },
+                  ],
+                },
+              ],
+            }),
+          ),
+      ),
+    );
+    const { container } = render(<Itinerary tripId="trip" onBack={vi.fn()} onExpired={vi.fn()} />);
+    await screen.findByText('Morning market');
+    const timeline = container.querySelector('.itinerary-timeline');
+    expect(timeline).not.toBeNull();
+    expect(timeline).toContainElement(screen.getByRole('navigation', { name: 'Trip days' }));
+    expect(timeline).toContainElement(screen.getByRole('region', { name: 'Road distances' }));
+    expect(timeline).toContainElement(screen.getByLabelText('Order selected activities'));
+    expect(timeline).toContainElement(screen.getByText('Morning market'));
+    expect(timeline).not.toContainElement(screen.getByRole('tab', { name: 'Itinerary' }));
+    expect(timeline).not.toContainElement(screen.getByRole('button', { name: '+ Add Activity' }));
+    expect(timeline).not.toContainElement(screen.getByRole('button', { name: 'Expenses' }));
+    expect(timeline).not.toContainElement(screen.getByRole('button', { name: 'Group' }));
+  });
 });
