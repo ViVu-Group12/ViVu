@@ -2,7 +2,7 @@
 
 This runbook documents the one-time cloud bootstrap, GitHub Environments setup, day-2 promotion workflow, and verified rollback procedures for ViVu's trunk-based CD pipeline:
 
-- **Backend API & Migrations:** Google Cloud Run (`vivu-api`, `vivu-migrate`) in `asia-southeast1` + shared Staging Artifact Registry + GCP Secret Manager (keyless GitHub OIDC auth).
+- **Backend API & Jobs:** Google Cloud Run (`vivu-api`, `vivu-migrate`, `vivu-seed-catalog`) in `asia-southeast1` + shared Staging Artifact Registry + GCP Secret Manager (keyless GitHub OIDC auth).
 - **Frontend SPA & `/api/*` Edge Proxy:** Cloudflare Workers Static Assets (`wrangler.json` + `apps/web/src/worker.ts`) on the **$0/month free tier** (unlimited static bandwidth, 100k/day `/api/*` proxy requests, full `SameSite=Lax` cookie support for `vivu.sid`, `vivu.google.*`, and `vivu.signup`, and manual `302` forwarding for Google OAuth).
 - **Database:** Neon PostgreSQL 16 in `ap-southeast-1` (isolated `staging` and `production` branches).
 - **Workflows:** [`.github/workflows/cd-staging.yml`](../.github/workflows/cd-staging.yml) and [`.github/workflows/promote-production.yml`](../.github/workflows/promote-production.yml).
@@ -382,19 +382,8 @@ Alternatively, re-run **`CD - Promote to Production`** on `main` with a previous
 ### 8.4 Database Recovery, Catalog Seeding & Storage Hygiene
 
 - **Migrations:** Always author **expand-and-contract** Drizzle migrations so previous API revisions stay compatible with newly applied schema changes. For catastrophic data loss, use **Neon Point-in-Time Restore** in the Neon Console.
-- **One-off Discovery Catalog Seeding:** The API container image ships `apps/api/scripts/seed-catalog.cjs` and `catalog-places.json`. To populate or refresh the curated Vietnam catalog in Staging or Production without opening local DB credentials, run it as a Cloud Run Job using the currently deployed `vivu-api` digest:
+- **Automatic Discovery Catalog Sync (`vivu-seed-catalog`):** Both `CD - Staging` and `CD - Promote to Production` automatically execute `apps/api/scripts/seed-catalog.cjs` via the `vivu-seed-catalog` Cloud Run Job right after `vivu-migrate`. The script is idempotent and monotonic (`ON CONFLICT (provider_id) DO UPDATE ... WHERE fetched_at <= excluded.fetched_at`), so curated updates in `apps/api/scripts/catalog-places.json` sync automatically on every deploy without overwriting newer records or touching user/provider data. To trigger a manual re-sync outside a deploy:
   ```bash
-  IMAGE_DIGEST="$(gcloud run services describe vivu-api --project="<PROJECT_ID>" --region=asia-southeast1 --format='value(spec.template.spec.containers[0].image)')"
-  gcloud run jobs deploy vivu-seed-catalog \
-    --project="<PROJECT_ID>" \
-    --region=asia-southeast1 \
-    --image="${IMAGE_DIGEST}" \
-    --command=node \
-    --args=apps/api/scripts/seed-catalog.cjs \
-    --max-retries=0 \
-    --service-account="vivu-api-runtime@<PROJECT_ID>.iam.gserviceaccount.com" \
-    --set-secrets=DATABASE_URL=DATABASE_URL:latest \
-    --update-env-vars=NODE_ENV=production
   gcloud run jobs execute vivu-seed-catalog --project="<PROJECT_ID>" --region=asia-southeast1 --wait
   ```
 - **Review Evidence Storage (`PrivateEvidenceStorage`):** By default, uploaded review photos and receipts are stored inside the container at `/app/.private-storage/review-evidence` (writable by `USER node`, but **ephemeral** on Cloud Run when instances scale to zero or recycle). For persistent review evidence across restarts and instances, create a private Cloud Storage bucket, grant `vivu-api-runtime` `roles/storage.objectAdmin` on that bucket, mount it on `vivu-api` via Cloud Run GCS FUSE (`--add-volume=name=review-evidence,type=cloud-storage,bucket=<BUCKET> --add-volume-mount=volume=review-evidence,mount-path=/mnt/review-evidence`), and set `vars.REVIEW_EVIDENCE_DIR=/mnt/review-evidence` in the target GitHub Environment.

@@ -261,6 +261,30 @@ jobs:
             --region=asia-southeast1 \
             --wait
 
+      - name: Sync curated discovery catalog (vivu-seed-catalog)
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          IMAGE_DIGEST: ${{ steps.manifest.outputs.image_digest }}
+        run: |
+          set -euo pipefail
+          RUNTIME_SA="vivu-api-runtime@${GCP_PROJECT_ID}.iam.gserviceaccount.com"
+
+          gcloud run jobs deploy vivu-seed-catalog \
+            --project="${GCP_PROJECT_ID}" \
+            --region=asia-southeast1 \
+            --image="${IMAGE_DIGEST}" \
+            --command=node \
+            --args=apps/api/scripts/seed-catalog.cjs \
+            --max-retries=0 \
+            --service-account="${RUNTIME_SA}" \
+            --set-secrets=DATABASE_URL=DATABASE_URL:latest \
+            --update-env-vars=NODE_ENV=production
+
+          gcloud run jobs execute vivu-seed-catalog \
+            --project="${GCP_PROJECT_ID}" \
+            --region=asia-southeast1 \
+            --wait
+
       - name: Deploy vivu-api with zero-downtime candidate verification
         id: api_deploy
         env:
