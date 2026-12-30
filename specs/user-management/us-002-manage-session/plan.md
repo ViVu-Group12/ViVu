@@ -66,3 +66,11 @@ Consumes account API. Retains Trip CRUD UI after real sign-in; removes public to
   Record every US002-AC outcome plus blocked live-provider checks truthfully.
 
 Validation: see [fresh acceptance evidence](../acceptance-evidence.md). Live Gmail/Google and remote CI remain explicitly Pending/Not Run.
+
+## Task 4: Profile preferences alignment — Issue #93 (T096, US002-AC11)
+
+Files: `apps/web/src/trips/{Profile,PlannerHeader,FeatureNotice}.tsx`, `futureFeature.ts`, `navigation.css`; `apps/web/test/Profile.spec.tsx`; `tests/browser/create-trip.spec.ts`.
+
+- [x] Wire `Profile` and `PlannerHeader` to `I18nProvider` (`vivu.language`) and pass the selected language to both `ProviderProfileForm` and `ProviderServicesPanel`.
+- [x] Display `VND (₫)` as a fixed value, remove unsupported preference/notification controls and Sprint 3 placeholder notices, and keep `PATCH /me` limited to display name updates.
+- [x] Verify persistence, invalid/unavailable storage, header-to-profile-to-provider sync, zero account writes, and reload behavior in unit and browser tests.
