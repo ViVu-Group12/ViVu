@@ -51,6 +51,25 @@ export const discoveryRecords = pgTable(
   ],
 );
 
+export const catalogMenuProfiles = pgTable(
+  'catalog_menu_profiles',
+  {
+    importKey: text('import_key').primaryKey(),
+    providerId: text('provider_id').unique(),
+    sourceUrl: text('source_url').notNull(),
+    checkedAt: date('checked_at').notNull(),
+    menu: jsonb('menu').notNull(),
+    profile: jsonb('profile').notNull(),
+  },
+  () => [
+    check('menu_array_check', sql`jsonb_typeof(menu) = 'array'`),
+    check(
+      'menu_profile_check',
+      sql`jsonb_typeof(profile) = 'object' and profile ? 'ingredientKnowledge' and profile->>'ingredientKnowledge' in ('PARTIAL','UNKNOWN') and profile->>'crossContactKnowledge' is not distinct from 'UNKNOWN' and jsonb_typeof(profile->'evidence') is not distinct from 'array'`,
+    ),
+  ],
+);
+
 export const users = pgTable(
   'users',
   {

@@ -78,7 +78,7 @@ function createImporter({ fold, safeWebsite, safePhone, isUuid, deterministicUui
     };
   }
 
-  async function importRecords(pool, records) {
+  async function importRecords(pool, records, { syncTrusted = false, menus } = {}) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -117,6 +117,25 @@ function createImporter({ fold, safeWebsite, safePhone, isUuid, deterministicUui
             p.eligible !== false,
             fold(`${p.name} ${region} ${p.address}`),
           ],
+        );
+      }
+      if (syncTrusted && menus) {
+        // Full snapshot under the same transaction and lock as the POI publication.
+        await client.query('delete from catalog_menu_profiles');
+        await client.query(
+          `insert into catalog_menu_profiles(import_key,provider_id,source_url,checked_at,menu,profile)
+           select key,"providerId","sourceUrl","checkedAt",menu,profile
+           from jsonb_to_recordset($1::jsonb) as rows(key text,"providerId" text,"sourceUrl" text,"checkedAt" date,menu jsonb,profile jsonb)`,
+          [JSON.stringify(menus)],
+        );
+      }
+      if (syncTrusted) {
+        // Withdraw only retired trusted imports, preserving IDs and references.
+        await client.query(
+          `update discovery_records set eligible=false
+           where 'vivu:trusted-poi'=any(categories)
+             and not (provider_id=any($1::text[]))`,
+          [records.map((record) => record.providerId)],
         );
       }
       await client.query('COMMIT');

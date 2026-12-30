@@ -1,3 +1,4 @@
+import { MenuWarning } from './MenuWarning';
 import { useRef, useState, type FormEvent, type MutableRefObject } from 'react';
 import { api } from '../api';
 import {
@@ -319,6 +320,7 @@ function PlaceCard({
         </small>
       )}
       <h4>{place.name}</h4>
+      <MenuWarning profile={place.menuAllergy} />
       <p>{place.address ?? place.region}</p>
       {place.match === 'UNVERIFIED' && (
         <small className="discovery-unknown">Unverified · {place.unknown.join(', ')}</small>

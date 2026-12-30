@@ -560,6 +560,38 @@ databaseDescribe('Source-backed discovery HTTP (PostgreSQL)', () => {
     });
   });
 
+  it('seeds a trusted menu, then hides a withdrawn match without deleting its identity', async () => {
+    const place = requireCjs('../scripts/collect-pois.cjs').published()[0];
+    const providerId = 'goong:' + place.id;
+    const id = deterministicUuid(providerId);
+    const row = {
+      ...place,
+      id,
+      providerId,
+      categories: ['restaurant', 'vivu:trusted-poi'],
+      fetchedAt: place.checkedAt + 'T00:00:00+07:00',
+      indicativePrice: null,
+    };
+    await importRecords(fixture.pool, [row], {
+      syncTrusted: true,
+      menus: [{ ...row, profile: place.menuAllergy }],
+    });
+    const detail = await (await get('/' + id)).json();
+    expect(detail.curated).toMatchObject({ source: 'ViVu', name: place.name, menu: place.menu });
+    expect(detail.menuAllergy.knownAllergens).toContain('soy');
+    expect((await (await get('/records?excludedAllergens=soy')).json()).total).toBe(0);
+    expect(
+      (await (await get('/records?excludedAllergens=wheat')).json()).items[0].menuAllergy
+        .possibleAllergens,
+    ).toContain('wheat');
+    await importRecords(fixture.pool, [], { syncTrusted: true, menus: [] });
+    expect((await fixture.pool.query('select * from catalog_menu_profiles')).rows).toHaveLength(0);
+    expect((await get('/' + id)).status).toBe(404);
+    expect(
+      (await fixture.pool.query('select eligible from discovery_records where id=$1', [id])).rows,
+    ).toEqual([{ eligible: false }]);
+  });
+
   it('seeds and replays catalog-places.json idempotently with UUID primary keys', async () => {
     await fixture.pool.query('truncate discovery_records cascade');
     await importRecords(fixture.pool, catalogPlaces);

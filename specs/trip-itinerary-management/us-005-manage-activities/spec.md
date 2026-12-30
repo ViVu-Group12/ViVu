@@ -48,3 +48,11 @@ also contains other stories from this feature.
 Every US005-AC scenario is verified on an identified build with actual outcomes.
 NFR01–NFR06 and relevant global test cases apply. Documentation checks are not
 application acceptance evidence. Local and `c80dd9c` CI results are recorded in [acceptance evidence](../acceptance-evidence.md); no deployment is claimed.
+
+## Curated map places (#58)
+
+Explore and Itinerary share the same authenticated search and place detail. Show verified curated matches first, with one marker per identity, and retain matching local results when live lookup is unavailable. Display price evidence and source with the selected place. Selecting a marker never saves an activity. Adding a place still requires an explicit draft and save.
+
+## Restaurant menu warnings
+
+Both map views show the same ingredient warnings and unknown cross-contact status when a traveler opens a curated restaurant. These annotations do not change Activity writes.

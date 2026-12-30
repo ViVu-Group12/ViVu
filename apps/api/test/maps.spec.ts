@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import collector from '../scripts/collect-pois.cjs';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { HttpException } from '@nestjs/common';
@@ -287,5 +288,77 @@ describe('US028 Goong Directions V2', () => {
       if (originalSecret === undefined) delete process.env.AUTH_SECRET;
       else process.env.AUTH_SECRET = originalSecret;
     }
+  });
+});
+
+describe('Curated map results', () => {
+  it('places the trusted record first and suppresses duplicate Goong hits by stable ID', async () => {
+    const maps = new MapsService();
+    const query = { q: 'fresh garden', lat: '21.03', lng: '105.85' };
+    delete process.env.GOONG_API_KEY;
+    const offline = await maps.search(query);
+    expect(offline.items).toHaveLength(1);
+    const trusted = offline.items[0];
+    expect(trusted.name).toBe('Fresh Garden - 44 Nguyễn Khánh Toàn');
+    process.env.GOONG_API_KEY = 'test';
+    const live = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({
+        status: 'OK',
+        predictions: [
+          { place_id: 'different', description: 'Another branch' },
+          { place_id: trusted.id, description: 'Older name' },
+        ],
+      }),
+    );
+    const response = await maps.search(query);
+    expect(response.items.map((row) => row.name)).toEqual([trusted.name, 'Another branch']);
+    const detail = await maps.detail(trusted.id);
+    expect(detail).toMatchObject({
+      name: trusted.name,
+      source: 'ViVu',
+      address: trusted.address,
+      menu: expect.any(Array),
+    });
+    expect(live).toHaveBeenCalledTimes(1);
+  });
+  it('collapses verified aliases while keeping a distinct branch with the same name', async () => {
+    const place = collector.published().find((p) => p.name === 'Meat Plus Hồ Tây')!;
+    expect(place.aliases).toHaveLength(2);
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({
+        status: 'OK',
+        predictions: [...place.aliases, 'other'].map((id) => ({
+          place_id: id,
+          description: place.name,
+        })),
+      }),
+    );
+    const maps = new MapsService();
+    const { items } = await maps.search({ q: place.name, lat: '21.04', lng: '105.81' });
+    expect(items.map((p) => p.id)).toEqual([place.id, 'other']);
+    expect(await maps.detail(place.aliases[0])).toMatchObject({
+      source: 'ViVu',
+      address: place.address,
+    });
+  });
+  it('withholds review entries, honors category and distance, and excludes unlicensed images', async () => {
+    const maps = new MapsService();
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json({ status: 'ZERO_RESULTS' }));
+    const center = { lat: '21.03', lng: '105.85' };
+    expect((await maps.search({ ...center, q: 'DanBam' })).items).toHaveLength(0);
+    expect((await maps.search({ ...center, category: 'hotels' })).items).toHaveLength(0);
+    expect(
+      (await maps.search({ ...center, category: 'restaurants', lat: '16' })).items,
+    ).toHaveLength(0);
+    expect((await maps.search({ ...center, category: 'restaurants' })).items).toHaveLength(5);
+    const places = await maps.search({ ...center, q: 'meat plus ho tay' });
+    const detail = await maps.detail(places.items[0].id);
+    expect(detail).not.toHaveProperty('photo');
+    expect(detail).toMatchObject({
+      source: 'ViVu',
+      menu: expect.arrayContaining([expect.objectContaining({ price: '~405.000đ' })]),
+    });
   });
 });

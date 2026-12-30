@@ -182,7 +182,11 @@ describe('ProviderServicesController & ProviderServicesService unit invariants',
     const service = new ProviderServicesService(db, maps, undefined);
     const result = await service.lookupPlaceCandidates(profileRow.ownerUserId, row.id);
     expect(result.candidates).toEqual([]);
-    expect(search).toHaveBeenCalledWith(expect.objectContaining({ q: 'Cafe Hanoi Old 12 Le Loi' }));
+    // Provider confirmation must use live Goong identities, never independent ViVu pins.
+    expect(search).toHaveBeenCalledWith(
+      expect.objectContaining({ q: 'Cafe Hanoi Old 12 Le Loi' }),
+      true,
+    );
 
     const rateLimitedMaps = {
       search: jest.fn(async () => {

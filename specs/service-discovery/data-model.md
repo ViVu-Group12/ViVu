@@ -21,3 +21,11 @@ US023 links one stable listing to a DiscoveryRecord. Provider-origin public elig
 ## Goong match confirmation
 
 When a Provider supplies an address, find possible Goong places and ask the Provider to confirm the establishment. Use the name, address and map position for confirmation. The address alone cannot authorize replacement. A confirmed stable Goong place ID links the approved listing to the existing place. Prefer supplied approved Provider fields and retain Goong fallback and the original record identity. If all matches are rejected or a successful lookup finds none, publish a separate record after approval. See US023-AC07 through US023-AC09 in the [listing story](../provider-management/us-023-manage-owned-service-listings/spec.md).
+
+## Trusted source records
+
+Keep a stable import key, source URL and row, date checked, kind, region, name, address, price text including qualifiers, menu and image rights status. A unique matching establishment name and street address in the expected locality with a valid Goong detail point can establish a link. Multiple plausible identities, conflicting addresses, duplicate IDs and incomplete evidence require review. A reviewer can verify the establishment and coordinates against the source, confirm a candidate ID or assign an independent point with evidence. Keep pending candidates separate from public records. Reuse the linked identity on repeated imports. Collapse additional Goong IDs only after documenting that they identify the same branch at the verified location. Keep different branches separate. This policy covers curated map POIs and does not grant Provider privileges.
+
+## Menu evidence profiles
+
+One private catalog_menu_profiles row per imported restaurant key retains the source URL, checked date, original menu and extracted evidence. Only a verified location has a public provider ID. Replace profiles atomically with the trusted seed. Link evidence to an exact dish and name or description excerpt. DIRECT means an explicit menu mention, REVIEW means uncertain, REVIEWED means a human accepted the mention. A rejection removes that candidate only. Key decisions to the exact source text and restaurant. A changed dish must be re-evaluated. Ingredient knowledge is at most PARTIAL. Cross-contact remains UNKNOWN. Keep provider overrides and unpublished records separate.

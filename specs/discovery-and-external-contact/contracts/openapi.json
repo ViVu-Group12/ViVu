@@ -135,6 +135,89 @@
   "x-scope-status": "active",
   "components": {
     "schemas": {
+      "MenuAllergy": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "knownAllergens",
+          "possibleAllergens",
+          "ingredientKnowledge",
+          "crossContactKnowledge",
+          "evidence"
+        ],
+        "properties": {
+          "knownAllergens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "possibleAllergens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ingredientKnowledge": {
+            "type": "string",
+            "enum": [
+              "PARTIAL",
+              "UNKNOWN"
+            ]
+          },
+          "crossContactKnowledge": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dishIndex",
+                "dish",
+                "field",
+                "excerpt",
+                "allergen",
+                "confidence"
+              ],
+              "properties": {
+                "dishIndex": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "dish": {
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string",
+                  "enum": [
+                    "name",
+                    "description"
+                  ]
+                },
+                "excerpt": {
+                  "type": "string"
+                },
+                "allergen": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "type": "string",
+                  "enum": [
+                    "DIRECT",
+                    "REVIEW",
+                    "REVIEWED"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
       "DiscoveryRecord": {
         "type": "object",
         "additionalProperties": false,
@@ -242,6 +325,9 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          "menuAllergy": {
+            "$ref": "#/components/schemas/MenuAllergy"
           },
           "knownAllergens": {
             "type": "array",

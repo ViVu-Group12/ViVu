@@ -85,6 +85,13 @@
       "when": 1798539452614,
       "tag": "0011_activity_coordinates",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798613453222,
+      "tag": "0012_catalog_menu_profiles",
+      "breakpoints": true
     }
   ]
 }

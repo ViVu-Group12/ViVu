@@ -57,7 +57,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Unknown ingredient/cross-contact evidence never qualifies as a safe match. The curated records have no verified dietary evidence."
+            "description": "Unknown ingredient/cross-contact evidence never qualifies as a safe match. Exclude explicit menu conflicts. Remaining analyzed menus are unverified."
           },
           {
             "name": "page",
@@ -233,6 +233,89 @@
   },
   "components": {
     "schemas": {
+      "MenuAllergy": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "knownAllergens",
+          "possibleAllergens",
+          "ingredientKnowledge",
+          "crossContactKnowledge",
+          "evidence"
+        ],
+        "properties": {
+          "knownAllergens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "possibleAllergens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ingredientKnowledge": {
+            "type": "string",
+            "enum": [
+              "PARTIAL",
+              "UNKNOWN"
+            ]
+          },
+          "crossContactKnowledge": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dishIndex",
+                "dish",
+                "field",
+                "excerpt",
+                "allergen",
+                "confidence"
+              ],
+              "properties": {
+                "dishIndex": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "dish": {
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string",
+                  "enum": [
+                    "name",
+                    "description"
+                  ]
+                },
+                "excerpt": {
+                  "type": "string"
+                },
+                "allergen": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "type": "string",
+                  "enum": [
+                    "DIRECT",
+                    "REVIEW",
+                    "REVIEWED"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
       "DiscoveryRecord": {
         "type": "object",
         "additionalProperties": false,
@@ -309,6 +392,9 @@
               "type": "string"
             },
             "description": "Only known evidence-backed ingredients; an empty list does not establish absence."
+          },
+          "menuAllergy": {
+            "$ref": "#/components/schemas/MenuAllergy"
           },
           "knownAllergens": {
             "type": "array",
@@ -401,6 +487,119 @@
             "type": "string",
             "nullable": true,
             "pattern": "^\\+?[0-9]{7,15}$"
+          },
+          "curated": {
+            "description": "Verified map details with original menu and price labels for curated POIs only.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "address",
+              "category",
+              "lat",
+              "lng",
+              "source"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^[!-~]+$"
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "category": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "lat": {
+                "type": "number",
+                "format": "double",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "lng": {
+                "type": "number",
+                "format": "double",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "Goong",
+                  "ViVu"
+                ]
+              },
+              "sourceUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date"
+              },
+              "priceLabel": {
+                "type": "string"
+              },
+              "menuAllergy": {
+                "$ref": "#/components/schemas/MenuAllergy"
+              },
+              "menu": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "category",
+                    "price"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "price": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "originalPrice": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "photo": {
+                "type": "object",
+                "required": [
+                  "url",
+                  "credit"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "credit": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
           }
         },
         "required": [

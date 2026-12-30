@@ -1,3 +1,4 @@
+import { CuratedDetails } from './CuratedDetails';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RoutePin } from '../itinerary/useItineraryRoutes';
 import type { ReactNode } from 'react';
@@ -26,7 +27,8 @@ function popup(place: SelectedPlace) {
   link.href = `https://maps.goong.io/?pid=${encodeURIComponent(place.id)}`;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  content.append(title, address, link);
+  content.append(title, address);
+  if (!place.id.startsWith('vivu:')) content.append(link);
   return new maplibregl.Popup({ offset: 24 }).setDOMContent(content);
 }
 
@@ -312,19 +314,21 @@ export function VietnamMap({
   useEffect(() => {
     if (!ready || !map.current || discoveryPins || !showSearch) return;
     const instance = map.current;
-    const markers = search.pois.map((place) => {
-      const element = document.createElement('button');
-      element.className = 'vietnam-poi-marker';
-      element.type = 'button';
-      element.textContent = '●';
-      element.setAttribute('aria-label', `Show ${place.name} on map`);
-      element.addEventListener('click', () => selectResolved(place));
-      return new maplibregl.Marker({ element }).setLngLat([place.lng, place.lat]).addTo(instance);
-    });
+    const markers = search.pois
+      .filter((place) => place.id !== search.selected?.id)
+      .map((place) => {
+        const element = document.createElement('button');
+        element.className = 'vietnam-poi-marker';
+        element.type = 'button';
+        element.textContent = '●';
+        element.setAttribute('aria-label', `Show ${place.name} on map`);
+        element.addEventListener('click', () => selectResolved(place));
+        return new maplibregl.Marker({ element }).setLngLat([place.lng, place.lat]).addTo(instance);
+      });
     return () => {
       markers.forEach((item) => item.remove());
     };
-  }, [ready, discoveryPins, search.pois, selectResolved, showSearch]);
+  }, [ready, discoveryPins, search.pois, search.selected?.id, selectResolved, showSearch]);
   useEffect(() => {
     if (!search.selected || !showSearch) {
       marker.current?.remove();
@@ -503,8 +507,12 @@ export function VietnamMap({
                       >
                         {resultCards && (
                           <span className="goong-place-photo">
-                            <img src={placeGlyph} alt="" />
-                            <small>Photo unavailable</small>
+                            <img
+                              src={place.photo?.url ?? placeGlyph}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                            />
+                            <small>{place.photo?.credit ?? 'Photo unavailable'}</small>
                           </span>
                         )}
                         <button
@@ -513,7 +521,9 @@ export function VietnamMap({
                         >
                           <strong>{place.name}</strong>
                           <small>{place.address}</small>
-                          <small className="goong-category">{place.category} · Goong</small>
+                          <small className="goong-category">
+                            {place.category} · {place.source}
+                          </small>
                         </button>
                         {resultCards && (onPlaceDetails || onAddPlace) && (
                           <div className="goong-place-actions">
@@ -546,7 +556,10 @@ export function VietnamMap({
                   <article className="vietnam-selected-place" aria-label="Selected place">
                     <h2>{search.selected.name}</h2>
                     <p>{search.selected.address}</p>
-                    <small>{search.selected.category} · Source: Goong</small>
+                    <small>
+                      {search.selected.category} · Source: {search.selected.source}
+                    </small>
+                    <CuratedDetails place={search.selected} />
                     {onAddPlace && (
                       <button
                         className="planner-primary"
@@ -565,7 +578,7 @@ export function VietnamMap({
                     <p>Search for a place or choose a category to explore this area.</p>
                   )}
                 <small className="vietnam-map-source">
-                  Places by Goong · Prices, ratings and update times unavailable.
+                  Places by Goong and ViVu · Check details for price sources.
                 </small>
               </>
             )}

@@ -1,0 +1,885 @@
+{
+  "69c6bf2deb2c5da9fe26eedf": {
+    "status": "linked",
+    "id": "fHJPVH1Pg2NESrilBsF-Oo2OyXy2EcP6NZptXGYSwmoZVnWBAF3KKhoqbtw-Fc45o6aJTFLJPr4JUnHk7hUus4FCdO3m3rrDGZkgsQIKigutnmEcUtBSSgmWwTz-CFfnC",
+    "lat": 21.0461909,
+    "lng": 105.8146524,
+    "matchedName": "Meat Plus Hồ Tây",
+    "matchedAddress": "73 P. Trích Sài, Tây Hồ, Hà Nội",
+    "aliases": [
+      {
+        "id": "U_Z2U3SXRZN9pTI0o1jr_bWabBScd3WlmKc_UfymlJZCizpwXqTr7i-NM0W9WVngQqSyLaJnRZRGi04uk3WyuH7Rb1aUWbq3cLRCOVpRklP1xjlECogKElHOmWSmUA-_U",
+        "evidence": "Meat Plus Hồ Tây, Trích Sài, Tây Hồ, Hà Nội · 4 m from the verified pin, checked 2026-12-30"
+      },
+      {
+        "id": "Y5V5r7dXUIdPhDc9r3wk9XSvQ52cf1vYUNlQC6p_kfx02lgptm20n3m_WDu2b4Lbf75UGaBWtNVgh3ISnQu8n02CZhy0b-aZebFLX5H1tnb149FgLqwuNneavvCCdCnrd",
+        "evidence": "Meat Plus, 73 Trích Sài, Tây Hồ, Hà Nội · 42 m from the verified pin, checked 2026-12-30"
+      }
+    ]
+  },
+  "a78e2affc1f246b4b9e18f68": {
+    "status": "linked",
+    "id": "I7w2LV69hvnJul31qvmGdyA3JhnC97v1uWZZsbIlJoMZnyTdhpVeCymvKQi6iQLDKbLttTZckjsxsr0Qpv1SSjFiuREqzWIL5aq5-TI5LjudrlBgYuEOejmm8GTOOQ_XO",
+    "lat": 21.0443042,
+    "lng": 105.8169155,
+    "matchedName": "Nhà Hàng Tùng Sing - Lẩu Bò Ba Toa",
+    "matchedAddress": "2A Đ. Văn Cao, Tây Hồ, Hà Nội"
+  },
+  "7cb20c96a865a0aed0bb0537": {
+    "status": "linked",
+    "id": "b3mNbAjVaXVzrUA1s33-xXOxSBu9G53vX5NEv0l8r9RcrIWKvVCR9kDKoQ2kbIFkW92XA6QZ1r_I0rXVvi0Gjz0itdhG4QbfSaa1bT419jeRol0gbQBudjay_uzBAGmrN",
+    "lat": 21.0431133,
+    "lng": 105.8232901,
+    "matchedName": "Nollowa Chicken",
+    "matchedAddress": "152 Đường Thụy Khuê, Tây Hồ, Hà Nội"
+  },
+  "50a8c7cc36e1d00f4e2416c3": {
+    "status": "linked",
+    "id": "SJpsC4eob0tg2XlaoJxX2zqCYxniUETkd4S0L5Wufsd5rnIYsZNQ4nyzRF68qlGeeYdEBoG3YuJMvGYEv5tA_0qVlSW_nW1qeb37X50kC_R4h1irjZ0KnXqvUHCDmr3_d",
+    "lat": 20.9835226,
+    "lng": 105.8158996,
+    "matchedName": "Buffet Lẩu Nướng 139k Night BBQ - 605 Vũ Tông Phan",
+    "matchedAddress": "605 P. Vũ Tông Phan, Khương Đình, Hà Nội"
+  },
+  "1efd3ae7b01487f4354993da": {
+    "status": "linked",
+    "id": "c2wuoCijb-NAiVQtUlqzy3d1W6NWcZnqoXB-oaxjztpGjkdTrwWZ63CyNx-nYa_msKBICpdxb_i9kVRclm6_-o_WUESXTJ3udbFHU5FhkfhT0i1QHpweBkXajXCyRBurR",
+    "lat": 20.9978442,
+    "lng": 105.8060418,
+    "matchedName": "Kuroi Sushi Nguyễn Huy Tưởng",
+    "matchedAddress": "Nhà A2, Ng. 102 Đ. Nguyễn Huy Tưởng, Thanh Xuân, Hà Nội",
+    "aliases": [
+      {
+        "id": "Unusba2FSYd4Y1VatkKH9r6zaB6hJk_0rYVsfbUZk-Zhh3A6tVKb42KseDGYbLn9db5SEahWreh1l2Qrl2-vhnr_ZxC1CuD-e31JXZ-J_n_azeloJqQmPn2-tUiKfCOTf",
+        "evidence": "Kuroi Sushi, Ngõ 102 Đường Nguyễn Huy Tưởng, Thanh Xuân, Hà Nội · 22 m from the verified pin, checked 2026-12-30"
+      }
+    ]
+  },
+  "e52acf24442d2ebaf4f91954": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "fp_T8zV-LoVIkn2otFCdtmeFQ-CbehfuS4NAlat5H9xMuF-Sp2Ve032EQ7ycR1z7fqhu5ZMx4BvhMhXWSmlMjV3iUwoawTVi7DbpMV5pqDJp_gF-KrAwnmn2oV-GaDSPa",
+        "name": "Pizza Pomodoro",
+        "address": "8 Ngách 63/5 An Dương Vương, Phú Thượng, Hà Nội"
+      },
+      {
+        "id": "bvSo24u8RrhpzXw2lL2TiV2SITR4ukbCbJNGOoehdPVvlEIwqrh4il1_qg6IuUJFXE5ej5u7aiRqzk5Nu7s908FyTJQ0",
+        "name": "11 Ngõ 76 Ngách 86 An Dương",
+        "address": "Hồng Hà, Hà Nội"
+      }
+    ]
+  },
+  "d7f2974093597f42a6b8b521": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "r1USVq54rlp92WgiqFODmGC8Sj-sY5_5bYBSLq6Hg_1OVOBrr66HWn69XO2sUZybSLxKbHJowj8-t2lpZfn6H5EjbMRk",
+        "name": "Bún Đậu Làng Mơ 2 - Hồ Tùng Mậu",
+        "address": "Ngõ 66 Đường Hồ Tùng Mậu, Phú Diễn, Hà Nội"
+      },
+      {
+        "id": "s8h9Q1QzbKJubp0NvoZhC3DJYSO9l_3uWZZyr4lsScZnyVegpWGCyF-XQ0q-fLDKb2JdATb5tjsxsr7wpakSSjCSuv0pYRIL5aq5YTI5-judrlEsYuBiejmm8N0OOGfXO",
+        "name": "Bún Đậu Làng Mơ 2 - Hồ Tùng Mậu",
+        "address": "Số nhà, 66 Ngõ 66 Đường Hồ Tùng Mậu, Phú Diễn, Hà Nội"
+      },
+      {
+        "id": "fm4EL3uuNn59v3cZnW7v6X6DOgq3fu7VfL1RMbVQuuN62UVfm1CEwpS8VhOcbaZLmINoW6FVgPh8vb0-qnNZ9WG_gCGqb3jCmLBGE7VuS-l-hEGUDrG7un3y9VTibf4TES71ZApljssN62DI7ogu662Haa1q2bK7ae61NUa4JkMF9kihntQqQw3mvMiycfrrcfr5NJqIJ7_t-2mshq1eTnXyFOi6sY5T7e4NRLa1Xh5x6v3NforCP2XoIZyWtv77pTdlVLZl-uuZ8kkUbrkLn1HmEVSSqfoD-YtlFMp19jONirmsYnEGXkHi8Sl6cbJz1roZZCnkKjJyqrlEhnAvn3A",
+        "name": "28 Ngõ 66 Đường Hồ Tùng Mậu",
+        "address": "Phú Diễn, Hà Nội"
+      }
+    ]
+  },
+  "e4e81468cdeb015fe7d5ce35": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "NnpVuWO0aKpIRbRbqkWU5HmoajeeTZeZT4ENA55ogJxmh2darWiT0GaCeVyySZTzebjYDlWotZhOhlKF8n2O2-iGHUkqtIU7cfLiqWphdmPF9gg4OrlWImH-qDyWQVeOY",
+        "name": "Ding Tea 09 Thanh Niên",
+        "address": "Số 9 Đ. Thanh Niên, Ba Đình, Hà Nội"
+      },
+      {
+        "id": "j5tK3pl5h7dlp0o_uXn0z3e1QhG7EZc-VbdO5WN2q4BWpUoCQ1qm-3q2fAaBTIvfUZ1zCa4Tpfhlp39CgUuBpxWanfBuyS73YY6dRRYd3h-5inUIRphGxh2C1SjqXEPzH",
+        "name": "Thiên An Quán",
+        "address": "94 Đường Thanh Niên, Hồng Vân, Hà Nội"
+      },
+      {
+        "id": "cV-SnpJi66xF1UgSk22S7mzVcAmSZSvNdr5fgqG-HKB1cUxQmted1XWyaSaXdp7hBIxcUaRDjtR4szwuoVigs2_XaQyjWV-CdrLIUJJiRPt3iFcEpASCknUWgXy-SBenS",
+        "name": "Đoàn thanh niên Bệnh viện 19-8.",
+        "address": "Số 9 P. Trần Bình, Từ Liêm, Hà Nội"
+      },
+      {
+        "id": "d5x0itqTopJto0YPsugE1XrVfDRfro-XcypojGOmv5ZD7VooXqM1lnG_Sjdzla2bbrA1J2K5vvheiXZQX6GhcXeKdAXgk4sEVrNFUWOlkV_p2iVYFBZODk3ShXi4EoejT",
+        "name": "Cơ Sở 2 Đội Thanh niên vận động hiến máu Học viện Quản lý Giáo dục",
+        "address": "985 Đ. Giải Phóng, Hoàng Mai, Hà Nội"
+      }
+    ]
+  },
+  "a3b24d6a4aaab0db50c8322f": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "ia3LCNPVQnJyv2AmonGTykJxY1a4opCRQnI9K6V8m86yiWQqumJC7anUVha6Ya34RIw1HKCbvXNFiW8cv_W2XnSj2xOycJdvd3dFUZNjk_qzdlYFVpQWDoXShXi6TBOiT",
+        "name": "Lamason 10k Tô Hiệu",
+        "address": "Phố Tô Hiệu, Nghĩa Đô, Hà Nội"
+      },
+      {
+        "id": "bSccfAhDvlRgh1chn1OCnHiEbSqsU47ETIRLJLQIsOB5v3oftW7t3FO_eVObQ7LtT5I4aZ-Wkn56hrIHqZ2s2HRDgDOZbYbper5IrFxunvd7hFueqAiOnInmsUyOeCeXe",
+        "name": "Lamia Beauty Boutique",
+        "address": "104, Nhà C9, Tô Hiệu, Tập thể Nghĩa Tân, Nghĩa Đô, Hà Nội"
+      },
+      {
+        "id": "eUeeqE-2Xf9VQZxOR7WMpmK0Q2u0ZN7bZbY4Url29s9Tm0ZmunSMw1KbpbqCdBDzerUfQYJkhO1gmkVRg3uq73rDO1KCWYj7YD2kQYR0hO1hRhJJ8shKUhGO2OUmEE__E",
+        "name": "PHỞ LÂM",
+        "address": "98 Đường Tô Hiệu, Hà Đông, Hà Nội"
+      },
+      {
+        "id": "tMtipWaALrJ8ynQ-FYU5NxWOwUpypFiDLZJtOMrJP-PxRxWibqkiwg2bHbIywMnCHVKBWLLF3k9NixkpFs0ab-FTHLQU",
+        "name": "Rau sạch Hoàng Quân",
+        "address": "Hoàng Quốc Việt, Nghĩa Đô, Hà Nội"
+      },
+      {
+        "id": "bQfg6WmgSzB1uEcdvkCrCVirTEu6eZHQbbgvCbSBlURtkVwyv8uF2XW15TKWgeq_UbiYjqGu5p8B0l1gPaLuJjm2qcqh6o01EaKn79ol5iV9sk0wfvx-ZiW67RDSJHvLJ",
+        "name": "Công ty Long Lâm",
+        "address": "50 QL1A, Chương Dương, Hà Nội"
+      }
+    ]
+  },
+  "5bab69d14a47d6a574394cea": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "X2wPozCjjqhuh0yvJh2oiW61UDy8RbPwWJNtL4hoq9R6zF5KuHa7wGuBTERrir6RaMsLJx96ks9YqlA7j1SF73eTTBWgH7P35pW1fS4l5ieCpk0wfvx-ZiW67RDSJHvLJ",
+        "name": "Lãnh địa Game 3",
+        "address": "147 Lương Thế Vinh, Đại Mỗ, Hà Nội"
+      },
+      {
+        "id": "FYexeLFFqb5RmilhoiOC62qxXWKDYbHGasdOFbRJj-J9FxEY3qHOt23-zWiWLcZyyYaBKB8VnqstImTpsg36ir1OBDAKqcficZ6NVQYNzg-pmTpkVtRWTg2RGTj6DFPjD",
+        "name": "Bầu trời Game 3D",
+        "address": "189 Lương Thế Vinh, Đại Mỗ, Hà Nội"
+      },
+      {
+        "id": "PaN3lO9WVTRy1md1p1mQ-WSzLXWtWrbbf4hdoaFdjF5BIX_JuGLriHKwY1SjY5OUR7OIb6I_RcBx1YBZoHGI60fUPhSY",
+        "name": "163 Đường Lương Thế Vinh",
+        "address": "Đại Mỗ, Hà Nội"
+      },
+      {
+        "id": "q6dor3tOGd94tWosqHuZwEiRaVyyeJqoSJs3Ia9UkcRIg3YcsG61632jaVqrf4HyVYY_Fqp5t_9Pg2W4qXgW0X64Zbynep3BfblPWyBpmfB8g1yZDw-JmX6rVCSZDuLZL",
+        "name": "Quán Game",
+        "address": "177A Lương Thế Vinh, Đại Mỗ, Hà Nội"
+      },
+      {
+        "id": "n6wQfGV6EbRjgWUmmEOZn36GWzqWVbCeYL15LNsLhppjskMbqGGk7H--slMJUqfWt08xv3lxotgnh0dPo1IKC_7uBMBigCLzOer5IXJ5unvd7hFsIqAiOnnysUyOeeeXe",
+        "name": "Aoe Game",
+        "address": "177A Đường Lương Thế Vinh, Đại Mỗ, Hà Nội"
+      }
+    ]
+  },
+  "7cc80e518ede31c2fe636594": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "hxJr00Sghb5jbWGla4rzRZBOWGjOe_a5WZdUCckehbhtuEdPjHiKjESRbS_iHacwVJdyt0ochb5puu3JLjkKooHW7TEzNQImJbalfS-B5ib9sk4EfTB-ZiW67iTTJHvK7",
+        "name": "112 Nhà A5 Khu tập thể Bắc Thành Công",
+        "address": "Giảng Võ, Hà Nội"
+      },
+      {
+        "id": "TVTf0qtPueV4qW0n3FaGq0itfcOoROEDfYJXK6tTmvJ9gjVdrw677H-CZMSupV5mefm65NahTisp7aV9cqnuC4U3eNBw",
+        "name": "112 Phố Thành Công",
+        "address": "Khu tập thể Bắc Thành Công, Giảng Võ, Hà Nội"
+      },
+      {
+        "id": "3FinmgKQLFNHinIhkl-7d2iKTDqU4Sx1RIxP76R2GNNDt1AQqGqd3EKbbp2TSLNXcadh9JN36vdPDirm0lVwJcc16m52_AolCcbVDV5Vllfxwj1ADo1iFlXKnWCgDle7V",
+        "name": "Bếp Nem Bạn Hiền",
+        "address": "112A5, Khu ẩm thực, A5 Thành Công, Khu tập thể Bắc Thành Công, Giảng Võ, Hà Nội"
+      }
+    ]
+  },
+  "3bd759c93e4b64db3d808875": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "sVJkRqKPDZt9o12tvWwF_FOweIOzFWH0VaJsY7I8GMevf1aDtBRBxr-jSqKGFYsAUsdWZ7Bgg-VUmFXuPs2Es_VKxbI-1bEHbZ6NVg4NzFepOmWaTtRU-g0axTviDFDrD",
+        "name": "Khách sạn Fraser Suites Hanoi",
+        "address": "Tây Hồ, Hà Nội"
+      },
+      {
+        "id": "ZbBXYSjvqFBnqnUzt2SG30u3tENXZ4WEdsCtPrBpjttXnHEDr3e89GGlSweGEaftjpkgCbVmuFHgnHoJtmKjzmenega4YYJkYqZQRKrehnY_hkNjnBCWhhCA0SzuGEf3G",
+        "name": "Mizumi Westlake",
+        "address": "Toà B Khách Sạn Fraser Suites, 51 Đ. Xuân Diệu, Street, Tây Hồ, Hà Nội"
+      },
+      {
+        "id": "izdXvWpqjkdYr3UpbEeC-mvKRwqIhqB-aa1bI26fJjt5zvFhMpxm0zmuXQyi4GILyWKJDEaR-kvBqkLxNQ1OeimyRp02JX6uMbK5YTI5-judrlEsYrxi4jmm8QzOeGfXO",
+        "name": "Khách sạn Fraser Suites",
+        "address": "51 Đ. Xuân Diệu, Street, Tây Hồ, Hà Nội"
+      }
+    ]
+  },
+  "089577178fbb5076918ae076": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "bb5uXpBYL-02gVZypWyMyQzKeCK9G6n9QpZlOrFSn8dWy39No2Ch82u9UQCIboOHaMgprr9gTNVYyUaHv32T8V6RXhmJbZfPa69ZTY9_j3-ZqlUoZuRmfj2i9QjKPGPTP",
+        "name": "Quẩy đùi gà bảo anh",
+        "address": "Kiot 13 chợ bông đỏ, làng La Khê, Hà Đông, Hà Nội"
+      },
+      {
+        "id": "ogJ2fap2LZNwi1kIvXe23XOoUTO9X5yRfrh7MJQAstMttE5FnGWmpFa0YwK6WfzncKV2D5N7lMt1mlm1vgE06kWoQa6-WYjQcLRCVnOC4lP2UZFECcY6ElHOmWSmUA-_U",
+        "name": "Zumi House Chè - Trà Sữa - Caffe",
+        "address": "Kiôt 41+ 42, Chợ Bông Đỏ, Hà Đông, Hà Nội"
+      }
+    ]
+  },
+  "dd9fdecd4591b040e06912a0": {
+    "status": "review",
+    "reason": "Verify establishment and street address",
+    "candidates": [
+      {
+        "id": "h_G9xsmVZzRxvVoTvxj0yWaPYCi-Q6OLb5N0a7J3_kClflq6KukJGx3LLgA-Of7HkcqwpO4l-Qo5qlaJMpUNKNmiWaPy9GJcZa21ZTY-vj-Zqf0oZuRmfj2i9QjKPGPTP",
+        "name": "DanBam Đến là đón - Ăn là mê",
+        "address": "101C B1 Tô Hiệu, phường Nghĩa Tân Hà Nội Hanoi City, Khu tập thể Nghĩa Tân, Nghĩa Đô, Hà Nội"
+      }
+    ]
+  },
+  "dfa1e9470944c278b4e3aa61": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "SnH5yRJWxvIJgS0Qet5Oe20zYJGqvCbvvd4QwKKNQjdV82UBfmm2zxU-vdRCCVpHHeaA7Xq1ylf9K21Q9rW-B40yDfwubTIXdeb1_X51tnfR4h1gLqwuNnXqvUCCdCubd",
+        "name": "Cốm Vòng",
+        "address": "Ngõ 66 Dịch Vọng Hậu/2 66, Tổ 27, Cầu Giấy, Hà Nội"
+      },
+      {
+        "id": "43NEh9loe3xIgXYss4JUnGeqUB2eiXZ9m7tMNqeJZkhkIGW6p6Np5UlbTxSnuKfmtX5MW6-_a56ouVRanudV0me7YgersGnRkblPW5mZD33wg1wPr4kOq36rVLCSZ4nuZ",
+        "name": "Bún đậu Cốm Vòng",
+        "address": "24a Ng. 66/18 P. Dịch Vọng Hậu, làng Vòng, Cầu Giấy, Hà Nội"
+      },
+      {
+        "id": "-4p1WqCQeWt3jzdXu3OUdPDWPjC5c4x1d7SxFUqUpnORBoGtZkBWfkkaJmBOiY7Y6erPIL6NzkMCxiTpTlgZH2ZOxf1SRXJz4Xbx0UpBgkHJGsFUGpvmABneiXS2QB-vQ",
+        "name": "Bún Riêu Cá Trường Sa (41 Cốm Vòng, Dịch Vọng Hậu, Cầu Giấy, Hà Nội)",
+        "address": "41 Ngõ 66 Dịch Vọng Hậu, Cầu Giấy, Hà Nội"
+      },
+      {
+        "id": "-yM-UZp1R3hnhWFXnLadm3qCIkeaX7TfZLm7KLAPfZ5ntoIfMrGWg42e5chereKPSfaZhFJt4v36Sg0MVp1aG3EuFNByoDLjKfrpMWKRqmvN_gF8MrAyKmn2oVyeaDeHa",
+        "name": "Chay Happy",
+        "address": "45 cốm vòng, Ngõ 66 Dịch Vọng Hậu, Cầu Giấy, Hà Nội"
+      },
+      {
+        "id": "k6pruaV5bJlrqHIujECF_WyJQA2PeafObs1cJKBAidl0MF-7oFSN4lhLVweMRK_1X5dQFqNElfdtukRKoFSZjViWX0qOa6yLqG1fS4l55gW2piUwfvx_giW67RDS7HvLJ",
+        "name": "66/18 Cốm Vòng",
+        "address": "Cầu Giấy, Hà Nội"
+      }
+    ]
+  },
+  "7c3aff294442bc9aa6527724": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "Vgebk_l_tbllhV4Aq3mb-nG4dC6oVoOZSpVBX5x4uu9LuDBZnWmf52XfYCmdDCLsftx0t6ZWIql7pXyC-w2LrXmNDaFl_fIvTZLuxWU1rm_J-gV4NrQ2Lm3ypViabDODb",
+        "name": "Pozaa Tea Trà Sữa Đài Loan",
+        "address": "21 Ng. 285 Khuất Duy Tiến, Đại Mỗ, Hà Nội"
+      },
+      {
+        "id": "0mMRpROy-aGR10WAqoLRd32mlXjKmZZOWcI9aJqZetctH0HgvWejsAnKPMacS8baTQHJCOKVeh6SUdlKmx3aPp0DTUTk",
+        "name": "105 i1",
+        "address": "Ngõ 13 Đường Khuất Duy Tiến, Thanh Xuân, Hà Nội"
+      }
+    ]
+  },
+  "e33e0ca0ec06e2b0e6a09f92": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "HihdvG3QVoBtsWuPlk2XkXCIVTSQW77VorN3Im4FiJS6vCl0pmBN8BXX622VXZDsR9dNU5FFmNR6vEkOpmLj4nezfwmjcarNdLBGUpBSgmJB1ilUGpgb5cneiXS2QkOsH",
+        "name": "41 Ngõ 207 Bùi Xương Trạch",
+        "address": "Khương Đình, Hà Nội"
+      },
+      {
+        "id": "qX1plWKyqL5mwSFQlqWqJ4GffUxapU-rRZ6VEPqxpo_F4qVA8e6i3w0-qq11lZiDye7hQt6cMh8N-WmJbtVKZnmWqXFyRVJWrfblQW91PmfB8g1wPrw-JmX6rVCSZDuLZ",
+        "name": "10 Ngách 41/22 Khương Đình",
+        "address": "Khương Đình, Hà Nội"
+      },
+      {
+        "id": "YERyR0tM9HNjx3Y8tv6JSFOefgKrsoWZZpncMCZkypmwskw9q3WGhGCYUBiyLD4KFVqKwT7NIkdFgVMQusWCZ-lbFLwc",
+        "name": "2 Ng. 41 Đ. Khương Đình",
+        "address": "Khương Đình, Hà Nội"
+      },
+      {
+        "id": "6gBqcHvBKT5kxBx0hV6fYWehOl6D8PwWf7-iubJIHfl-siZGsHKT3DqZYa-2cKKAB2zEXqkVrfR9nFbGzN2KT2VGZDFW1F5Nny6NBRoNzg2dmmRWLtRWTTmSxg06DFPjD",
+        "name": "5",
+        "address": "Phố Bùi Xương Trạch, Ngõ 10, Ngách 207/41, Tổ 13, Khương Đình, Hà Nội"
+      },
+      {
+        "id": "YYL3hauaQJt4nXlBgky3-VWkXDG_SbLBU41YRqllmadjtnIgh06N_FTDT0G1EGfuVLRMPIC7SIR7tkgas2UrzGGbUEC7ZoHVYKWkR4V1Uzxgn4XssxOVE2K3SDi9FEv7F",
+        "name": "Siêu Thị Điện Lạnh Cũ Tùng Lâm",
+        "address": "Ngõ 207/41 P. Bùi Xương Trạch, Khương Đình, Hà Nội"
+      }
+    ]
+  },
+  "488490840723b8414b008330": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "ZE-iRztEMBdSslhFskiexVKcX2CxR_HkZJtyo4IWTupmoSyOhxXx9WiuszCzcEoKFVE9UD4OK-WB-skcAtPGw9X_ETza1SKzrZqKCVIJygutnmEAUtBSSgmWwT7A_FfnC",
+        "name": "Bánh mì B+",
+        "address": "Lô 9 - Khu nhà ở Nam Thắng, LK17 Ngõ 67 Phùng Khoang, Đại Mỗ, Hà Nội"
+      },
+      {
+        "id": "iaaVgaDmou5zdmYs11i_lkaxV1N3YbfaoYlcIKBdlW57iWY_lO6JTZXrXTDSiYl9mRrJEkqNYPsFw1FRXdHCJ6qHVPxc",
+        "name": "35 Ngõ 67 Đường Phùng Khoang",
+        "address": "Đại Mỗ, Hà Nội"
+      }
+    ]
+  },
+  "a35333c7a38bb222c4465595": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "ppq8psxoX6IJrpnk_u2iK01u4ek-7a4KJW6EkMrxliNdbM32Qo2iw1W0PfSqhe7Thq5UsBblqXeykkHYFumuvwm2rdgq0aY7SbqpcSEd6buNvioocTxyQim24RzeKHfHK",
+        "name": "Ốc Cay Hà Nội",
+        "address": "396 An Dương Vương, Lào Cai, Lào Cai"
+      },
+      {
+        "id": "cI3WplmJalN302IoW6ZYzHKMWKLRFqTcco1YJLtb7mF3tP1WlWqRQ2uKXBSmZpaRQrZA6qdchTpP00FDFpXSk7kKNOxM",
+        "name": "39a An Dương Vương",
+        "address": "Phú Xá, Phú Thượng, Hà Nội"
+      }
+    ]
+  },
+  "9921283376dfbc7f22b235b3": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "aqnYeg8PmIF5qmgVpVWXmH3cdwGyUqL5caljPqVrkN18uzIhtHy-3wyQTKS2GIbmdf5p_F7JIhJtOqFU2ngyQn2aCTTyZaIT-fLhOWphomPF9gl0OrqqIVX-qmCUOmONV",
+        "name": "Bún cá cay Hải Phòng - Gia Hân",
+        "address": "609 Trương Định, Hoàng Mai, Hà Nội"
+      },
+      {
+        "id": "ja0NaoWdkYlplE1Aqv0G382jJcU6kbIbEab5qD6dEjb9aymI01Rq_umy_eUu8f6yIc6FqQKRAlc1vyTxAvn321GTKfkinG43Eaa1bT419b2k0l0jku40baBu_QDCNGvbN",
+        "name": "Cửa hàng Điện Tử Âm Thanh Cổ",
+        "address": "609 Trương Định, Hoàng Mai, Hà Nội"
+      },
+      {
+        "id": "r3OTo3Lar3TL1TcT8oXONQJS9TB6ic55cX59wVLBYpG_liEdTgXCBe8iPSBKso6921bBfV5mgmV2TslgVRwe0vVuLZlCUceN1-LFHU5FhkXSRKFSLpweBdtEHXCyRBup1",
+        "name": "609 Trương Định",
+        "address": "609 Trương Định, Hoàng Mai, Hà Nội"
+      },
+      {
+        "id": "85emkapYgBd7qHQHjnaTwHm7Lqm7aqYmeJFdjL1Yo4Yt3unM0l16A-mejVTO2XkXpQaSYCLltb9VCMSa5uGz2w0U5bzqNbKqPeKheSohtiOEekk0evm9qiJi6RTWIbB_I",
+        "name": "Olympia Trương Định",
+        "address": "609 Trương Định, Hoàng Mai, Hà Nội"
+      },
+      {
+        "id": "q3IaO3y0vIxxijoaPkwO3knOdcjhxZ5WMp816V6AAd5d1tVwstO-TkLlwZi5cX6v10NJiWLxInel_tCpYv3q703DRXAmlXIaQcbVDV5Vllfxwj1ADowOFlXKnWCiVAu7V",
+        "name": "Sevin Office 609 Trương Định",
+        "address": "609 Ngõ Trương Định, Hoàng Mai, Hà Nội"
+      }
+    ]
+  },
+  "daaec10c50730df976a15bb8": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "gR9OxChqnVR7324krtBOa0LurTKoF0bRUfoFUqKj_u1dtun57qubqOz-5bl2qnZpQTrpMNqvJiXh43FyoqeJ8ZoFfN90",
+        "name": "HaNa Yummy",
+        "address": "Đường Phạm Văn Đồng, Đông Ngạc, Hà Nội"
+      },
+      {
+        "id": "cGC7keqhUuyZzsX0Xu2Dt0nuhZS-iY5bxRK5HIJe-jZJsfVsEk76S8XizNC24WOH7bKFpMpUEluZ4i2Egs2Kk83OcaResX44rdaND1qVtuyZwsWkwkmC7kEOwaReVBbSgdohMmuRbjlV7o0OvogS0-2yhYSiXYuHZcNRlN6UFjs1DszlVX0-0lmxwlRNLsenwcmBLBKVglu9A1mJVoXa8l16wWyGXcrToctdLHadgjZNvo0sqoHCO8HOhRxejY7TRc488Eadgs552skRQkmKS-3eIVwSkBIKSdaBfL5IF6dI",
+        "name": "567a Đường Phạm Văn Đồng",
+        "address": "Xuân Đỉnh, Hà Nội"
+      },
+      {
+        "id": "TE8LT4Vhs1V5wS8wuDyozmG2fni3P_7xYaZPC4NmlYJ7tGcgr6mF3WJqZkiAnLyAYsAFWLh6q4aNm1whtk-dVMK5diqASJ3MYaVTR6R1hexgn0ATtxOVhWK3SDiFE9v7F",
+        "name": "Công Ty Cổ Phần Đầu Tư Phát Triển Hanako Việt Nam",
+        "address": "Số 48 Phạm Văn Đồng, Đông Ngạc, Hà Nội"
+      },
+      {
+        "id": "bIJfvihwlT1v1jigJ1u_2Xahaa-gWC-zdulYHJRx5rF2o303UuHGS6Ha-SB2XWKuXdddPHK9tvJFDjEuaoViKNkKuYdWXX4rbdrJEUJJikvt3iFcEpASCknUrX6CSBenS",
+        "name": "Công ty cổ phẩn Tập đoàn Dược phẩm Hanaphaco",
+        "address": "Số 8 BT2, Khu đô thị Handi Resco, đường Phạm Văn Đồng, Cổ Nhuế, Đông Ngạc, Hà Nội"
+      }
+    ]
+  },
+  "ce31c2ed65cef0b8f791ca32": {
+    "status": "review",
+    "reason": "Verify establishment and street address",
+    "candidates": [
+      {
+        "id": "n3S6f6Kz6UF1iSlrXXGTsUSCioD4lcHSqko9dE5F_btt3cn8Mlbyi53IGdyK-YKHxco5JC5BNjNiYsX8opmOyerz5OlWhcJOT1rBGUpBgkPl1ilUGpgaAkHeiXS2QB-vQ",
+        "name": "Cơm bình dân Mai Anh",
+        "address": "54, Lô C, Ngách 6/9 Vĩnh Phúc, Khu tập thể 7.2 ha Vĩnh Phúc, Ngọc Hà, Hà Nội"
+      }
+    ]
+  },
+  "d534df864cbfa5f306e44631": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "fZYhvY1xWb9syHkzuUOg7HKuS0rxG6iOaZZDP8ZDrMhelHkBQGu9zn-RV3qOaAOKWa2kW7xHnt6_b0t2Ivm-W9cvKIAg",
+        "name": "Teen's Food 121Thukhuê",
+        "address": "Đường Thụy Khuê, Tây Hồ, Hà Nội"
+      },
+      {
+        "id": "JfHnfeObf6lynG96r1Sr3oCkYxeEDXjQVoBVpqlS49MpgKEkWqlVnbH270VyrlGsyT7tNN6pRiMh53V1eqHmA40_cNh4",
+        "name": "69 Đường Thụy Khuê",
+        "address": "Tây Hồ, Hà Nội"
+      },
+      {
+        "id": "d5N0oyFjuvhy1VpRrmOLw26iSqFQY6H7dI1KpaZfoZt5jWgWkl6x6UKyRlayYrrxQyp8ip9x4JRvPE4-uQTszG6MPRyUc7-Rd-hFUZNjs_peiXYFpQWDk1ahXi6TBOjTV",
+        "name": "Công ty cổ phần Thanh Thanh Food Việt Nam",
+        "address": "Số 18, cuối ngõ 60 Dương Khuê, Mỹ Đình, Từ Liêm, Hà Nội"
+      },
+      {
+        "id": "8oF5gymTXlZmhLojnUZgmnuDnKk_UCLeZbh8tbEOm59mt0YerWSh73-3YCSqeaLTfKdgFZp0vt1KgkIUpleH-nmENR2lDbl_y7tNWZtrm39-gVYNrQ2Lm3yNpXiabDODb",
+        "name": "XOI FOOD - Xôi Nếp Nương Chính Hiệu Số 1 - Dương Khuê",
+        "address": "Dương Khuê, Từ Liêm, Hà Nội"
+      }
+    ]
+  },
+  "d20efab6cac0429994575956": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "vKa4tpbhzuN3knZOjUOwq1qrUz69RrikXKhXSfZquYhsM32UjUGBaG4vU0uMiLRAW7tDM25HlYuPuSQVdGr4w2-UX0-0aY6CbqpcSIp6itpvR65AcvByaim1PRzeKHfHK",
+        "name": "Vinamilk - Giấc Mơ Sữa Việt",
+        "address": "Chợ Gia Lâm/Kiốt số 4 Đường Ngọc Lâm, Bồ Đề, Hà Nội"
+      },
+      {
+        "id": "ug9bJEi4wLhw-2JYs2a3uE_ZTDmzU4GGSeZxVKuR5g6r0F0-eKqRg599LdhmvDKB70FA2Wp97u4FO23Y_pw6jqkmYTxmqZpa5ffBPW5lpmYN8mVwgrw-Jq37ZVA-ZDuK1",
+        "name": "Siêu Thị Áo Dài Cường Trang",
+        "address": "C31 C32 Chợ Tuấn Dũng, Phù Đổng, Hà Nội"
+      }
+    ]
+  },
+  "1eb061a939eccd63c0873ef9": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "nQBQTlBtqHyq33gkrm6Ce2erPx6ZVJnQfoFUgahm5p55KEiX5lOVnE6DbRnHqpqdTrpMNmqriclX3Fx4qXiB4l_dNx8L",
+        "name": "The Republic",
+        "address": "Phố Quảng An, Tây Hồ, Hà Nội"
+      },
+      {
+        "id": "vHHFUaVcP7NyijJSp3aR9b7TOzVwd4n-crlAV6B2meFEpW4slV-dmWPiNYhCnds9Yf7a0KqN2zW5CjJVWkwOW3Hy0elGUWZn9cbVDV5Vllfxwj1ADowOFlblyWCiVAu7V",
+        "name": "The Republic",
+        "address": "12, Tây Hồ, Hà Nội"
+      }
+    ]
+  },
+  "b70c54b3018efce3f66a3dd3": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "K7QF1PqkMmB31H0Tu16-6Hu8SFavWdbLb4tbdqdejvJWvkdEl5qST3aMVwu5zU4orbJxls5RYlRZvszTpu3GeoEKzOASXXqCjdrJEUHCSkvt3iFcEYl-CknWgBC-SX-nS",
+        "name": "Đình Miêu Nha",
+        "address": "Ngõ 122 Do Nha, Xuân Phương, Hà Nội"
+      },
+      {
+        "id": "TXxOhYwssJ1hxXQ-Zkq0hmFKxXZNFd6XnZPxOMrJOpZxi5U4jhnKh31GwLcewGpuHVKBWcLFKgNNixkZFs7Kb-FRiLQU",
+        "name": "29 Ngõ 124",
+        "address": "Miêu Nha, Xuân Phương, Hà Nội"
+      }
+    ]
+  },
+  "84475cffe3e133aeecb6ce1d": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "bv7S5uEK4dJJpunw2zryljm_NfA6KR7HvbJRGOkVHqeJbz166NnSL_3a7fAZ_eIiPXJO4JF6om9tqQk5Nu5Nq8FzPJQ0",
+        "name": "44 Ngõ 132 Đường Thanh Bình",
+        "address": "Hà Đông, Hà Nội"
+      },
+      {
+        "id": "xrT9rcEpnGRXnmkzrGSdg3i1T2GBApaEV6RATS7hplvx7pXpEP3ZLhFSZmbgIdEv6ZJx1N7V5vN97wXEJtkuBtGC1UybPW4awYqdQRIZ2pu9jqkMQsBCWYoaGSzuGjv0R",
+        "name": "44 Ngõ 132 Thanh Bình",
+        "address": "Hà Đông, Hà Nội"
+      }
+    ]
+  },
+  "529e83ccd7849948f0046234": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "glBjgElPsBRQm5Iigyij6EmuwXIqoYIJEa8ZPx7VIjuOufEc2qXKs2sWcTzezsJ3EYKFLBnC_qzt_mG3KghSjDVKdeQOrcGaG-aJUQIJyYOtnmEcUtGYUgmWwTz-CFfnC",
+        "name": "Sông Tô Lịch",
+        "address": "Hồng Vân, Hà Nội"
+      },
+      {
+        "id": "h4fe4e5ouUpmq2QytmBWHdFa2d0KsZYSFVsEpP7Fmj9pWnXACrnam2FG2IR6udb0-UJgh7LRnqQhRnXsIt4-iZmCmewdjz4O1uadRRd93h6tiY0IRsRGXnWC1SjqHEPzH",
+        "name": "Cafe Quân cảng sông Tô Lịch",
+        "address": "Ng. 475 Đ. Nguyễn Trãi, Thanh Liệt, Hà Nội"
+      },
+      {
+        "id": "dHSOa0qTXXJxvJBWmJayY27VBBNFBr7SvHApog5dss-OoJErbLFx6XSioFdVqrbidpWtEF1i481x1qFSXnKI7ECOoR9GXOS-XdLCQUlVgkPl1iqYGXQaAkHeikC1dB-vQ",
+        "name": "Vườn Hoa. Sông Tô Lịch",
+        "address": "496 Đ. Láng, Đống Đa, Hà Nội"
+      },
+      {
+        "id": "11WXN1qkZ2mfjo0uPQClcdWJUiikZ4vkfbY9K3WpueBHiDksdl2l8XaZa1C9WrHHaqdKMaJehN5BtjAavQG1z0e2WruWtneXc6VBtxeyl_5yl1IBoQRGHc5elWiqXAOxw",
+        "name": "Miếu sông Tô Lịch",
+        "address": "Hoàng Liệt, Hà Nội"
+      },
+      {
+        "id": "i4JSIpPB5dtmlUIYsXiY3Uq3bDapD73pcd5CLqVGi9N632tZnHS1eUuBY1-l4pdqTIRWWKt0k7pM3T07q2n5h0qFSg2deYPbf7tNWZtrf_KbgV4NrQN1-qXypViabDOCb",
+        "name": "Trạm điều tiết nước Thanh Liệt",
+        "address": "sông Tô Lịch, Thanh Liệt, Hà Nội"
+      }
+    ]
+  },
+  "17e9114e37ca5694d0ac1b97": {
+    "status": "review",
+    "reason": "Verify establishment and street address",
+    "candidates": [
+      {
+        "id": "UGYKUAv9551grrE5rmyVvEt6eSS2criesYJ4G7QK4vR3hGYYnSHTj22ODRwqYWbvAf4NIErdt5tp3vlBctK-_f3-8Olly27-reb1LX51tnfR4h1gLq1CNnXqvCyCdUObd",
+        "name": "Công an phường Cửa Nam - Cơ sở 5",
+        "address": "43 P. Trần Quốc Toản, Cửa Nam, Hà Nội"
+      }
+    ]
+  },
+  "6ed199955ef029c70f21e28b": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "WwiLWYqWcXpsyFczuUS9eWnLYTGJGbnFaZZDP79EnuhfvvEgsFOOU1-8aw-9fY2K7K1ZIbxHnt5Ay0u_vm2-W9UhvIMo",
+        "name": "Số 5 Ngõ 71 Nguyễn Thị Định",
+        "address": "Yên Hòa, Hà Nội"
+      },
+      {
+        "id": "r32vQm8aqVphv1InUm_s12GjoQlaCYJ_9TYFWs3smvcaYW1JuTr6Yn37ZSh62f6HHSYVrl7YLvRF9v2fgmVOx3X6_ZAOqraXAe79JXb6fU_Z6hVoJnwmPn3itUiKfCOTf",
+        "name": "ngõ 71 Nguyễn Thị Định",
+        "address": "Yên Hòa, Hà Nội"
+      },
+      {
+        "id": "3basJe9qtn7l220YlrlKx2XtSh1iaU7bXfmcxXH2Ym-BJrVIahgmXe49sZDuvbLN-eP9JEKFg259PhkYjr1OAmibZOXqfVL7HHb9JXZ9vl_Z6hVoJqQmPn3itUiKfCOTf",
+        "name": "Cho thuê Dù che sự kiện - An Event",
+        "address": "Số 5 Ngõ 71 Nguyễn Thị Định, Yên Hòa, Hà Nội"
+      }
+    ]
+  },
+  "0d030e05dc94acb50db0906f": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "M06GKP2zT3ZgtbE_xLL5dWicS2dOmrPKB5pMT4aEhvhTsWVBfXGe62SudTdxsIGGVaFXLUuyktJjx0dEEY7Ga-VXGLAQ",
+        "name": "22 Ngõ 67 Đường Nguyễn Văn Cừ",
+        "address": "Bồ Đề, Hà Nội"
+      },
+      {
+        "id": "pkZ0b4qClh1rqVAFjGua2kfNayS9QJWJfbZlMrprgs50kyVIvUariXeSXyy9brf1V6pbFL9okuN3zEdOjB-vj1qmTE24ZazoM6pcbo16iuNIkE8cvGiaim24RzeKH6PHK",
+        "name": "22 Ngõ 67 Nguyễn Văn Cừ",
+        "address": "Bồ Đề, Hà Nội"
+      }
+    ]
+  },
+  "e3d0f83d937d57a5136ad0c1": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "XtCur1Z53KVF6JW_ebFSDqUicuQaAVOtvf6lVKd9StsdJqWAWhw-2wnirP1u755trZ4BNfYhPqsg3qF2c3HmA40-rNh4",
+        "name": "Táo Tám",
+        "address": "Phố Nam Ngư, Cửa Nam, Hà Nội"
+      },
+      {
+        "id": "U1R7ik97ULh43G0nrYJXm3rdXyatu-WGfYJXMK6tl0vlN3HVbrFOS_UuUqStff6uebrlpmahNNcqp319cqnuC4U3eNBw",
+        "name": "12 Phố Nam Ngư",
+        "address": "Cửa Nam, Hà Nội"
+      },
+      {
+        "id": "yL1NQqMLh59rWFUPjnCuj3G9eBTIQvPQa49_Abxsg8hoylFtik2hxliQJU3SKGIPLcr94PaVwh9ZormAZiW-UjWrJWjK9Q6Hxa68rWY9_j-ZqlUoZuRmfj6NoNkKPGPTP",
+        "name": "12 Nam Ngư",
+        "address": "Cửa Nam, Hà Nội"
+      },
+      {
+        "id": "uiie0bf4kUh41tgRkHCCX3ag4hGjBOpUbK3LD3VhmeKvsZQtR2OjSGyx5g5EYKB-b9SWKbpyjT9s1dEfkQeRZnDUkiWXce9zdbFhU5FHkVR0i5EHsATenvXZcoyyBBupc",
+        "name": "Cafe Hoa Lan",
+        "address": "12 Nam Ngư, Cửa Nam, Hà Nội"
+      },
+      {
+        "id": "nXlsroywCUHYdlVeqW2U7r9heyC2Ub7-2nU6H6xQhNq_ejZfmUGQ6IJ7RTy3bSWf20tFuqIKMpuSfZQmr71RCG0V44wC1UZ-SvHmcXpxKnPWGe1kKqgqMnK5-USGceOfc",
+        "name": "SMnotL House",
+        "address": "12 Nam Ngư, Cửa Nam, Hà Nội"
+      }
+    ]
+  },
+  "128f13eb495e5b9245762d43": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "2umjZnOWXG1w1GUvpVs8d5K3SzKlYtVFdYpfI6NZjtF2Uo0c0kmLp6XWhQw-h1ZFhobFHPUVbgsKg11dUou2Kc0UUitY",
+        "name": "56 Phố Nguyễn Đình Chiểu",
+        "address": "Hai Bà Trưng, Hà Nội"
+      },
+      {
+        "id": "UXKF1oJZ3X4pw1GUvpVjt8WbtilWsBnPWSNm0I6NbjtB0sGZUo2K8oXu6aRNtYZGLyrFHPUVbgsJz11dUonOK6UXWPBQ",
+        "name": "Nguyễn Đình Chiểu/56 Ngõ 24",
+        "address": "Tổ  6C, Bạch Mai, Hà Nội"
+      },
+      {
+        "id": "f1Hea3KOpEbwiV8Jv2akci-JbculdKxV9ohLV6ZapFueiEcVvWSzQ-nTUxm9ZXR0_7ZHCKOKWmuT0Fu6kAOQzRu1SULr0ebCR_7ZAVJZmlnOWjFMAoACGcdakWyu3AZZy",
+        "name": "Cửa hàng Oanh",
+        "address": "40 Nguyễn Đình Chiểu, Hai Bà Trưng, Hà Nội"
+      },
+      {
+        "id": "VIBdLcCRkfTkg33Z8sFW34xi1Q-KkUr_AXd1QZKxVhflPtUwgnESa0kmHTD2uDoGee5dukZ9n4h1TuD_fsHqVnEm4Mw-oVavxfblPW5lpmfB8g1yrDw-JmbirVK-ZDn7Z",
+        "name": "Quán bún, miến ngan Oanh",
+        "address": "58 Nguyễn Đình Chiểu, Hai Bà Trưng, Hà Nội"
+      },
+      {
+        "id": "ok5Vs1WzTyxUnEofsE6PgX7HVkBhr5F_eZTpwgk6Zm-pOZ4sjsnGYYh1eyA20FKrIYaIlLqlOocVSsLEaJaJs2lGZsA2Fj7n8Z6NVQYNzg-pmmUYVtRWTg2SxTj6DFPjD",
+        "name": "Oanh Oanh - Vải kiện Hàn Quốc",
+        "address": "17 Nguyễn Đình Chiểu, Hai Bà Trưng, Hà Nội"
+      }
+    ]
+  },
+  "9668f0bd6bc4dbf275bedc8c": {
+    "status": "review",
+    "reason": "Verify establishment and street address",
+    "candidates": [
+      {
+        "id": "W1qm_9FJfIlokl1uhBI1pWyVcJDlQH_0WbclRE6Vs9-ddkyIJQX6xjGWCjU53f6r7aMgmCIt_ov6gW3RLv2z_vpaSWQLKrUW9aKxaToyqjOVplkkauhqcjGu-QTGMG_fM",
+        "name": "30 ngõ 161 Đường Văn Bé",
+        "address": "Vĩnh Hưng, Hà Nội"
+      }
+    ]
+  },
+  "9caa2096e69328a2c7493a77": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "1q1vyW5BlWhxNZCCplWPyl2geyG-GA_-ZqpVObJRnMRtyHxOi2OizPWUUQKxR4ByW5MqT7xjbu5bykUsv0L5-8l2SXRqEipTMaKxaTox8jOVplkkauhqcjIS-QTGMG_dr",
+        "name": "Gà rán Gongfu chicken Trương Định",
+        "address": "83 Trương Định, Tương Mai, Hà Nội"
+      },
+      {
+        "id": "oVp9hXtr_b2fv7MnYW_svmFSowmvCZfXTYFWW5huj8ZOvlIar0KDz3mAUiJaZVJPHSYVSEbYLveB9v2damVOx3X6_ZAOqU63AeyZJv6Vvn_Z6XVoJqQmPn3itUiKfCOTf",
+        "name": "Gongfu chicken Trương Định",
+        "address": "83 Trương Định, Tương Mai, Hà Nội"
+      }
+    ]
+  },
+  "c144b80d430073d431454b33": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "OWei-aEWYvpho00WqX-pgmKad0GqcJziVqNVOKphrvR-skUltm-6ZGewTvmHcL5EfsSsJ7NzTYVQWZMBvhaziGqjbw6pSv_JZKBWQoD7gOCllmkUWtnCQgGeyTT2AshfA",
+        "name": "Dâu’s Kitchen",
+        "address": "101G5 P. Nguyên Hồng, Giảng Võ, Hà Nội"
+      },
+      {
+        "id": "uru-bb1bEKVzMXuU824xykWCd4ONR6LEa5RBPWlBlMi9rXe_ERqM-2uvSXJ4f4-IW6-_0I1lCnNxtyUlFvEqU91vIIgo",
+        "name": "Nhà B5",
+        "address": "Phố Thành Công, Khu tập thể Bắc Thành Công, Giảng Võ, Hà Nội"
+      }
+    ]
+  },
+  "5d7d9f6940119f5aa3da9929": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "XPK4bUBLJ0V3q6guunty_mBEugmOgat4dbs0TqP6iYp1h15roheRy3f5OX3m0u_L9dKtXCXuPr9RYunIfox6zjF-QZgigHYnvbalfS4l5ieBsk0wfvx-liTCZRG6JHrvJ",
+        "name": "Công ty cổ phần xây dựng số 1 Hà Nội",
+        "address": "6 Ngõ Gốc Đề, Tương Mai, Hà Nội"
+      },
+      {
+        "id": "oZLVcV9Om79ubGgrlU6UjVHOLVjeTWL3WbbB0IbmyBpduvypOpYup4UWNFh2tYapedK_bHZKhtmhCikocfK6P8nGMPRWtBbHDd7NFUZNjk_p2d1YFpQWDk4l0Xi6TBOjT",
+        "name": "Công Ty Cổ Phần Xây Dựng Số 1 Hà Nội Chi Nhánh 116",
+        "address": "6 Ngõ Gốc Đế, Tương Mai, Hà Nội"
+      },
+      {
+        "id": "fQUPtXsXZTlI60ylq1KjIEiGuKvGaH4sSN2Rr5hmu-NkpXaRn3q7HEi7TJyoU6fnLZN1XX6p4mcRkgWIZqUSS0nO5biCZRJWafblPVJlpmfB8g1tcrw-JmX6rVCSZDuLZ",
+        "name": "Tổng Công Ty Xây Dựng Hà Nội - Công Ty Cp Xây Dựng Số 1 Hà Nội",
+        "address": "Ngõ Gốc Đề, Tương Mai, Hà Nội"
+      },
+      {
+        "id": "creOc1qh_19rardSnQqSs6kZPtCKR0rh2QEuIVaWUil1wYdAzke-eZkc4pyyX_ahbR1-lL5OXiXYvOIhooN_kdQlDtlOoxpJbckCMVJaWZgBzU6QAoJaGAXFbuiuW1u10",
+        "name": "Đại Lý Sữa Số 3",
+        "address": "51, Đường Ngõ Gốc Đề, Hoàng Văn Thụ, Hoàng Mai, Tương Mai, Hà Nội"
+      },
+      {
+        "id": "ZZN_bKjkApNm3zxcrml53WWETh-aprficalCKVFqgsFWsnQeqHi153_dTl6xRrqNYf4FCuqxXkwBKuSJgsWTk-UyBhyOdRrn9f7tNWZtrm_J-gV4NrQ2Lm1apfCabDODb",
+        "name": "Absolut Torr Việt Nam",
+        "address": "Số nhà 10E, ngách 67 (Điện thoại: 0926 986 869 ngõ Gốc Đề, đường P. Minh Khai, Tương Mai, Hà Nội"
+      }
+    ]
+  },
+  "917a4619e335916ff9d8dfe0": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "GpSMikh85WNdrHsXpkGgjWmLhE-KGctVaKDwaIl0BkP9OglltvX-c81q9az27GozVbbBZMItukNRlyFm-NW2E6mi8VjVBbv-taKyKTlpA8oxplkkauhqcjGu-QTGMG_fM",
+        "name": "Cơm Gà Sơn La",
+        "address": "45 Ngõ 75 Hồ Tùng Mậu, Từ Liêm, Hà Nội"
+      },
+      {
+        "id": "jgfk46NwIFpz12YsplqaknV0VIm77gtlvXYHq6CgkV949l9crbCRUnTXTRAyiYpKVbrJEPqJGgcFY1FRXoXCJ6kbVPxc",
+        "name": "47 Ngõ 75 Đường Hồ Tùng Mậu",
+        "address": "Từ Liêm, Hà Nội"
+      }
+    ]
+  },
+  "6e57ef49d0a874b8a7479c2f": {
+    "status": "review",
+    "reason": "Verify establishment and street address",
+    "candidates": [
+      {
+        "id": "mwxSu3JGsIByt10bpQ6Tf-iEPQSpVt5KS6oOFJ55veepulYjS2eH76y4QiSeNRrXhfYNoIqlStft6uk4fuleo83EiY4GXeJjQf15NWZtrm_J-gV4NrbeLm3wNViabqeDb",
+        "name": "Đại lý gas Hoàng Linh",
+        "address": "44 Bùi Ngọc Dương, Bạch Mai, Hà Nội"
+      }
+    ]
+  },
+  "d33b3f69ae815b7087d26385": {
+    "status": "linked",
+    "id": "mn6e24-dnxKtl296olKQBp92cP61VaU5rntk2qJslya8TzXWswu5fZp4QgitHIMQhkl4nLUInzGvYVKYUguXO4V7mflKb4Ndv3pJ9p9vrQmFJeFqfvgmfIq17Ut-pCOQm",
+    "lat": 21.035989935000032,
+    "lng": 105.80332797600005,
+    "matchedName": "Fresh Garden",
+    "matchedAddress": "44 Nguyễn Khánh Toàn, Nghĩa Đô, Hà Nội"
+  },
+  "c808956eccb3363cc5f10d2d": {
+    "status": "review",
+    "reason": "Verify establishment and street address",
+    "candidates": [
+      {
+        "id": "S7WCgarZSwBRX1gJiGL9-UynbkOHbEv8b6SGN4ZLfcRnwlM9r2S03Ge2cY4_ZLgCYcK0t0tnjmRWmeAarMGGE3ukfkW2SA56DYqZQRIZ2hu9jnKcQsBBDhmG0ljuGEf3G",
+        "name": "Linh Ốc - Ốc Ngon 85 Nguyễn Đức Cảnh",
+        "address": "85 Nguyễn Đức Cảnh, Tương Mai, Hà Nội"
+      }
+    ]
+  },
+  "d7e4241d9f47f6123e5dcfd2": {
+    "status": "review",
+    "reason": "Verify establishment and street address",
+    "candidates": [
+      {
+        "id": "K4Vx9oUSX4NkppVh1WRysgrCmmSGT2q1e7mNPcFkKrJ7nKRHzE6rtGKdvAiFZam4Yl-kC9I1JPPFgixl-xRBcr3m5jUCBalOFYaWFR-x1QLNgn5UThWdIhWK3_jjFE0i3",
+        "name": "BÚN ĐẬU - BÚN TRỘN SAN SAN",
+        "address": "Ngh. 20/14 Đ. Hồ Tùng Mậu/6A Ng. 20 Đ. Hồ Tùng Mậu, Phú Diễn, Hà Nội"
+      }
+    ]
+  },
+  "0c04fd0c12a96dc4de395867": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "ev5YswPosKhooFdFsnCi_3yvSB2JYY2oY5huQ4N-jcNmxEyzJBb6gletVKs4S7_FfJ5ph0dNu8lWmWUAqBe7rVz1ZUCHc69jZaFXQ4GygXFkm0QDXtxeRgWazTDyBFvrB",
+        "name": "Cửa hàng bán Gạo",
+        "address": "Ngọc Thụy/81B 268, Tổ 25, Bồ Đề, Hà Nội"
+      },
+      {
+        "id": "uVlaSn2fo36o2WgifVR6-oOHWgF4CqrWrodrLnlRYOihh1IvTJuSF-6xTUVpIbJyb4Lwurs9Wj62vMFraSH6H5KzbMRk",
+        "name": "Đường Ngọc Thuỵ/101 Ngõ 268",
+        "address": "Tổ 25, Bồ Đề, Hà Nội"
+      },
+      {
+        "id": "5H4NqFcMm71y30Ihqla13X8iY4OeV7J_01w1WJxon3pNglYeqQ2Ti3yVZ1iqeMbZfN9NFKWpNspu3S0InZKuEnoLdPRmbULrDf7tNVptrk_J-gVlerXmLm3ypViabDeDb",
+        "name": "Gạo Decor",
+        "address": "372 Ngọc Thuỵ, Bồ Đề, Hà Nội"
+      },
+      {
+        "id": "uUxnfsqzgi5Dl1zmj2-OSCS8UMtqbK8YvKRD72dEvDpwyUvIpX6nT16ydchsi5EKbK1Hx2hlFpwFzlGGMjhivD16RdaKnhvV8aopY546ujhhrlEuOuBieM2m8Q86OGfU3",
+        "name": "Gạo Huyền Vy",
+        "address": "36 Ngõ 606 Ngọc Thụy, Bồ Đề, Hà Nội"
+      },
+      {
+        "id": "531BG20s1iklyvFmhjBD3ymXKYyu9QJCIbJN3KrF88olclUU3uUGDaImtQTOtoG5tcXyEOLKNryq-lo1PaUC-_6aVaxq-G5TFaKxaTox8jOVplkEauhqcjGu-STGMG_fM",
+        "name": "Gạo Sạch Nam Bình - Đại Lý Thuận Hà",
+        "address": "650 Ngọc Thuỵ, Bồ Đề, Hà Nội"
+      }
+    ]
+  },
+  "e83ba0f23735e264fdb9261c": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "zG_TippXeX6GaLk3vUZvfYaTcTK7dW3ClpJHO0R1bNaRlS6y7ObtbzIlGWw-5uPGOuKlfJV1Da9qSz09M9WtdupLOJAw",
+        "name": "161 Ngõ 158 Phố Ngọc Hà",
+        "address": "Ngọc Hà, Hà Nội"
+      },
+      {
+        "id": "8y5RqopIDmJ93WkFnEeG6X64bSOaV-XYZqYPBKtHoOBnqzA_qWuK-ky7YQWzabuZc911tiMMqO14GZKwtLtkR3uAwBWshIp-0rpMWJpqmnM5_gF8MrAyKmn2oVyeaDeHa",
+        "name": "Hanoi Home cooking class",
+        "address": "Ngọc Hà, Hà Nội"
+      },
+      {
+        "id": "UqCNJ9WtU5Z3r3gzo1dXqU6-WxycU4KfTq0xHuF9kqxOgWU7fMGyV3qSbVv2eqybUpIBpCJp7nqy_gVMFnFJItKOvOB_tf56eer5IXPdunqh7hFsIngiOnnmsUyPeCeWs",
+        "name": "Y-Cooking Center",
+        "address": "149 Ng. 173 Đ. Hoàng Hoa Thám, Ngọc Hà, Hà Nội"
+      },
+      {
+        "id": "RZtonypCsr9D705QoV48o3KSTpyVYQiKRJdGi5UGUYxVt2GOYpmwF1nb4cZ-WfAWzcpNYob5eo41F8V69lFo9jEHXd6GmWVGzaPp3k5NjBYl2k1aDpQUuoXTTXuiTBCq_",
+        "name": "Hidden hanoi cooking and tours center",
+        "address": "4a ngõ 189/113 Ng. 267/45, Ngọc Hà, Hà Nội"
+      },
+      {
+        "id": "0miWcQmn5LRrjmpSkV-scuqeTyKhWri3QEZLVaV2ipRwiGEzdJGe_miMUxhddqj9ukdfpCQ9bt5enpTiToHaJ33OIQ1OodZLGcrZAVJZmllsvjP9zoACGUwCkWyuWAe3W",
+        "name": "Rose Kitchen Cooking Class",
+        "address": "7/32, Ngh. 173/75 Đ. Hoàng Hoa Thám, Ngọc Hà, Hà Nội"
+      }
+    ]
+  },
+  "807341e93f5fe8d6aa66d097": {
+    "status": "review",
+    "reason": "Multiple candidates",
+    "candidates": [
+      {
+        "id": "ZIwUinBULJBxinp3k3HvlhOlRGema7fSc7lQOPr96nexFqW5YnUi3kGu0GjvpAOrnfKViL7xfp-ZyijMxq2rukWu1bruoZwuVp7VDV3FllfyVj1ADowOFlXKnWLSVAijV",
+        "name": "Chè Nguyễn Mạnh",
+        "address": "472 Lạc Long Quân, Tây Hồ, Hà Nội"
+      },
+      {
+        "id": "nL3zu0L3eCNuyj2MMUB722bISpS5RgHEa5RBqr1Hv_JcsGMBqn27zlqsWfO_f2k1j69ZiL5FW3NtyUlKvNyUb0VvIIgo",
+        "name": "102 Đường Lạc Long Quân",
+        "address": "Tây Hồ, Hà Nội"
+      },
+      {
+        "id": "qWySiLq1kF6IWU1LuUOq0m64Qk9quPPX4abqANGh6-mdfl8NKthyA8mm5XQi9eLb_drlRE45oiOF2lk1Jj3em43XPXTeOVTH3bEWohIh4SuFtXk0epB6YiG--RTW6H_PI",
+        "name": "Mon Chéri Café & Tea",
+        "address": "545 Đ. Lạc Long Quân, Tây Hồ, Hà Nội"
+      },
+      {
+        "id": "klGgd4q8uXdcbqBPvheA8G1BUUG-foONW5UjWa0Ziohyk3xOlHOHx2nLSU2ybYDnbWg1XbxBoYysWoQ01i0WiGl6T7iK5Rr7IaKxaTox8jOVplkkauhqcjGu-QTGMG_fM",
+        "name": "Bánh trôi tàu Chế Thòong",
+        "address": "172 Đ. Lạc Long Quân, Tây Hồ, Hà Nội"
+      },
+      {
+        "id": "u708Wg4qIEVlh2NVnpldU3h8n5CYtt0NgGZ_gLKctGdlHUW0rphcVH3eQaGx0BZ3f6RjKvZneF1RJgUGEpfkeDnqHNrmmyLpofLhOqpjxmA59gl2IrpglD3-qVeOY2CF6",
+        "name": "Bạt Che Nắng Mưa Ngoài Trời",
+        "address": "369 Đ. Lạc Long Quân, Bái Ân, Tây Hồ, Hà Nội"
+      }
+    ]
+  }
+}

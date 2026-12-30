@@ -16,7 +16,7 @@ import {
   type SearchRequest,
   type SearchResult,
 } from './types.js';
-import { canonicalAllergen, normalize } from './validation.js';
+import { allergyConflict, canonicalAllergen, normalize } from './validation.js';
 
 const labels: Record<Clarification, string> = {
   region: 'Which city or area should I search?',
@@ -35,7 +35,7 @@ const viLabels: Record<Clarification, string> = {
 const allergyWords = /\b(?:di ung|allerg(?:y|ies|ic|en))\b/;
 const allergyMarker = /(?<![\p{L}\p{N}])(?:dị ứng|di ung|allerg(?:y|ies|ic|en))(?![\p{L}\p{N}])/u;
 const allergenName =
-  /^(?:động vật có vỏ|dong vat co vo|hải sản|hai san|đậu phộng|dau phong|đậu nành|dau nanh|lúa mì|lua mi|tôm|tom|cua|cá|lạc|trứng|sữa|mè|vừng|shrimp|prawns?|crab|shellfish|seafood|peanuts?|eggs?|milk|fish|soy|wheat|sesame)(?![\p{L}\p{N}])/u;
+  /^(?:động vật thân mềm|động vật giáp xác|nhuyễn thể|giáp xác|hạnh nhân|hạt điều|óc chó|hạt cây|sữa bò|bột mì|đậu phụ|đậu tương|tree nuts?|almonds?|walnuts?|cashews?|crustaceans?|mollus[ck]s?|squid|oyster|mực|hàu|tép|ghẹ|dairy|gluten|động vật có vỏ|dong vat co vo|hải sản|hai san|đậu phộng|dau phong|đậu nành|dau nanh|lúa mì|lua mi|tôm|tom|cua|cá|lạc|trứng|sữa|mè|vừng|shrimp|prawns?|crab|shellfish|seafood|peanuts?|eggs?|milk|fish|soy|wheat|sesame)(?![\p{L}\p{N}])/u;
 
 function allergyClauses(query: string) {
   return query
@@ -53,7 +53,14 @@ function allergyClauses(query: string) {
         .replace(/^(?:với|voi|to)\s+/u, '');
       // English also permits a compound noun such as "shrimp allergy".
       const prefixName = ['allergy', 'allergies'].includes(marker[0])
-        ? allergenName.exec(part.slice(0, marker.index).trim().split(/\s+/).at(-1) ?? '')?.[0]
+        ? allergenName.exec(
+            part
+              .slice(0, marker.index)
+              .trim()
+              .match(/tree nuts?$/u)?.[0] ??
+              part.slice(0, marker.index).trim().split(/\s+/).at(-1) ??
+              '',
+          )?.[0]
         : undefined;
       const allergens = prefixName ? [canonicalAllergen(prefixName)] : [];
       let remaining = tail;
@@ -107,12 +114,7 @@ function interestMatch(record: DiscoveryRecord, interest: Interest) {
 
 function conflicts(record: DiscoveryRecord, exclusions: string[]) {
   return exclusions.some((allergen) =>
-    (record.knownAllergens ?? []).some(
-      (known) =>
-        allergen === known ||
-        (['shellfish', 'seafood'].includes(allergen) && ['shrimp', 'crab'].includes(known)) ||
-        (allergen === 'seafood' && known === 'fish'),
-    ),
+    (record.knownAllergens ?? []).some((known) => allergyConflict(known, allergen)),
   );
 }
 
@@ -492,6 +494,21 @@ export class DiscoveryService {
       ...(placesFirst ? firstCandidates : await this.livePlaces(filters, searchTerms, warnings)),
     ]);
 
+    if (exclusions.length) {
+      const conflictsFound = records.flatMap((record) => {
+        if (!record.menuAllergy || !assess(record, { ...filters, excludedAllergens: [] }).length)
+          return [];
+        const hit = record.menuAllergy.evidence.find(
+          (e) =>
+            e.confidence !== 'REVIEW' && exclusions.some((a) => allergyConflict(e.allergen, a)),
+        );
+        return hit ? [record.name + ' — ' + hit.dish + ' (' + hit.excerpt + ')'] : [];
+      });
+      if (conflictsFound.length)
+        warnings.push(
+          'Excluded for menu allergen mentions: ' + conflictsFound.slice(0, 4).join('; '),
+        );
+    }
     const recordsById = new Map(records.map((record) => [record.id, record]));
     const interests = filters.interests ?? [];
     const score = (record: SearchItem) =>

@@ -1,5 +1,22 @@
+import type { MenuAllergy } from '../../../api/src/discovery/types';
 export type PlaceSuggestion = { id: string; name: string; address: string; category: string };
-export type SelectedPlace = PlaceSuggestion & { lat: number; lng: number; source: 'Goong' };
+export type SelectedPlace = PlaceSuggestion & {
+  lat: number;
+  lng: number;
+  source: 'Goong' | 'ViVu';
+  sourceUrl?: string;
+  checkedAt?: string;
+  menuAllergy?: MenuAllergy;
+  menu?: {
+    description?: string;
+    category: string;
+    name: string;
+    price: string | null;
+    originalPrice?: string;
+  }[];
+  priceLabel?: string;
+  photo?: { url: string; credit: string };
+};
 export const categories = [
   ['attractions', 'Destination', 'DESTINATION'],
   ['local-food', 'Local food', 'FOOD'],
@@ -61,7 +78,11 @@ export async function placeDetail(id: string, signal: AbortSignal): Promise<Sele
     !suggestion(data) ||
     !detail ||
     data.id !== id ||
-    detail.source !== 'Goong' ||
+    (detail.source !== 'Goong' && detail.source !== 'ViVu') ||
+    (detail.source === 'ViVu' &&
+      (!detail.sourceUrl?.startsWith('https://') ||
+        !detail.checkedAt ||
+        (detail.menu !== undefined && !Array.isArray(detail.menu)))) ||
     typeof detail.lat !== 'number' ||
     typeof detail.lng !== 'number' ||
     !Number.isFinite(detail.lat) ||

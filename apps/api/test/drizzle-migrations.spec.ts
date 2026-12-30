@@ -77,7 +77,10 @@ integration('Drizzle adoption against disposable PostgreSQL databases', () => {
     expect(
       (await db.query("select count(*)::int as n from pg_tables where schemaname='public'")).rows[0]
         .n,
-    ).toBe(22);
+    ).toBe(23);
+    expect(
+      (await db.query("select to_regclass('public.catalog_menu_profiles') as name")).rows[0].name,
+    ).toBe('catalog_menu_profiles');
   });
   it('adopts a complete legacy schema without changing stored rows', async () => {
     await db.query(legacy);

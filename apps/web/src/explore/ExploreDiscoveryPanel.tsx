@@ -1,3 +1,5 @@
+import { MenuWarning } from '../discovery/MenuWarning';
+import { CuratedDetails } from '../map/CuratedDetails';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../api';
@@ -19,6 +21,8 @@ import {
 import './explore-panel.css';
 
 export type CatalogPlace = {
+  curated?: SelectedPlace;
+  menuAllergy?: SelectedPlace['menuAllergy'];
   id: string;
   kind: keyof typeof kinds;
   name: string;
@@ -42,6 +46,11 @@ const kinds = {
 } as const;
 
 const allergens = {
+  'tree nut': ['Tree nut allergy', 'Dị ứng hạt cây'],
+  wheat: ['Wheat allergy', 'Dị ứng lúa mì'],
+  fish: ['Fish allergy', 'Dị ứng cá'],
+  crustacean: ['Crustacean allergy', 'Dị ứng giáp xác'],
+  mollusc: ['Mollusc allergy', 'Dị ứng nhuyễn thể'],
   peanut: ['Peanut allergy', 'Dị ứng đậu phộng'],
   shellfish: ['Shellfish allergy', 'Dị ứng động vật có vỏ'],
   seafood: ['Seafood allergy', 'Dị ứng hải sản'],
@@ -501,6 +510,7 @@ export function ExploreDiscoveryPanel({
                             </span>
                           </div>
                           <h4>{place.name}</h4>
+                          <MenuWarning profile={place.menuAllergy} vi={!!language} />
                           <p className="explore-card-address">{place.address ?? place.region}</p>
                           {place.match === 'UNVERIFIED' && (
                             <p className="explore-card-warning">
@@ -658,6 +668,7 @@ export function ExploreDiscoveryPanel({
                             <span>{place.region}</span>
                           </div>
                           <h4>{place.name}</h4>
+                          <MenuWarning profile={place.menuAllergy} vi={!!language} />
                           <p className="explore-card-address">{place.address}</p>
                           {place.evidence.length > 0 && (
                             <p className="explore-card-warning">
@@ -667,10 +678,12 @@ export function ExploreDiscoveryPanel({
                                 : tx('Update date unknown', 'Chưa rõ ngày cập nhật')}
                             </p>
                           )}
-                          <p className="explore-card-warning">
-                            {tx('Ingredients / cross-contact', 'Thành phần / tiếp xúc chéo')}:{' '}
-                            {unknown}
-                          </p>
+                          {!place.menuAllergy && (
+                            <p className="explore-card-warning">
+                              {tx('Ingredients / cross-contact', 'Thành phần / tiếp xúc chéo')}:{' '}
+                              {unknown}
+                            </p>
+                          )}
                           <div className="explore-card-footer">
                             <strong className="explore-card-price">{priceLabel(place)}</strong>
                             <button
@@ -740,29 +753,37 @@ export function ExploreDiscoveryPanel({
               {goongPlace.name}
             </h2>
             <p>{goongPlace.address}</p>
-            <p>{goongPlace.category} · Goong</p>
             <p>
-              {tx(
-                'Prices, ratings and update times unavailable.',
-                'Chưa có thông tin giá, đánh giá và thời điểm cập nhật.',
-              )}
+              {goongPlace.category} · {goongPlace.source}
             </p>
+            {goongPlace.source === 'ViVu' ? (
+              <CuratedDetails place={goongPlace} vi={!!language} />
+            ) : (
+              <p>
+                {tx(
+                  'Prices, ratings and update times unavailable.',
+                  'Chưa có thông tin giá, đánh giá và thời điểm cập nhật.',
+                )}
+              </p>
+            )}
             <p>
               {tx(
-                'Ingredient and cross-contact information is unknown.',
+                'Ingredient lists may be incomplete. Confirm cross-contact with the restaurant.',
                 'Chưa rõ thông tin thành phần và tiếp xúc chéo.',
               )}
             </p>
             <PlaceContact language={language} />
-            <p>
-              <a
-                href={`https://maps.goong.io/?pid=${encodeURIComponent(goongPlace.id)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {tx('Open in Goong Maps', 'Mở trong Goong Maps')}
-              </a>
-            </p>
+            {!goongPlace.id.startsWith('vivu:') && (
+              <p>
+                <a
+                  href={`https://maps.goong.io/?pid=${encodeURIComponent(goongPlace.id)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {tx('Open in Goong Maps', 'Mở trong Goong Maps')}
+                </a>
+              </p>
+            )}
           </div>
         )}
         {selectedExample && (
@@ -838,6 +859,7 @@ function CatalogDetails({
           <p className="explore-detail-meta">
             {place.region} · {place.address}
           </p>
+          {place.curated && <CuratedDetails place={place.curated} vi={!!language} />}
           <dl className="explore-facts">
             <div>
               <dt>{tx('Indicative price', 'Giá tham khảo')}</dt>
@@ -860,15 +882,17 @@ function CatalogDetails({
               </dd>
             </div>
           </dl>
-          <div className="explore-detail-section explore-safety-box">
-            <h3>{tx('Ingredients & cross-contact', 'Thành phần & tiếp xúc chéo')}</h3>
-            <p>
-              {tx(
-                'No information available. Contact the establishment directly about dietary requirements.',
-                'Chưa có thông tin. Hãy liên hệ trực tiếp với cơ sở về yêu cầu ăn uống.',
-              )}
-            </p>
-          </div>
+          {!place.curated?.menuAllergy && (
+            <div className="explore-detail-section explore-safety-box">
+              <h3>{tx('Ingredients & cross-contact', 'Thành phần & tiếp xúc chéo')}</h3>
+              <p>
+                {tx(
+                  'No information available. Contact the establishment directly about dietary requirements.',
+                  'Chưa có thông tin. Hãy liên hệ trực tiếp với cơ sở về yêu cầu ăn uống.',
+                )}
+              </p>
+            </div>
+          )}
           <PlaceContact language={language} website={place.websiteUrl} phone={place.phone} />
           <CatalogReviews recordId={place.id} recordName={place.name} />
           <div className="explore-detail-section">
@@ -877,7 +901,9 @@ function CatalogDetails({
               <a key={source.sourceId} href={source.url} target="_blank" rel="noopener noreferrer">
                 {source.sourceId.startsWith('curated:')
                   ? tx('Official catalog source', 'Nguồn catalog chính thức')
-                  : 'Geoapify · OpenStreetMap'}
+                  : source.sourceId.startsWith('goong:') || source.sourceId.startsWith('vivu:')
+                    ? 'ViVu catalog'
+                    : 'Geoapify · OpenStreetMap'}
               </a>
             ))}
           </div>

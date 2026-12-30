@@ -1,3 +1,4 @@
+import type { CatalogDiscoveryService } from '../src/discovery/catalog-discovery.service.js';
 import { describe, expect, it, jest } from '@jest/globals';
 import { DiscoveryController } from '../src/discovery/discovery.controller.js';
 import { DiscoveryService } from '../src/discovery/discovery.service.js';
@@ -15,6 +16,48 @@ function setup(interpretation: Interpretation) {
 }
 
 describe('US019 discovery', () => {
+  it('explains a menu exclusion while keeping possible conflicts unverified', async () => {
+    const { providers } = setup({
+      intent: 'discover',
+      filters: { region: 'Hà Nội', kind: 'RESTAURANT' },
+    });
+    const records = ['DIRECT', 'REVIEW'].map((confidence, i) => ({
+      id: 'menu-' + i,
+      kind: 'RESTAURANT',
+      region: 'Hà Nội',
+      name: 'Quán ' + i,
+      evidence: [],
+      knownAllergens: i ? [] : ['shrimp'],
+      ingredientKnowledge: i ? 'UNKNOWN' : 'PARTIAL',
+      crossContactKnowledge: 'UNKNOWN',
+      menuAllergy: {
+        knownAllergens: i ? [] : ['shrimp'],
+        possibleAllergens: i ? ['shrimp'] : [],
+        ingredientKnowledge: i ? 'UNKNOWN' : 'PARTIAL',
+        crossContactKnowledge: 'UNKNOWN',
+        evidence: [
+          {
+            dish: 'Bún tôm',
+            dishIndex: 0,
+            field: 'name',
+            excerpt: 'tôm',
+            allergen: 'shrimp',
+            confidence,
+          },
+        ],
+      },
+    }));
+    const service = new DiscoveryService(providers, {
+      listEligibleForSearch: async () => records,
+    } as unknown as CatalogDiscoveryService);
+    const response = await service.search({ mode: 'natural', query: 'Tôi dị ứng hải sản.' });
+    expect(response.warnings.join(' ')).toContain('Bún tôm');
+    expect(response.items.map((item) => item.id)).not.toContain('menu-0');
+    expect(response.items).toContainEqual(
+      expect.objectContaining({ id: 'menu-1', match: 'UNVERIFIED' }),
+    );
+  });
+
   it('keeps explicit allergy exclusions and labels unknown evidence (AC01, AC02)', async () => {
     const { service } = setup({ intent: 'discover', filters: food });
     const reply = await service.search({

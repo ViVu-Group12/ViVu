@@ -48,6 +48,7 @@ databaseDescribe('PostgreSQL integration', () => {
         expect(tables).toEqual([
           'activities',
           'auth_rate_limits',
+          'catalog_menu_profiles',
           'decision_audit',
           'discovery_records',
           'expense_shares',

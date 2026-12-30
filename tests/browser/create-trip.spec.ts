@@ -558,3 +558,41 @@ test('Figma Trip form remains usable on phones and preserves a failed draft', as
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await expect(page.locator('.planner-trip-card h2')).toHaveText('A few days in Hoi An');
 });
+
+test('Trusted Hanoi restaurant keeps one map marker and its priced menu in Explore and Itinerary', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await goongFixture(page);
+  await page.unroute('**/api/v1/maps/places?*');
+  await fill(page);
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+  await openExploreSearch(page);
+  const name = 'Meat Plus Hồ Tây';
+  await page.getByRole('searchbox', { name: 'Search Vietnam places' }).fill('meat plus ho tay');
+  const card = page.locator('.vietnam-poi-results li').filter({ hasText: name });
+  await expect(card).toHaveCount(1);
+  await card.getByRole('button', { name: 'Show ' + name + ' on map' }).click();
+  await expect(page.locator('.vietnam-place-marker')).toHaveCount(1);
+  await expect(
+    page.locator('.vietnam-poi-marker[aria-label="Show Meat Plus Hồ Tây on map"]'),
+  ).toHaveCount(0);
+  await card.getByRole('button', { name: 'Details for ' + name }).click();
+  const menu = page.getByRole('region', { name: 'ViVu catalog' });
+  await menu.locator('summary').click();
+  await expect(menu).toContainText('~405.000đ');
+  await expect(menu).toContainText('Menu mentions: soy');
+  await expect(menu).toContainText('Needs review · wheat');
+  await expect(menu).toContainText('cross-contact');
+  await page.getByRole('button', { name: 'Back to results' }).click();
+  await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
+  await page.getByRole('button', { name: 'Find places on map' }).click();
+  await page.getByRole('combobox', { name: 'Search Vietnam places' }).fill('meat plus ho tay');
+  await page.getByRole('option').filter({ hasText: name }).click();
+  await menu.locator('summary').click();
+  await expect(menu).toContainText('Dẻ sườn Hoàng Đế');
+  await page.getByRole('button', { name: 'Add to day', exact: true }).click();
+  await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue(name);
+  await expect(page.locator('.itinerary-select')).toHaveCount(0);
+});

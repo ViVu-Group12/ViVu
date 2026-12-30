@@ -50,3 +50,15 @@ remain open decisions.
 ## Shared natural-language search controls
 
 The manual Explore controls and active results list are shared with [US019](../../discovery-and-external-contact/us-019-natural-language-discovery/spec.md). AI interpretation populates these controls; user edits and manual search use the same current filter values, eligibility rules and source disclosures. Destinations retains its existing interface. Verify the integrated transitions before recording application acceptance.
+
+## Trusted catalog imports (#58)
+
+For US009-AC01–AC03, import the two issue attachments as 45 source-traced Hanoi restaurant records. Support the same review process for hotels and attractions. Publish only verified locations. When a trusted record and a Goong place refer to the same establishment, return one POI in Explore and Itinerary. Prefer the trusted name, address, category, menu, prices and rights-cleared photos over Goong. Keep the stable Goong ID and position, using Goong for missing fields when available. Preserve attribution, missing evidence and existing approved Provider rules. Do not infer ratings, dietary safety or permission to reuse an image.
+
+Send uncertain, conflicting or failed lookups to manual review. Never merge by name or address alone. A verified independent place without a Goong match uses a stable ViVu ID. Keep unresolved records out of public search and detail.
+
+## Imported menu allergen evidence (#58)
+
+For US009-AC01–AC03, analyze restaurant dish names and descriptions on every trusted import. Preserve the original price, evidence text, dish, source and check date. Distinguish explicit mentions and human-reviewed evidence from uncertain candidates. Flag ambiguous terms and exact-text AI suggestions for manual review. AI has no authority to declare an ingredient present or absent. Cover peanuts, tree nuts, milk, eggs, crustaceans, molluscs, fish, soy, wheat and sesame in Vietnamese and English.
+
+Show evidence by dish on map and catalog details and summarize it on Explore cards. Exclude direct and reviewed conflicts before counts and pagination. When exclusions apply, show remaining analyzed menus only as unverified. Continue withholding catalog entries without menu evidence. Warn about incomplete ingredients and unknown kitchen cross-contact even when no conflict is detected. No menu establishes suitability for an allergy.

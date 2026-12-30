@@ -1,3 +1,5 @@
+import { allergyConflict } from './validation.js';
+import { curatedDetail } from '../maps/curated.js';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Database } from '../database.js';
 import { fold, isUuid, safePhone, safeWebsite, toIsoTimestamp } from './discovery-validation.js';
@@ -7,6 +9,7 @@ import {
   type DiscoveryRecord as NaturalDiscoveryRecord,
   type Kind,
   type PlaceType,
+  type MenuAllergy,
 } from './types.js';
 
 type Row = {
@@ -28,6 +31,7 @@ type Row = {
   provider_override?: boolean;
   service_listing_id?: string | null;
   menu_items?: unknown;
+  menu_profile?: MenuAllergy | null;
   photo_urls?: string[] | null;
 };
 
@@ -71,11 +75,13 @@ with resolved_catalog as (
       else dr.source_updated_at
     end as source_updated_at,
     dr.search_text,
+    case when sl.id is not null and pp.id is not null then null else mp.profile end as menu_profile,
     (sl.id is not null and pp.id is not null) as provider_override,
     sl.id as service_listing_id,
     sl.menu_items as menu_items,
     sl.photo_urls as photo_urls
   from discovery_records dr
+  left join catalog_menu_profiles mp on mp.provider_id=dr.provider_id and mp.source_url=dr.source_url and dr.kind='RESTAURANT'
   left join service_listings sl
     on sl.discovery_record_id = dr.id
    and sl.status = 'APPROVED'
@@ -130,10 +136,11 @@ function record(row: Row) {
     categories: row.categories,
     indicativePrice: row.indicative_price === null ? null : String(row.indicative_price),
     rating: null,
-    ingredientKnowledge: 'UNKNOWN',
+    ...(row.menu_profile ? { menuAllergy: row.menu_profile } : {}),
+    ingredientKnowledge: row.menu_profile?.ingredientKnowledge ?? 'UNKNOWN',
     crossContactKnowledge: 'UNKNOWN',
     knownIngredients: [],
-    knownAllergens: [],
+    knownAllergens: row.menu_profile?.knownAllergens ?? [],
     updatedAt,
     fetchedAt,
     freshness: 'UNKNOWN',
@@ -193,7 +200,7 @@ export class CatalogDiscoveryService {
         throw new BadRequestException('Invalid price limit.');
       add('indicative_price<=?::bigint', query.priceLimit);
     }
-    // Imported catalog data has no ingredient or cross-contact evidence. Unknown cannot be a safe match.
+    // With exclusions, only partially documented menus may appear, always unverified.
     const excludedAllergens =
       typeof query.excludedAllergens === 'string'
         ? query.excludedAllergens
@@ -201,7 +208,8 @@ export class CatalogDiscoveryService {
             .map((item) => item.trim())
             .filter(Boolean)
         : [];
-    if (excludedAllergens.length > 0) conditions.push('false');
+    if (excludedAllergens.length > 0)
+      conditions.push("menu_profile->>'ingredientKnowledge'='PARTIAL'");
     const where = conditions.join(' and ');
     // Both statements must observe one snapshot: READ COMMITTED would let a concurrent commit
     // between them change eligibility, filter fields or provenance of the page rows.
@@ -212,12 +220,13 @@ export class CatalogDiscoveryService {
         source_url: string;
         search_text: string;
         provider_override: boolean;
+        menu_profile?: MenuAllergy;
         name: string;
         region: string;
         address: string;
       }>(
         `${RESOLVED_CATALOG_CTE}
-         select id, source_url, search_text, provider_override, name, region, address
+         select id, source_url, search_text, provider_override, name, region, address, menu_profile
          from resolved_catalog
          where ${where}
          order by name collate "C", id`,
@@ -226,6 +235,12 @@ export class CatalogDiscoveryService {
       const validIds = candidates.rows
         .filter((row) => {
           if (safeWebsite(row.source_url) === null) return false;
+          if (
+            excludedAllergens.some((a) =>
+              row.menu_profile?.knownAllergens.some((k) => allergyConflict(k, a)),
+            )
+          )
+            return false;
           if (!search) return true;
           if (!row.provider_override) return row.search_text.includes(search);
           return fold(`${row.name} ${row.region} ${row.address}`).includes(search);
@@ -266,7 +281,9 @@ export class CatalogDiscoveryService {
     );
     const row = result.rows[0];
     if (!row || !safeWebsite(row.source_url)) throw new NotFoundException('Place not found.');
-    return record(row);
+    const place = record(row);
+    const curated = !row.provider_override && curatedDetail(row.provider_id.replace(/^goong:/, ''));
+    return curated ? { ...place, curated } : place;
   }
   async contacts(id: string) {
     const p = await this.detail(id);
@@ -324,7 +341,10 @@ export class CatalogDiscoveryService {
         ...(explicitTypes.length ? { providerTypes: explicitTypes } : {}),
         ...(parsedPrice !== undefined ? { priceVnd: parsedPrice } : {}),
         evidence,
-        ingredientKnowledge: 'UNKNOWN',
+        ...(row.menu_profile
+          ? { menuAllergy: row.menu_profile, knownAllergens: row.menu_profile.knownAllergens }
+          : {}),
+        ingredientKnowledge: row.menu_profile?.ingredientKnowledge ?? 'UNKNOWN',
         crossContactKnowledge: 'UNKNOWN',
       });
     }

@@ -56,6 +56,39 @@ export function normalize(value: string) {
 
 const allergenAliases = new Map(
   Object.entries({
+    'hat cay': 'tree nut',
+    'tree nuts': 'tree nut',
+    'tree nut': 'tree nut',
+    'hanh nhan': 'almond',
+    almonds: 'almond',
+    'hat dieu': 'cashew',
+    cashews: 'cashew',
+    'oc cho': 'walnut',
+    walnuts: 'walnut',
+    'giap xac': 'crustacean',
+    'dong vat giap xac': 'crustacean',
+    crustaceans: 'crustacean',
+    'dong vat than mem': 'mollusc',
+    'nhuyen the': 'mollusc',
+    molluscs: 'mollusc',
+    mollusks: 'mollusc',
+    mollusk: 'mollusc',
+    muc: 'mollusc',
+    squid: 'mollusc',
+    hau: 'mollusc',
+    oyster: 'mollusc',
+    clams: 'mollusc',
+    'dau phu': 'soy',
+    'dau tuong': 'soy',
+    soya: 'soy',
+    tofu: 'soy',
+    dairy: 'milk',
+    'bot mi': 'wheat',
+    'sua bo': 'milk',
+    'hat me': 'sesame',
+    'hat vung': 'sesame',
+    tep: 'shrimp',
+    ghe: 'crab',
     tom: 'shrimp',
     shrimp: 'shrimp',
     prawn: 'shrimp',
@@ -86,6 +119,20 @@ const allergenAliases = new Map(
     sesame: 'sesame',
   }),
 );
+
+const groups: Record<string, string[]> = {
+  shellfish: ['shrimp', 'crab', 'mollusc', 'crustacean'],
+  seafood: ['shrimp', 'crab', 'fish', 'mollusc', 'crustacean', 'shellfish'],
+  crustacean: ['shrimp', 'crab'],
+  'tree nut': ['almond', 'cashew', 'walnut'],
+  gluten: ['wheat'],
+};
+export function allergyConflict(known: string, exclusion: string) {
+  const requested = canonicalAllergen(exclusion);
+  return (
+    requested === known || (Object.hasOwn(groups, requested) && groups[requested].includes(known))
+  );
+}
 
 export function canonicalAllergen(value: string) {
   return allergenAliases.get(normalize(value)) ?? value.trim().toLowerCase();

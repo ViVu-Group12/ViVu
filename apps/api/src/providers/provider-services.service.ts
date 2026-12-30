@@ -550,11 +550,11 @@ export class ProviderServicesService {
         if (queryText.length < 2) {
           candidates = [];
         } else {
-          const result = await this.maps.search({ q: queryText, lat, lng });
+          const result = await this.maps.search({ q: queryText, lat, lng }, true);
           candidates = await Promise.all(
             result.items.slice(0, 5).map(async (item) => {
               try {
-                const detail = await this.maps!.detail(item.id);
+                const detail = await this.maps!.detail(item.id, true);
                 return {
                   placeId: item.id,
                   name: detail.name || item.name,

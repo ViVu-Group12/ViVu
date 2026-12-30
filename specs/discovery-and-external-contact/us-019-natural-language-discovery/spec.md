@@ -39,3 +39,7 @@ Users can edit the populated controls and submit a manual search. The next natur
 Keep the existing catalog and live lookup source boundaries explicit. A live result does not imply that it was saved to the catalog or establish unsupported price, rating or allergy evidence. Prevent an older response from overwriting filters or results after a later request or user edit. Show which filters produced the active results, reset pagination on a new applied search, and deduplicate the same identified place across source results. An interpretation failure retains the editable filters and manual search; it cannot silently clear constraints or label stale results as results of the failed request.
 
 Verification must cover an AI query populating visible controls, editing those controls and searching manually, preserving exclusions in a follow-up, clarification without losing resolved choices, out-of-order responses and unavailable AI with working manual search. All application acceptance for this integration remains Not Run.
+
+## Menu evidence in Trip Assistant (#58)
+
+For US019-AC01–AC03, use the same curated evidence and allergen groups as Explore. Preserve exclusions across turns. Remove known conflicts, indicate which dishes triggered exclusions, and distinguish possible menu mentions from confirmed text. All remaining results under an allergy constraint are unverified and require direct confirmation. Show menu warnings on restaurant cards, even without exclusions. Keep live results and model suggestions from certifying safety.

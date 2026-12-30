@@ -1,3 +1,4 @@
+import { curatedDetail, curatedSearch } from './curated.js';
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -67,7 +68,7 @@ export class MapsService {
   private nextRequestAt = 0;
   private pending = 0;
 
-  async search(input: Record<string, unknown>) {
+  async search(input: Record<string, unknown>, liveOnly = false) {
     const invalid = () =>
       failure(
         400,
@@ -98,6 +99,21 @@ export class MapsService {
       )
         invalid();
     }
+    if (liveOnly) return this.liveSearch(q, String(selected), input);
+    const merge = (items: Parameters<typeof curatedSearch>[4]) =>
+      curatedSearch(q, String(selected), Number(input.lat), Number(input.lng), items);
+    const local = merge([]);
+    if (local.items.length === 5) return local;
+    try {
+      const live = await this.liveSearch(q, String(selected), input);
+      return merge(live.items);
+    } catch (error) {
+      if (local.items.length && error instanceof HttpException) return local;
+      throw error;
+    }
+  }
+
+  private async liveSearch(q: string, selected: string, input: Record<string, unknown>) {
     const location = `${Number(input.lat)},${Number(input.lng)}`;
     const result = await this.request('autocomplete', {
       input: [selected === 'all' ? '' : keywords[String(selected)], q].filter(Boolean).join(' '),
@@ -127,8 +143,12 @@ export class MapsService {
     return { items, source: 'Goong' };
   }
 
-  async detail(id: string) {
+  async detail(id: string, liveOnly = false) {
     if (!validId(id)) failure(400, 'INVALID_PLACE_ID', 'Use a valid Goong place identifier.');
+    const curated = !liveOnly && curatedDetail(id);
+    if (curated) return curated;
+    if (id.startsWith('vivu:'))
+      failure(404, 'PLACE_NOT_FOUND', 'This place is no longer available.');
     const data = await this.request('detail', { place_id: id });
     if (data.status === 'ZERO_RESULTS')
       failure(404, 'PLACE_NOT_FOUND', 'This place is no longer available.');

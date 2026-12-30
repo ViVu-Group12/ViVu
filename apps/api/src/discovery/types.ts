@@ -37,7 +37,22 @@ export type Filters = {
 
 export type Evidence = { sourceId: string; url: string; title: string };
 export type Point = { lat: number; lng: number };
+export type MenuAllergy = {
+  knownAllergens: string[];
+  possibleAllergens: string[];
+  ingredientKnowledge: 'PARTIAL' | 'UNKNOWN';
+  crossContactKnowledge: 'UNKNOWN';
+  evidence: {
+    dishIndex: number;
+    dish: string;
+    field: 'name' | 'description';
+    excerpt: string;
+    allergen: string;
+    confidence: 'DIRECT' | 'REVIEW' | 'REVIEWED';
+  }[];
+};
 export type DiscoveryRecord = {
+  menuAllergy?: MenuAllergy;
   id: string;
   kind: Kind;
   name: string;

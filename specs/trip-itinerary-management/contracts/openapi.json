@@ -1033,9 +1033,9 @@
     },
     "/v1/maps/places": {
       "get": {
-        "summary": "Search live Goong places for an explicit itinerary draft",
+        "summary": "Search verified ViVu and live Goong places",
         "operationId": "us005_search_goong_places",
-        "description": "Requires a valid session. Shared fixed-minute budgets: 20 searches/account and 60 searches/IP. Account and trusted socket IP are server-derived. At most five predictions are returned; selection and lookup never mutate a trip. Category UI is disabled in this branch and does not implement US009 catalog/manual filters. Unknown query parameters are rejected.",
+        "description": "Requires a valid session. Return up to five distinct places, matching verified curated records first. Category searches use the map center. If live search fails, return available curated matches. Shared limits of 20 searches/account and 60/IP per minute apply. Unknown parameters are rejected. No Trip writes.",
         "security": [
           {
             "sessionCookie": []
@@ -1094,7 +1094,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Validated normalized Goong suggestions, possibly empty. No price/rating or freshness is invented.",
+            "description": "Curated and Goong suggestions. ViVu indicates the list contains curated results.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1115,7 +1115,8 @@
                     "source": {
                       "type": "string",
                       "enum": [
-                        "Goong"
+                        "Goong",
+                        "ViVu"
                       ]
                     }
                   }
@@ -1187,9 +1188,9 @@
     },
     "/v1/maps/places/{placeId}": {
       "get": {
-        "summary": "Resolve a Goong place before explicit selection or adding a draft",
+        "summary": "Resolve a verified curated or live Goong place",
         "operationId": "us005_get_goong_place",
-        "description": "Requires a valid session. Shared fixed-minute budgets: 60 details/account and 180 details/IP. The result is read-only external place data and does not create an activity. Provider calls share bounded per-process pacing and timeouts.",
+        "description": "Requires a valid session. Shared fixed-minute budgets: 60 details/account and 180 details/IP. The result is read-only external place data and does not create an activity. Provider calls share bounded per-process pacing and timeouts. Linked records keep the Goong ID and coordinates. Independent records use a vivu: ID. Unverified import rows cannot override live results.",
         "security": [
           {
             "sessionCookie": []
@@ -1470,6 +1471,89 @@
       }
     },
     "schemas": {
+      "MenuAllergy": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "knownAllergens",
+          "possibleAllergens",
+          "ingredientKnowledge",
+          "crossContactKnowledge",
+          "evidence"
+        ],
+        "properties": {
+          "knownAllergens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "possibleAllergens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ingredientKnowledge": {
+            "type": "string",
+            "enum": [
+              "PARTIAL",
+              "UNKNOWN"
+            ]
+          },
+          "crossContactKnowledge": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dishIndex",
+                "dish",
+                "field",
+                "excerpt",
+                "allergen",
+                "confidence"
+              ],
+              "properties": {
+                "dishIndex": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "dish": {
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string",
+                  "enum": [
+                    "name",
+                    "description"
+                  ]
+                },
+                "excerpt": {
+                  "type": "string"
+                },
+                "allergen": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "type": "string",
+                  "enum": [
+                    "DIRECT",
+                    "REVIEW",
+                    "REVIEWED"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
       "Activity": {
         "type": "object",
         "additionalProperties": false,
@@ -2051,8 +2135,69 @@
           "source": {
             "type": "string",
             "enum": [
-              "Goong"
+              "Goong",
+              "ViVu"
             ]
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date"
+          },
+          "priceLabel": {
+            "type": "string"
+          },
+          "menuAllergy": {
+            "$ref": "#/components/schemas/MenuAllergy"
+          },
+          "menu": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "category",
+                "price"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "description": {
+                  "type": "string"
+                },
+                "originalPrice": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "photo": {
+            "type": "object",
+            "required": [
+              "url",
+              "credit"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "credit": {
+                "type": "string"
+              }
+            }
           }
         }
       },

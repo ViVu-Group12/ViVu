@@ -1,0 +1,1684 @@
+{
+  "a78e2affc1f246b4b9e18f68": [
+    {
+      "dishIndex": 39,
+      "field": "name",
+      "excerpt": "riêu",
+      "allergen": "egg",
+      "dishKey": "57598a5716191345fce20f9a3beb688b"
+    },
+    {
+      "dishIndex": 39,
+      "field": "name",
+      "excerpt": "cua",
+      "allergen": "seafood",
+      "dishKey": "57598a5716191345fce20f9a3beb688b"
+    },
+    {
+      "dishIndex": 3,
+      "field": "name",
+      "excerpt": "lòng mề",
+      "allergen": "egg",
+      "dishKey": "2dfb3da3883990c09969c3644cd1e221"
+    },
+    {
+      "dishIndex": 8,
+      "field": "name",
+      "excerpt": "chiên mắm",
+      "allergen": "sesame",
+      "dishKey": "ba3f53aab4fc7fd664c359fc5bfbcff7"
+    },
+    {
+      "dishIndex": 9,
+      "field": "name",
+      "excerpt": "chiên mắm",
+      "allergen": "sesame",
+      "dishKey": "570897c729d1f3db47ea6c10acad9e5a"
+    },
+    {
+      "dishIndex": 33,
+      "field": "name",
+      "excerpt": "chiên mắm",
+      "allergen": "sesame",
+      "dishKey": "0b9a83d10b1e5427744babb9760ff38c"
+    }
+  ],
+  "7cb20c96a865a0aed0bb0537": [
+    {
+      "dishIndex": 17,
+      "field": "description",
+      "excerpt": "mì đen lạnh",
+      "allergen": "soy",
+      "dishKey": "71b1530a8f9767566cd132063221e1d4"
+    },
+    {
+      "dishIndex": 18,
+      "field": "description",
+      "excerpt": "mì tương đen",
+      "allergen": "soy",
+      "dishKey": "9907a1deb34458afc12628b47f330edd"
+    },
+    {
+      "dishIndex": 19,
+      "field": "description",
+      "excerpt": "Rose/Tomato",
+      "allergen": "soy",
+      "dishKey": "13d92d785db738d3e20cfb6ca0f98f25"
+    },
+    {
+      "dishIndex": 20,
+      "field": "description",
+      "excerpt": "bánh gạo Rose",
+      "allergen": "milk",
+      "dishKey": "a4f255baab248859e98c306e76da5d02"
+    },
+    {
+      "dishIndex": 21,
+      "field": "description",
+      "excerpt": "mì tương đen",
+      "allergen": "soy",
+      "dishKey": "32404bdc89ae0a0cc7649bbd1aeb8058"
+    },
+    {
+      "dishIndex": 22,
+      "field": "description",
+      "excerpt": "mì tương đen",
+      "allergen": "soy",
+      "dishKey": "90bae2804f064f5a3ebf78908c32de69"
+    },
+    {
+      "dishIndex": 39,
+      "field": "name",
+      "excerpt": "xúc xích",
+      "allergen": "wheat",
+      "dishKey": "094e610bf3297ff9656738e2da852100"
+    },
+    {
+      "dishIndex": 44,
+      "field": "name",
+      "excerpt": "Bánh hải sản",
+      "allergen": "wheat",
+      "dishKey": "5322708c5804b6965995415454e4ad9a"
+    },
+    {
+      "dishIndex": 46,
+      "field": "name",
+      "excerpt": "xúc xích",
+      "allergen": "wheat",
+      "dishKey": "373a0414120833418f8538f1f9a75fa3"
+    },
+    {
+      "dishIndex": 48,
+      "field": "name",
+      "excerpt": "Bulgogi",
+      "allergen": "soy",
+      "dishKey": "10003cb69ce2e1e646128302f1a40bb4"
+    }
+  ],
+  "50a8c7cc36e1d00f4e2416c3": [
+    {
+      "dishIndex": 0,
+      "field": "name",
+      "excerpt": "Kimpab",
+      "allergen": "wheat",
+      "dishKey": "d8efa8d8d943dfcc63cea80a194953b0"
+    },
+    {
+      "dishIndex": 1,
+      "field": "name",
+      "excerpt": "Khoai lang kén",
+      "allergen": "wheat",
+      "dishKey": "1f7783fc5cd72fb42884a66ac64febd6"
+    },
+    {
+      "dishIndex": 5,
+      "field": "name",
+      "excerpt": "Bánh bột lọc",
+      "allergen": "wheat",
+      "dishKey": "c37bee8e692042ba8cd62b3f840ca29d"
+    },
+    {
+      "dishIndex": 8,
+      "field": "name",
+      "excerpt": "Bánh gà",
+      "allergen": "wheat",
+      "dishKey": "217180224688e310cb3505ca9012b9ab"
+    },
+    {
+      "dishIndex": 29,
+      "field": "name",
+      "excerpt": "Xúc xích",
+      "allergen": "soy",
+      "dishKey": "bf7026c6245648bdffa876a97ad7b9cf"
+    }
+  ],
+  "e52acf24442d2ebaf4f91954": [
+    {
+      "dishIndex": 1,
+      "field": "name",
+      "excerpt": "BBQ",
+      "allergen": "milk",
+      "dishKey": "dd9cb7baefb90795ee8305155526a2c6"
+    },
+    {
+      "dishIndex": 2,
+      "field": "name",
+      "excerpt": "Bò Bằm",
+      "allergen": "milk",
+      "dishKey": "bb9ef5d13f70c98b78f88dc214edbe01"
+    },
+    {
+      "dishIndex": 5,
+      "field": "name",
+      "excerpt": "Xúc Xích",
+      "allergen": "milk",
+      "dishKey": "288452ef8b55f6df4abd712c32d6e2b2"
+    },
+    {
+      "dishIndex": 6,
+      "field": "name",
+      "excerpt": "Thập Cẩm",
+      "allergen": "milk",
+      "dishKey": "3ddce099e00f930d46af6bac5e3c2fd1"
+    },
+    {
+      "dishIndex": 7,
+      "field": "name",
+      "excerpt": "Bò Băm",
+      "allergen": "milk",
+      "dishKey": "36bc17380c246a8388bbcd3ea5ff154e"
+    },
+    {
+      "dishIndex": 9,
+      "field": "name",
+      "excerpt": "BBQ",
+      "allergen": "milk",
+      "dishKey": "d701198901c8ac4c78ffd648ce925a5b"
+    },
+    {
+      "dishIndex": 10,
+      "field": "name",
+      "excerpt": "Xúc Xích",
+      "allergen": "milk",
+      "dishKey": "0d78ed84155580d1f42c183abfc3f624"
+    },
+    {
+      "dishIndex": 11,
+      "field": "name",
+      "excerpt": "Hawail",
+      "allergen": "milk",
+      "dishKey": "425df712fbd7d9ca02d42bb0a73feb49"
+    },
+    {
+      "dishIndex": 13,
+      "field": "name",
+      "excerpt": "Bò Bằm",
+      "allergen": "milk",
+      "dishKey": "8bce2fbeb43add1ce01b9f786458e4f9"
+    },
+    {
+      "dishIndex": 15,
+      "field": "name",
+      "excerpt": "Xúc Xích",
+      "allergen": "milk",
+      "dishKey": "3ca7fbbdf9c17c92668e47466309c619"
+    }
+  ],
+  "d7f2974093597f42a6b8b521": [
+    {
+      "dishIndex": 2,
+      "field": "description",
+      "excerpt": "nem hải sản",
+      "allergen": "shellfish",
+      "dishKey": "a51f49e2f359c78bbd344930599404fd"
+    },
+    {
+      "dishIndex": 8,
+      "field": "description",
+      "excerpt": "nước chấm",
+      "allergen": "fish",
+      "dishKey": "751204e8717a9f817990890ba6ddf8da"
+    },
+    {
+      "dishIndex": 9,
+      "field": "description",
+      "excerpt": "nước chấm",
+      "allergen": "fish",
+      "dishKey": "2a2e5b443d1e32994467a03fcb7d2f03"
+    }
+  ],
+  "1efd3ae7b01487f4354993da": [
+    {
+      "dishIndex": 4,
+      "field": "name",
+      "excerpt": "Sashimi",
+      "allergen": "fish",
+      "dishKey": "0deaae97e45798ad3e4cc300345759ea"
+    },
+    {
+      "dishIndex": 4,
+      "field": "name",
+      "excerpt": "Sashimi",
+      "allergen": "seafood",
+      "dishKey": "0deaae97e45798ad3e4cc300345759ea"
+    },
+    {
+      "dishIndex": 5,
+      "field": "name",
+      "excerpt": "SET KR02",
+      "allergen": "shellfish",
+      "dishKey": "08bfe6d281b014b035f72888dd4bca6c"
+    },
+    {
+      "dishIndex": 6,
+      "field": "name",
+      "excerpt": "SET KR10",
+      "allergen": "seafood",
+      "dishKey": "c365c3be9724a005e6138b46f2bbe37b"
+    },
+    {
+      "dishIndex": 7,
+      "field": "name",
+      "excerpt": "Lá rong biển",
+      "allergen": "seafood",
+      "dishKey": "85b5f570c32e67e929e81a51b28819e9"
+    },
+    {
+      "dishIndex": 8,
+      "field": "name",
+      "excerpt": "Gà chiên (Kara age)",
+      "allergen": "wheat",
+      "dishKey": "53d00a1950710fb4966fb463ffc2a73b"
+    },
+    {
+      "dishIndex": 9,
+      "field": "name",
+      "excerpt": "Gà chiên xù (Chikin katsu)",
+      "allergen": "egg",
+      "dishKey": "c674df58432cb7d21e2176bc8c33aca7"
+    },
+    {
+      "dishIndex": 9,
+      "field": "name",
+      "excerpt": "Gà chiên xù (Chikin katsu)",
+      "allergen": "wheat",
+      "dishKey": "c674df58432cb7d21e2176bc8c33aca7"
+    },
+    {
+      "dishIndex": 10,
+      "field": "name",
+      "excerpt": "Thịt lợn chiên xù (Tonkatsu)",
+      "allergen": "egg",
+      "dishKey": "16c38b18bc5394579f2acbccdea9ea0a"
+    },
+    {
+      "dishIndex": 10,
+      "field": "name",
+      "excerpt": "Thịt lợn chiên xù (Tonkatsu)",
+      "allergen": "wheat",
+      "dishKey": "16c38b18bc5394579f2acbccdea9ea0a"
+    },
+    {
+      "dishIndex": 11,
+      "field": "name",
+      "excerpt": "Maki lươn",
+      "allergen": "seafood",
+      "dishKey": "e3ddc8aab3a1246c6af10f4f1fbbe3ae"
+    },
+    {
+      "dishIndex": 12,
+      "field": "name",
+      "excerpt": "Gunkan tôm",
+      "allergen": "seafood",
+      "dishKey": "e0b797c8f144f925ffbafa99239efefd"
+    },
+    {
+      "dishIndex": 13,
+      "field": "name",
+      "excerpt": "Gunkan tôm",
+      "allergen": "seafood",
+      "dishKey": "3b7d0f7789a8116066cd1729fe9ddf7d"
+    },
+    {
+      "dishIndex": 14,
+      "field": "name",
+      "excerpt": "soba",
+      "allergen": "egg",
+      "dishKey": "2a611b1c313c120bde3898037a0f9b9d"
+    }
+  ],
+  "e4e81468cdeb015fe7d5ce35": [
+    {
+      "dishIndex": 18,
+      "field": "name",
+      "excerpt": "Bánh quy lưỡi mèo",
+      "allergen": "egg",
+      "dishKey": "0aad03dc5efdac3c26539960af75331f"
+    }
+  ],
+  "a3b24d6a4aaab0db50c8322f": [
+    {
+      "dishIndex": 11,
+      "field": "name",
+      "excerpt": "Dưa Trâu",
+      "allergen": "tree nut",
+      "dishKey": "101fe0987c3fecda80846e7737d5bd0b"
+    }
+  ],
+  "5bab69d14a47d6a574394cea": [
+    {
+      "dishIndex": 1,
+      "field": "name",
+      "excerpt": "kho tàu",
+      "allergen": "soy",
+      "dishKey": "a4be63da4a9839c91ad5db599ce2f95f"
+    },
+    {
+      "dishIndex": 2,
+      "field": "name",
+      "excerpt": "chua ngọt",
+      "allergen": "soy",
+      "dishKey": "fec7cb91537b93d669e45333ef20c6bc"
+    },
+    {
+      "dishIndex": 3,
+      "field": "name",
+      "excerpt": "chua Ngọt",
+      "allergen": "soy",
+      "dishKey": "c4ecc7a59196be88ccab18f7f174c586"
+    },
+    {
+      "dishIndex": 11,
+      "field": "name",
+      "excerpt": "sốt KENZIN",
+      "allergen": "soy",
+      "dishKey": "25d81b1acf566eab104bebd1b54f00b1"
+    }
+  ],
+  "3bd759c93e4b64db3d808875": [
+    {
+      "dishIndex": 3,
+      "field": "name",
+      "excerpt": "Cappuccino",
+      "allergen": "milk",
+      "dishKey": "cba468c614c96145f45b5b6eacaeeab9"
+    },
+    {
+      "dishIndex": 4,
+      "field": "name",
+      "excerpt": "Cappuccino",
+      "allergen": "milk",
+      "dishKey": "9b2020dc5fc82c6083bef943de756e08"
+    },
+    {
+      "dishIndex": 5,
+      "field": "name",
+      "excerpt": "Latte",
+      "allergen": "milk",
+      "dishKey": "798473e8dec5812a4d3e69ece21693e1"
+    }
+  ],
+  "dd9fdecd4591b040e06912a0": [
+    {
+      "dishIndex": 3,
+      "field": "name",
+      "excerpt": "cốt dừa",
+      "allergen": "milk",
+      "dishKey": "2af230cdbed4d36a90653b143219b5aa"
+    },
+    {
+      "dishIndex": 16,
+      "field": "description",
+      "excerpt": "miến trộn Hàn Quốc",
+      "allergen": "egg",
+      "dishKey": "dc51fd372e8360b220b103ae7710d5d5"
+    }
+  ],
+  "089577178fbb5076918ae076": [
+    {
+      "dishIndex": 0,
+      "field": "description",
+      "excerpt": "Sợi bánh tươi",
+      "allergen": "wheat",
+      "dishKey": "a87e26a6be0480f41c4faa647b3ff770"
+    },
+    {
+      "dishIndex": 2,
+      "field": "name",
+      "excerpt": "Bánh giò",
+      "allergen": "wheat",
+      "dishKey": "a60924f7b293e607e0ebe42517e54d50"
+    },
+    {
+      "dishIndex": 3,
+      "field": "description",
+      "excerpt": "Sợi bún tươi",
+      "allergen": "wheat",
+      "dishKey": "293acefb1fe402906dc04c227dc17f8d"
+    },
+    {
+      "dishIndex": 5,
+      "field": "name",
+      "excerpt": "Miến",
+      "allergen": "wheat",
+      "dishKey": "bf55b498d9e2ecddb6ddd92f372ae11a"
+    }
+  ],
+  "e33e0ca0ec06e2b0e6a09f92": [
+    {
+      "dishIndex": 1,
+      "field": "description",
+      "excerpt": "tương ớt",
+      "allergen": "soy",
+      "dishKey": "69f6816c309878c3d2cdb6620b37410e"
+    }
+  ],
+  "7c3aff294442bc9aa6527724": [
+    {
+      "dishIndex": 19,
+      "field": "name",
+      "excerpt": "MATCHA ĐẬU ĐỎ",
+      "allergen": "tree nut",
+      "dishKey": "7fad4f3c1637d131a9e7c6e7d343181b"
+    },
+    {
+      "dishIndex": 20,
+      "field": "name",
+      "excerpt": "TRÀ SỮA ĐẬU ĐỎ",
+      "allergen": "tree nut",
+      "dishKey": "ad16cbbbb5696bbd8dfc9dd45b381955"
+    }
+  ],
+  "dfa1e9470944c278b4e3aa61": [
+    {
+      "dishIndex": 3,
+      "field": "name",
+      "excerpt": "Chè thái mít",
+      "allergen": "milk",
+      "dishKey": "7e18227bc8934c20e1dcad7b09c7e2f1"
+    },
+    {
+      "dishIndex": 6,
+      "field": "name",
+      "excerpt": "Chè thái caramen",
+      "allergen": "milk",
+      "dishKey": "358d4ee0f85c45f1934afb07e1c7e1ac"
+    },
+    {
+      "dishIndex": 7,
+      "field": "name",
+      "excerpt": "Chè Thái Sữa Dừa",
+      "allergen": "milk",
+      "dishKey": "ac71cf8dcb55c42138df4ad4bf88945b"
+    },
+    {
+      "dishIndex": 8,
+      "field": "name",
+      "excerpt": "Chè Thái Khoai Dẻo",
+      "allergen": "milk",
+      "dishKey": "f340ebf921b81f260b3c62d0a5879d81"
+    },
+    {
+      "dishIndex": 10,
+      "field": "name",
+      "excerpt": "Chè Thái Caramen",
+      "allergen": "milk",
+      "dishKey": "b814439061e57d16afd9dac9b8e9ecf5"
+    },
+    {
+      "dishIndex": 11,
+      "field": "name",
+      "excerpt": "Chè Thập Cẩm",
+      "allergen": "milk",
+      "dishKey": "d1a51ea9ff2d14879232a3d9375cd6c1"
+    }
+  ],
+  "a35333c7a38bb222c4465595": [
+    {
+      "dishIndex": 1,
+      "field": "name",
+      "excerpt": "Gà Chiên Mắm Tỏi",
+      "allergen": "wheat",
+      "dishKey": "3f61ad4c76501b9fa3598b2f8ce147b0"
+    }
+  ],
+  "488490840723b8414b008330": [
+    {
+      "dishIndex": 0,
+      "field": "description",
+      "excerpt": "xá xíu",
+      "allergen": "fish",
+      "dishKey": "f49940871a79c213165f2b07635158c2"
+    },
+    {
+      "dishIndex": 1,
+      "field": "description",
+      "excerpt": "dăm bông",
+      "allergen": "fish",
+      "dishKey": "f2c6c243c947d59569d854b8dab0817f"
+    },
+    {
+      "dishIndex": 2,
+      "field": "description",
+      "excerpt": "Dăm Bông",
+      "allergen": "fish",
+      "dishKey": "64b2229e0781591026d5ce1560a9dfc9"
+    },
+    {
+      "dishIndex": 2,
+      "field": "description",
+      "excerpt": "Thịt xá xíu",
+      "allergen": "fish",
+      "dishKey": "64b2229e0781591026d5ce1560a9dfc9"
+    },
+    {
+      "dishIndex": 15,
+      "field": "description",
+      "excerpt": "xá xíu",
+      "allergen": "fish",
+      "dishKey": "127ccb7767c25dcc8c67409c8c835f40"
+    },
+    {
+      "dishIndex": 15,
+      "field": "description",
+      "excerpt": "xúc xích tỏi xông khói",
+      "allergen": "fish",
+      "dishKey": "127ccb7767c25dcc8c67409c8c835f40"
+    },
+    {
+      "dishIndex": 15,
+      "field": "description",
+      "excerpt": "dăm bông giò tai",
+      "allergen": "fish",
+      "dishKey": "127ccb7767c25dcc8c67409c8c835f40"
+    }
+  ],
+  "9921283376dfbc7f22b235b3": [
+    {
+      "dishIndex": 9,
+      "field": "description",
+      "excerpt": "tôm",
+      "allergen": "shellfish",
+      "dishKey": "a201dd449f14fdf8877e1a19de90561c"
+    },
+    {
+      "dishIndex": 9,
+      "field": "description",
+      "excerpt": "bề bề",
+      "allergen": "shellfish",
+      "dishKey": "a201dd449f14fdf8877e1a19de90561c"
+    },
+    {
+      "dishIndex": 11,
+      "field": "description",
+      "excerpt": "tôm",
+      "allergen": "shellfish",
+      "dishKey": "7323c6f2b0c83456ade8d6870ce1211c"
+    },
+    {
+      "dishIndex": 11,
+      "field": "description",
+      "excerpt": "bề bề",
+      "allergen": "shellfish",
+      "dishKey": "7323c6f2b0c83456ade8d6870ce1211c"
+    },
+    {
+      "dishIndex": 14,
+      "field": "description",
+      "excerpt": "tôm",
+      "allergen": "shellfish",
+      "dishKey": "a273995c09455b3256d5d78fc10bb661"
+    },
+    {
+      "dishIndex": 14,
+      "field": "description",
+      "excerpt": "bề bề",
+      "allergen": "shellfish",
+      "dishKey": "a273995c09455b3256d5d78fc10bb661"
+    }
+  ],
+  "daaec10c50730df976a15bb8": [
+    {
+      "dishIndex": 17,
+      "field": "description",
+      "excerpt": "tan chảy",
+      "allergen": "soy",
+      "dishKey": "492e4a23d24ff32f32f7f6babf0370ae"
+    }
+  ],
+  "ce31c2ed65cef0b8f791ca32": [
+    {
+      "dishIndex": 3,
+      "field": "description",
+      "excerpt": "cốt dừa",
+      "allergen": "tree nut",
+      "dishKey": "b235116674a469ee85465a88ee00e37f"
+    },
+    {
+      "dishIndex": 4,
+      "field": "description",
+      "excerpt": "chả lá lốt",
+      "allergen": "tree nut",
+      "dishKey": "185449d6d3de80075e9d81a3d3995dc2"
+    },
+    {
+      "dishIndex": 5,
+      "field": "description",
+      "excerpt": "cốt dừa",
+      "allergen": "tree nut",
+      "dishKey": "73f4f13b0d44f99463d2a75e675c1812"
+    },
+    {
+      "dishIndex": 9,
+      "field": "name",
+      "excerpt": "hạt chia",
+      "allergen": "seafood",
+      "dishKey": "218aa75955a1eedaddae0fadd990f1a7"
+    },
+    {
+      "dishIndex": 16,
+      "field": "description",
+      "excerpt": "Nhiều chân châu",
+      "allergen": "seafood",
+      "dishKey": "969bfd6bcb631aeaa31584058813c9c1"
+    },
+    {
+      "dishIndex": 17,
+      "field": "name",
+      "excerpt": "chân châu",
+      "allergen": "seafood",
+      "dishKey": "6482319043e16fe1c482811748b94252"
+    },
+    {
+      "dishIndex": 9,
+      "field": "name",
+      "excerpt": "chân châu giòn",
+      "allergen": "seafood",
+      "dishKey": "218aa75955a1eedaddae0fadd990f1a7"
+    },
+    {
+      "dishIndex": 13,
+      "field": "name",
+      "excerpt": "chân châu giòn",
+      "allergen": "seafood",
+      "dishKey": "85fc720cea066fe272fc8ac20ebc3987"
+    },
+    {
+      "dishIndex": 16,
+      "field": "name",
+      "excerpt": "chân vị dau",
+      "allergen": "seafood",
+      "dishKey": "969bfd6bcb631aeaa31584058813c9c1"
+    },
+    {
+      "dishIndex": 17,
+      "field": "name",
+      "excerpt": "chân châu",
+      "allergen": "seafood",
+      "dishKey": "6482319043e16fe1c482811748b94252"
+    }
+  ],
+  "d20efab6cac0429994575956": [
+    {
+      "dishIndex": 3,
+      "field": "name",
+      "excerpt": "Bánh mì thịt xiên",
+      "allergen": "sesame",
+      "dishKey": "6b2f40f4bb17ce2868aeca9d9f8cfe4a"
+    },
+    {
+      "dishIndex": 4,
+      "field": "name",
+      "excerpt": "Bánh mì thịt xiên",
+      "allergen": "sesame",
+      "dishKey": "25af2f0cc09ab9588d9154cd6692d68b"
+    },
+    {
+      "dishIndex": 6,
+      "field": "name",
+      "excerpt": "Bánh mì xúc xích",
+      "allergen": "sesame",
+      "dishKey": "9f6b6a2a7b200f3d21d392a77462c7af"
+    },
+    {
+      "dishIndex": 7,
+      "field": "name",
+      "excerpt": "Bánh mì xúc xích",
+      "allergen": "sesame",
+      "dishKey": "abb653843239392f6a0b6863f831352b"
+    }
+  ],
+  "1eb061a939eccd63c0873ef9": [
+    {
+      "dishIndex": 37,
+      "field": "name",
+      "excerpt": "Roasted Salmon & Asparagus Salad",
+      "allergen": "almond",
+      "dishKey": "0224f90a0fb88c45b45c6df4df4393ee"
+    },
+    {
+      "dishIndex": 50,
+      "field": "description",
+      "excerpt": "Vanilla/Chocolate/Coffee/Banana",
+      "allergen": "milk",
+      "dishKey": "5a5fad2ea229dac7032528eb2fedcbbd"
+    },
+    {
+      "dishIndex": 1,
+      "field": "name",
+      "excerpt": "Chicken parmigiana",
+      "allergen": "wheat",
+      "dishKey": "21eee9eb9ede92038ba31e2f8a84a0d0"
+    },
+    {
+      "dishIndex": 1,
+      "field": "description",
+      "excerpt": "mozzarella",
+      "allergen": "milk",
+      "dishKey": "21eee9eb9ede92038ba31e2f8a84a0d0"
+    },
+    {
+      "dishIndex": 3,
+      "field": "description",
+      "excerpt": "Honey Mustard",
+      "allergen": "milk",
+      "dishKey": "b55f465f68e07dea090457b66b4d0332"
+    },
+    {
+      "dishIndex": 4,
+      "field": "description",
+      "excerpt": "tzatziki",
+      "allergen": "milk",
+      "dishKey": "81dae3f69b482831e41edeca1f3120f0"
+    },
+    {
+      "dishIndex": 5,
+      "field": "name",
+      "excerpt": "Chicken Tacos",
+      "allergen": "wheat",
+      "dishKey": "6703d0c65c5ba6fac39f526e2bfc7f01"
+    },
+    {
+      "dishIndex": 6,
+      "field": "name",
+      "excerpt": "Hunter Chicken",
+      "allergen": "soy",
+      "dishKey": "27ee936f8b75241a37a92ed57204eec3"
+    },
+    {
+      "dishIndex": 6,
+      "field": "name",
+      "excerpt": "Hunter Chicken",
+      "allergen": "milk",
+      "dishKey": "27ee936f8b75241a37a92ed57204eec3"
+    },
+    {
+      "dishIndex": 7,
+      "field": "name",
+      "excerpt": "Banger & Mash",
+      "allergen": "wheat",
+      "dishKey": "f75e61bc281e0ed92e1a3d1cd6b8f234"
+    },
+    {
+      "dishIndex": 7,
+      "field": "name",
+      "excerpt": "Banger & Mash",
+      "allergen": "soy",
+      "dishKey": "f75e61bc281e0ed92e1a3d1cd6b8f234"
+    },
+    {
+      "dishIndex": 10,
+      "field": "name",
+      "excerpt": "Katsu Burger",
+      "allergen": "wheat",
+      "dishKey": "321d2f1b403edd30e69d9703808d9cc8"
+    },
+    {
+      "dishIndex": 10,
+      "field": "name",
+      "excerpt": "Katsu Burger",
+      "allergen": "soy",
+      "dishKey": "321d2f1b403edd30e69d9703808d9cc8"
+    },
+    {
+      "dishIndex": 13,
+      "field": "name",
+      "excerpt": "Veggie Burger",
+      "allergen": "soy",
+      "dishKey": "cec369efeac7e73235540abb53eb2ca2"
+    },
+    {
+      "dishIndex": 14,
+      "field": "name",
+      "excerpt": "Republic Burger",
+      "allergen": "soy",
+      "dishKey": "b0d4c79a9284889a49acc26bdda556c1"
+    },
+    {
+      "dishIndex": 15,
+      "field": "name",
+      "excerpt": "Chicken Caesar Wrap",
+      "allergen": "egg",
+      "dishKey": "4e99af0514f9a5bfa582f7c774dd4a7d"
+    },
+    {
+      "dishIndex": 16,
+      "field": "description",
+      "excerpt": "sour cream",
+      "allergen": "egg",
+      "dishKey": "487a17c3812d1dfef6d3fc18b704c5a2"
+    },
+    {
+      "dishIndex": 17,
+      "field": "name",
+      "excerpt": "The Sheperd",
+      "allergen": "wheat",
+      "dishKey": "8b3287d962be7dbc7d00c260666dddaf"
+    },
+    {
+      "dishIndex": 18,
+      "field": "name",
+      "excerpt": "Hot Choco Fudge Sundae",
+      "allergen": "milk",
+      "dishKey": "f5003b060160a9d69d4dfad84755eeea"
+    },
+    {
+      "dishIndex": 21,
+      "field": "name",
+      "excerpt": "Mango Mousse",
+      "allergen": "milk",
+      "dishKey": "59549844fb79323304b0c3714ddc1b48"
+    },
+    {
+      "dishIndex": 23,
+      "field": "name",
+      "excerpt": "Chicken Wings (6pcs)",
+      "allergen": "soy",
+      "dishKey": "809c8aad37b05cb6cfdf14ed4e115ea7"
+    },
+    {
+      "dishIndex": 24,
+      "field": "description",
+      "excerpt": "Beef chili",
+      "allergen": "milk",
+      "dishKey": "5a5302cb5f0fde9012b68eb925010c70"
+    },
+    {
+      "dishIndex": 24,
+      "field": "description",
+      "excerpt": "bean chilli",
+      "allergen": "soy",
+      "dishKey": "5a5302cb5f0fde9012b68eb925010c70"
+    },
+    {
+      "dishIndex": 24,
+      "field": "description",
+      "excerpt": "spicy chicken",
+      "allergen": "wheat",
+      "dishKey": "5a5302cb5f0fde9012b68eb925010c70"
+    },
+    {
+      "dishIndex": 26,
+      "field": "name",
+      "excerpt": "Flat Bread Pizza",
+      "allergen": "milk",
+      "dishKey": "36d56cb4501dfb9ba3f718777917932c"
+    },
+    {
+      "dishIndex": 27,
+      "field": "description",
+      "excerpt": "breads",
+      "allergen": "wheat",
+      "dishKey": "cefd0cece33561e2a5dcebf96757dc42"
+    },
+    {
+      "dishIndex": 27,
+      "field": "description",
+      "excerpt": "cheeses",
+      "allergen": "milk",
+      "dishKey": "cefd0cece33561e2a5dcebf96757dc42"
+    },
+    {
+      "dishIndex": 29,
+      "field": "name",
+      "excerpt": "Spaghetti Bolognese",
+      "allergen": "milk",
+      "dishKey": "f1a67dc37dd2b184efb8b6eaf62d61ba"
+    },
+    {
+      "dishIndex": 30,
+      "field": "name",
+      "excerpt": "Spaghetti Carbonara",
+      "allergen": "egg",
+      "dishKey": "2f7f00b2c517caa79717a31d0cea3667"
+    },
+    {
+      "dishIndex": 31,
+      "field": "name",
+      "excerpt": "Lasagna",
+      "allergen": "egg",
+      "dishKey": "9cc6397dc4bf892c5fed841bbfb9c14b"
+    },
+    {
+      "dishIndex": 32,
+      "field": "name",
+      "excerpt": "Fortune Fettucine",
+      "allergen": "egg",
+      "dishKey": "2e38bb943da7d9e1d695dc689eef9397"
+    },
+    {
+      "dishIndex": 33,
+      "field": "name",
+      "excerpt": "Basil Pesto Fettucine",
+      "allergen": "milk",
+      "dishKey": "2a3961844b1b376b0f7da1a05aca2ec9"
+    },
+    {
+      "dishIndex": 34,
+      "field": "name",
+      "excerpt": "Chicken Caesar Salad",
+      "allergen": "egg",
+      "dishKey": "0ba85739cb4e922e81b38a3939222f25"
+    }
+  ],
+  "17e9114e37ca5694d0ac1b97": [
+    {
+      "dishIndex": 0,
+      "field": "name",
+      "excerpt": "cốt dừa",
+      "allergen": "mollusc",
+      "dishKey": "a1941606a9d9eb49f16310edd57fdb8a"
+    },
+    {
+      "dishIndex": 19,
+      "field": "description",
+      "excerpt": "trân châu nhân dừa",
+      "allergen": "tree nut",
+      "dishKey": "74176a223e518db0c346b472ab88da4d"
+    },
+    {
+      "dishIndex": 20,
+      "field": "description",
+      "excerpt": "trân châu nhân dừa",
+      "allergen": "tree nut",
+      "dishKey": "164f014051920e8b526ff955832597ba"
+    },
+    {
+      "dishIndex": 22,
+      "field": "description",
+      "excerpt": "trân châu nhân dừa",
+      "allergen": "tree nut",
+      "dishKey": "03b13865e0a71fb8543b44cd85074f14"
+    }
+  ],
+  "6ed199955ef029c70f21e28b": [
+    {
+      "dishIndex": 0,
+      "field": "description",
+      "excerpt": "canh chua",
+      "allergen": "seafood",
+      "dishKey": "6b0169aab066a60209af964768d62985"
+    },
+    {
+      "dishIndex": 1,
+      "field": "description",
+      "excerpt": "canh chua thịt",
+      "allergen": "seafood",
+      "dishKey": "297251b10e0bf1358fb07a769c40ab84"
+    },
+    {
+      "dishIndex": 4,
+      "field": "description",
+      "excerpt": "canh chua",
+      "allergen": "seafood",
+      "dishKey": "3b86bf0b5cba8e1071af891406295a9e"
+    },
+    {
+      "dishIndex": 13,
+      "field": "description",
+      "excerpt": "canh chua thịt",
+      "allergen": "seafood",
+      "dishKey": "9c3b3a4a0fc9af6076a7708fde96ef13"
+    },
+    {
+      "dishIndex": 14,
+      "field": "description",
+      "excerpt": "canh chua thịt",
+      "allergen": "seafood",
+      "dishKey": "cae68fd6bf97f9723108f49b7aec2fa5"
+    }
+  ],
+  "0d030e05dc94acb50db0906f": [
+    {
+      "dishIndex": 38,
+      "field": "name",
+      "excerpt": "Dừa khô",
+      "allergen": "cashew",
+      "dishKey": "ea59b48ff4ca58b2fbed221006bef2f0"
+    },
+    {
+      "dishIndex": 42,
+      "field": "name",
+      "excerpt": "Nestea",
+      "allergen": "soy",
+      "dishKey": "a44fd0ee0a01d1fb2ef74038061d3633"
+    },
+    {
+      "dishIndex": 57,
+      "field": "description",
+      "excerpt": "Pepsico",
+      "allergen": "soy",
+      "dishKey": "c51659d6d908e4704d5dbbef218a0775"
+    },
+    {
+      "dishIndex": 58,
+      "field": "description",
+      "excerpt": "Pepsico",
+      "allergen": "soy",
+      "dishKey": "ea27c7d5f2f48e054488eb29df0d27bf"
+    },
+    {
+      "dishIndex": 18,
+      "field": "description",
+      "excerpt": "6 tôm hình",
+      "allergen": "fish",
+      "dishKey": "e06d5b6e52fb7c311fb17655f2b9f482"
+    },
+    {
+      "dishIndex": 18,
+      "field": "name",
+      "excerpt": "Mực Xoắn",
+      "allergen": "shellfish",
+      "dishKey": "e06d5b6e52fb7c311fb17655f2b9f482"
+    },
+    {
+      "dishIndex": 21,
+      "field": "description",
+      "excerpt": "7 viên tôm",
+      "allergen": "fish",
+      "dishKey": "d7e8f47ef00c289e6f1fb2fe9e1c12ec"
+    },
+    {
+      "dishIndex": 23,
+      "field": "name",
+      "excerpt": "trứng muối",
+      "allergen": "fish",
+      "dishKey": "a182f3a7ae47e01eaeb1b11635bb28ab"
+    },
+    {
+      "dishIndex": 30,
+      "field": "name",
+      "excerpt": "xíu mại",
+      "allergen": "fish",
+      "dishKey": "ca2260d128908e9c91a9991feb59056c"
+    }
+  ],
+  "e3d0f83d937d57a5136ad0c1": [
+    {
+      "dishIndex": 2,
+      "field": "name",
+      "excerpt": "Nem Hà nội",
+      "allergen": "egg",
+      "dishKey": "a44e25180ebb016a9294d13e3378c2dd"
+    },
+    {
+      "dishIndex": 3,
+      "field": "name",
+      "excerpt": "Bún chả",
+      "allergen": "egg",
+      "dishKey": "4b1b7c62fc0347500f1a693f37471bb4"
+    },
+    {
+      "dishIndex": 4,
+      "field": "name",
+      "excerpt": "Bún nem",
+      "allergen": "egg",
+      "dishKey": "7bd94dba05a42babc41a3d1cfed9cd36"
+    },
+    {
+      "dishIndex": 7,
+      "field": "name",
+      "excerpt": "Phở cuốn",
+      "allergen": "wheat",
+      "dishKey": "278b257769efba3a9ca3a27da77355d2"
+    },
+    {
+      "dishIndex": 8,
+      "field": "name",
+      "excerpt": "Miến xào",
+      "allergen": "wheat",
+      "dishKey": "8a0869bb79e298f880abf8eb7d19812c"
+    },
+    {
+      "dishIndex": 10,
+      "field": "name",
+      "excerpt": "Ngộ kho tiêu",
+      "allergen": "fish",
+      "dishKey": "1019871f05d6be1bd7fb59d43ffeb9cb"
+    }
+  ],
+  "9668f0bd6bc4dbf275bedc8c": [
+    {
+      "dishIndex": 36,
+      "field": "description",
+      "excerpt": "tẩm một lớp bột mỏng",
+      "allergen": "wheat",
+      "dishKey": "9627c8e5291ebc63690605f02ce7604e"
+    },
+    {
+      "dishIndex": 37,
+      "field": "description",
+      "excerpt": "tẩm một lớp bột mỏng",
+      "allergen": "wheat",
+      "dishKey": "8808621d43d9ea7a13131aee6bc0675e"
+    },
+    {
+      "dishIndex": 2,
+      "field": "name",
+      "excerpt": "Phoomai",
+      "allergen": "milk",
+      "dishKey": "92c0344fdf3f84367ff0471b4885f517"
+    },
+    {
+      "dishIndex": 8,
+      "field": "name",
+      "excerpt": "xúc xíc",
+      "allergen": "wheat",
+      "dishKey": "f75efbc236829c1f5400566e8fe276f6"
+    },
+    {
+      "dishIndex": 11,
+      "field": "name",
+      "excerpt": "rán",
+      "allergen": "wheat",
+      "dishKey": "a4d92adf30115e7e5b276bc26822170c"
+    },
+    {
+      "dishIndex": 13,
+      "field": "description",
+      "excerpt": "Ngô chiên thơm ngon",
+      "allergen": "wheat",
+      "dishKey": "877b7eb261ff294e7f6185048cd558f5"
+    },
+    {
+      "dishIndex": 16,
+      "field": "name",
+      "excerpt": "hoa tiêu",
+      "allergen": "soy",
+      "dishKey": "6a8ede02374a4a772ab84296a6931c47"
+    },
+    {
+      "dishIndex": 17,
+      "field": "name",
+      "excerpt": "hoa tiêu",
+      "allergen": "soy",
+      "dishKey": "7d1fd7917203ce7551cfef02ec5d8b26"
+    },
+    {
+      "dishIndex": 25,
+      "field": "name",
+      "excerpt": "non",
+      "allergen": "wheat",
+      "dishKey": "be3b3f45b38a2d5e998d5b53c7da6bba"
+    },
+    {
+      "dishIndex": 27,
+      "field": "name",
+      "excerpt": "lắc",
+      "allergen": "milk",
+      "dishKey": "30e820a43eb97c87f9ccf57200e3615d"
+    },
+    {
+      "dishIndex": 28,
+      "field": "name",
+      "excerpt": "Bánh Gà",
+      "allergen": "wheat",
+      "dishKey": "33b62de2c60d72c8ced58e576b45a538"
+    },
+    {
+      "dishIndex": 30,
+      "field": "name",
+      "excerpt": "lắc",
+      "allergen": "milk",
+      "dishKey": "da438630dfdebff97f6514f294f6bd3f"
+    },
+    {
+      "dishIndex": 32,
+      "field": "name",
+      "excerpt": "Xúc xíc",
+      "allergen": "wheat",
+      "dishKey": "0cc17318372009e88b02cf3435e3a78f"
+    }
+  ],
+  "9caa2096e69328a2c7493a77": [
+    {
+      "dishIndex": 13,
+      "field": "description",
+      "excerpt": "tắc",
+      "allergen": "seafood",
+      "dishKey": "26cee626e4b7fb0f0c4fcddd14a88e45"
+    },
+    {
+      "dishIndex": 19,
+      "field": "name",
+      "excerpt": "Tắc",
+      "allergen": "seafood",
+      "dishKey": "c644c41c816ebe80b27ec100fdeee3ec"
+    },
+    {
+      "dishIndex": 9,
+      "field": "name",
+      "excerpt": "Hoa Tiêu",
+      "allergen": "soy",
+      "dishKey": "575c781864b8685f0f070d15619222b8"
+    },
+    {
+      "dishIndex": 15,
+      "field": "name",
+      "excerpt": "Hoa Tiêu",
+      "allergen": "soy",
+      "dishKey": "42a432412f2509ecfee091963630284a"
+    },
+    {
+      "dishIndex": 49,
+      "field": "description",
+      "excerpt": "sốt cay Hàn Quốc",
+      "allergen": "soy",
+      "dishKey": "96372b55882933757db94c979fcdf794"
+    },
+    {
+      "dishIndex": 53,
+      "field": "name",
+      "excerpt": "Sốt Cay Hàn Quốc",
+      "allergen": "soy",
+      "dishKey": "39f6a08303e8b5c90559600bae166949"
+    },
+    {
+      "dishIndex": 60,
+      "field": "name",
+      "excerpt": "pepsi",
+      "allergen": "soy",
+      "dishKey": "89ae7da063054ee08d86102073016e01"
+    },
+    {
+      "dishIndex": 61,
+      "field": "name",
+      "excerpt": "pepsi",
+      "allergen": "soy",
+      "dishKey": "88e8c95308831c0616727b5ead6ab66a"
+    },
+    {
+      "dishIndex": 64,
+      "field": "description",
+      "excerpt": "sốt cay Hàn Quốc",
+      "allergen": "soy",
+      "dishKey": "98b7f967ccf2a5123036fa63859bcd7e"
+    },
+    {
+      "dishIndex": 65,
+      "field": "description",
+      "excerpt": "sốt quất",
+      "allergen": "soy",
+      "dishKey": "a9391250c9264a8e60f101125b4d9ccb"
+    },
+    {
+      "dishIndex": 66,
+      "field": "name",
+      "excerpt": "nước tự chọn",
+      "allergen": "soy",
+      "dishKey": "f16192aa4808bf5ad0a19ab4c217cb3b"
+    },
+    {
+      "dishIndex": 67,
+      "field": "name",
+      "excerpt": "pepsi",
+      "allergen": "soy",
+      "dishKey": "a0b1682242ca74893c822d533b7ecbe7"
+    },
+    {
+      "dishIndex": 68,
+      "field": "description",
+      "excerpt": "sốt quất",
+      "allergen": "soy",
+      "dishKey": "bd7e163b24b2118411142b87b461e06c"
+    },
+    {
+      "dishIndex": 70,
+      "field": "name",
+      "excerpt": "banh gà rán",
+      "allergen": "wheat",
+      "dishKey": "702f010ba02520ee1664441391bebccd"
+    },
+    {
+      "dishIndex": 71,
+      "field": "name",
+      "excerpt": "pop gà size đại",
+      "allergen": "wheat",
+      "dishKey": "b50dfbd914a24ddffa7c347e27b34308"
+    },
+    {
+      "dishIndex": 72,
+      "field": "name",
+      "excerpt": "bánh gà",
+      "allergen": "wheat",
+      "dishKey": "54a0ef66e9c7716119dbfcde379ed82d"
+    },
+    {
+      "dishIndex": 73,
+      "field": "name",
+      "excerpt": "POP gà rán",
+      "allergen": "wheat",
+      "dishKey": "32e69c25f0b2fd4dd616e0906b53e408"
+    },
+    {
+      "dishIndex": 74,
+      "field": "name",
+      "excerpt": "gà rán",
+      "allergen": "wheat",
+      "dishKey": "3b7cdb53244048d321ae606c2276b0d8"
+    },
+    {
+      "dishIndex": 83,
+      "field": "name",
+      "excerpt": "gà rán",
+      "allergen": "wheat",
+      "dishKey": "0bf74974f18486c00d9afff83fc8d0b2"
+    }
+  ],
+  "c144b80d430073d431454b33": [
+    {
+      "dishIndex": 12,
+      "field": "name",
+      "excerpt": "nấm Organic",
+      "allergen": "mollusc",
+      "dishKey": "b3b210f3e51fdd6ca66b59a24888e8d8"
+    }
+  ],
+  "5d7d9f6940119f5aa3da9929": [
+    {
+      "dishIndex": 35,
+      "field": "description",
+      "excerpt": "BBQ",
+      "allergen": "soy",
+      "dishKey": "8bfdbb7bd912b8a7395a4e59b9c6f898"
+    },
+    {
+      "dishIndex": 15,
+      "field": "name",
+      "excerpt": "bơ trứng",
+      "allergen": "sesame",
+      "dishKey": "2c70e5e3146e62314e46b9b7c169a888"
+    },
+    {
+      "dishIndex": 19,
+      "field": "name",
+      "excerpt": "bơ trứng",
+      "allergen": "sesame",
+      "dishKey": "ff8c9504972f2fe40a9fab4493d86b6c"
+    }
+  ],
+  "917a4619e335916ff9d8dfe0": [
+    {
+      "dishIndex": 4,
+      "field": "name",
+      "excerpt": "dừa",
+      "allergen": "milk",
+      "dishKey": "c7797e3e64458e7f69d3b207fe81d4c2"
+    },
+    {
+      "dishIndex": 6,
+      "field": "name",
+      "excerpt": "dừa",
+      "allergen": "milk",
+      "dishKey": "aa2b1fd7dee624f9afe728213b93a461"
+    },
+    {
+      "dishIndex": 14,
+      "field": "name",
+      "excerpt": "Sữa dừa",
+      "allergen": "milk",
+      "dishKey": "4073fa0036fb916e76c840347032712c"
+    },
+    {
+      "dishIndex": 17,
+      "field": "name",
+      "excerpt": "coca - Cola",
+      "allergen": "milk",
+      "dishKey": "407d860061a59fca5708436234a33723"
+    }
+  ],
+  "6e57ef49d0a874b8a7479c2f": [
+    {
+      "dishIndex": 9,
+      "field": "description",
+      "excerpt": "dồi sụn",
+      "allergen": "egg",
+      "dishKey": "a6c9bf19647bea4838d684eed1fb8eac"
+    },
+    {
+      "dishIndex": 9,
+      "field": "description",
+      "excerpt": "dồi sụn",
+      "allergen": "wheat",
+      "dishKey": "a6c9bf19647bea4838d684eed1fb8eac"
+    },
+    {
+      "dishIndex": 17,
+      "field": "name",
+      "excerpt": "Xúc xích 1 chiếc",
+      "allergen": "soy",
+      "dishKey": "7ac0fde93a9ee4bbacdffe86a15ba87d"
+    },
+    {
+      "dishIndex": 17,
+      "field": "name",
+      "excerpt": "Xúc xích 1 chiếc",
+      "allergen": "wheat",
+      "dishKey": "7ac0fde93a9ee4bbacdffe86a15ba87d"
+    }
+  ],
+  "d33b3f69ae815b7087d26385": [
+    {
+      "dishIndex": 11,
+      "field": "description",
+      "excerpt": "vỏ sò",
+      "allergen": "shellfish",
+      "dishKey": "2a9c2b9c6a5d1116aa7f9591fdeb90ad"
+    }
+  ],
+  "c808956eccb3363cc5f10d2d": [
+    {
+      "dishIndex": 38,
+      "field": "name",
+      "excerpt": "Cút Lộn",
+      "allergen": "egg",
+      "dishKey": "6686b2c9e260d1b8df595a60fe182362"
+    },
+    {
+      "dishIndex": 38,
+      "field": "description",
+      "excerpt": "cút lộn",
+      "allergen": "egg",
+      "dishKey": "6686b2c9e260d1b8df595a60fe182362"
+    },
+    {
+      "dishIndex": 42,
+      "field": "name",
+      "excerpt": "Bia",
+      "allergen": "wheat",
+      "dishKey": "78a0595616147663632a02824bf5cd13"
+    },
+    {
+      "dishIndex": 44,
+      "field": "name",
+      "excerpt": "Thăng long",
+      "allergen": "wheat",
+      "dishKey": "d16d83def07cfacfc839a962916960b9"
+    },
+    {
+      "dishIndex": 2,
+      "field": "description",
+      "excerpt": "hàu nướng",
+      "allergen": "shellfish",
+      "dishKey": "e068d62119336c92ec4262c51854fa93"
+    },
+    {
+      "dishIndex": 4,
+      "field": "description",
+      "excerpt": "tôm sú nướng",
+      "allergen": "shellfish",
+      "dishKey": "7ec50527290d9fc430caaa09d88f6671"
+    },
+    {
+      "dishIndex": 8,
+      "field": "description",
+      "excerpt": "bơ tỏi",
+      "allergen": "almond",
+      "dishKey": "175758b50aefb90b4ff08d0cc49f5d6e"
+    },
+    {
+      "dishIndex": 12,
+      "field": "description",
+      "excerpt": "sốt hải sản",
+      "allergen": "shellfish",
+      "dishKey": "e01701245eafb76b0971c66db4fa66aa"
+    },
+    {
+      "dishIndex": 21,
+      "field": "name",
+      "excerpt": "Sốt Hải Sản Cay Xé L",
+      "allergen": "shellfish",
+      "dishKey": "31bcdebf5a9603bd609732f2cdbaa7e4"
+    }
+  ],
+  "d7e4241d9f47f6123e5dcfd2": [
+    {
+      "dishIndex": 3,
+      "field": "name",
+      "excerpt": "Dồi Sụn",
+      "allergen": "milk",
+      "dishKey": "f0bc09c66100b6fe2384b840e1cf40c5"
+    },
+    {
+      "dishIndex": 14,
+      "field": "description",
+      "excerpt": "Dồi sụn",
+      "allergen": "milk",
+      "dishKey": "bdc057882fafd03b5b325661a252535f"
+    },
+    {
+      "dishIndex": 21,
+      "field": "name",
+      "excerpt": "Chả Heo",
+      "allergen": "egg",
+      "dishKey": "d6d82cd03946678e5e02895809396eb9"
+    }
+  ],
+  "e83ba0f23735e264fdb9261c": [
+    {
+      "dishIndex": 3,
+      "field": "description",
+      "excerpt": "thạch đen",
+      "allergen": "soy",
+      "dishKey": "36d7bb853769da93570474eb1a195e96"
+    },
+    {
+      "dishIndex": 4,
+      "field": "description",
+      "excerpt": "thạch đen",
+      "allergen": "soy",
+      "dishKey": "56882fad4c7188ace9039cb4b31121c6"
+    }
+  ],
+  "807341e93f5fe8d6aa66d097": [
+    {
+      "dishIndex": 1,
+      "field": "description",
+      "excerpt": "đậu đỏ",
+      "allergen": "tree nut",
+      "dishKey": "c186d210c2c68f1a8de45b0ccb344736"
+    },
+    {
+      "dishIndex": 2,
+      "field": "description",
+      "excerpt": "đậu xanh",
+      "allergen": "tree nut",
+      "dishKey": "64e61ab8375d03bb3a0fe95546b070f7"
+    }
+  ],
+  "7cc80e518ede31c2fe636594": [
+    {
+      "dishIndex": 14,
+      "field": "name",
+      "excerpt": "Ốc",
+      "allergen": "shellfish",
+      "dishKey": "de2c12cc42e254a21a4798e24d7fab01"
+    }
+  ],
+  "69c6bf2deb2c5da9fe26eedf": [
+    {
+      "dishIndex": 13,
+      "field": "description",
+      "excerpt": "Makgeolli",
+      "allergen": "wheat",
+      "dishKey": "70246a85c4538756b390de60a87816a3"
+    }
+  ],
+  "d534df864cbfa5f306e44631": [
+    {
+      "dishIndex": 4,
+      "field": "description",
+      "excerpt": "mắm tôm",
+      "allergen": "shellfish",
+      "dishKey": "e47ffc690b4bad6f8b8c9ac62f3e9205"
+    }
+  ],
+  "84475cffe3e133aeecb6ce1d": [],
+  "b70c54b3018efce3f66a3dd3": [],
+  "529e83ccd7849948f0046234": [],
+  "128f13eb495e5b9245762d43": [],
+  "0c04fd0c12a96dc4de395867": [
+    {
+      "dishIndex": 2,
+      "field": "name",
+      "excerpt": "teriyaki",
+      "allergen": "soy",
+      "dishKey": "79039aa30cd0c88a24ba6b8ac27a176d"
+    },
+    {
+      "dishIndex": 3,
+      "field": "name",
+      "excerpt": "sốt tiêu đen",
+      "allergen": "soy",
+      "dishKey": "a3d70ad0cf3fbdd853493b1a4ae83760"
+    },
+    {
+      "dishIndex": 4,
+      "field": "name",
+      "excerpt": "mật ong",
+      "allergen": "soy",
+      "dishKey": "04124df94d56d7369b1094e6a3cd2b3c"
+    },
+    {
+      "dishIndex": 5,
+      "field": "name",
+      "excerpt": "sốt tiêu đen",
+      "allergen": "soy",
+      "dishKey": "7a9d94003bd8cd25d0d66aef2f9c851e"
+    },
+    {
+      "dishIndex": 7,
+      "field": "name",
+      "excerpt": "mật ong",
+      "allergen": "soy",
+      "dishKey": "2acb66bfb8f05923a29d6b9df6307177"
+    },
+    {
+      "dishIndex": 8,
+      "field": "name",
+      "excerpt": "teriyaki",
+      "allergen": "soy",
+      "dishKey": "47a20106f3017cb4474a51c080ca0b30"
+    }
+  ]
+}

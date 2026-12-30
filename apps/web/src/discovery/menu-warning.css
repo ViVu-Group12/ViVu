@@ -1,0 +1,15 @@
+.menu-warning {
+  margin: 0.45rem 0;
+  background: #fff6df;
+  color: #71430b;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.5rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.curated-details .menu-evidence {
+  display: block;
+  color: #71430b;
+  line-height: 1.4;
+}
