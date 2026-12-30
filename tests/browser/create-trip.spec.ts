@@ -515,12 +515,19 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   );
   await page.screenshot({ path: 'test-results/create-trip-desktop.png', fullPage: true });
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Trip created');
+  await expect(page.getByRole('status')).toContainText(
+    'Trip created. To invite members, choose Open Map, expand the places panel, then select Itinerary and open Group.',
+  );
   await expect(page.locator('.planner-trip-card h2')).toHaveText('A few days in Hoi An');
   await page.reload();
   await page.getByLabel('Actions for A few days in Hoi An').click();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('A few days in Hoi An');
+  await expect(
+    page.getByText(/After saving, choose Open Map in My Trips, expand the places panel/),
+  ).toBeVisible();
+  await expect(page.getByLabel('Invite email')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /invite/i })).toHaveCount(0);
   await page.getByLabel('Group name', { exact: true }).fill('Hoi An lantern escape');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.locator('.planner-trip-card h2')).toHaveText('Hoi An lantern escape');
@@ -531,6 +538,8 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   await expect(
     page.getByRole('heading', { name: 'Hoi An lantern escape', exact: true }),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Group', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Create Code' })).toBeVisible();
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
