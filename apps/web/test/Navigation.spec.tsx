@@ -166,15 +166,19 @@ describe('Figma traveler button interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View My Trips (1)' }));
     expect(screen.getByRole('heading', { name: 'My Trips' })).toBeInTheDocument();
   });
-  it('preserves group fields while invitations and import show later-sprint feedback', async () => {
+  it('US013-AC05 guides owners to Group without collecting invitations or losing the draft', async () => {
     setup();
     await create();
     fireEvent.change(screen.getByLabelText('Group name', { exact: true }), {
       target: { value: 'My next trip' },
     });
-    fireEvent.click(screen.getByRole('button', { name: '+ Invite' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Inviting members');
-    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    expect(screen.getByText(/After creating your trip, choose Open Map/)).toHaveTextContent(
+      'Itinerary and open Group',
+    );
+    expect(screen.getByText(/Share the one-time code directly/)).toBeVisible();
+    expect(screen.queryByLabelText('Invite email')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /invite/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Group name', { exact: true })).toHaveValue('My next trip');
     fireEvent.click(screen.getByRole('tab', { name: 'My Plans (1)' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create Group & Import Plan' }));

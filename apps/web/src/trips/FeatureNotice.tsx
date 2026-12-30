@@ -9,11 +9,6 @@ const features: Record<FutureFeature, { title: string; sprint: number; detail: s
     sprint: 3,
     detail: 'Shared groups, member permissions and group budgets will be available here.',
   },
-  invite: {
-    title: 'Inviting members',
-    sprint: 3,
-    detail: 'You’ll be able to invite friends by email or copy a group join link.',
-  },
   import: {
     title: 'Importing plans',
     sprint: 3,

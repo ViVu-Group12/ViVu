@@ -22,3 +22,7 @@ environment, actual result and evidence, and review migration/regression effects
 Do not mark work complete without the project Definition of Done.
 
 Acceptance evidence: [local results](../acceptance-evidence.md).
+
+## Issue #87 (US013-AC05)
+
+Verify the pre-save guidance, absence of inactive invite controls and unchanged draft in Navigation.spec.tsx. Follow the saved Trip to Group in create-trip.spec.ts and check code creation in Collaboration.spec.tsx.

@@ -21,6 +21,8 @@ As a Trip Owner, I want to invite people by email with Editor or Viewer permissi
 - **US013-AC03:** Given wrong email, an invalid, expired, revoked or used code, when I attempt acceptance, then the server rejects it. Throttle repeated guesses per signed-in account.
 - **US013-AC04:** Given an existing active member, when I accept a repeated invitation, then membership is not duplicated.
 
+- **US013-AC05:** Given a new or existing Trip, when the Owner opens the Trip form, then it explains how to create a code in the saved itinerary’s Group panel without collecting an invitation or sending a request from the form.
+
 ## Business Context and Requirements
 
 Requirements: FR16–FR17.

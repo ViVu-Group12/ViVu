@@ -41,3 +41,12 @@ Playwright browser E2E (`npm run test:e2e`) was not executed in this local pass 
 | US014-AC03 | Pass. `collaboration.spec.ts` verifies `DELETE /members/:id` (`204`) immediately denies private Trip reads/writes (`GET /trips/:id`, `GET /itinerary`, `GET /members`, `POST /activities` return `404`), excludes the Trip from `GET /trips`, revokes outstanding invitations for that email, and returns `404` on subsequent mutations against the inactive member. `Collaboration.spec.tsx` verifies confirmation guard before deactivation (cancel triggers zero `DELETE` calls) and refreshes both member and invitation lists after confirmation. |
 | US014-AC04 | Pass. `collaboration.spec.ts` verifies attempting to demote (`PATCH`) or remove (`DELETE`) the sole active Owner returns `409` and leaves `trip_members` unchanged (`role = 'OWNER', active = true`). |
 | US014-AC05 | Pass. `collaboration.spec.ts` verifies removing a member referenced by a test-only `historical_shares(member_id uuid references trip_members(id), amount bigint)` foreign key sets `active = false` while preserving the historical share row (`12345`) and reuses the exact same `member.id` upon re-invitation. Real expense/share tables ship under US015–US016 (PR #77). |
+
+
+## Issue #87 regression (30 December 2026)
+
+Windows, Node 22.22.3, local PostgreSQL 18.6. Source build SHA-256: `476dc2513b2147ba100681e60b51b07ab1748065470ed8049d1f8bd5d089b594`.
+
+| Scenario | Outcome | Evidence |
+|---|---|---|
+| US013-AC05 | Pass | Navigation.spec.tsx and Collaboration.spec.tsx passed 14 tests. Chromium create-trip.spec.ts created and edited a Trip, opened Group and found Create Code. |

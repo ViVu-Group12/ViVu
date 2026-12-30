@@ -1,7 +1,6 @@
 import { createContext, useContext } from 'react';
 export type FutureFeature =
   | 'group'
-  | 'invite'
   | 'import'
   | 'expenses'
   | 'reviews'
