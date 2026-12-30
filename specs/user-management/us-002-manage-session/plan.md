@@ -66,3 +66,7 @@ Consumes account API. Retains Trip CRUD UI after real sign-in; removes public to
   Record every US002-AC outcome plus blocked live-provider checks truthfully.
 
 Validation: see [fresh acceptance evidence](../acceptance-evidence.md). Live Gmail/Google and remote CI remain explicitly Pending/Not Run.
+
+## Issue #93 (US002-AC11)
+
+Use the existing I18nProvider and pass the selected language to both provider panels. Display VND as a fixed value and keep PATCH /me limited to display name updates.

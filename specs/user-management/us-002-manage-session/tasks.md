@@ -14,3 +14,7 @@ Run real-PostgreSQL, existing Trip and browser suites; record source hash, actua
 commands/results and each criterion before marking tasks complete.
 
 Acceptance evidence: [fresh acceptance evidence](../acceptance-evidence.md). Live Gmail/Google and remote CI remain explicitly Pending/Not Run.
+
+## Issue #93 (US002-AC11)
+
+Check English and Vietnamese selection, reload, unavailable storage, fixed currency and removal of unsupported controls in Profile.spec.tsx and create-trip.spec.ts. Retain provider and account coverage.

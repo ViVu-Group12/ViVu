@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '../i18n/useI18n';
 import type { User } from '../api';
 import type { PlannerTrip } from './types';
 import logo from '../assets/planner/logo.svg';
@@ -28,6 +29,8 @@ export function PlannerHeader({
   activePage?: TravelerPage;
 }) {
   const showFeature = useFeatureNotice();
+  const { language, toggleLanguage } = useI18n();
+  const languageAction = language === 'en' ? 'Switch to Tiếng Việt' : 'Switch to English';
   const navigate = (page: TravelerPage) => {
     setOpen(false);
     if (page === 'trips') onPlanner();
@@ -98,9 +101,9 @@ export function PlannerHeader({
       <div className="planner-user-controls">
         <button
           className="planner-language"
-          aria-label="Language: English"
-          title="English"
-          onClick={() => showFeature('language')}
+          aria-label={languageAction}
+          title={languageAction}
+          onClick={toggleLanguage}
         >
           <img src={globe} alt="" />
         </button>

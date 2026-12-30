@@ -6,8 +6,6 @@ export type FutureFeature =
   | 'expenses'
   | 'reviews'
   | 'saved'
-  | 'preferences'
-  | 'language'
   | 'assistant'
   | 'contact'
   | 'ordering';

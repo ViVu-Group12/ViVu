@@ -390,9 +390,18 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Account & Travel Preferences' })).toBeVisible();
   await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Trip Traveler');
-  await page.getByRole('button', { name: 'Save Preferences', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Travel preferences');
-  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.getByText('VND (₫)', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save Preferences' })).toHaveCount(0);
+  const vietnamese = page.getByRole('button', { name: 'Tiếng Việt', exact: true });
+  await vietnamese.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.reload();
+  await expect(vietnamese).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Switch to English' }).click();
+  await expect(page.getByRole('button', { name: 'English', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.screenshot({ path: 'test-results/buttons-profile.png', fullPage: true });
   await page.getByRole('button', { name: 'View My Trips (0)' }).click();
   await page.getByRole('button', { name: 'Manage Group', exact: true }).click();

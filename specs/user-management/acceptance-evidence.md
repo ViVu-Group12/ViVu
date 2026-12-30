@@ -438,3 +438,12 @@ need owner-controlled reconciliation rather than automatic hash substitution.
 
 The user subsequently authorized committing and pushing these fixes. No remote CI,
 deployment, live email or live Google sign-in was performed during local verification.
+
+
+## Issue #93 regression (30 December 2026)
+
+Windows, Node 22.22.3, local PostgreSQL 18.6. Source build SHA-256: `3e9b68fb6e9c86fd3cdb2e907303e0b1e2fd7809e702ee864213025f8c1eef88`.
+
+| Scenario | Outcome | Evidence |
+|---|---|---|
+| US002-AC11 | Pass | Chromium create-trip.spec.ts restored Vietnamese after reload and switched back to English through the header. Profile and provider tests passed 9 cases including unavailable storage, fixed VND and session expiry. |
