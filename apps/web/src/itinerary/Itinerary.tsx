@@ -504,198 +504,204 @@ export function Itinerary({
       )}
       {!findingPlace && (
         <>
-          {loading && !data ? (
-            <div className="itinerary-empty" role="status">
-              <span className="itinerary-empty-icon">◷</span>
-              <h2>Loading your itinerary</h2>
-              <p>Your days and saved activities will appear here.</p>
-            </div>
-          ) : null}
-          {data && (
-            <>
-              <nav className="itinerary-days" aria-label="Trip days">
-                {data.days.map((d, i) => (
-                  <button
-                    key={d.id}
-                    aria-current={d.id === dayId ? 'date' : undefined}
-                    onClick={() => changeDay(d)}
-                    disabled={saving || suggesting}
-                  >
-                    <strong>Day {i + 1}</strong>
-                    <small>
-                      {new Date(d.date + 'T12:00:00Z').toLocaleDateString('en', {
-                        month: 'short',
-                        day: 'numeric',
-                        timeZone: 'UTC',
-                      })}
-                    </small>
-                  </button>
-                ))}
-              </nav>
-              <div className="itinerary-day-meta">
-                <span>
-                  {day ? dateLabel(day.date) : 'No days available'} · {day?.activities.length ?? 0}{' '}
-                  stops
-                </span>
+          <div className="itinerary-timeline" aria-busy={loading}>
+            {loading && !data ? (
+              <div className="itinerary-empty" role="status">
+                <span className="itinerary-empty-icon">◷</span>
+                <h2>Loading your itinerary</h2>
+                <p>Your days and saved activities will appear here.</p>
               </div>
-              <section className="itinerary-route" aria-label="Road distances">
-                <div aria-live="polite">
+            ) : null}
+            {data && (
+              <>
+                <nav className="itinerary-days" aria-label="Trip days">
+                  {data.days.map((d, i) => (
+                    <button
+                      key={d.id}
+                      aria-current={d.id === dayId ? 'date' : undefined}
+                      onClick={() => changeDay(d)}
+                      disabled={saving || suggesting}
+                    >
+                      <strong>Day {i + 1}</strong>
+                      <small>
+                        {new Date(d.date + 'T12:00:00Z').toLocaleDateString('en', {
+                          month: 'short',
+                          day: 'numeric',
+                          timeZone: 'UTC',
+                        })}
+                      </small>
+                    </button>
+                  ))}
+                </nav>
+                <div className="itinerary-day-meta">
                   <span>
-                    Day <strong>{routes.dayDistance}</strong>
-                  </span>
-                  <span>
-                    Trip <strong>{routes.tripDistance}</strong>
+                    {day ? dateLabel(day.date) : 'No days available'} ·{' '}
+                    {day?.activities.length ?? 0} stops
                   </span>
                 </div>
-                <select
-                  aria-label="Route vehicle"
-                  value={routes.vehicle}
-                  onChange={(e) => routes.setVehicle(e.target.value === 'bike' ? 'bike' : 'car')}
-                >
-                  <option value="car">Car</option>
-                  <option value="bike">Bicycle</option>
-                </select>
-                {routes.excluded > 0 && (
-                  <small>
-                    Mapped stops only · {routes.excluded} without a location in this trip
-                  </small>
-                )}
-                {(routes.pins?.length ?? 0) < 2 && (
-                  <small>Two mapped stops are needed for a daily route.</small>
-                )}
-                {routes.stale ? (
-                  <button
-                    type="button"
-                    disabled={loading || saving || suggesting}
-                    onClick={() => void reload()}
+                <section className="itinerary-route" aria-label="Road distances">
+                  <div aria-live="polite">
+                    <span>
+                      Day <strong>{routes.dayDistance}</strong>
+                    </span>
+                    <span>
+                      Trip <strong>{routes.tripDistance}</strong>
+                    </span>
+                  </div>
+                  <select
+                    aria-label="Route vehicle"
+                    value={routes.vehicle}
+                    onChange={(e) => routes.setVehicle(e.target.value === 'bike' ? 'bike' : 'car')}
                   >
-                    Reload updated plan
-                  </button>
-                ) : (
-                  routes.failed && (
-                    <button type="button" onClick={routes.retry}>
-                      Retry directions
+                    <option value="car">Car</option>
+                    <option value="bike">Bicycle</option>
+                  </select>
+                  {routes.excluded > 0 && (
+                    <small>
+                      Mapped stops only · {routes.excluded} without a location in this trip
+                    </small>
+                  )}
+                  {(routes.pins?.length ?? 0) < 2 && (
+                    <small>Two mapped stops are needed for a daily route.</small>
+                  )}
+                  {routes.stale ? (
+                    <button
+                      type="button"
+                      disabled={loading || saving || suggesting}
+                      onClick={() => void reload()}
+                    >
+                      Reload updated plan
                     </button>
-                  )
-                )}
-              </section>
-              {canEdit && day && day.activities.length >= 2 && (
-                <div className="itinerary-ordering-bar" aria-label="Order selected activities">
-                  <div className="itinerary-ordering-row">
-                    <span>{selectedIds.length} selected for ordering</span>
-                    {selectedIds.length > 0 && (
+                  ) : (
+                    routes.failed && (
+                      <button type="button" onClick={routes.retry}>
+                        Retry directions
+                      </button>
+                    )
+                  )}
+                </section>
+                {canEdit && day && day.activities.length >= 2 && (
+                  <div className="itinerary-ordering-bar" aria-label="Order selected activities">
+                    <div className="itinerary-ordering-row">
+                      <span>{selectedIds.length} selected for ordering</span>
+                      {selectedIds.length > 0 && (
+                        <button
+                          type="button"
+                          className="itinerary-ordering-clear"
+                          onClick={() => {
+                            setSelectedIds([]);
+                            setOrderPreview(null);
+                            setOrderError('');
+                          }}
+                          disabled={saving || suggesting}
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <div className="itinerary-ordering-row">
+                      <label className="itinerary-ordering-pref">
+                        <span>Travel mode</span>
+                        <select
+                          value={transportPreference}
+                          onChange={(e) => {
+                            setTransportPreference(e.target.value);
+                            setOrderPreview(null);
+                            setOrderError('');
+                          }}
+                          disabled={saving || suggesting || stale}
+                        >
+                          <option value="">Any</option>
+                          <option value="Walking">Walking</option>
+                          <option value="Driving">Driving</option>
+                          <option value="Public transit">Public transit</option>
+                        </select>
+                      </label>
                       <button
                         type="button"
-                        className="itinerary-ordering-clear"
-                        onClick={() => {
-                          setSelectedIds([]);
-                          setOrderPreview(null);
-                          setOrderError('');
-                        }}
-                        disabled={saving || suggesting}
+                        className="itinerary-ordering-suggest"
+                        onClick={() => void requestOrderPreview()}
+                        disabled={
+                          selectedIds.length < 2 || saving || suggesting || stale || !!draft
+                        }
                       >
-                        Clear
+                        {suggesting ? 'Suggesting…' : 'Suggest Order'}
                       </button>
+                    </div>
+                  </div>
+                )}
+                {orderError && (
+                  <div className="itinerary-banner itinerary-banner--error" role="alert">
+                    <p>{orderError}</p>
+                  </div>
+                )}
+                {orderPreview && day && orderPreview.dayId === day.id && (
+                  <section
+                    className="itinerary-order-preview"
+                    aria-label="Suggested activity order"
+                  >
+                    <div className="itinerary-order-preview-head">
+                      <strong>Suggested order preview</strong>
+                      <span>Preview only — nothing is saved until you confirm.</span>
+                    </div>
+                    <ol className="itinerary-order-preview-list">
+                      {orderPreview.result.orderedActivityIds.map((id) => {
+                        const item = day.activities.find((a) => a.id === id);
+                        if (!item) return null;
+                        return (
+                          <li key={id}>
+                            <strong>{item.title}</strong>
+                            <span>
+                              {data && shortTime(item.startAt, data.timezone)} –{' '}
+                              {data && shortTime(item.endAt, data.timezone)}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                    <p className="itinerary-order-rationale">{orderPreview.result.rationale}</p>
+                    {orderPreview.result.warnings.length > 0 && (
+                      <ul className="itinerary-order-notes">
+                        {orderPreview.result.warnings.map((warning, i) => (
+                          <li key={i}>{warning}</li>
+                        ))}
+                      </ul>
                     )}
-                  </div>
-                  <div className="itinerary-ordering-row">
-                    <label className="itinerary-ordering-pref">
-                      <span>Travel mode</span>
-                      <select
-                        value={transportPreference}
-                        onChange={(e) => {
-                          setTransportPreference(e.target.value);
-                          setOrderPreview(null);
-                          setOrderError('');
-                        }}
-                        disabled={saving || suggesting || stale}
+                    {orderPreview.result.routeHints &&
+                      orderPreview.result.routeHints.length > 0 && (
+                        <ul className="itinerary-order-notes itinerary-order-notes--hints">
+                          {orderPreview.result.routeHints.map((hint, i) => (
+                            <li key={i}>{hint}</li>
+                          ))}
+                        </ul>
+                      )}
+                    <p className="itinerary-order-preserve">
+                      Times, dates, and unselected activities remain unchanged.
+                    </p>
+                    <div className="itinerary-form-actions">
+                      <button
+                        type="button"
+                        className="itinerary-primary"
+                        onClick={() =>
+                          void applyOrderWrite(
+                            day,
+                            orderPreview.selectedActivityIds,
+                            orderPreview.result.orderedActivityIds,
+                            orderPreview.result.baseVersion,
+                          )
+                        }
+                        disabled={saving || suggesting || stale || !!draft}
                       >
-                        <option value="">Any</option>
-                        <option value="Walking">Walking</option>
-                        <option value="Driving">Driving</option>
-                        <option value="Public transit">Public transit</option>
-                      </select>
-                    </label>
-                    <button
-                      type="button"
-                      className="itinerary-ordering-suggest"
-                      onClick={() => void requestOrderPreview()}
-                      disabled={selectedIds.length < 2 || saving || suggesting || stale || !!draft}
-                    >
-                      {suggesting ? 'Suggesting…' : 'Suggest Order'}
-                    </button>
-                  </div>
-                </div>
-              )}
-              {orderError && (
-                <div className="itinerary-banner itinerary-banner--error" role="alert">
-                  <p>{orderError}</p>
-                </div>
-              )}
-              {orderPreview && day && orderPreview.dayId === day.id && (
-                <section className="itinerary-order-preview" aria-label="Suggested activity order">
-                  <div className="itinerary-order-preview-head">
-                    <strong>Suggested order preview</strong>
-                    <span>Preview only — nothing is saved until you confirm.</span>
-                  </div>
-                  <ol className="itinerary-order-preview-list">
-                    {orderPreview.result.orderedActivityIds.map((id) => {
-                      const item = day.activities.find((a) => a.id === id);
-                      if (!item) return null;
-                      return (
-                        <li key={id}>
-                          <strong>{item.title}</strong>
-                          <span>
-                            {data && shortTime(item.startAt, data.timezone)} –{' '}
-                            {data && shortTime(item.endAt, data.timezone)}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                  <p className="itinerary-order-rationale">{orderPreview.result.rationale}</p>
-                  {orderPreview.result.warnings.length > 0 && (
-                    <ul className="itinerary-order-notes">
-                      {orderPreview.result.warnings.map((warning, i) => (
-                        <li key={i}>{warning}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {orderPreview.result.routeHints && orderPreview.result.routeHints.length > 0 && (
-                    <ul className="itinerary-order-notes itinerary-order-notes--hints">
-                      {orderPreview.result.routeHints.map((hint, i) => (
-                        <li key={i}>{hint}</li>
-                      ))}
-                    </ul>
-                  )}
-                  <p className="itinerary-order-preserve">
-                    Times, dates, and unselected activities remain unchanged.
-                  </p>
-                  <div className="itinerary-form-actions">
-                    <button
-                      type="button"
-                      className="itinerary-primary"
-                      onClick={() =>
-                        void applyOrderWrite(
-                          day,
-                          orderPreview.selectedActivityIds,
-                          orderPreview.result.orderedActivityIds,
-                          orderPreview.result.baseVersion,
-                        )
-                      }
-                      disabled={saving || suggesting || stale || !!draft}
-                    >
-                      {saving ? 'Applying…' : 'Confirm & Apply Order'}
-                    </button>
-                    <button type="button" onClick={() => setOrderPreview(null)} disabled={saving}>
-                      Dismiss Preview
-                    </button>
-                  </div>
-                </section>
-              )}
-            </>
-          )}
-          <div className="itinerary-timeline" aria-busy={loading}>
+                        {saving ? 'Applying…' : 'Confirm & Apply Order'}
+                      </button>
+                      <button type="button" onClick={() => setOrderPreview(null)} disabled={saving}>
+                        Dismiss Preview
+                      </button>
+                    </div>
+                  </section>
+                )}
+              </>
+            )}
             {day && !day.activities.length && (
               <div className="itinerary-empty">
                 <span className="itinerary-empty-icon">＋</span>

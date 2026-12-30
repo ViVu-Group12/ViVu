@@ -345,7 +345,7 @@
             }
           },
           "409": {
-            "description": "Version, capacity, idempotency, uniqueness or lifecycle conflict.",
+            "description": "STALE_TRIP_VERSION requires a new read and explicit review before saving. Date or timezone conflicts require adjusting the affected activities.",
             "content": {
               "application/json": {
                 "schema": {

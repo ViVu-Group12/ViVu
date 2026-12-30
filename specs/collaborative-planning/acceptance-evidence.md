@@ -41,3 +41,12 @@ Playwright browser E2E (`npm run test:e2e`) was not executed in this local pass 
 | US014-AC03 | Pass. `collaboration.spec.ts` verifies `DELETE /members/:id` (`204`) immediately denies private Trip reads/writes (`GET /trips/:id`, `GET /itinerary`, `GET /members`, `POST /activities` return `404`), excludes the Trip from `GET /trips`, revokes outstanding invitations for that email, and returns `404` on subsequent mutations against the inactive member. `Collaboration.spec.tsx` verifies confirmation guard before deactivation (cancel triggers zero `DELETE` calls) and refreshes both member and invitation lists after confirmation. |
 | US014-AC04 | Pass. `collaboration.spec.ts` verifies attempting to demote (`PATCH`) or remove (`DELETE`) the sole active Owner returns `409` and leaves `trip_members` unchanged (`role = 'OWNER', active = true`). |
 | US014-AC05 | Pass. `collaboration.spec.ts` verifies removing a member referenced by a test-only `historical_shares(member_id uuid references trip_members(id), amount bigint)` foreign key sets `active = false` while preserving the historical share row (`12345`) and reuses the exact same `member.id` upon re-invitation. Real expense/share tables ship under US015–US016 (PR #77). |
+
+
+## Issue #87 regression (30 December 2026)
+
+Linux, Node 26.13.0 locally / Node 24 in GitHub Actions CI (`validate_docs.py`, `test_validate_docs.py`, `format:check`, `lint`, `typecheck`, `build`, and `@vivu/web` Vitest verified locally; API Jest and Playwright `create-trip.spec.ts` verified in CI on PostgreSQL 16). Source build SHA-256: `1779b34cf0bfecc0a42da1625219eadfcae22daef51d9d33df75543077112f08`.
+
+| Scenario | Outcome | Evidence |
+|---|---|---|
+| US013-AC05 | Pass | `validate_docs.py` (177 scenarios), `test_validate_docs.py` (4/4), `format:check`, `lint`, `typecheck`, and `build` exited `Exit0`. Vitest passed `19/19` files (`122/122` tests, including `Navigation.spec.tsx` `9/9` covering create/edit guidance, post-create notice, absence of invite inputs/controls, and zero `/invitations` requests, plus `Collaboration.spec.tsx` `6/6`). `tests/browser/create-trip.spec.ts` verifies the create, edit, `Expand places panel` → `Itinerary` → `Group` → `Create Code` journey. |

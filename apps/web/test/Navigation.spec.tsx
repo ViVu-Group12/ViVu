@@ -1,6 +1,15 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Trips } from '../src/Trips';
+import { MyTrips } from '../src/trips/MyTrips';
+import { FeatureProvider } from '../src/trips/FeatureNotice';
+
+const explorePanelCss = readFileSync(
+  resolve(__dirname, '../src/explore/explore-panel.css'),
+  'utf8',
+);
 
 const user = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -17,7 +26,7 @@ const trip = {
   endDate: '2099-12-03',
   timezone: 'Asia/Ho_Chi_Minh',
   version: 0,
-  role: 'OWNER',
+  role: 'OWNER' as const,
   memberCount: 1,
   activityCount: 0,
 };
@@ -167,20 +176,79 @@ describe('Figma traveler button interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View My Trips (1)' }));
     expect(screen.getByRole('heading', { name: 'My Trips' })).toBeInTheDocument();
   });
-  it('preserves group fields while invitations and import show later-sprint feedback', async () => {
+  it('US013-AC05 guides owners to Group without collecting invitations or losing the draft', async () => {
     setup();
     await create();
     fireEvent.change(screen.getByLabelText('Group name', { exact: true }), {
       target: { value: 'My next trip' },
     });
-    fireEvent.click(screen.getByRole('button', { name: '+ Invite' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Inviting members');
-    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    expect(screen.getByText(/After creating your trip, choose Open Map/)).toHaveTextContent(
+      'expand the places panel, then select Itinerary and open Group',
+    );
+    expect(screen.getByText(/Share the one-time code directly/)).toBeVisible();
+    expect(screen.queryByLabelText('Invite email')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /invite/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Group name', { exact: true })).toHaveValue('My next trip');
     fireEvent.click(screen.getByRole('tab', { name: 'My Plans (1)' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create Group & Import Plan' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Importing plans');
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it('US013-AC05 shows Group guidance after creating and when editing without sending invitation requests', async () => {
+    const savedTrip = { ...trip, title: 'Hoi An lantern escape' };
+    const requests = vi.fn(async (input: unknown, options: RequestInit = {}) => {
+      const url = String(input);
+      const method = options.method ?? 'GET';
+      if (url.endsWith('/trips') && method === 'POST') {
+        return new Response(JSON.stringify(savedTrip), { status: 201 });
+      }
+      if (url.endsWith(`/trips/${trip.id}`) && method === 'GET') {
+        return new Response(JSON.stringify(trip), { status: 200 });
+      }
+      if (url.endsWith(`/trips/${trip.id}`) && method === 'PATCH') {
+        return new Response(JSON.stringify({ ...savedTrip, version: 1 }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ items: [trip] }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', requests);
+    setup();
+    await create();
+    fireEvent.change(screen.getByLabelText('Group name', { exact: true }), {
+      target: { value: 'Hoi An lantern escape' },
+    });
+    fireEvent.change(screen.getByLabelText('Destination', { exact: true }), {
+      target: { value: 'Hoi An' },
+    });
+    fireEvent.change(screen.getByLabelText('Start date', { exact: true }), {
+      target: { value: '2099-12-01' },
+    });
+    fireEvent.change(screen.getByLabelText('End date', { exact: true }), {
+      target: { value: '2099-12-03' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Trip created. To invite members, choose Open Map, expand the places panel, then select Itinerary and open Group.',
+    );
+
+    fireEvent.click(screen.getByLabelText('Actions for Da Nang escape'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(await screen.findByText(/After saving, choose Open Map/)).toHaveTextContent(
+      'expand the places panel, then select Itinerary and open Group',
+    );
+    expect(screen.getByText(/Share the one-time code directly/)).toBeVisible();
+    expect(screen.getByText('Keep current members')).toBeVisible();
+    expect(screen.queryByLabelText('Invite email')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /invite/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Group name', { exact: true }), {
+      target: { value: 'Da Nang updated' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Trip updated. Your itinerary is ready.',
+    );
+    expect(requests.mock.calls.some(([url]) => String(url).includes('/invitations'))).toBe(false);
   });
   it('saves and restores a browser draft without writing a Trip', async () => {
     setup();
@@ -211,5 +279,226 @@ describe('Figma traveler button interactions', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: '+ Plan New Trip' }));
     expect(screen.getByLabelText('Group name', { exact: true })).toHaveValue('');
+  });
+  it('highlights the active trip card and Open Map button by activeTripId instead of list position', async () => {
+    const secondTrip = {
+      ...trip,
+      id: '33333333-3333-4333-8333-333333333333',
+      title: 'Hoi An getaway',
+      destination: 'Hoi An',
+    };
+    const requests = vi.fn(
+      async (_input: unknown, _options?: RequestInit) =>
+        new Response(JSON.stringify({ items: [trip, secondTrip] }), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', requests);
+    setup();
+
+    const firstHeading = await screen.findByRole('heading', { name: trip.title });
+    const secondHeading = screen.getByRole('heading', { name: secondTrip.title });
+    const firstCard = firstHeading.closest('article')!;
+    const secondCard = secondHeading.closest('article')!;
+
+    // Initial load without an activeTripId highlights neither card.
+    expect(firstCard).not.toHaveClass('planner-trip-card--active');
+    expect(secondCard).not.toHaveClass('planner-trip-card--active');
+    expect(within(firstCard).getByRole('button', { name: 'Open Map' })).toHaveClass(
+      'planner-primary',
+    );
+    expect(within(secondCard).getByRole('button', { name: 'Open Map' })).toHaveClass(
+      'planner-primary',
+    );
+
+    // Opening the second trip highlights the second card (proving activeTripId, not i === 0).
+    fireEvent.click(within(secondCard).getByRole('button', { name: 'Open Map' }));
+    expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Travel Planner' }));
+
+    const firstAfterSecond = screen.getByRole('heading', { name: trip.title }).closest('article')!;
+    const secondAfterSecond = screen
+      .getByRole('heading', { name: secondTrip.title })
+      .closest('article')!;
+    expect(firstAfterSecond).not.toHaveClass('planner-trip-card--active');
+    expect(secondAfterSecond).toHaveClass('planner-trip-card--active');
+    expect(within(firstAfterSecond).getByRole('button', { name: 'Open Map' })).toHaveClass(
+      'planner-primary',
+    );
+    expect(within(firstAfterSecond).getByRole('button', { name: 'Open Map' })).not.toHaveClass(
+      'planner-outline',
+    );
+    expect(within(secondAfterSecond).getByRole('button', { name: 'Open Map' })).toHaveClass(
+      'planner-outline',
+    );
+    expect(within(secondAfterSecond).getByRole('button', { name: 'Open Map' })).not.toHaveClass(
+      'planner-primary',
+    );
+
+    // Switching active trip to the first card moves the active highlight and button style.
+    fireEvent.click(within(firstAfterSecond).getByRole('button', { name: 'Open Map' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Travel Planner' }));
+
+    const firstAfterFirst = screen.getByRole('heading', { name: trip.title }).closest('article')!;
+    const secondAfterFirst = screen
+      .getByRole('heading', { name: secondTrip.title })
+      .closest('article')!;
+    expect(firstAfterFirst).toHaveClass('planner-trip-card--active');
+    expect(secondAfterFirst).not.toHaveClass('planner-trip-card--active');
+    expect(within(firstAfterFirst).getByRole('button', { name: 'Open Map' })).toHaveClass(
+      'planner-outline',
+    );
+    expect(within(secondAfterFirst).getByRole('button', { name: 'Open Map' })).toHaveClass(
+      'planner-primary',
+    );
+    expect(
+      requests.mock.calls.every(([, options]) => !options?.method || options.method === 'GET'),
+    ).toBe(true);
+  });
+  it('handles hash-initialized, missing, non-matching, and completed-tab activeTripId values safely', async () => {
+    const secondTrip = {
+      ...trip,
+      id: '33333333-3333-4333-8333-333333333333',
+      title: 'Hoi An getaway',
+      destination: 'Hoi An',
+    };
+    const completedTrip = {
+      ...trip,
+      id: '44444444-4444-4444-8444-444444444444',
+      title: 'Past Hue trip',
+      destination: 'Hue',
+      startDate: '2020-01-01',
+      endDate: '2020-01-03',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () => new Response(JSON.stringify({ items: [trip, secondTrip] }), { status: 200 }),
+      ),
+    );
+
+    // Direct deep link to #explore/<id> sets activeTripId before returning to My Trips.
+    history.replaceState(null, '', `/#explore/${secondTrip.id}`);
+    const mounted = setup();
+    expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Travel Planner' }));
+    const secondCard = (await screen.findByRole('heading', { name: secondTrip.title })).closest(
+      'article',
+    )!;
+    const firstCard = screen.getByRole('heading', { name: trip.title }).closest('article')!;
+    expect(secondCard).toHaveClass('planner-trip-card--active');
+    expect(within(secondCard).getByRole('button', { name: 'Open Map' })).toHaveClass(
+      'planner-outline',
+    );
+    expect(firstCard).not.toHaveClass('planner-trip-card--active');
+    expect(within(firstCard).getByRole('button', { name: 'Open Map' })).toHaveClass(
+      'planner-primary',
+    );
+    mounted.unmount();
+
+    // Direct MyTrips boundary cases: omitted, null, empty, stale/unknown ID, and completed tab.
+    const baseProps = {
+      trips: [trip, completedTrip],
+      user,
+      busy: false,
+      saving: false,
+      error: '',
+      notice: '',
+      onNew: vi.fn(),
+      onOpen: vi.fn(),
+      onEdit: vi.fn(),
+      onDelete: vi.fn(),
+      onRefresh: vi.fn(),
+    };
+    const { rerender } = render(
+      <FeatureProvider>
+        <MyTrips {...baseProps} />
+      </FeatureProvider>,
+    );
+    for (const candidate of [
+      undefined,
+      null,
+      '',
+      '99999999-9999-4999-8999-999999999999',
+    ] as const) {
+      rerender(
+        <FeatureProvider>
+          <MyTrips {...baseProps} activeTripId={candidate} />
+        </FeatureProvider>,
+      );
+      const upcomingCard = screen.getByRole('heading', { name: trip.title }).closest('article')!;
+      expect(upcomingCard).not.toHaveClass('planner-trip-card--active');
+      expect(within(upcomingCard).getByRole('button', { name: 'Open Map' })).toHaveClass(
+        'planner-primary',
+      );
+    }
+
+    rerender(
+      <FeatureProvider>
+        <MyTrips {...baseProps} activeTripId={completedTrip.id} />
+      </FeatureProvider>,
+    );
+    expect(screen.getByRole('heading', { name: trip.title }).closest('article')).not.toHaveClass(
+      'planner-trip-card--active',
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Completed (1)' }));
+    const completedCard = screen
+      .getByRole('heading', { name: completedTrip.title })
+      .closest('article')!;
+    expect(completedCard).toHaveClass('planner-trip-card--active');
+    expect(within(completedCard).getByRole('button', { name: 'Open Map' })).toHaveClass(
+      'planner-outline',
+    );
+  });
+  it('cycles Explore panel toggle stages and rotates the arrow icon for collapsed and search stages', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        if (url.includes('/trips')) {
+          return new Response(JSON.stringify({ items: [trip] }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ items: [], total: 0 }), { status: 200 });
+      }),
+    );
+    const style = document.createElement('style');
+    style.textContent = explorePanelCss;
+    document.head.appendChild(style);
+    try {
+      setup();
+      fireEvent.click(await screen.findByRole('button', { name: 'Open Map' }));
+
+      const collapsedToggle = screen.getByRole('button', { name: 'Expand places panel' });
+      expect(collapsedToggle).toHaveClass('explore-expand-launcher', 'explore-stage-collapsed');
+      expect(collapsedToggle).toHaveAttribute('aria-expanded', 'false');
+      expect(getComputedStyle(collapsedToggle.querySelector('img')!).transform).toBe(
+        'rotate(180deg)',
+      );
+
+      fireEvent.click(collapsedToggle);
+      const searchToggle = screen.getByRole('button', { name: 'Filters & place details' });
+      expect(searchToggle).toHaveClass('explore-expand-launcher', 'explore-stage-search');
+      expect(searchToggle).not.toHaveClass('explore-stage-collapsed', 'explore-stage-catalog');
+      expect(searchToggle).toHaveAttribute('aria-expanded', 'true');
+      expect(getComputedStyle(searchToggle.querySelector('img')!).transform).toBe('rotate(180deg)');
+
+      fireEvent.click(searchToggle);
+      const catalogToggle = screen.getByRole('button', { name: 'Collapse places panel' });
+      expect(catalogToggle).toHaveClass('explore-expand-launcher', 'explore-stage-catalog');
+      expect(catalogToggle).not.toHaveClass('explore-stage-collapsed', 'explore-stage-search');
+      expect(catalogToggle).toHaveAttribute('aria-expanded', 'true');
+      expect(['', 'none']).toContain(
+        getComputedStyle(catalogToggle.querySelector('img')!).transform,
+      );
+      await waitFor(() => expect(screen.queryByText(/Loading/i)).not.toBeInTheDocument());
+
+      fireEvent.click(catalogToggle);
+      const recollapsedToggle = screen.getByRole('button', { name: 'Expand places panel' });
+      expect(recollapsedToggle).toHaveClass('explore-expand-launcher', 'explore-stage-collapsed');
+      expect(recollapsedToggle).toHaveAttribute('aria-expanded', 'false');
+      expect(getComputedStyle(recollapsedToggle.querySelector('img')!).transform).toBe(
+        'rotate(180deg)',
+      );
+    } finally {
+      style.remove();
+    }
   });
 });

@@ -473,7 +473,7 @@
 }
 .profile-fields {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 .profile-fields label,
@@ -525,49 +525,10 @@
   color: white;
   background: #053b30;
 }
-.profile-notification {
-  padding: 14px;
-  margin-bottom: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #faf9f5;
-  border-radius: 10px;
-  gap: 12px;
-}
-.profile-notification > div {
-  display: grid;
-  gap: 4px;
-}
-.profile-notification strong {
-  font-size: 13px;
-  font-weight: 500;
-}
-.profile-notification small {
-  color: #60716e;
-  font-size: 11px;
-  line-height: 16px;
-}
-.profile-notification [role='switch'] {
-  width: 42px;
-  height: 24px;
-  border-radius: 20px;
-  background: #e2e6e3;
-  padding: 3px;
-  flex-shrink: 0;
-}
-.profile-notification [role='switch'] > span {
-  display: block;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: white;
-}
-.profile-notification [aria-checked='true'] {
-  background: #053b30;
-}
-.profile-notification [aria-checked='true'] > span {
-  margin-left: 18px;
+.profile-currency {
+  padding: 8px;
+  font-size: 12px;
+  color: #053b30;
 }
 .profile-save {
   text-align: right;
