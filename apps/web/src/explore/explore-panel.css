@@ -603,6 +603,10 @@
   gap: 8px;
 }
 
+.explore-demo-toolbar--end {
+  justify-content: flex-end;
+}
+
 .explore-catalog-field {
   display: grid;
   gap: 6px;

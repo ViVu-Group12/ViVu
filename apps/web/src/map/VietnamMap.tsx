@@ -28,7 +28,7 @@ function popup(place: SelectedPlace) {
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   content.append(title, address);
-  if (!place.id.startsWith('vivu:')) content.append(link);
+  if (!place.id.startsWith('vivu:') && !place.id.startsWith('curated:')) content.append(link);
   return new maplibregl.Popup({ offset: 24 }).setDOMContent(content);
 }
 
@@ -578,7 +578,7 @@ export function VietnamMap({
                     <p>Search for a place or choose a category to explore this area.</p>
                   )}
                 <small className="vietnam-map-source">
-                  Places by Goong and ViVu · Check details for price sources.
+                  Curated places by ViVu · Check details for price sources.
                 </small>
               </>
             )}

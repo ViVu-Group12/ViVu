@@ -24,7 +24,11 @@ const place = {
 };
 const onPlaces = () => undefined;
 
-function Panel() {
+function Panel({
+  onAddPlace,
+}: {
+  onAddPlace?: (place: { name: string; lat?: number; lng?: number }) => void;
+} = {}) {
   const [selectedId, onSelect] = useState<string | null>(null);
   return (
     <ExploreDiscoveryPanel
@@ -32,7 +36,7 @@ function Panel() {
       selectedId={selectedId}
       onSelect={onSelect}
       onPlaces={onPlaces}
-      onClose={() => undefined}
+      onAddPlace={onAddPlace}
     />
   );
 }
@@ -55,6 +59,7 @@ it('requests structured filters and fetches detail, then restores the result and
     ).toBe(true),
   );
   const button = await screen.findByRole('button', { name: 'Details for Café Hà Nội' });
+  expect(screen.queryByRole('button', { name: /Map search|Tìm trên bản đồ/i })).toBeNull();
   fireEvent.click(button);
   const heading = await screen.findByRole('heading', { name: 'Café Hà Nội' });
   expect(heading).toHaveFocus();
@@ -134,3 +139,23 @@ it.each([
     expect(screen.getByRole('link', { name: link })).toBeVisible();
   },
 );
+
+it('passes catalog coordinates when adding a curated place to a trip', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string) => {
+      if (input.endsWith('/regions')) return Response.json({ items: [place.region] });
+      if (input.endsWith(`/${placeId}`)) return Response.json(place);
+      return Response.json({ items: [place], total: 1 });
+    }),
+  );
+  const onAddPlace = vi.fn();
+  render(<Panel onAddPlace={onAddPlace} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for Café Hà Nội' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Add to Trip' }));
+  expect(onAddPlace).toHaveBeenCalledWith({
+    name: place.name,
+    lat: place.lat,
+    lng: place.lng,
+  });
+});

@@ -113,11 +113,9 @@ type Props = {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onPlaces: (places: CatalogPlace[]) => void;
-  onClose?: () => void;
   initialQuery?: string;
   hidden?: boolean;
-  goongPlace?: SelectedPlace | null;
-  onAddPlace?: (place: { name: string }) => void;
+  onAddPlace?: (place: { name: string; lat?: number; lng?: number }) => void;
   sharedFilters?: SharedDiscoveryFilters;
   onSharedFiltersChange?: (next: SharedDiscoveryFilters) => void;
   activeSource?: 'catalog' | 'ai';
@@ -131,10 +129,8 @@ export function ExploreDiscoveryPanel({
   selectedId,
   onSelect,
   onPlaces,
-  onClose,
   initialQuery = '',
   hidden = false,
-  goongPlace,
   onAddPlace,
   sharedFilters,
   onSharedFiltersChange,
@@ -246,9 +242,9 @@ export function ExploreDiscoveryPanel({
         ' VND';
 
   useEffect(() => {
-    if (selectedId || goongPlace) detailHeading.current?.focus({ preventScroll: true });
+    if (selectedId) detailHeading.current?.focus({ preventScroll: true });
     else if (detailsButton.current?.isConnected) detailsButton.current.focus();
-  }, [selectedId, goongPlace]);
+  }, [selectedId]);
 
   return (
     <div hidden={hidden} className="explore-panel-wrap explore-panel-wrap--expanded">
@@ -258,12 +254,7 @@ export function ExploreDiscoveryPanel({
         lang={language ? 'vi' : 'en'}
       >
         {header}
-        <div className="explore-demo-toolbar">
-          {onClose && (
-            <button className="explore-back-btn" type="button" onClick={onClose}>
-              {tx('Map search', 'Tìm trên bản đồ')}
-            </button>
-          )}
+        <div className="explore-demo-toolbar explore-demo-toolbar--end">
           <button
             className="explore-back-btn"
             type="button"
@@ -272,7 +263,7 @@ export function ExploreDiscoveryPanel({
             {tx('Tiếng Việt', 'English')}
           </button>
         </div>
-        <div hidden={Boolean(selectedId || goongPlace)} className="explore-catalog-list-view">
+        <div hidden={Boolean(selectedId)} className="explore-catalog-list-view">
           <form
             className="explore-nl-form"
             onSubmit={(event) => {
@@ -733,59 +724,6 @@ export function ExploreDiscoveryPanel({
             </div>
           </div>
         </div>
-        {goongPlace && (
-          <div className="explore-detail">
-            <div className="explore-detail-toolbar">
-              <button className="explore-back-btn" type="button" onClick={onClose}>
-                {tx('Back to results', 'Quay lại kết quả')}
-              </button>
-              {onAddPlace && (
-                <button
-                  className="planner-primary"
-                  type="button"
-                  onClick={() => onAddPlace(goongPlace)}
-                >
-                  {tx('Add to Trip', 'Thêm vào chuyến đi')}
-                </button>
-              )}
-            </div>
-            <h2 className="explore-detail-title" tabIndex={-1} ref={detailHeading}>
-              {goongPlace.name}
-            </h2>
-            <p>{goongPlace.address}</p>
-            <p>
-              {goongPlace.category} · {goongPlace.source}
-            </p>
-            {goongPlace.source === 'ViVu' ? (
-              <CuratedDetails place={goongPlace} vi={!!language} />
-            ) : (
-              <p>
-                {tx(
-                  'Prices, ratings and update times unavailable.',
-                  'Chưa có thông tin giá, đánh giá và thời điểm cập nhật.',
-                )}
-              </p>
-            )}
-            <p>
-              {tx(
-                'Ingredient lists may be incomplete. Confirm cross-contact with the restaurant.',
-                'Chưa rõ thông tin thành phần và tiếp xúc chéo.',
-              )}
-            </p>
-            <PlaceContact language={language} />
-            {!goongPlace.id.startsWith('vivu:') && (
-              <p>
-                <a
-                  href={`https://maps.goong.io/?pid=${encodeURIComponent(goongPlace.id)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {tx('Open in Goong Maps', 'Mở trong Goong Maps')}
-                </a>
-              </p>
-            )}
-          </div>
-        )}
         {selectedExample && (
           <DemoPlaceDetails
             key={selectedExample.id}
@@ -801,6 +739,7 @@ export function ExploreDiscoveryPanel({
             key={selectedId}
             id={selectedId}
             onBack={() => onSelect(null)}
+            onAddPlace={onAddPlace}
             language={language}
             heading={detailHeading}
           />
@@ -813,11 +752,13 @@ export function ExploreDiscoveryPanel({
 function CatalogDetails({
   id,
   onBack,
+  onAddPlace,
   language,
   heading,
 }: {
   id: string;
   onBack: () => void;
+  onAddPlace?: (place: { name: string; lat?: number; lng?: number }) => void;
   language: number;
   heading: React.RefObject<HTMLHeadingElement>;
 }) {
@@ -834,6 +775,15 @@ function CatalogDetails({
           {tx('Back to results', 'Quay lại kết quả')}
         </button>
         {place && <span className="explore-kind-badge">{kinds[place.kind][language]}</span>}
+        {place && onAddPlace && (
+          <button
+            className="planner-primary"
+            type="button"
+            onClick={() => onAddPlace({ name: place.name, lat: place.lat, lng: place.lng })}
+          >
+            {tx('Add to Trip', 'Thêm vào chuyến đi')}
+          </button>
+        )}
       </div>
       <h2 className="explore-detail-title" tabIndex={-1} ref={heading}>
         {place?.name ?? tx('Place details', 'Chi tiết địa điểm')}

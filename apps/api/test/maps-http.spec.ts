@@ -96,41 +96,41 @@ it.each(['mapSearch', 'mapSearchIp', 'mapDetail', 'mapDetailIp'])(
     expect(quotaCalls.some((entry) => entry.client.includes('203.0.113.123'))).toBe(false);
   },
 );
-it('offers authenticated read-only Goong search through the real HTTP route', async () => {
-  process.env.GOONG_API_KEY = 'http-test-secret';
-  jest
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValue(new Response(JSON.stringify({ status: 'ZERO_RESULTS' })));
+it('offers authenticated read-only curated search through the real HTTP route without calling Goong', async () => {
+  delete process.env.GOONG_API_KEY;
+  const upstream = jest.spyOn(globalThis, 'fetch');
   const response = await localFetch(
-    `${origin}/api/v1/maps/places?category=restaurants&lat=21&lng=105`,
+    `${origin}/api/v1/maps/places?category=restaurants&lat=21.03&lng=105.85`,
     { headers: sessionHeaders },
   );
   expect(response.status).toBe(200);
   expect(response.headers.get('cache-control')).toBe('no-store');
-  expect(await response.json()).toEqual({ items: [], source: 'Goong' });
+  const body = (await response.json()) as { items: unknown[]; source: string };
+  expect(body.source).toBe('ViVu');
+  expect(body.items.length).toBeGreaterThan(0);
+  expect(upstream).not.toHaveBeenCalled();
 });
-it('handles encoded Goong identifiers containing slashes through the real detail route', async () => {
-  process.env.GOONG_API_KEY = 'http-test-secret';
-  jest.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(
-      JSON.stringify({
-        status: 'OK',
-        result: {
-          place_id: 'id/with+symbols=',
-          name: 'Cafe',
-          formatted_address: 'Hanoi',
-          types: ['cafe'],
-          geometry: { location: { lat: 21, lng: 105 } },
-        },
-      }),
-    ),
-  );
+it('resolves curated detail identifiers through the real detail route and rejects unknown IDs with 404', async () => {
+  delete process.env.GOONG_API_KEY;
+  const upstream = jest.spyOn(globalThis, 'fetch');
   const response = await localFetch(
-    `${origin}/api/v1/maps/places/${encodeURIComponent('id/with+symbols=')}`,
+    `${origin}/api/v1/maps/places/${encodeURIComponent('curated:cham-museum')}`,
     { headers: sessionHeaders },
   );
   expect(response.status).toBe(200);
-  expect(await response.json()).toMatchObject({ id: 'id/with+symbols=', lat: 21, lng: 105 });
+  expect(await response.json()).toMatchObject({
+    id: 'curated:cham-museum',
+    name: 'Bảo tàng Điêu khắc Chăm Đà Nẵng',
+    lat: 16.060681,
+    lng: 108.2235363,
+    source: 'ViVu',
+  });
+  const missing = await localFetch(
+    `${origin}/api/v1/maps/places/${encodeURIComponent('id/with+symbols=')}`,
+    { headers: sessionHeaders },
+  );
+  expect(missing.status).toBe(404);
+  expect(upstream).not.toHaveBeenCalled();
 });
 it('rejects unknown and repeated query parameters at the HTTP boundary', async () => {
   const upstream = jest.spyOn(globalThis, 'fetch');
@@ -140,13 +140,14 @@ it('rejects unknown and repeated query parameters at the HTTP boundary', async (
   expect(response.status).toBe(400);
   expect(upstream).not.toHaveBeenCalled();
 });
-it('returns configuration errors without leaking the key or provider URL', async () => {
+it('returns curated empty results offline without leaking provider config', async () => {
   delete process.env.GOONG_API_KEY;
-  const response = await localFetch(`${origin}/api/v1/maps/places?q=cafe&lat=21&lng=105`, {
-    headers: sessionHeaders,
-  });
-  expect(response.status).toBe(503);
+  const response = await localFetch(
+    `${origin}/api/v1/maps/places?q=nonexistent-place-xyz&lat=21&lng=105`,
+    { headers: sessionHeaders },
+  );
+  expect(response.status).toBe(200);
   const body = await response.json();
-  expect(body).toMatchObject({ code: 'GOONG_NOT_CONFIGURED' });
+  expect(body).toEqual({ items: [], source: 'ViVu' });
   expect(JSON.stringify(body)).not.toMatch(/GOONG_API_KEY|\.env|rsapi\.goong\.io/);
 });

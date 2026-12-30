@@ -72,7 +72,7 @@ export function useGoongSearch(
     )
       return;
     setBusy(true);
-    setStatus('Searching Goong…');
+    setStatus('Searching places…');
     const timer = window.setTimeout(async () => {
       try {
         const items = await searchPlaces(query, category, getCenter(), controller.signal);

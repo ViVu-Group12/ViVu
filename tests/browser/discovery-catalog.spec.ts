@@ -124,13 +124,13 @@ test('US009/US020 signed-in Explore filters, UTC source date, unknown states, an
   ).toBeVisible();
   await expect(page.locator('a[href="/discover"]')).toHaveCount(0);
 
-  // Open signed-in Explore -> expand search -> Filters & place details
+  // Open signed-in Explore -> expand curated catalog & filters directly (no Map search mode)
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
   await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
   await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
-  await page.getByRole('button', { name: 'Filters & place details', exact: true }).click();
   const panel = page.getByRole('region', { name: 'Explore filters' });
   await expect(panel).toBeVisible();
+  await expect(panel.getByRole('button', { name: /Map search|Tìm trên bản đồ/i })).toHaveCount(0);
 
   // US009-AC01 & AC02: 6 seeded records across 2 pages, UTC source date 22/01/2026
   await expect(panel.getByText('Showing 4 of 6 places')).toBeVisible();

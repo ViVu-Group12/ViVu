@@ -47,7 +47,7 @@ export function CuratedDetails({ place, vi = false }: { place: SelectedPlace; vi
           {vi ? 'Nguồn dữ liệu' : 'Catalog source'}
         </a>{' '}
         · {place.checkedAt}
-        {!place.id.startsWith('vivu:') && ' · Goong GPS'}
+        {!place.id.startsWith('vivu:') && !place.id.startsWith('curated:') && ' · Goong GPS'}
       </small>
     </section>
   );

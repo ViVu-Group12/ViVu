@@ -47,12 +47,12 @@ afterEach(() => {
   else process.env.GOONG_API_KEY = originalKey;
   jest.restoreAllMocks();
 });
-describe('Goong map boundary supporting explicit itinerary drafts', () => {
-  it('lets text search find places across Vietnam beyond the nearby category radius', async () => {
+describe('Goong map boundary supporting Provider live lookup', () => {
+  it('lets live text search find places across Vietnam beyond the nearby category radius', async () => {
     const upstream = jest
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(JSON.stringify(predictions)));
-    await service.search({ q: 'Da Nang', lat: '21.03', lng: '105.85', category: 'all' });
+    await service.search({ q: 'Da Nang', lat: '21.03', lng: '105.85', category: 'all' }, true);
     const url = new URL(String(upstream.mock.calls[0][0]));
     expect(url.searchParams.get('radius')).toBe('2000');
     expect(url.searchParams.get('input')).toBe('Da Nang');
@@ -62,7 +62,7 @@ describe('Goong map boundary supporting explicit itinerary drafts', () => {
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(JSON.stringify(predictions)));
     expect(
-      await service.search({ q: 'lake', lat: '21.03', lng: '105.85', category: 'cafes' }),
+      await service.search({ q: 'lake', lat: '21.03', lng: '105.85', category: 'cafes' }, true),
     ).toEqual({
       items: [{ id: 'goong/place+1=', name: 'Cafe', address: 'Hanoi', category: 'cafe' }],
       source: 'Goong',
@@ -79,16 +79,16 @@ describe('Goong map boundary supporting explicit itinerary drafts', () => {
     const upstream = jest
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(JSON.stringify(predictions)));
-    await service.search({ lat: '21.03', lng: '105.85', category: 'local-food' });
+    await service.search({ lat: '21.03', lng: '105.85', category: 'local-food' }, true);
     const url = new URL(String(upstream.mock.calls[0][0]));
     expect(url.searchParams.get('input')).toBe('đặc sản');
     expect(url.searchParams.get('radius')).toBe('10');
   });
-  it('allows category-only searches and returns an explicit empty result', async () => {
+  it('allows category-only live searches and returns an explicit empty result', async () => {
     jest
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(JSON.stringify({ status: 'ZERO_RESULTS' })));
-    expect(await service.search({ lat: '21', lng: '105', category: 'hotels' })).toEqual({
+    expect(await service.search({ lat: '21', lng: '105', category: 'hotels' }, true)).toEqual({
       items: [],
       source: 'Goong',
     });
@@ -107,9 +107,9 @@ describe('Goong map boundary supporting explicit itinerary drafts', () => {
     await expect(service.search(input)).rejects.toMatchObject({ status: 400 });
     expect(upstream).not.toHaveBeenCalled();
   });
-  it('returns only validated details without trusting upstream links or HTML', async () => {
+  it('returns only validated live details without trusting upstream links or HTML', async () => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(detail)));
-    expect(await service.detail('goong/place+1=')).toEqual({
+    expect(await service.detail('goong/place+1=', true)).toEqual({
       id: 'goong/place+1=',
       name: '<b>Cafe</b>',
       address: 'Hang Bac, Hanoi',
@@ -119,7 +119,7 @@ describe('Goong map boundary supporting explicit itinerary drafts', () => {
       source: 'Goong',
     });
   });
-  it.each([NaN, 100, '21.03'])('rejects malformed detail coordinates %s', async (lat) => {
+  it.each([NaN, 100, '21.03'])('rejects malformed live detail coordinates %s', async (lat) => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -128,22 +128,22 @@ describe('Goong map boundary supporting explicit itinerary drafts', () => {
         }),
       ),
     );
-    await expect(service.detail('goong/place+1=')).rejects.toMatchObject({ status: 502 });
+    await expect(service.detail('goong/place+1=', true)).rejects.toMatchObject({ status: 502 });
   });
-  it('rejects a mismatched detail identity', async () => {
+  it('rejects a mismatched live detail identity', async () => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(detail)));
-    await expect(service.detail('different-id')).rejects.toMatchObject({ status: 502 });
+    await expect(service.detail('different-id', true)).rejects.toMatchObject({ status: 502 });
   });
-  it('reports missing configuration without making a request', async () => {
+  it('reports missing configuration without making a live request', async () => {
     delete process.env.GOONG_API_KEY;
     const upstream = jest.spyOn(globalThis, 'fetch');
-    await expect(service.detail('place-id')).rejects.toMatchObject({ status: 503 });
+    await expect(service.detail('place-id', true)).rejects.toMatchObject({ status: 503 });
     expect(upstream).not.toHaveBeenCalled();
   });
   it.each([429, 403, 500])('sanitizes HTTP %s upstream errors', async (status) => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('server-secret', { status }));
     try {
-      await service.detail('place-id');
+      await service.detail('place-id', true);
       throw new Error('Expected failure');
     } catch (error) {
       expect(error).toBeInstanceOf(HttpException);
@@ -154,9 +154,9 @@ describe('Goong map boundary supporting explicit itinerary drafts', () => {
   it.each([
     { status: 'REQUEST_DENIED', error_message: 'server-secret' },
     { status: 'OK', predictions: 'invalid' },
-  ])('rejects malformed and denied autocomplete responses', async (payload) => {
+  ])('rejects malformed and denied live autocomplete responses', async (payload) => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(payload)));
-    await expect(service.search({ q: 'cafe', lat: '21', lng: '105' })).rejects.toMatchObject({
+    await expect(service.search({ q: 'cafe', lat: '21', lng: '105' }, true)).rejects.toMatchObject({
       status: 502,
     });
   });
@@ -164,7 +164,7 @@ describe('Goong map boundary supporting explicit itinerary drafts', () => {
     jest
       .spyOn(globalThis, 'fetch')
       .mockRejectedValue(new Error('https://rsapi.goong.io/?api_key=server-secret'));
-    await expect(service.detail('place-id')).rejects.toMatchObject({ status: 502 });
+    await expect(service.detail('place-id', true)).rejects.toMatchObject({ status: 502 });
   });
 });
 
@@ -292,66 +292,72 @@ describe('US028 Goong Directions V2', () => {
 });
 
 describe('Curated map results', () => {
-  it('places the trusted record first and suppresses duplicate Goong hits by stable ID', async () => {
+  it('returns only trusted curated/collected places without calling Goong autocomplete or detail', async () => {
     const maps = new MapsService();
     const query = { q: 'fresh garden', lat: '21.03', lng: '105.85' };
     delete process.env.GOONG_API_KEY;
     const offline = await maps.search(query);
+    expect(offline.source).toBe('ViVu');
     expect(offline.items).toHaveLength(1);
     const trusted = offline.items[0];
     expect(trusted.name).toBe('Fresh Garden - 44 Nguyễn Khánh Toàn');
     process.env.GOONG_API_KEY = 'test';
-    const live = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json({
-        status: 'OK',
-        predictions: [
-          { place_id: 'different', description: 'Another branch' },
-          { place_id: trusted.id, description: 'Older name' },
-        ],
-      }),
-    );
+    const upstream = jest.spyOn(globalThis, 'fetch');
     const response = await maps.search(query);
-    expect(response.items.map((row) => row.name)).toEqual([trusted.name, 'Another branch']);
+    expect(response).toEqual({ items: [trusted], source: 'ViVu' });
     const detail = await maps.detail(trusted.id);
     expect(detail).toMatchObject({
       name: trusted.name,
       source: 'ViVu',
       address: trusted.address,
+      lat: expect.any(Number),
+      lng: expect.any(Number),
       menu: expect.any(Array),
     });
-    expect(live).toHaveBeenCalledTimes(1);
+    await expect(maps.detail('unknown-goong-only-id')).rejects.toMatchObject({ status: 404 });
+    expect(upstream).not.toHaveBeenCalled();
   });
-  it('collapses verified aliases while keeping a distinct branch with the same name', async () => {
+  it('resolves verified aliases and seeded catalog places with coordinates for routing', async () => {
     const place = collector.published().find((p) => p.name === 'Meat Plus Hồ Tây')!;
     expect(place.aliases).toHaveLength(2);
-    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json({
-        status: 'OK',
-        predictions: [...place.aliases, 'other'].map((id) => ({
-          place_id: id,
-          description: place.name,
-        })),
-      }),
-    );
+    const upstream = jest.spyOn(globalThis, 'fetch');
     const maps = new MapsService();
-    const { items } = await maps.search({ q: place.name, lat: '21.04', lng: '105.81' });
-    expect(items.map((p) => p.id)).toEqual([place.id, 'other']);
+    const { items, source } = await maps.search({ q: place.name, lat: '21.04', lng: '105.81' });
+    expect(source).toBe('ViVu');
+    expect(items.map((p) => p.id)).toEqual([place.id]);
     expect(await maps.detail(place.aliases[0])).toMatchObject({
       source: 'ViVu',
       address: place.address,
+      lat: place.lat,
+      lng: place.lng,
     });
+    const danang = await maps.search({ q: 'Bảo tàng Điêu khắc Chăm', lat: '16.06', lng: '108.22' });
+    expect(danang.source).toBe('ViVu');
+    expect(danang.items[0]).toMatchObject({
+      id: 'curated:cham-museum',
+      name: 'Bảo tàng Điêu khắc Chăm Đà Nẵng',
+      category: 'attractions',
+    });
+    expect(await maps.detail('curated:cham-museum')).toMatchObject({
+      source: 'ViVu',
+      lat: 16.060681,
+      lng: 108.2235363,
+    });
+    expect(upstream).not.toHaveBeenCalled();
   });
   it('withholds review entries, honors category and distance, and excludes unlicensed images', async () => {
     const maps = new MapsService();
-    jest
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(async () => Response.json({ status: 'ZERO_RESULTS' }));
+    const upstream = jest.spyOn(globalThis, 'fetch');
     const center = { lat: '21.03', lng: '105.85' };
-    expect((await maps.search({ ...center, q: 'DanBam' })).items).toHaveLength(0);
-    expect((await maps.search({ ...center, category: 'hotels' })).items).toHaveLength(0);
-    expect(
-      (await maps.search({ ...center, category: 'restaurants', lat: '16' })).items,
-    ).toHaveLength(0);
+    expect(await maps.search({ ...center, q: 'DanBam' })).toEqual({ items: [], source: 'ViVu' });
+    expect(await maps.search({ ...center, category: 'hotels' })).toEqual({
+      items: [],
+      source: 'ViVu',
+    });
+    expect(await maps.search({ ...center, category: 'restaurants', lat: '16' })).toEqual({
+      items: [],
+      source: 'ViVu',
+    });
     expect((await maps.search({ ...center, category: 'restaurants' })).items).toHaveLength(5);
     const places = await maps.search({ ...center, q: 'meat plus ho tay' });
     const detail = await maps.detail(places.items[0].id);
@@ -360,5 +366,6 @@ describe('Curated map results', () => {
       source: 'ViVu',
       menu: expect.arrayContaining([expect.objectContaining({ price: '~405.000đ' })]),
     });
+    expect(upstream).not.toHaveBeenCalled();
   });
 });

@@ -8,7 +8,6 @@ import collapseArrow from '../assets/itinerary/IconCollapseArrow.svg';
 import { useCallback, useRef, useState } from 'react';
 import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
 import type { CatalogPlace } from '../explore/ExploreDiscoveryPanel';
-import type { DemoPlace } from '../explore/demoPlaces';
 import {
   emptySharedFilters,
   fromNaturalFilters,
@@ -149,17 +148,10 @@ export function Explore({
   discoveryAnchor?: string;
   onUseDiscoveryArea?: (area: string) => void;
 }) {
-  const [mode, setMode] = useState<'collapsed' | 'search' | 'catalog'>('collapsed');
+  const [mode, setMode] = useState<'collapsed' | 'catalog'>('collapsed');
   const expanded = mode === 'catalog';
-  const [goongDetails, setGoongDetails] = useState<SelectedPlace | null>(null);
-  const [fromSearch, setFromSearch] = useState(false);
-  const toggleLabel =
-    mode === 'collapsed'
-      ? 'Expand places panel'
-      : expanded
-        ? 'Collapse places panel'
-        : 'Filters & place details';
-  const nextMode = mode === 'collapsed' ? 'search' : expanded ? 'collapsed' : 'catalog';
+  const toggleLabel = expanded ? 'Collapse places panel' : 'Expand places panel';
+  const nextMode = expanded ? 'collapsed' : 'catalog';
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [catalogOpened, setCatalogOpened] = useState(false);
   const [places, setPlaces] = useState<CatalogPlace[]>([]);
@@ -175,20 +167,6 @@ export function Explore({
     stateRevisionRef.current += 1;
     return stateRevisionRef.current;
   }, []);
-  function openSearchDetails(place: SelectedPlace | DemoPlace) {
-    setFromSearch(true);
-    setCatalogOpened(true);
-    setMode('catalog');
-    setSelectedId('source' in place ? null : place.id);
-    setGoongDetails('source' in place ? place : null);
-  }
-
-  function backToSearch() {
-    setSelectedId(null);
-    setGoongDetails(null);
-    setFromSearch(false);
-    setMode('search');
-  }
   const header = (
     <TripMapHeader
       summary={{
@@ -210,17 +188,12 @@ export function Explore({
         resultCards
         categoryFiltersEnabled
         queryContext={queryContext}
-        leftPadding={expanded ? 840 : mode === 'search' ? 448 : 0}
-        showSearch={mode === 'search'}
-        hideSidebar={mode !== 'search'}
-        onPlaceDetails={openSearchDetails}
-        onDemoDetails={openSearchDetails}
-        onAddDemoPlace={onAddPlace}
+        leftPadding={expanded ? 840 : 0}
+        showSearch={false}
+        hideSidebar
         discoveryPins={expanded ? places : undefined}
         selectedPinId={expanded ? selectedId : null}
         onSelectPin={(id) => {
-          setGoongDetails(null);
-          setFromSearch(false);
           setSelectedId(id);
         }}
         onSelectPlace={onSelectPlace}
@@ -233,14 +206,9 @@ export function Explore({
           header={header}
           initialQuery={initialQuery}
           selectedId={selectedId}
-          onSelect={(id) => {
-            if (id === null && fromSearch) backToSearch();
-            else setSelectedId(id);
-          }}
-          goongPlace={goongDetails}
+          onSelect={setSelectedId}
           onAddPlace={onAddPlace}
           onPlaces={setPlaces}
-          onClose={backToSearch}
           sharedFilters={sharedFilters}
           onSharedFiltersChange={(next) => {
             bumpRevision();
@@ -261,9 +229,6 @@ export function Explore({
         aria-label={toggleLabel}
         title={toggleLabel}
         onClick={() => {
-          setGoongDetails(null);
-          if (fromSearch) setSelectedId(null);
-          setFromSearch(false);
           if (nextMode === 'catalog') setCatalogOpened(true);
           setMode(nextMode);
         }}

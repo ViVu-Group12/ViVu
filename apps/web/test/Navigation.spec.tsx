@@ -117,7 +117,8 @@ describe('Figma traveler button interactions', () => {
     expect(screen.getByRole('heading', { name: 'Da Nang escape' })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Filter example cards…')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manual filters' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('searchbox', { name: 'Search Vietnam places' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Map search|Tìm trên bản đồ/i })).toBeNull();
+    expect(screen.getAllByRole('searchbox', { name: 'Search places' })).toHaveLength(1);
     for (const name of ['Destination', 'Local food', 'Restaurant', 'Hotel']) {
       expect(screen.getByRole('button', { name })).toBeEnabled();
     }

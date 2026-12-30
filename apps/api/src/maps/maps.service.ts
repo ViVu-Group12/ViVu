@@ -100,17 +100,7 @@ export class MapsService {
         invalid();
     }
     if (liveOnly) return this.liveSearch(q, String(selected), input);
-    const merge = (items: Parameters<typeof curatedSearch>[4]) =>
-      curatedSearch(q, String(selected), Number(input.lat), Number(input.lng), items);
-    const local = merge([]);
-    if (local.items.length === 5) return local;
-    try {
-      const live = await this.liveSearch(q, String(selected), input);
-      return merge(live.items);
-    } catch (error) {
-      if (local.items.length && error instanceof HttpException) return local;
-      throw error;
-    }
+    return curatedSearch(q, String(selected), Number(input.lat), Number(input.lng), []);
   }
 
   private async liveSearch(q: string, selected: string, input: Record<string, unknown>) {
@@ -145,8 +135,11 @@ export class MapsService {
 
   async detail(id: string, liveOnly = false) {
     if (!validId(id)) failure(400, 'INVALID_PLACE_ID', 'Use a valid Goong place identifier.');
-    const curated = !liveOnly && curatedDetail(id);
-    if (curated) return curated;
+    if (!liveOnly) {
+      const curated = curatedDetail(id);
+      if (curated) return curated;
+      failure(404, 'PLACE_NOT_FOUND', 'This place is no longer available.');
+    }
     if (id.startsWith('vivu:'))
       failure(404, 'PLACE_NOT_FOUND', 'This place is no longer available.');
     const data = await this.request('detail', { place_id: id });
