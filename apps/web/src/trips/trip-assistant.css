@@ -127,9 +127,18 @@
 }
 @media (min-width: 1280px) {
   .trip-shell:has(.trip-assistant:not([hidden])) .itinerary--unified > .itinerary-editor,
-  .trip-shell:has(.trip-assistant:not([hidden])) .itinerary--unified > .itinerary-detail {
+  .trip-shell:has(.trip-assistant:not([hidden])) .itinerary--unified > .itinerary-detail,
+  .trip-shell:has(.trip-assistant:not([hidden])) .itinerary--unified > .expenses-panel,
+  .trip-shell:has(.trip-assistant:not([hidden])) .itinerary--unified > .collab-drawer {
     right: 432px;
     width: min(420px, calc(100% - 880px));
+  }
+  .trip-shell:has(
+      .itinerary--unified
+        > :is(.itinerary-editor, .itinerary-detail, .expenses-panel, .collab-drawer)
+    )
+    .trip-assistant-launcher {
+    right: 484px;
   }
 }
 @media (max-width: 760px) {

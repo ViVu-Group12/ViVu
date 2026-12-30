@@ -321,4 +321,115 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     );
     expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
   });
+
+  it('ignores form submission while busy, preserves allergen filters across reload, minimizes on Itinerary drawers, and handles 401 session expiry', async () => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let fail401 = false;
+    const searchCalls: Array<Record<string, unknown>> = [];
+    const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
+      if (input.includes('/api/discovery/search')) {
+        if (fail401) {
+          return Response.json({ message: 'Session expired' }, { status: 401 });
+        }
+        searchCalls.push(JSON.parse(String(init?.body ?? '{}')));
+        if (searchCalls.length === 1) await pending;
+        return Response.json({
+          status: 'results',
+          interpretedFilters: {
+            region: 'Đà Nẵng',
+            excludedAllergens: ['peanut'],
+          },
+          requiresClarification: false,
+          clarificationQuestion: null,
+          warnings: [],
+          blocks: [{ type: 'places', ids: [catalogPlaceId] }],
+          items: [
+            {
+              id: catalogPlaceId,
+              kind: 'DESTINATION',
+              name: 'Bảo tàng Mỹ thuật Đà Nẵng',
+              region: 'Đà Nẵng',
+              address: '78 Lê Duẩn, Hải Châu, Đà Nẵng',
+              point: { lat: 16.0711, lng: 108.2177 },
+              match: 'MATCH',
+              unknown: [],
+              evidence: [],
+            },
+          ],
+        });
+      }
+      if (input.includes('/budget')) {
+        return Response.json({ id: trip.id, budget: null, version: 0 });
+      }
+      if (input.includes('/participants') || input.includes('/members')) {
+        return Response.json({ items: [] });
+      }
+      if (
+        input.includes('/expenses') ||
+        input.includes('/balances') ||
+        input.includes('/invitations')
+      ) {
+        return Response.json({ page: 1, pageSize: 20, total: 0, items: [] });
+      }
+      return makeFetchMock()(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const onExpired = vi.fn();
+    const view = render(<Trips user={user} onExpired={onExpired} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Map' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
+    const assistant = within(screen.getByRole('complementary', { name: 'Trip Assistant' }));
+    const input = assistant.getByLabelText('Natural-language search');
+    fireEvent.change(input, { target: { value: 'Da Nang food no peanuts' } });
+    fireEvent.submit(input.closest('form')!);
+
+    // Editing and pressing Enter (submitting form) while busy must NOT abort the in-flight request.
+    fireEvent.change(input, { target: { value: 'Draft while loading' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(searchCalls).toHaveLength(1);
+
+    release();
+    await assistant.findByRole('button', { name: 'Bảo tàng Mỹ thuật Đà Nẵng' });
+    expect(input).toHaveValue('Draft while loading');
+
+    // Simulate page reload on the same trip hash -> persisted excludedAllergens MUST survive reload.
+    view.unmount();
+    history.replaceState(null, '', `#explore/${trip.id}`);
+    const reloaded = render(<Trips user={user} onExpired={onExpired} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Trip Assistant' }));
+    const reloadedChat = within(screen.getByRole('complementary', { name: 'Trip Assistant' }));
+    fireEvent.click(reloadedChat.getByText('Editable filters'));
+    expect(reloadedChat.getByLabelText('Allergens to exclude')).toHaveValue('peanut');
+
+    // Opening Expenses or Group in Itinerary minimizes the open Trip Assistant.
+    fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
+    await screen.findByRole('heading', { name: 'A day full of possibilities' });
+    expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Expenses' }));
+    expect(screen.queryByRole('complementary', { name: 'Trip Assistant' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open Trip Assistant' })).toBeInTheDocument();
+
+    // Opening Group also minimizes Trip Assistant.
+    fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
+    expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Group' }));
+    expect(screen.queryByRole('complementary', { name: 'Trip Assistant' })).toBeNull();
+
+    // 401 session expiry from discovery search calls onExpired without recording a stale chat error turn.
+    fail401 = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
+    const expiredChat = within(screen.getByRole('complementary', { name: 'Trip Assistant' }));
+    fireEvent.change(expiredChat.getByLabelText('Natural-language search'), {
+      target: { value: 'Trigger 401' },
+    });
+    fireEvent.click(expiredChat.getByRole('button', { name: 'Ask' }));
+    await waitFor(() => expect(onExpired).toHaveBeenCalledTimes(1));
+    expect(expiredChat.queryByRole('alert')).toBeNull();
+    reloaded.unmount();
+  });
 });

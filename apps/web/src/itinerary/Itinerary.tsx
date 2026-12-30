@@ -53,6 +53,8 @@ export function Itinerary({
   initialSummary,
   onSummaryChange,
   hideAssistant = false,
+  assistantOpen = false,
+  onCloseAssistant,
 }: {
   tripId: string;
   onBack: () => void;
@@ -66,6 +68,8 @@ export function Itinerary({
   initialSummary?: TripMapSummary;
   onSummaryChange?: (tripId: string, summary: TripMapSummary) => void;
   hideAssistant?: boolean;
+  assistantOpen?: boolean;
+  onCloseAssistant?: () => void;
 }) {
   const [groupOpen, setGroupOpen] = useState(false);
   const [data, setData] = useState<ItineraryData | null>(null),
@@ -93,6 +97,13 @@ export function Itinerary({
     setShowExpenses(false);
     setGroupOpen(false);
   }, [tripId]);
+  useEffect(() => {
+    if (!assistantOpen) return;
+    if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+      setShowExpenses(false);
+      setGroupOpen(false);
+    }
+  }, [assistantOpen]);
   const titleInput = useRef<HTMLInputElement>(null),
     savingRef = useRef(false),
     activeDayRef = useRef(''),
@@ -832,6 +843,7 @@ export function Itinerary({
                 setGroupOpen(false);
                 setOrderPreview(null);
                 setOrderError('');
+                if (!showExpenses) onCloseAssistant?.();
                 setShowExpenses((prev) => !prev);
               }}
             >
@@ -846,6 +858,7 @@ export function Itinerary({
                 setSelected(null);
                 setOrderPreview(null);
                 setOrderError('');
+                if (!groupOpen) onCloseAssistant?.();
                 setGroupOpen((open) => !open);
               }}
               disabled={!data || saving || suggesting}
@@ -1042,7 +1055,7 @@ export function Itinerary({
             <NaturalDiscovery
               compactFilters
               anchor={data?.destination ?? ''}
-              onUseArea={() => {}}
+              onExpired={onExpired}
               placeActionLabel="Add to itinerary"
               onSelectPlace={(place) => {
                 if (!canEdit) {

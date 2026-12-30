@@ -40,7 +40,10 @@ export function App() {
     setNameError('');
   }
   const expired = useCallback(() => {
-    setUser(null);
+    setUser((current) => {
+      clearUserAssistantChats(current?.id);
+      return null;
+    });
     setEditingName(false);
     setNotice('Your session expired. Please sign in again.');
   }, []);

@@ -18,7 +18,7 @@ import type { TravelerPage } from './trips/navigation';
 import { Destinations, Explore, PlaceDetail } from './trips/Discovery';
 import { TripAssistant } from './trips/TripAssistant';
 import { Discovery as NaturalDiscovery } from './discovery/Discovery';
-import { assistantChatKey } from './discovery/chatStorage';
+import { assistantChatKey, readAssistantChat } from './discovery/chatStorage';
 import {
   emptySharedFilters,
   fromNaturalFilters,
@@ -93,9 +93,10 @@ function TripsContent({
     () => /^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null,
   );
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const [sharedFilters, setSharedFilters] = useState<SharedDiscoveryFilters>(() =>
-    emptySharedFilters(),
-  );
+  const [sharedFiltersState, setSharedFiltersState] = useState<{
+    key: string | null;
+    value: SharedDiscoveryFilters;
+  }>(() => ({ key: null, value: emptySharedFilters() }));
   const [activeSource, setActiveSource] = useState<'catalog' | 'ai'>('catalog');
   const [aiResult, setAiResult] = useState<SearchResult | null>(null);
   const [aiFailedMessage, setAiFailedMessage] = useState('');
@@ -115,7 +116,7 @@ function TripsContent({
     if (wasInPlannerMapView.current && !inPlannerMapView) {
       setAssistantOpen(false);
       bumpDiscoveryRevision();
-      setSharedFilters(emptySharedFilters());
+      setSharedFiltersState({ key: '__left__', value: emptySharedFilters() });
       setActiveSource('catalog');
       setAiResult(null);
       setAiFailedMessage('');
@@ -381,6 +382,18 @@ function TripsContent({
   const selectedSummary = selectedTrip ? mapSummaries[selectedTrip] : undefined;
   const assistantScope = selectedTrip ?? (activeTripId || activeTrip?.id || 'explore');
   const assistantStorageKey = assistantChatKey(user?.id, assistantScope);
+  const filterScopeKey = assistantStorageKey ?? `anon:${assistantScope}`;
+  const sharedFilters =
+    sharedFiltersState.key === filterScopeKey
+      ? sharedFiltersState.value
+      : (() => {
+          const stored = readAssistantChat(assistantStorageKey)?.filters;
+          return stored ? fromNaturalFilters(stored) : emptySharedFilters();
+        })();
+  const updateSharedFilters = (next: SharedDiscoveryFilters) => {
+    setSharedFiltersState({ key: filterScopeKey, value: next });
+  };
+  const closeAssistant = useCallback(() => setAssistantOpen(false), []);
   const assistantAnchor = selectedTrip
     ? (selectedSummary?.destination ?? selectedMetadata?.destination ?? '')
     : activeTrip?.id === activeTripId
@@ -399,6 +412,8 @@ function TripsContent({
       key={selectedTrip}
       tripId={selectedTrip}
       hideAssistant
+      assistantOpen={assistantOpen}
+      onCloseAssistant={closeAssistant}
       initialSummary={
         mapSummaries[selectedTrip] ??
         (selectedMetadata
@@ -473,7 +488,12 @@ function TripsContent({
         <TravelerHome
           onSearch={(value) => {
             setQuery(value);
-            setSharedFilters({ ...emptySharedFilters(), q: value });
+            const targetScope = activeTripId || activeTrip?.id || 'explore';
+            const targetKey = assistantChatKey(user?.id, targetScope) ?? `anon:${targetScope}`;
+            setSharedFiltersState({
+              key: targetKey,
+              value: { ...emptySharedFilters(), q: value },
+            });
             explore();
           }}
           onDetails={details}
@@ -516,7 +536,7 @@ function TripsContent({
           sharedFilters={sharedFilters}
           onSharedFiltersChange={(next) => {
             bumpDiscoveryRevision();
-            setSharedFilters(next);
+            updateSharedFilters(next);
             setAiFailedMessage('');
             setActiveSource('catalog');
           }}
@@ -647,13 +667,14 @@ function TripsContent({
             anchor={assistantAnchor}
             initialQuestion={query}
             onUseArea={useDiscoveryArea}
+            onExpired={onExpired}
             sharedFilters={toNaturalFilters(sharedFilters)}
             onSharedFiltersChange={(next, options) => {
-              setSharedFilters(fromNaturalFilters(next));
+              updateSharedFilters(fromNaturalFilters(next));
               if (!options?.fromAi) setAiFailedMessage('');
             }}
             onAiResult={(result, meta) => {
-              setSharedFilters(fromNaturalFilters(meta.filters));
+              updateSharedFilters(fromNaturalFilters(meta.filters));
               if (meta.failed) {
                 setAiFailedMessage(meta.errorMessage || 'Discovery request failed.');
                 setAiResult(result);

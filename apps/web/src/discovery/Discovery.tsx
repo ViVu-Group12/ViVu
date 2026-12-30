@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react';
-import { api } from '../api';
+import { api, ApiFailure } from '../api';
 import {
   dedupeSearchItems,
   describeActiveFilters,
@@ -566,9 +566,10 @@ export function Discovery({
   onSelectPlace,
   placeActionLabel,
   onOpenRecommended,
+  onExpired,
 }: {
   anchor: string;
-  onUseArea: (region: string) => void;
+  onUseArea?: (region: string) => void;
   initialQuestion?: string;
   storageKey?: string;
   sharedFilters?: Filters;
@@ -583,6 +584,7 @@ export function Discovery({
   onSelectPlace?: (place: SearchItem) => void;
   placeActionLabel?: string;
   onOpenRecommended?: () => void;
+  onExpired?: () => void;
 }) {
   const [initialStored] = useState(() => readAssistantChat(storageKey));
   const [question, setQuestion] = useState(() =>
@@ -697,6 +699,10 @@ export function Discovery({
       }
     } catch (err) {
       if (controller.signal.aborted || requestRevision !== readRevision()) return;
+      if (err instanceof ApiFailure && err.status === 401) {
+        onExpired?.();
+        return;
+      }
       const message = err instanceof Error ? err.message : 'Discovery request failed.';
       setLatest(undefined);
       setError(message);
@@ -715,7 +721,7 @@ export function Discovery({
   function send(event: FormEvent) {
     event.preventDefault();
     const query = question.trim();
-    if (!query) return;
+    if (busy || !query) return;
     const previousQuery = recentQueries.join('\n').slice(-500) || undefined;
     const confirmedFilters = cleanFilters(filters);
     const hasFilters = Object.values(confirmedFilters).some((value) =>
@@ -805,9 +811,15 @@ export function Discovery({
             <a href={externalDirections(selected)} target="_blank" rel="noreferrer">
               Open directions
             </a>
-            <button className="secondary" type="button" onClick={() => onUseArea(selected.region)}>
-              Use area in Trip form
-            </button>
+            {onUseArea && (
+              <button
+                className="secondary"
+                type="button"
+                onClick={() => onUseArea(selected.region)}
+              >
+                Use area in Trip form
+              </button>
+            )}
           </div>
         </>
       ) : (

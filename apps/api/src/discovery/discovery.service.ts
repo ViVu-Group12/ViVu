@@ -474,17 +474,22 @@ export class DiscoveryService {
     if (interpretation.clarification) return question(interpretation.clarification);
     if (interpretation.intent === 'knowledge') {
       let found = blocks.some((block) => block.type === 'sources');
-      if (!found && request.query?.trim()) {
+      const rawQuery = request.query?.trim() ?? '';
+      const safeForDirectAnswer =
+        Boolean(rawQuery) &&
+        !/[\\@]|https?:|\b\d{8,}\b/i.test(rawQuery) &&
+        !allergyWords.test(normalize(rawQuery));
+      if (!found && safeForDirectAnswer) {
         try {
-          const text = await this.providers.answer(
-            request.query.trim(),
-            filters.region ?? request.anchor,
-          );
+          const text = await this.providers.answer(rawQuery, filters.region ?? request.anchor);
           if (text) {
             blocks.push({ type: 'answer', text });
             found = true;
             const warningIndex = warnings.indexOf(webLookupWarning);
             if (warningIndex >= 0) warnings.splice(warningIndex, 1);
+            warnings.push(
+              'General travel guidance without a live verified source; confirm time-sensitive details like hours, weather, and prices locally.',
+            );
           }
         } catch {
           // Fall through to the verified-source notice below.

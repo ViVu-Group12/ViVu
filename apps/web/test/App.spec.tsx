@@ -127,6 +127,10 @@ it('keeps a rejected name editable and cancels without changing the profile', as
   );
 });
 it('returns to sign-in when the session expires while saving a name', async () => {
+  sessionStorage.setItem(
+    `vivu.trip-assistant:${user.id}:explore`,
+    JSON.stringify({ turns: [], question: 'Secret draft', allergenReview: false }),
+  );
   signedInFetch(
     async () =>
       new Response(JSON.stringify({ code: 'AUTH_REQUIRED', message: 'Sign in required.' }), {
@@ -138,6 +142,7 @@ it('returns to sign-in when the session expires while saving a name', async () =
   fireEvent.submit(screen.getByRole('form', { name: 'Edit display name' }));
   expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   expect(screen.getByText('Your session expired. Please sign in again.')).toBeInTheDocument();
+  expect(sessionStorage.getItem(`vivu.trip-assistant:${user.id}:explore`)).toBeNull();
 });
 
 it('dismisses the name editor with Escape without saving changes', async () => {

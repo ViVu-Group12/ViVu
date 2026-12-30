@@ -527,7 +527,9 @@ describe('US019 discovery', () => {
       expect(reply).toMatchObject({
         status: 'information',
         items: [],
-        warnings: [],
+        warnings: [
+          'General travel guidance without a live verified source; confirm time-sensitive details like hours, weather, and prices locally.',
+        ],
         blocks: [
           {
             type: 'answer',
@@ -535,6 +537,36 @@ describe('US019 discovery', () => {
           },
         ],
       });
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('does not call direct answer fallback for allergy or PII/URL/phone queries', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      VIVU_DISCOVERY_OPENAI_WEB_SEARCH: '0',
+    });
+    try {
+      for (const query of [
+        'Is banh xeo safe for peanut allergy?',
+        'Email me tips at traveler@example.com',
+        'Call +842363888999 for weather updates',
+      ]) {
+        const { service, providers } = setup({
+          intent: 'knowledge',
+          topic: query,
+          filters: { region: 'Đà Nẵng' },
+        });
+        const answer = jest.spyOn(providers, 'answer');
+        const reply = await service.search({ mode: 'natural', query });
+        expect(answer).not.toHaveBeenCalled();
+        expect(reply.status).toBe('no_matches');
+        expect(reply.blocks).toContainEqual({
+          type: 'notice',
+          text: 'No source excerpt for this question could be verified.',
+        });
+      }
     } finally {
       env.restore();
     }
