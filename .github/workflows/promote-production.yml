@@ -1,0 +1,450 @@
+name: CD - Promote to Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      staging_run_id:
+        description: 'Numeric GitHub Actions run ID of a successful CD - Staging run on main'
+        required: true
+        type: string
+      allow_rollback:
+        description: 'Set true only when intentionally deploying an older commit than Production'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+  actions: read
+
+jobs:
+  deploy-production:
+    name: Promote Verified Staging Release to Production
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    concurrency:
+      group: cd-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Verify Staging workflow run provenance
+        env:
+          STAGING_RUN_ID: ${{ inputs.staging_run_id }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "${STAGING_RUN_ID}" =~ ^[0-9]+$ ]]; then
+            echo "Invalid staging_run_id (expected numeric ID): ${STAGING_RUN_ID}" >&2
+            exit 1
+          fi
+
+          RUN_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${STAGING_RUN_ID}")"
+          RUN_PATH="$(jq -r '.path // empty' <<<"${RUN_JSON}")"
+          RUN_STATUS="$(jq -r '.status // empty' <<<"${RUN_JSON}")"
+          RUN_CONCLUSION="$(jq -r '.conclusion // empty' <<<"${RUN_JSON}")"
+          RUN_BRANCH="$(jq -r '.head_branch // empty' <<<"${RUN_JSON}")"
+          RUN_REPO="$(jq -r '.head_repository.full_name // empty' <<<"${RUN_JSON}")"
+
+          if [[ "${RUN_PATH}" != ".github/workflows/cd-staging.yml" ]] || \
+            [[ "${RUN_STATUS}" != "completed" ]] || \
+            [[ "${RUN_CONCLUSION}" != "success" ]] || \
+            [[ "${RUN_BRANCH}" != "main" ]] || \
+            [[ "${RUN_REPO}" != "${GITHUB_REPOSITORY}" ]]; then
+            echo "Staging run ${STAGING_RUN_ID} failed provenance checks: path=${RUN_PATH}, status=${RUN_STATUS}, conclusion=${RUN_CONCLUSION}, branch=${RUN_BRANCH}, repo=${RUN_REPO}" >&2
+            exit 1
+          fi
+
+      - name: Download immutable vivu-release artifact from Staging run
+        uses: actions/download-artifact@v4
+        with:
+          name: vivu-release
+          run-id: ${{ inputs.staging_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: release-bundle
+
+      - name: Validate Production configuration, release manifest, and main ancestry
+        id: manifest
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+          GMAIL_SENDER: ${{ vars.GMAIL_SENDER }}
+          CF_WORKER_NAME: ${{ vars.CF_WORKER_NAME }}
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "${GCP_PROJECT_ID}" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]]; then
+            echo "Invalid or missing vars.GCP_PROJECT_ID" >&2
+            exit 1
+          fi
+          if [[ ! "${APP_ORIGIN}" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?$ ]]; then
+            echo "Invalid or missing vars.APP_ORIGIN (must be exact https:// origin)" >&2
+            exit 1
+          fi
+          if [[ ! "${GMAIL_SENDER}" =~ ^[^[:space:],]+@[^[:space:],]+$ ]]; then
+            echo "Invalid or missing vars.GMAIL_SENDER" >&2
+            exit 1
+          fi
+          if [[ ! "${CF_WORKER_NAME}" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]]; then
+            echo "Invalid or missing vars.CF_WORKER_NAME" >&2
+            exit 1
+          fi
+          if [[ ! "${CF_ACCOUNT_ID}" =~ ^[a-f0-9]{32}$ ]]; then
+            echo "Invalid or missing vars.CF_ACCOUNT_ID" >&2
+            exit 1
+          fi
+
+          TARGET_SHA="$(jq -r '.sha // empty' release-bundle/release-manifest.json)"
+          IMAGE_DIGEST="$(jq -r '.imageDigest // empty' release-bundle/release-manifest.json)"
+
+          if [[ ! "${TARGET_SHA}" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "Invalid sha in release-manifest.json: ${TARGET_SHA}" >&2
+            exit 1
+          fi
+          if [[ ! "${IMAGE_DIGEST}" =~ ^asia-southeast1-docker\.pkg\.dev/[a-z0-9-]+/vivu/api@sha256:[a-f0-9]{64}$ ]]; then
+            echo "Invalid imageDigest in release-manifest.json: ${IMAGE_DIGEST}" >&2
+            exit 1
+          fi
+
+          MAIN_COMPARE="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${TARGET_SHA}...main" --jq '.status')"
+          if [[ "${MAIN_COMPARE}" != "ahead" && "${MAIN_COMPARE}" != "identical" ]]; then
+            echo "Refusing promotion: ${TARGET_SHA} is not on main (compare status: ${MAIN_COMPARE})." >&2
+            exit 1
+          fi
+
+          echo "target_sha=${TARGET_SHA}" >> "${GITHUB_OUTPUT}"
+          echo "image_digest=${IMAGE_DIGEST}" >> "${GITHUB_OUTPUT}"
+
+      - name: Authenticate to Production GCP via OIDC
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+          create_credentials_file: true
+          export_environment_variables: true
+
+      - name: Set up gcloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - name: Enforce Production commit monotonicity
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          TARGET_SHA: ${{ steps.manifest.outputs.target_sha }}
+          ALLOW_ROLLBACK: ${{ inputs.allow_rollback }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          CURRENT_SHA=""
+          if SERVICE_JSON="$(gcloud run services describe vivu-api --project="${GCP_PROJECT_ID}" --region=asia-southeast1 --format=json 2>&1)"; then
+            SERVING_REV="$(jq -r '[.status.traffic[]? | select((.percent // 0) > 0)] | sort_by(-(.percent // 0)) | .[0].revisionName // empty' <<<"${SERVICE_JSON}")"
+            if [[ -n "${SERVING_REV}" ]]; then
+              CURRENT_SHA="$(
+                gcloud run revisions describe "${SERVING_REV}" \
+                  --project="${GCP_PROJECT_ID}" \
+                  --region=asia-southeast1 \
+                  --format='value(metadata.labels.vivu-commit-sha)' 2>/dev/null || true
+              )"
+            fi
+            if [[ -z "${CURRENT_SHA}" ]]; then
+              CURRENT_SHA="$(jq -r '.metadata.labels["vivu-commit-sha"] // empty' <<<"${SERVICE_JSON}")"
+            fi
+          elif grep -qiE 'not found|NOT_FOUND' <<<"${SERVICE_JSON}"; then
+            echo "First Production deployment detected; skipping monotonicity check."
+            exit 0
+          else
+            echo "Failed to inspect Production vivu-api service: ${SERVICE_JSON}" >&2
+            exit 1
+          fi
+
+          if [[ -z "${CURRENT_SHA}" || "${CURRENT_SHA}" == "${TARGET_SHA}" ]]; then
+            echo "Monotonicity check passed (current=${CURRENT_SHA:-none}, target=${TARGET_SHA})."
+            exit 0
+          fi
+
+          if [[ "${ALLOW_ROLLBACK}" == "true" ]]; then
+            echo "allow_rollback=true: permitting promotion from ${CURRENT_SHA} to ${TARGET_SHA}."
+            exit 0
+          fi
+
+          COMPARE_STATUS="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${CURRENT_SHA}...${TARGET_SHA}" --jq '.status')"
+          if [[ "${COMPARE_STATUS}" != "ahead" ]]; then
+            echo "Refusing non-forward Production promotion (${CURRENT_SHA} -> ${TARGET_SHA}, status=${COMPARE_STATUS}). Re-run with allow_rollback=true if intentional." >&2
+            exit 1
+          fi
+          echo "Monotonicity verified: ${TARGET_SHA} is ahead of live Production ${CURRENT_SHA}."
+
+      - name: Run Production pre-deploy database migrations (vivu-migrate)
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          IMAGE_DIGEST: ${{ steps.manifest.outputs.image_digest }}
+        run: |
+          set -euo pipefail
+          RUNTIME_SA="vivu-api-runtime@${GCP_PROJECT_ID}.iam.gserviceaccount.com"
+
+          gcloud run jobs deploy vivu-migrate \
+            --project="${GCP_PROJECT_ID}" \
+            --region=asia-southeast1 \
+            --image="${IMAGE_DIGEST}" \
+            --command=node \
+            --args=apps/api/scripts/migrate.cjs \
+            --max-retries=0 \
+            --service-account="${RUNTIME_SA}" \
+            --set-secrets=DATABASE_URL=DATABASE_URL:latest \
+            --update-env-vars=NODE_ENV=production
+
+          gcloud run jobs execute vivu-migrate \
+            --project="${GCP_PROJECT_ID}" \
+            --region=asia-southeast1 \
+            --wait
+
+      - name: Sync Production curated discovery catalog (vivu-seed-catalog)
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          IMAGE_DIGEST: ${{ steps.manifest.outputs.image_digest }}
+        run: |
+          set -euo pipefail
+          RUNTIME_SA="vivu-api-runtime@${GCP_PROJECT_ID}.iam.gserviceaccount.com"
+
+          gcloud run jobs deploy vivu-seed-catalog \
+            --project="${GCP_PROJECT_ID}" \
+            --region=asia-southeast1 \
+            --image="${IMAGE_DIGEST}" \
+            --command=node \
+            --args=apps/api/scripts/seed-catalog.cjs \
+            --max-retries=0 \
+            --service-account="${RUNTIME_SA}" \
+            --set-secrets=DATABASE_URL=DATABASE_URL:latest \
+            --update-env-vars=NODE_ENV=production
+
+          gcloud run jobs execute vivu-seed-catalog \
+            --project="${GCP_PROJECT_ID}" \
+            --region=asia-southeast1 \
+            --wait
+
+      - name: Deploy Production vivu-api with zero-downtime candidate verification
+        id: api_deploy
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          IMAGE_DIGEST: ${{ steps.manifest.outputs.image_digest }}
+          TARGET_SHA: ${{ steps.manifest.outputs.target_sha }}
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+          GMAIL_SENDER: ${{ vars.GMAIL_SENDER }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          VIVU_ORDERING_MODEL: ${{ vars.VIVU_ORDERING_MODEL }}
+          VIVU_REVIEW_SUMMARY_MODEL: ${{ vars.VIVU_REVIEW_SUMMARY_MODEL }}
+          VIVU_DISCOVERY_OPENAI_WEB_SEARCH: ${{ vars.VIVU_DISCOVERY_OPENAI_WEB_SEARCH }}
+          REVIEW_EVIDENCE_DIR: ${{ vars.REVIEW_EVIDENCE_DIR }}
+          REVIEW_PUBLICATION_POLICY: ${{ vars.REVIEW_PUBLICATION_POLICY }}
+        run: |
+          set -euo pipefail
+          RUNTIME_SA="vivu-api-runtime@${GCP_PROJECT_ID}.iam.gserviceaccount.com"
+
+          check_health() {
+            local base_url="$1"
+            for attempt in $(seq 1 12); do
+              if body="$(curl -fsS --max-time 10 "${base_url}/api/health" 2>/dev/null)" && \
+                jq -e '.status == "ok" and .database == "up"' >/dev/null <<<"${body}"; then
+                echo "Health check passed for ${base_url}/api/health (attempt ${attempt}/12)."
+                return 0
+              fi
+              echo "Health check attempt ${attempt}/12 failed for ${base_url}/api/health."
+              if [[ "${attempt}" -lt 12 ]]; then
+                sleep 5
+              fi
+            done
+            echo "Health check exhausted retries for ${base_url}/api/health." >&2
+            return 1
+          }
+
+          ENV_VARS="NODE_ENV=production,APP_ORIGIN=${APP_ORIGIN},GMAIL=${GMAIL_SENDER},MAIL_MODE=gmail,TRUST_PROXY_HOPS=2,DB_POOL_MAX=5"
+          if [[ -n "${GOOGLE_CLIENT_ID}" ]]; then
+            ENV_VARS="${ENV_VARS},GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}"
+          fi
+          if [[ -n "${OPENAI_MODEL}" ]]; then
+            ENV_VARS="${ENV_VARS},OPENAI_MODEL=${OPENAI_MODEL}"
+          fi
+          if [[ -n "${VIVU_ORDERING_MODEL}" ]]; then
+            ENV_VARS="${ENV_VARS},VIVU_ORDERING_MODEL=${VIVU_ORDERING_MODEL}"
+          fi
+          if [[ -n "${VIVU_REVIEW_SUMMARY_MODEL}" ]]; then
+            ENV_VARS="${ENV_VARS},VIVU_REVIEW_SUMMARY_MODEL=${VIVU_REVIEW_SUMMARY_MODEL}"
+          fi
+          if [[ -n "${VIVU_DISCOVERY_OPENAI_WEB_SEARCH}" ]]; then
+            ENV_VARS="${ENV_VARS},VIVU_DISCOVERY_OPENAI_WEB_SEARCH=${VIVU_DISCOVERY_OPENAI_WEB_SEARCH}"
+          fi
+          if [[ -n "${REVIEW_EVIDENCE_DIR}" ]]; then
+            ENV_VARS="${ENV_VARS},REVIEW_EVIDENCE_DIR=${REVIEW_EVIDENCE_DIR}"
+          fi
+          if [[ -n "${REVIEW_PUBLICATION_POLICY}" ]]; then
+            case "${REVIEW_PUBLICATION_POLICY^^}" in
+              PUBLISHED|SUBMITTED)
+                ENV_VARS="${ENV_VARS},REVIEW_PUBLICATION_POLICY=${REVIEW_PUBLICATION_POLICY^^}"
+                ;;
+              *)
+                echo "Invalid vars.REVIEW_PUBLICATION_POLICY: ${REVIEW_PUBLICATION_POLICY} (expected PUBLISHED or SUBMITTED)" >&2
+                exit 1
+                ;;
+            esac
+          fi
+
+          SERVICE_EXISTS=false
+          if DESCRIBE_ERR="$(gcloud run services describe vivu-api --project="${GCP_PROJECT_ID}" --region=asia-southeast1 --format='value(metadata.name)' 2>&1)"; then
+            SERVICE_EXISTS=true
+          elif grep -qiE 'not found|NOT_FOUND' <<<"${DESCRIBE_ERR}"; then
+            SERVICE_EXISTS=false
+          else
+            echo "Failed to inspect Cloud Run service vivu-api: ${DESCRIBE_ERR}" >&2
+            exit 1
+          fi
+
+          COMMON_DEPLOY_ARGS=(
+            --project="${GCP_PROJECT_ID}"
+            --region=asia-southeast1
+            --image="${IMAGE_DIGEST}"
+            --labels="vivu-commit-sha=${TARGET_SHA}"
+            --service-account="${RUNTIME_SA}"
+            --allow-unauthenticated
+            --min-instances=0
+            --max-instances=2
+            --cpu=1
+            --memory=512Mi
+            --update-secrets=DATABASE_URL=DATABASE_URL:latest,AUTH_SECRET=AUTH_SECRET:latest,GMAIL_PASSWORD=GMAIL_PASSWORD:latest
+            --update-env-vars="${ENV_VARS}"
+          )
+
+          if [[ "${SERVICE_EXISTS}" == "true" ]]; then
+            gcloud run deploy vivu-api \
+              "${COMMON_DEPLOY_ARGS[@]}" \
+              --no-traffic \
+              --tag=candidate
+
+            CANDIDATE_URL="$(
+              gcloud run services describe vivu-api \
+                --project="${GCP_PROJECT_ID}" \
+                --region=asia-southeast1 \
+                --format=json | jq -r '.status.traffic[] | select(.tag == "candidate") | .url'
+            )"
+
+            if [[ -z "${CANDIDATE_URL}" ]]; then
+              echo "Could not resolve candidate URL for vivu-api." >&2
+              exit 1
+            fi
+
+            check_health "${CANDIDATE_URL}"
+
+            gcloud run services update-traffic vivu-api \
+              --project="${GCP_PROJECT_ID}" \
+              --region=asia-southeast1 \
+              --to-latest \
+              --remove-tags=candidate
+          else
+            gcloud run deploy vivu-api "${COMMON_DEPLOY_ARGS[@]}"
+          fi
+
+          SERVICE_URL="$(
+            gcloud run services describe vivu-api \
+              --project="${GCP_PROJECT_ID}" \
+              --region=asia-southeast1 \
+              --format='value(status.url)'
+          )"
+          if [[ -z "${SERVICE_URL}" ]]; then
+            echo "Could not resolve Cloud Run service URL for vivu-api." >&2
+            exit 1
+          fi
+
+          if [[ "${SERVICE_EXISTS}" != "true" ]]; then
+            check_health "${SERVICE_URL}"
+          fi
+
+          echo "service_url=${SERVICE_URL}" >> "${GITHUB_OUTPUT}"
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Deploy exact Staging Web SPA & /api proxy to Production Cloudflare Worker
+        working-directory: release-bundle
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_WORKER_NAME: ${{ vars.CF_WORKER_NAME }}
+          API_SERVICE_URL: ${{ steps.api_deploy.outputs.service_url }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CLOUDFLARE_API_TOKEN}" ]]; then
+            echo "Missing secrets.CLOUDFLARE_API_TOKEN" >&2
+            exit 1
+          fi
+          jq \
+            --arg name "${CF_WORKER_NAME}" \
+            --arg apiOrigin "${API_SERVICE_URL}" \
+            '.name = $name | .vars = ((.vars // {}) + {API_ORIGIN: $apiOrigin})' \
+            wrangler.json > wrangler.deploy.json
+          npx --yes wrangler@4 deploy --config wrangler.deploy.json
+
+      - name: Run final end-to-end Production smoke checks
+        env:
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+        run: |
+          set -euo pipefail
+
+          html_ok=false
+          for attempt in $(seq 1 12); do
+            headers="$(curl -fsSI --max-time 10 "${APP_ORIGIN}/" 2>/dev/null || true)"
+            if grep -qi '^content-type:.*text/html' <<<"${headers}"; then
+              echo "Production frontend smoke check passed on attempt ${attempt}/12."
+              html_ok=true
+              break
+            fi
+            echo "Production frontend smoke check attempt ${attempt}/12 failed."
+            if [[ "${attempt}" -lt 12 ]]; then
+              sleep 5
+            fi
+          done
+          if [[ "${html_ok}" != "true" ]]; then
+            echo "Production frontend smoke check failed for ${APP_ORIGIN}/" >&2
+            exit 1
+          fi
+
+          health_ok=false
+          for attempt in $(seq 1 12); do
+            if body="$(curl -fsS --max-time 10 "${APP_ORIGIN}/api/health" 2>/dev/null)" && \
+              jq -e '.status == "ok" and .database == "up"' >/dev/null <<<"${body}"; then
+              echo "Production API health smoke check passed on attempt ${attempt}/12."
+              health_ok=true
+              break
+            fi
+            echo "Production API health smoke check attempt ${attempt}/12 failed."
+            if [[ "${attempt}" -lt 12 ]]; then
+              sleep 5
+            fi
+          done
+          if [[ "${health_ok}" != "true" ]]; then
+            echo "Production API health smoke check failed for ${APP_ORIGIN}/api/health" >&2
+            exit 1
+          fi
+
+      - name: Tag promoted image digest with prod-<SHA> for AR retention
+        env:
+          IMAGE_DIGEST: ${{ steps.manifest.outputs.image_digest }}
+          TARGET_SHA: ${{ steps.manifest.outputs.target_sha }}
+        run: |
+          set -euo pipefail
+          IMAGE_REPO="${IMAGE_DIGEST%%@*}"
+          gcloud artifacts docker tags add \
+            "${IMAGE_DIGEST}" \
+            "${IMAGE_REPO}:prod-${TARGET_SHA}" \
+            --quiet

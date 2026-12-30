@@ -4,7 +4,7 @@ const { migrate } = require('./migration-runner.cjs');
 async function main() {
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 10_000,
   });
   try {
     await migrate(pool);

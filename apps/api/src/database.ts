@@ -1,8 +1,8 @@
 import { Pool } from 'pg';
 import type { PoolClient } from 'pg';
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { OnModuleDestroy } from '@nestjs/common';
-import './config.js';
+import { resolveDbPoolMax } from './config.js';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from './db/index.js';
 export type DrizzleDb = NodePgDatabase<typeof schema>;
@@ -10,6 +10,7 @@ export type OrmTransaction = Parameters<Parameters<DrizzleDb['transaction']>[0]>
 
 @Injectable()
 export class Database implements OnModuleDestroy {
+  private readonly logger = new Logger(Database.name);
   readonly pool: Pool;
   readonly orm: DrizzleDb;
   constructor(@Optional() @Inject('DATABASE_POOL') pool?: Pool) {
@@ -17,9 +18,15 @@ export class Database implements OnModuleDestroy {
       pool ??
       new Pool({
         connectionString: process.env.DATABASE_URL,
-        max: 8,
-        connectionTimeoutMillis: 5000,
+        max: resolveDbPoolMax(process.env),
+        connectionTimeoutMillis: 10_000,
+        idleTimeoutMillis: 30_000,
       });
+    if (!pool) {
+      this.pool.on('error', (error: Error) => {
+        this.logger.error(`Idle PostgreSQL client error: ${error.message}`);
+      });
+    }
     this.orm = drizzle(this.pool, { schema });
   }
   async transaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
