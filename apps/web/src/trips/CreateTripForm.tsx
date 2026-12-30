@@ -151,7 +151,7 @@ export function CreateTripForm({
                 <h2>2. Invite Members</h2>
                 <small>
                   {editing ? 'After saving, ' : 'After creating your trip, '}choose Open Map in My
-                  Trips, then select Itinerary and open Group.
+                  Trips, expand the places panel, then select Itinerary and open Group.
                 </small>
               </div>
             </div>

@@ -45,8 +45,8 @@ Playwright browser E2E (`npm run test:e2e`) was not executed in this local pass 
 
 ## Issue #87 regression (30 December 2026)
 
-Windows, Node 22.22.3, local PostgreSQL 18.6. Source build SHA-256: `476dc2513b2147ba100681e60b51b07ab1748065470ed8049d1f8bd5d089b594`.
+Linux, Node 26.13.0 locally / Node 24 in GitHub Actions CI (`validate_docs.py`, `test_validate_docs.py`, `format:check`, `lint`, `typecheck`, `build`, and `@vivu/web` Vitest verified locally; API Jest and Playwright `create-trip.spec.ts` verified in CI on PostgreSQL 16). Source build SHA-256: `1779b34cf0bfecc0a42da1625219eadfcae22daef51d9d33df75543077112f08`.
 
 | Scenario | Outcome | Evidence |
 |---|---|---|
-| US013-AC05 | Pass | Navigation.spec.tsx and Collaboration.spec.tsx passed 14 tests. Chromium create-trip.spec.ts created and edited a Trip, opened Group and found Create Code. |
+| US013-AC05 | Pass | `validate_docs.py` (177 scenarios), `test_validate_docs.py` (4/4), `format:check`, `lint`, `typecheck`, and `build` exited `Exit0`. Vitest passed `19/19` files (`122/122` tests, including `Navigation.spec.tsx` `9/9` covering create/edit guidance, post-create notice, absence of invite inputs/controls, and zero `/invitations` requests, plus `Collaboration.spec.tsx` `6/6`). `tests/browser/create-trip.spec.ts` verifies the create, edit, `Expand places panel` → `Itinerary` → `Group` → `Create Code` journey. |
