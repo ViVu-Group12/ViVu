@@ -14,6 +14,7 @@ Local PostgreSQL 16 API and Vitest UI verification passed for issues #53 and #62
 - [x] T003 [US013] Implement server behavior and resource authorization for FR16–FR17.
 - [x] T004 [US013] Implement UI loading, empty, success and error paths for invite travelers to my trip.
 - [x] T005 [US013] Verify all US013-AC scenarios and record build, actual result and evidence.
+- [x] T006 [US013] Replace inactive Trip form invite placeholders with saved-Trip Group panel guidance and verify US013-AC05 create/edit paths (Issue #87).
 
 ## Verification and Handover
 
@@ -22,3 +23,7 @@ environment, actual result and evidence, and review migration/regression effects
 Do not mark work complete without the project Definition of Done.
 
 Acceptance evidence: [local results](../acceptance-evidence.md).
+
+## Issue #87 (US013-AC05)
+
+Verify the pre-save create/edit guidance, post-create notice, absence of inactive invite controls, zero `/invitations` requests, and unchanged draft in `Navigation.spec.tsx`. Follow the saved Trip through `Expand places panel` → `Itinerary` → `Group` in `create-trip.spec.ts` and check code creation in `Collaboration.spec.tsx`.

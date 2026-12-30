@@ -211,7 +211,7 @@ function TripsContent({
       setNotice(
         editing
           ? 'Trip updated. Your itinerary is ready.'
-          : 'Trip created. Open its itinerary to start planning.',
+          : 'Trip created. To invite members, choose Open Map, expand the places panel, then select Itinerary and open Group.',
       );
     } catch (e) {
       setError((e as Error).message);
