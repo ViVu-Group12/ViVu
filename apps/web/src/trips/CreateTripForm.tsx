@@ -102,7 +102,7 @@ export function CreateTripForm({
               <h2>1. Group Details</h2>
               <small>Shared trip workspace &amp; default currency</small>
             </div>
-            <fieldset disabled={saving || (editing && busy)}>
+            <fieldset disabled={saving || (editing && busy) || !!onRefreshTrip}>
               <div className="planner-form-row">
                 {field('title', 'Group name', 'text', 'Name your travel group')}
                 {field('destination', 'Destination', 'text', 'Where are you heading?')}

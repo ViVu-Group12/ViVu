@@ -202,6 +202,9 @@ describe('Figma traveler button interactions', () => {
       if (url.endsWith('/trips') && method === 'POST') {
         return new Response(JSON.stringify(savedTrip), { status: 201 });
       }
+      if (url.endsWith(`/trips/${trip.id}`) && method === 'GET') {
+        return new Response(JSON.stringify(trip), { status: 200 });
+      }
       if (url.endsWith(`/trips/${trip.id}`) && method === 'PATCH') {
         return new Response(JSON.stringify({ ...savedTrip, version: 1 }), { status: 200 });
       }
@@ -229,7 +232,7 @@ describe('Figma traveler button interactions', () => {
 
     fireEvent.click(screen.getByLabelText('Actions for Da Nang escape'));
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    expect(screen.getByText(/After saving, choose Open Map/)).toHaveTextContent(
+    expect(await screen.findByText(/After saving, choose Open Map/)).toHaveTextContent(
       'expand the places panel, then select Itinerary and open Group',
     );
     expect(screen.getByText(/Share the one-time code directly/)).toBeVisible();

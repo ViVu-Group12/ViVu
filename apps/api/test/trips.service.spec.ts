@@ -226,7 +226,7 @@ describe('TripsService US003/US004', () => {
   });
 
   it('rejects a stale version', async () => {
-    const { service } = harness([
+    const { service, query } = harness([
       {
         rows: [
           {
@@ -242,6 +242,7 @@ describe('TripsService US003/US004', () => {
       status: 409,
       response: { code: 'STALE_TRIP_VERSION' },
     });
+    expect(query).toHaveBeenCalledTimes(1);
   });
 
   it('updates trip partially without shifting dates', async () => {

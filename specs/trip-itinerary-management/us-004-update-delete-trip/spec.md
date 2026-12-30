@@ -2,7 +2,7 @@
 
 Feature: [Trip and Itinerary Management](../README.md)
 Story ID: US004
-Status: Draft, implementation and acceptance tests not run
+Status: Partial; US004-AC08 verified (see [tasks.md](tasks.md)), US004-AC01–US004-AC07 formal acceptance evidence pending
 Delivery: Sprint 1, Weeks 10–11
 
 ## User Story and Acceptance Scenarios
@@ -48,4 +48,6 @@ also contains other stories from this feature.
 
 Every US004-AC scenario is verified on an identified build with actual outcomes.
 NFR01–NFR06 and relevant global test cases apply. Documentation checks are not
-application acceptance evidence. No implementation or passing test result is claimed.
+application acceptance evidence. Only US004-AC08 verification is recorded in
+[tasks.md](tasks.md); US004-AC01–US004-AC07 remain pending formal acceptance
+evidence and no deployment is claimed.

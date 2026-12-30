@@ -125,6 +125,7 @@ function TripsContent({
     [busy, setBusy] = useState(true),
     [error, setError] = useState('');
   const [saving, setSaving] = useState(false),
+    [loadingEdit, setLoadingEdit] = useState(false),
     [fieldErrors, setFieldErrors] = useState<Record<string, string>>({}),
     [notice, setNotice] = useState('');
   const [editStatus, setEditStatus] = useState<'current' | 'stale' | 'review'>('current');
@@ -157,7 +158,8 @@ function TripsContent({
   }, [load]);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (mutationPending.current || busy || (editing && editStatus === 'stale')) return;
+    if (mutationPending.current || busy || loadingEdit || (editing && editStatus === 'stale'))
+      return;
     setError('');
     setNotice('');
     const fields: Record<string, string> = {};
@@ -205,6 +207,7 @@ function TripsContent({
       clearTripDraft(user?.id, editing?.id);
       setDraft(empty);
       setEditing(null);
+      setEditStatus('current');
       setCreating(false);
       await load();
       setNotice(
@@ -224,14 +227,17 @@ function TripsContent({
     }
   };
   const edit = async (trip: Trip, reviewing = false) => {
-    if (mutationPending.current || busy) return;
+    if (mutationPending.current || busy || loadingEdit) return;
     mutationPending.current = true;
-    setBusy(true);
+    setLoadingEdit(true);
     setError('');
     setNotice('');
     setFieldErrors({});
     try {
       const latest = await request<Trip>(`/trips/${trip.id}`, { cache: 'no-store' });
+      setTrips((current) =>
+        current.map((item) => (item.id === latest.id ? { ...item, ...latest } : item)),
+      );
       const next = tripDetails(latest);
       if (reviewing) {
         // Keep the owner's edits, but adopt concurrent changes to untouched fields.
@@ -252,7 +258,7 @@ function TripsContent({
       setError((e as Error).message);
     } finally {
       mutationPending.current = false;
-      setBusy(false);
+      setLoadingEdit(false);
     }
   };
   const remove = async (trip: Trip) => {
@@ -284,6 +290,7 @@ function TripsContent({
   const newTrip = () => {
     setDraft(readTripDraft(user?.id)?.draft ?? empty);
     setEditing(null);
+    setEditStatus('current');
     setCreating(true);
     setPage('trips');
     history.pushState(null, '', location.pathname);
@@ -380,10 +387,11 @@ function TripsContent({
       />
     );
   const back = () => {
-    if (saving) return;
+    if (saving || mutationPending.current) return;
     navigate('trips');
     setCreating(false);
     setEditing(null);
+    setEditStatus('current');
     setDraft(empty);
     setError('');
     setFieldErrors({});
@@ -480,7 +488,7 @@ function TripsContent({
         />
       ) : creating ? (
         <main className="planner-page create-group-page">
-          <button className="planner-back" onClick={back} disabled={saving || busy}>
+          <button className="planner-back" onClick={back} disabled={saving || busy || loadingEdit}>
             ← Back to My Trips
           </button>
           <div className="planner-page-heading">
@@ -490,7 +498,7 @@ function TripsContent({
             </div>
             <button
               className="planner-secondary"
-              disabled={saving || busy}
+              disabled={saving || busy || loadingEdit}
               onClick={() => {
                 if (!user) {
                   setError('Sign in to save your draft.');
@@ -527,14 +535,14 @@ function TripsContent({
               editing && editStatus === 'stale' ? () => void edit(editing, true) : undefined
             }
             latest={editing && editStatus === 'review' ? editing : undefined}
-            busy={busy}
+            busy={busy || loadingEdit}
             saving={saving}
             error={error}
             fieldErrors={fieldErrors}
             onChange={(value) => {
               setDraft(value);
               setFieldErrors({});
-              setError('');
+              if (editStatus !== 'stale') setError('');
               setNotice('');
             }}
             onSubmit={(event) => void submit(event)}
@@ -549,7 +557,7 @@ function TripsContent({
             trip.role || !joinedRoles[trip.id] ? trip : { ...trip, role: joinedRoles[trip.id] },
           )}
           busy={busy}
-          saving={saving}
+          saving={saving || loadingEdit}
           error={error}
           notice={notice}
           onNew={newTrip}

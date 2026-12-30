@@ -16,7 +16,7 @@ export function readTripDraft(
     )
       return null;
     return {
-      version: value.version,
+      version: typeof value.version === 'number' ? value.version : undefined,
       draft: {
         title: value.title,
         destination: value.destination,

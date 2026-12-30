@@ -577,24 +577,34 @@ test('US004-AC08 reloads after a budget change and preserves edits across a conc
   await actions.click();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const name = page.getByLabel('Group name', { exact: true });
+  const save = page.getByRole('button', { name: 'Save changes', exact: true });
+  await name.fill('Hoi An evening');
+  await save.click();
+  await expect(page.locator('.planner-trip-card h2')).toHaveText('Hoi An evening');
+  expect(await (await page.request.get(path)).json()).toMatchObject({
+    title: 'Hoi An evening',
+    version: trip.version + 2,
+  });
+
+  await page.getByLabel('Actions for Hoi An evening').click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await name.fill('Lantern weekend');
   const update = await page.request.patch(path, {
     headers,
-    data: { destination: 'Hue', expectedVersion: trip.version + 1 },
+    data: { destination: 'Hue', expectedVersion: trip.version + 2 },
   });
   expect(update.ok()).toBe(true);
-  const save = page.getByRole('button', { name: 'Save changes', exact: true });
   await save.click();
   await page.getByRole('button', { name: 'Review latest trip' }).click();
   await expect(page.getByLabel('Destination', { exact: true })).toHaveValue('Hue');
   await expect(name).toHaveValue('Lantern weekend');
-  expect((await (await page.request.get(path)).json()).title).toBe(trip.title);
+  expect((await (await page.request.get(path)).json()).title).toBe('Hoi An evening');
   await save.click();
   await expect(page.locator('.planner-trip-card h2')).toHaveText('Lantern weekend');
   expect(await (await page.request.get(path)).json()).toMatchObject({
     title: 'Lantern weekend',
     destination: 'Hue',
-    version: trip.version + 3,
+    version: trip.version + 4,
   });
 });
 
