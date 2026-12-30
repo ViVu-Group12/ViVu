@@ -3,11 +3,20 @@ import type { Database } from '../database.js';
 import { AccountError } from './errors.js';
 
 const limits = {
+  invitationAccept: 10,
   register: 5,
   login: 10,
   verify: 10,
   resend: 5,
   google: 10,
+  reviewSummary: 5,
+  reviewSummaryIp: 20,
+  reviewEvidenceUpload: 10,
+  reviewEvidenceUploadIp: 30,
+  reviewSubmit: 10,
+  reviewSubmitIp: 30,
+  mapRoute: 60,
+  mapRouteIp: 180,
   mapSearch: 20,
   mapDetail: 60,
   mapSearchIp: 60,

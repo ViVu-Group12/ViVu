@@ -186,6 +186,14 @@
       "title": "Moderate reviews and refresh public feedback",
       "status": "active",
       "priority": "P1"
+    },
+    {
+      "id": "US028",
+      "feature": "trip-itinerary-management",
+      "path": "specs/trip-itinerary-management/us-028-view-itinerary-routes",
+      "title": "View saved itinerary routes and distances",
+      "status": "active",
+      "priority": "P2"
     }
   ],
   "retiredStories": [

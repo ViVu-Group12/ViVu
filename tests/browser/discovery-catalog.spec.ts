@@ -28,7 +28,8 @@ test.beforeEach(async () => {
   const pool = new Pool({ connectionString: database });
   try {
     await pool.query('delete from auth_rate_limits');
-    await pool.query('truncate discovery_records');
+    // Let PostgreSQL clear listing references without deleting the listings.
+    await pool.query('delete from discovery_records');
     await importRecords(pool, catalogPlaces);
   } finally {
     await pool.end();

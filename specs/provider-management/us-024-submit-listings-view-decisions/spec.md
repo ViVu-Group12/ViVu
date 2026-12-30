@@ -2,8 +2,8 @@
 
 Feature: [Provider Management](../README.md)
 Story ID: US024
-Status: Draft, active user-confirmed scope; implementation and acceptance tests Not Run.
-Delivery: Sprint 3, Weeks 14-15, WBS 3.6, 3.7; story points TBD pending team capacity review.
+Status: Active scope; local API and UI verification updated for service listings on `feat/59-provider-service-listings` (integrated with merged US022/PR #73 and US027/PR #68; Admin approval queue/audit UI pending PR #75 for US025–US026). See [evidence](../acceptance-evidence.md).
+Delivery: Local implementation verified on `feat/59-provider-service-listings`
 
 ## User Story and Acceptance Scenarios
 

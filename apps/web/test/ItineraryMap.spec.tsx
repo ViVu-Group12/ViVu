@@ -7,12 +7,14 @@ vi.mock('../src/map/VietnamMap', () => ({
     onAddPlace,
   }: {
     header?: ReactNode;
-    onAddPlace?: (place: { name: string }) => void;
+    onAddPlace?: (place: { name: string; lat: number; lng: number }) => void;
   }) => (
     <section aria-label="Map sidebar">
       {header}
       {onAddPlace && (
-        <button onClick={() => onAddPlace({ name: 'Goong Cafe' })}>Use map place</button>
+        <button onClick={() => onAddPlace({ name: 'Goong Cafe', lat: 21, lng: 105 })}>
+          Use map place
+        </button>
       )}
     </section>
   ),
@@ -107,6 +109,29 @@ describe('US005 explicit Goong place selection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use map place' }));
     expect(screen.getByLabelText('Activity name')).toHaveValue('My unsaved activity');
     expect(calls).toEqual(['GET']);
+  });
+  it.each(['map', 'Explore'])('includes the %s point only on explicit save', async (source) => {
+    render(
+      <Itinerary
+        tripId="trip"
+        onBack={vi.fn()}
+        onExpired={vi.fn()}
+        suggestedTitle={source === 'Explore' ? 'Goong Cafe' : undefined}
+        suggestedPoint={source === 'Explore' ? { lat: 21, lng: 105 } : undefined}
+      />,
+    );
+    if (source === 'map')
+      fireEvent.click(await screen.findByRole('button', { name: 'Use map place' }));
+    expect(await screen.findByLabelText('Activity name')).toHaveValue('Goong Cafe');
+    expect(calls).toEqual(['GET']);
+    fireEvent.click(screen.getByRole('button', { name: 'Save activity' }));
+    const save = vi.mocked(fetch).mock.calls.find(([, options]) => options?.method === 'POST');
+    expect(JSON.parse(String(save?.[1]?.body))).toMatchObject({
+      lat: 21,
+      lng: 105,
+      expectedVersion: 3,
+    });
+    await screen.findByText('Activity saved.');
   });
   it('keeps Goong selection read-only for a Viewer', async () => {
     role = 'VIEWER';

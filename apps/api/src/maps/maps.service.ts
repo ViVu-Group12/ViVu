@@ -31,6 +31,35 @@ function category(value: unknown) {
   return Array.isArray(value) && typeof value[0] === 'string' ? text(value[0]) : 'place';
 }
 
+type Point = { lat: number; lng: number };
+
+// Goong uses encoded latitude/longitude deltas at 1e-5 degree precision.
+// MapLibre consumes GeoJSON positions in the opposite order.
+function decodeRoad(points: unknown) {
+  if (typeof points !== 'string' || points.length > 500_000) return null;
+  let index = 0,
+    lat = 0,
+    lng = 0;
+  const coordinates: [number, number][] = [];
+  const delta = () => {
+    let value = 0;
+    for (let shift = 0; shift <= 25 && index < points.length; shift += 5) {
+      const chunk = points.charCodeAt(index++) - 63;
+      if (chunk < 0 || chunk > 63) return NaN;
+      value |= (chunk & 31) << shift;
+      if (chunk < 32) return value & 1 ? ~(value >> 1) : value >> 1;
+    }
+    return NaN;
+  };
+  while (index < points.length) {
+    lat += delta();
+    lng += delta();
+    if (!(Math.abs(lat) <= 9_000_000 && Math.abs(lng) <= 18_000_000)) return null;
+    coordinates.push([lng / 1e5, lat / 1e5]);
+  }
+  return coordinates.length >= 2 ? coordinates : null;
+}
+
 @Injectable()
 export class MapsService {
   private readonly logger = new Logger(MapsService.name);
@@ -130,11 +159,37 @@ export class MapsService {
     };
   }
 
+  async directions(origin: Point, destination: Point, vehicle: 'car' | 'bike') {
+    if (origin.lat === destination.lat && origin.lng === destination.lng)
+      return { distanceMeters: 0, coordinates: [] };
+    const data = await this.request('direction', {
+      origin: `${origin.lat},${origin.lng}`,
+      destination: `${destination.lat},${destination.lng}`,
+      vehicle,
+    });
+    const route = object(Array.isArray(data.routes) ? data.routes[0] : null);
+    const leg = Array.isArray(route.legs) && route.legs.length === 1 ? object(route.legs[0]) : {};
+    const distanceMeters = object(leg.distance).value;
+    const coordinates = decodeRoad(object(route.overview_polyline).points);
+    if (
+      data.status === 'ZERO_RESULTS' ||
+      typeof distanceMeters !== 'number' ||
+      !Number.isSafeInteger(distanceMeters) ||
+      distanceMeters < 0 ||
+      !coordinates
+    )
+      return failure(502, 'GOONG_UNAVAILABLE', 'Road directions are unavailable.');
+    return { distanceMeters, coordinates };
+  }
+
   private badResponse(): never {
     return failure(502, 'GOONG_UNAVAILABLE', 'Place search is unavailable. Please try again.');
   }
 
-  private async request(endpoint: 'autocomplete' | 'detail', params: Record<string, string>) {
+  private async request(
+    endpoint: 'autocomplete' | 'detail' | 'direction',
+    params: Record<string, string>,
+  ) {
     const key = process.env.GOONG_API_KEY?.trim();
     if (!key) {
       if (!this.warnedMissingKey) {
@@ -156,7 +211,8 @@ export class MapsService {
     this.pending++;
     try {
       if (wait) await delay(wait);
-      const url = new URL(`https://rsapi.goong.io/v2/place/${endpoint}`);
+      const path = endpoint === 'direction' ? 'direction' : `place/${endpoint}`;
+      const url = new URL(`https://rsapi.goong.io/v2/${path}`);
       for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
       url.searchParams.set('api_key', key);
       const response = await fetch(url, { signal: AbortSignal.timeout(8000), redirect: 'error' });
@@ -166,6 +222,8 @@ export class MapsService {
       const data = object(await response.json());
       if (data.status === 'OVER_QUERY_LIMIT')
         failure(429, 'GOONG_RATE_LIMIT', 'Goong search limit reached. Please try again later.');
+      // Directions V2 also returns successful results without a top-level status.
+      if (endpoint === 'direction' && data.status === undefined) return data;
       if (data.status !== 'OK' && data.status !== 'ZERO_RESULTS') this.badResponse();
       return data;
     } catch (error) {

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ComponentProps } from 'react';
 import { api, ApiFailure } from './api';
+import type { PlacePoint } from './itinerary/types';
 import { Itinerary } from './itinerary/Itinerary';
 import { VietnamMapProvider } from './map/PersistentVietnamMap';
 import type { TripMapSummary } from './trips/TripMapHeader';
@@ -20,6 +21,9 @@ import { Profile } from './trips/Profile';
 import { designPlaces } from './trips/destinations';
 import type { DesignPlace } from './trips/destinations';
 import { readTripDraft, saveTripDraft, clearTripDraft } from './trips/draft';
+import { AdminWorkspace } from './admin/AdminWorkspace';
+import { AdminModeration } from './moderation/AdminModeration';
+import type { TripMemberRecord, TripMemberRole } from './collaboration/api';
 import './trips/navigation.css';
 import './trips/explore-figma.css';
 
@@ -66,7 +70,10 @@ function TripsContent({
   const [place, setPlace] = useState<DesignPlace>(
     () => designPlaces.find((p) => p.id === location.hash.split('/')[1]) ?? designPlaces[0],
   );
-  const [activitySuggestion, setActivitySuggestion] = useState('');
+  const [activitySuggestion, setActivitySuggestion] = useState<{
+    title: string;
+    point?: PlacePoint;
+  }>();
   const [activeTripId, setActiveTripId] = useState(
     () => /^#(?:trip|explore)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? '',
   );
@@ -90,7 +97,7 @@ function TripsContent({
         history.pushState(null, '', `#trip/${active.tripId}`);
         return;
       }
-      setActivitySuggestion('');
+      setActivitySuggestion(undefined);
       setSelectedTrip(nextTrip);
       const nextActive = /^#(?:trip|explore)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
       if (nextActive) setActiveTripId(nextActive);
@@ -114,6 +121,7 @@ function TripsContent({
   );
 
   const [trips, setTrips] = useState<Trip[]>([]),
+    [joinedRoles, setJoinedRoles] = useState<Record<string, TripMemberRole>>({}),
     [draft, setDraft] = useState<Draft>(empty),
     [editing, setEditing] = useState<Trip | null>(null),
     [busy, setBusy] = useState(true),
@@ -275,14 +283,14 @@ function TripsContent({
     setPlace(next);
     navigate('place', `place/${next.id}`);
   };
-  const addPlace = (next: Pick<DesignPlace, 'title' | 'subtitle'>) => {
+  const addPlace = (next: Pick<DesignPlace, 'title' | 'subtitle'>, point?: PlacePoint) => {
     if (!activeTrip) {
       newTrip();
       setDraft({ ...empty, destination: next.title });
       return;
     }
     setCreating(false);
-    setActivitySuggestion(next.subtitle);
+    setActivitySuggestion({ title: next.subtitle, point });
     history.pushState(null, '', `#trip/${activeTrip.id}`);
     setSelectedTrip(activeTrip.id);
   };
@@ -292,7 +300,7 @@ function TripsContent({
       newTrip();
       return;
     }
-    setActivitySuggestion('');
+    setActivitySuggestion(undefined);
     history.pushState(null, '', `#trip/${activeTrip.id}`);
     setSelectedTrip(activeTrip.id);
   };
@@ -315,10 +323,11 @@ function TripsContent({
             : undefined)
         }
         onSummaryChange={rememberSummary}
-        suggestedTitle={activitySuggestion}
+        suggestedTitle={activitySuggestion?.title}
+        suggestedPoint={activitySuggestion?.point}
         onNavigationGuard={registerNavigationGuard}
         onRecommended={() => {
-          setActivitySuggestion('');
+          setActivitySuggestion(undefined);
           setActiveTripId(selectedTrip);
           navigate('explore', `explore/${selectedTrip}`);
         }}
@@ -349,7 +358,7 @@ function TripsContent({
           setSelectedTrip(null);
           setPage('trips');
           setCreating(false);
-          setActivitySuggestion('');
+          setActivitySuggestion(undefined);
           void load();
         }}
       />
@@ -364,7 +373,7 @@ function TripsContent({
     setFieldErrors({});
   };
   const open = (trip: Trip) => {
-    setActivitySuggestion('');
+    setActivitySuggestion(undefined);
     setActiveTripId(trip.id);
     navigate('explore', `explore/${trip.id}`);
   };
@@ -419,12 +428,30 @@ function TripsContent({
           tripDestination={activeSummary?.destination ?? activeTrip?.destination}
           tripDays={activeSummary?.dayCount ?? (activeTrip ? tripDuration(activeTrip) : undefined)}
           initialQuery={query}
-          onAddPlace={(next) => addPlace({ title: next.name, subtitle: next.name })}
+          onAddPlace={(next) =>
+            addPlace(
+              { title: next.name, subtitle: next.name },
+              next.lat != null && next.lng != null ? { lat: next.lat, lng: next.lng } : undefined,
+            )
+          }
           discoveryAnchor={activeTrip?.id === activeTripId ? activeTrip?.destination : undefined}
           onUseDiscoveryArea={useDiscoveryArea}
         />
       ) : page === 'place' ? (
         <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />
+      ) : page === 'admin' ? (
+        <AdminWorkspace
+          isAdmin={user?.role === 'ADMIN'}
+          onExpired={onExpired}
+          renderModerationPanel={(active) => (
+            <AdminModeration
+              isAdmin={user?.role === 'ADMIN'}
+              onExpired={onExpired}
+              embedded
+              active={active}
+            />
+          )}
+        />
       ) : page === 'profile' ? (
         <Profile
           user={user}
@@ -433,6 +460,7 @@ function TripsContent({
           onLogout={onLogout}
           signingOut={signingOut}
           onEditName={onEditName}
+          onExpired={onExpired}
         />
       ) : creating ? (
         <main className="planner-page create-group-page">
@@ -491,7 +519,9 @@ function TripsContent({
       ) : (
         <MyTrips
           user={user}
-          trips={trips}
+          trips={trips.map((trip) =>
+            trip.role || !joinedRoles[trip.id] ? trip : { ...trip, role: joinedRoles[trip.id] },
+          )}
           busy={busy}
           saving={saving}
           error={error}
@@ -501,6 +531,11 @@ function TripsContent({
           onEdit={edit}
           onDelete={(trip) => void remove(trip)}
           onRefresh={() => void load()}
+          onJoined={async (member: TripMemberRecord) => {
+            setJoinedRoles((prev) => ({ ...prev, [member.tripId]: member.role }));
+            await load();
+          }}
+          onExpired={onExpired}
         />
       )}
     </>

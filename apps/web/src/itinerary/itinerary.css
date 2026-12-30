@@ -977,3 +977,45 @@
   color: #151c22;
   font-size: 11px;
 }
+
+.itinerary-route {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+  border-radius: 12px;
+  background: #edf4ff;
+  color: #153b63;
+  font-size: 13px;
+}
+.itinerary-route > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+.itinerary-route strong {
+  display: block;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.itinerary-route select {
+  padding: 8px;
+  color: inherit;
+  border: 1px solid #a5bedb;
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+}
+.itinerary-route small,
+.itinerary-route button {
+  grid-column: 1/-1;
+}
+.itinerary-route button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  text-decoration: underline;
+  padding: 6px;
+}
