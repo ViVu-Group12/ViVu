@@ -8,7 +8,7 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | Story | Capability | Scenarios | Count | Execution |
 |---|---|---|---|---|
 | [US001](../../user-management/us-001-register-account/spec.md) | Register an account | US001-AC01–US001-AC10 | 10 | Local Pass; live Gmail Pending |
-| [US002](../../user-management/us-002-manage-session/spec.md) | Sign in and manage my session | US002-AC01–US002-AC10 | 10 | Local Pass; live Google Pending |
+| [US002](../../user-management/us-002-manage-session/spec.md) | Sign in and manage my session | US002-AC01–US002-AC11 | 11 | Local Pass; live Google Pending |
 | [US003](../../trip-itinerary-management/us-003-create-trip/spec.md) | Create and view a private Trip | US003-AC01–US003-AC07 | 7 | Not Run |
 | [US004](../../trip-itinerary-management/us-004-update-delete-trip/spec.md) | Update or delete my Trip safely | US004-AC01–US004-AC07 | 7 | Not Run |
 | [US005](../../trip-itinerary-management/us-005-manage-activities/spec.md) | Manage daily activities | US005-AC01–US005-AC08 | 8 | Local Pass on PostgreSQL 16.16; CI Pass for `c80dd9c` |
@@ -32,7 +32,7 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US026](../../admin-moderation/us-026-approve-moderate-listings/spec.md) | Approve and moderate service listings | US026-AC01–US026-AC06 | 6 | Local unit/UI Pass; CI PostgreSQL integration pending (see [admin-moderation evidence](../../admin-moderation/acceptance-evidence.md)) |
 | [US027](../../admin-moderation/us-027-moderate-reviews/spec.md) | Moderate reviews and refresh public feedback | US027-AC01–US027-AC06 | 6 | Not Run |
 
-There are 176 active scenarios across 24 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
+There are 177 active scenarios across 24 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
 
 ## Reproducible Fixtures and Oracles
 

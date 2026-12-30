@@ -100,6 +100,7 @@ export function PlannerHeader({
       </nav>
       <div className="planner-user-controls">
         <button
+          type="button"
           className="planner-language"
           aria-label={languageAction}
           title={languageAction}
