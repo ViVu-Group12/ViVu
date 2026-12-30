@@ -154,7 +154,10 @@ export class TripsService {
       if (current.ownerId !== userId)
         throw new ForbiddenException('Only the Trip Owner can update this Trip');
       if (current.version !== dto.expectedVersion)
-        throw new ConflictException('Trip version is stale');
+        throw new ConflictException({
+          code: 'STALE_TRIP_VERSION',
+          message: 'Trip version is stale. Review the latest details before saving.',
+        });
 
       const start = dto.startDate?.slice(0, 10) ?? current.currentStartDate;
       const end = dto.endDate?.slice(0, 10) ?? current.currentEndDate;
