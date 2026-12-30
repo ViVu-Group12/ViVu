@@ -29,6 +29,8 @@ As a registered user, I want to sign in, update my display name and sign out, so
 - **US002-AC09:** Given valid browser-bound Google authorization, when the provider signature, issuer, audience, expiry, nonce and verified email are validated, then a session is created for the stable subject while invalid binding, state or replay is rejected.
 - **US002-AC10:** Given an existing password account using a Google-returned email, when an unlinked Google subject attempts login, then no automatic linking, verification or session takeover occurs.
 
+- **US002-AC11:** Given a signed-in user viewing their profile, when they choose a language, then the shared interface language changes and persists in this browser when storage is available. The currency remains VND and the profile offers only supported settings.
+
 ## Business Context and Requirements
 
 Requirements: FR02.
