@@ -9,6 +9,7 @@ import type { TripMemberRecord } from '../collaboration/api';
 
 export function MyTrips({
   trips,
+  activeTripId,
   user,
   busy,
   saving,
@@ -23,6 +24,7 @@ export function MyTrips({
   onExpired,
 }: {
   trips: PlannerTrip[];
+  activeTripId?: string | null;
   user?: User;
   busy: boolean;
   saving: boolean;
@@ -125,10 +127,11 @@ export function MyTrips({
           {list.map((trip, i) => {
             const status = tripStatus(trip);
             const owner = trip.role === 'OWNER' || trip.ownerId === user?.id;
+            const isActive = Boolean(activeTripId) && trip.id === activeTripId;
             return (
               <article
                 key={trip.id}
-                className={`planner-trip-card ${i === 0 ? 'planner-trip-card--active' : ''}`}
+                className={`planner-trip-card ${isActive ? 'planner-trip-card--active' : ''}`}
               >
                 <div className="planner-trip-cover">
                   <img src={tripCover(trip, i)} alt="" />
@@ -176,7 +179,7 @@ export function MyTrips({
                   </div>
                   <div className="planner-trip-buttons">
                     <button
-                      className={i === 0 ? 'planner-primary' : 'planner-outline'}
+                      className={isActive ? 'planner-outline' : 'planner-primary'}
                       onClick={() => onOpen(trip)}
                       disabled={saving}
                     >
