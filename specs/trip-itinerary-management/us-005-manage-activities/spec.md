@@ -26,6 +26,8 @@ As a Trip Owner or Editor, I want to add, edit and remove activities for each da
 - **US005-AC07:** Given an Activity belonging to another Trip, when I update or delete it through the current Trip URL, then the server denies the request and both Trips remain unchanged.
 - **US005-AC08:** Given two edits based on the same Activity/day version, when one commits first, then the second receives a version conflict and cannot overwrite the committed result.
 
+- **US005-AC09:** Given a laptop-height itinerary with multiple activities, when I scroll through a day, then day controls, distances, ordering and activities scroll together while view tabs and the action bar stay reachable.
+
 ## Business Context and Requirements
 
 Requirements: FR04.

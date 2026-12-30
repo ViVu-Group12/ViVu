@@ -23,3 +23,7 @@ environment, actual result and evidence, and review migration/regression effects
 Do not mark work complete without the project Definition of Done.
 
 Acceptance evidence: [local results](../acceptance-evidence.md).
+
+## Issue #88 (US005-AC09)
+
+Exercise a short desktop viewport in activities.spec.ts with multiple stops, fixed tabs and actions, then switch to an empty day and check the narrow phone layout.

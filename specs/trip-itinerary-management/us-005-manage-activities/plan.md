@@ -11,3 +11,7 @@ Implement only [this story](spec.md) under FR04. Priority P1; delivery: Sprint 1
 ## Verification Target
 Save valid Activity then attempt a foreign TripDay, inverted time and Viewer request.
 Run all US005-AC scenarios and track tasks in [tasks.md](tasks.md).
+
+## Issue #88 (US005-AC09)
+
+Use the existing timeline scroll container for the entire day body. Keep header and footer outside it and preserve the horizontal day picker.

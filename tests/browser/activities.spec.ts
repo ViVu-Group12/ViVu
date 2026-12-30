@@ -144,6 +144,33 @@ test('US005 Goong POIs create only an explicit activity draft until Save', async
   await page.screenshot({ path: 'test-results/issue9-goong-mobile.png', fullPage: true });
 });
 
+test('US005-AC09 scrolls the full day between tabs and actions on a laptop', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 720 });
+  await start(page);
+  for (const hour of [10, 12, 14]) {
+    await add(page, `Stop ${hour}`, `${hour}:00`, `${hour + 1}:00`);
+    await expect(page.locator('.itinerary-select').last()).toContainText(`Stop ${hour}`);
+  }
+
+  const body = page.locator('.itinerary-timeline');
+  const tab = page.getByRole('tab', { name: 'Itinerary', exact: true });
+  const addButton = page.getByRole('button', { name: '+ Add Activity', exact: true });
+  const distances = page.getByRole('region', { name: 'Road distances' });
+  await expect(distances).toBeInViewport();
+  await expect(addButton).toBeInViewport({ ratio: 1 });
+  const tabPosition = await tab.boundingBox();
+  const actionPosition = await addButton.boundingBox();
+  await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  await expect(distances).not.toBeInViewport();
+  await expect(page.locator('.itinerary-select').last()).toBeInViewport({ ratio: 1 });
+  expect(await tab.boundingBox()).toEqual(tabPosition);
+  expect(await addButton.boundingBox()).toEqual(actionPosition);
+
+  await page.getByRole('button', { name: /Day 2/ }).click();
+  await expect(page.getByRole('heading', { name: 'A day full of possibilities' })).toBeVisible();
+  await expect(addButton).toBeInViewport({ ratio: 1 });
+});
+
 test('US005 creates, reloads, edits and removes the selected day activity', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await start(page);

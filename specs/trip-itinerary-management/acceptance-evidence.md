@@ -138,3 +138,12 @@ Environment: Local review verification on Linux (mocked `OrderingSuggestionProvi
 | US007-AC05 | Pass (`activity-ordering.spec.ts` on CI `2c9b773` + `ItineraryOrdering.spec.tsx` DOM-order check on `5bb94429...`; duplicate-position fallback & selected-version assertions added in `5bb94429...` awaiting PostgreSQL/CI re-run). Editor/Owner confirmation atomically reorders selected slots, increments `itineraryVersion` and selected `Activity.version`, and preserves unselected positions/versions/dates/times. |
 | US007-AC06 | Pass (`activity-ordering.spec.ts` on CI `2c9b773` + `ItineraryOrdering.spec.tsx` on `5bb94429...`; same-trip cross-day ID & zero-mutation assertions added in `5bb94429...` awaiting PostgreSQL/CI re-run). Enforces Viewer (`403`), outsider (`404`), foreign day (`404`), cross-day ID (`400`), mismatched permutation (`400`), stale version (`409 STALE_ITINERARY`), untrusted CSRF `Origin` (`403`), concurrent same-version `PATCH` (`[200, 409]`), and per-account/per-IP rate limits (`429`). |
 | US007-AC07 | Pass (`activity-ordering.spec.ts` on CI `2c9b773` + `ItineraryOrdering.spec.tsx` on `5bb94429...`). Manual ordering via `PATCH /activity-order` succeeds when `ORDERING_SUGGESTION_PROVIDER` is omitted (`OPENAI_API_KEY` / model unset). |
+
+
+## Issue #88 regression (30 December 2026)
+
+Windows, Node 22.22.3, local PostgreSQL 18.6. Source build SHA-256: `e93d8cc5d7a143de668a2a5947afc7cc6d02415897e253282797a6cd78ccef56`.
+
+| Scenario | Outcome | Evidence |
+|---|---|---|
+| US005-AC09 | Pass | Chromium activities.spec.ts passed all three targeted tests with local fonts, including the 1366 × 720 three-stop scrolling test, the save/edit/remove journey and narrow phone layout. |
