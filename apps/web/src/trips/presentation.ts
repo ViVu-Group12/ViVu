@@ -44,3 +44,19 @@ export function tripDates(trip: Pick<PlannerTrip, 'startDate' | 'endDate'>) {
   };
   return `${format(trip.startDate)} – ${format(trip.endDate)}, ${trip.endDate.slice(0, 4)} · ${tripDuration(trip)} Days`;
 }
+
+export function formatTripBudget(value: string | null | undefined) {
+  if (value === null) return 'Not set';
+  if (!value || !/^\d+$/.test(value)) return 'Unavailable';
+  return BigInt(value).toLocaleString('vi-VN') + ' VND';
+}
+
+export function totalTripBudget(trips: PlannerTrip[]) {
+  let total: bigint | null = null;
+  for (const { budget } of trips) {
+    if (budget === null) continue;
+    if (!budget || !/^\d+$/.test(budget)) return undefined;
+    total = (total ?? 0n) + BigInt(budget);
+  }
+  return total?.toString() ?? null;
+}

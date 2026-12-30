@@ -21,3 +21,7 @@ environment, actual result and evidence, and review migration/regression effects
 Do not mark work complete without the project Definition of Done.
 
 Acceptance evidence: [local results](../acceptance-evidence.md).
+
+## Issue #99 · Trip budget projection
+
+Check null, zero, large totals, unavailable values and read-only form fields in Trips.spec.tsx. Verify scoped membership and exact PostgreSQL serialization in expenses.spec.ts. Return from Itinerary after changing a limit and check both the card and edit summary.
