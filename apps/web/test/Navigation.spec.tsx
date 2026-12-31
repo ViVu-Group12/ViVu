@@ -136,18 +136,123 @@ describe('Figma traveler button interactions', () => {
     fireEvent.click(hotel);
     expect(hotel).toHaveAttribute('aria-pressed', 'false');
   });
-  it('makes later-sprint group actions clickable, explains them and restores focus', async () => {
+  it('opens the live Group & Expenses workspace from Group & VND, Manage Group, and Edit Travel Group', async () => {
+    const requests = vi.fn(async (input: unknown, _options?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith(`/v1/trips/${trip.id}/members`)) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'm-owner',
+                tripId: trip.id,
+                userId: user.id,
+                role: 'OWNER',
+                status: 'ACTIVE',
+                displayName: user.displayName,
+                email: user.email,
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith(`/v1/trips/${trip.id}/invitations`)) {
+        return new Response(JSON.stringify({ items: [] }), { status: 200 });
+      }
+      if (url.endsWith(`/v1/trips/${trip.id}/budget`)) {
+        return new Response(
+          JSON.stringify({ id: trip.id, budget: null, totalSpent: '0', version: 0 }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith(`/v1/trips/${trip.id}/participants`)) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              { memberId: 'm-owner', role: 'OWNER', active: true, displayName: user.displayName },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes(`/v1/trips/${trip.id}/expenses`)) {
+        return new Response(JSON.stringify({ page: 1, pageSize: 20, total: 0, items: [] }), {
+          status: 200,
+        });
+      }
+      if (url.includes(`/v1/trips/${trip.id}/balances`)) {
+        return new Response(
+          JSON.stringify({
+            page: 1,
+            pageSize: 20,
+            total: 1,
+            groupNet: '0',
+            items: [{ memberId: 'm-owner', paid: '0', allocated: '0', balance: '0' }],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith(`/trips/${trip.id}`)) {
+        return new Response(JSON.stringify(trip), { status: 200 });
+      }
+      return new Response(JSON.stringify({ items: [trip] }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', requests);
     setup();
     await screen.findByRole('heading', { name: 'Da Nang escape' });
-    const button = screen.getByRole('button', { name: 'Group & VND' });
-    button.focus();
-    expect(button).toBeEnabled();
-    fireEvent.click(button);
-    expect(screen.getByRole('dialog')).toHaveTextContent('This feature is being worked on');
-    expect(screen.getByRole('dialog')).toHaveTextContent('Sprint 3');
-    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Group & VND' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Da Nang escape · Group & Expenses' }),
+    ).toBeInTheDocument();
+    expect(location.hash).toBe(`#group/${trip.id}`);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(button).toHaveFocus();
+    expect(await screen.findByRole('button', { name: 'Create Code' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Trip budget and shared expenses' })).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: '← Back to My Trips' }));
+    await screen.findByRole('heading', { name: 'My Trips' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Group' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Da Nang escape · Group & Expenses' }),
+    ).toBeInTheDocument();
+    expect(location.hash).toBe(`#group/${trip.id}`);
+
+    // Issue #97: Edit Travel Group shortcut with unsaved-draft guard
+    fireEvent.click(screen.getByRole('button', { name: '← Back to My Trips' }));
+    await screen.findByRole('heading', { name: 'Da Nang escape' });
+    fireEvent.click(screen.getByLabelText('Actions for Da Nang escape'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const shortcut = await screen.findByRole('button', { name: 'Manage Group & Expenses' });
+    fireEvent.change(screen.getByLabelText('Group name', { exact: true }), {
+      target: { value: 'Unsaved title' },
+    });
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    fireEvent.click(shortcut);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('Group name', { exact: true })).toHaveValue('Unsaved title');
+    confirm.mockReturnValue(true);
+    fireEvent.click(shortcut);
+    expect(
+      await screen.findByRole('heading', { name: 'Da Nang escape · Group & Expenses' }),
+    ).toBeInTheDocument();
+    expect(location.hash).toBe(`#group/${trip.id}`);
+  });
+  it('guides users to create a trip first when clicking Manage Group with zero trips', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ items: [] }), { status: 200 })),
+    );
+    setup();
+    await screen.findByRole('heading', { name: 'Your next adventure starts here' });
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Group' }));
+    expect(screen.getByRole('heading', { name: 'Create Travel Group' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Create a trip first to invite members and manage shared VND expenses.',
+    );
   });
   it('opens destinations and a matching place detail without pretending the examples are live', async () => {
     setup();
@@ -181,8 +286,8 @@ describe('Figma traveler button interactions', () => {
     fireEvent.change(screen.getByLabelText('Group name', { exact: true }), {
       target: { value: 'My next trip' },
     });
-    expect(screen.getByText(/After creating your trip, choose Open Map/)).toHaveTextContent(
-      'expand the places panel, then select Itinerary and open Group',
+    expect(screen.getByText(/After creating your trip, choose Group & VND/)).toHaveTextContent(
+      'invite members by code and track VND expenses',
     );
     expect(screen.getByText(/Share the one-time code directly/)).toBeVisible();
     expect(screen.queryByLabelText('Invite email')).not.toBeInTheDocument();
@@ -227,14 +332,12 @@ describe('Figma traveler button interactions', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Trip created. To invite members, choose Open Map, expand the places panel, then select Itinerary and open Group.',
+      'Trip created. Choose Group & VND on your trip card or Manage Group to invite members and track shared expenses.',
     );
 
     fireEvent.click(screen.getByLabelText('Actions for Da Nang escape'));
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    expect(await screen.findByText(/After saving, choose Open Map/)).toHaveTextContent(
-      'expand the places panel, then select Itinerary and open Group',
-    );
+    expect(await screen.findByText(/Manage members, 6-character invitation codes/)).toBeVisible();
     expect(screen.getByText(/Share the one-time code directly/)).toBeVisible();
     expect(screen.getByText('Keep current members')).toBeVisible();
     expect(screen.queryByLabelText('Invite email')).not.toBeInTheDocument();
@@ -406,6 +509,7 @@ describe('Figma traveler button interactions', () => {
       onEdit: vi.fn(),
       onDelete: vi.fn(),
       onRefresh: vi.fn(),
+      onManageGroup: vi.fn(),
     };
     const { rerender } = render(
       <FeatureProvider>

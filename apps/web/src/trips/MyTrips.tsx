@@ -20,6 +20,7 @@ export function MyTrips({
   onEdit,
   onDelete,
   onRefresh,
+  onManageGroup,
   onJoined,
   onExpired,
 }: {
@@ -35,6 +36,7 @@ export function MyTrips({
   onEdit: (trip: PlannerTrip) => void;
   onDelete: (trip: PlannerTrip) => void;
   onRefresh: () => void;
+  onManageGroup: (trip?: PlannerTrip) => void;
   onJoined?: (member: TripMemberRecord) => Promise<void> | void;
   onExpired?: () => void;
 }) {
@@ -185,7 +187,11 @@ export function MyTrips({
                     >
                       Open Map
                     </button>
-                    <button className="planner-secondary" onClick={() => showFeature('group')}>
+                    <button
+                      className="planner-secondary"
+                      onClick={() => onManageGroup(trip)}
+                      disabled={saving}
+                    >
                       Group &amp; VND
                     </button>
                   </div>
@@ -217,7 +223,11 @@ export function MyTrips({
             expenses automatically in VND.
           </p>
         </div>
-        <button className="planner-primary" onClick={() => showFeature('group')}>
+        <button
+          className="planner-primary"
+          onClick={() => onManageGroup(trips.find((trip) => trip.id === activeTripId) ?? trips[0])}
+          disabled={saving}
+        >
           Manage Group
           <img src={arrow} alt="" />
         </button>

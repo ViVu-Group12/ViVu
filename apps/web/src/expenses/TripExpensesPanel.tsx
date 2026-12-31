@@ -50,20 +50,36 @@ function formatVnd(raw: string | bigint): string {
   return `${value < 0n ? '-' : ''}${formatted} VND`;
 }
 
+function initialsFor(name: string): string {
+  const parts = name
+    .replace(/\s*\(inactive\)\s*$/i, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'T';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function TripExpensesPanel({
   tripId,
   role,
   defaultDate,
+  variant = 'drawer',
+  refreshKey = 0,
   onExpired,
   onClose,
 }: {
   tripId: string;
   role: 'OWNER' | 'EDITOR' | 'VIEWER';
   defaultDate: string;
+  variant?: 'page' | 'drawer';
+  refreshKey?: number;
   onExpired: () => void;
-  onClose: () => void;
+  onClose?: () => void;
 }) {
   const isOwner = role === 'OWNER';
+  const isPage = variant === 'page';
   const PAGE_SIZE = 20;
   const [budget, setBudget] = useState<string | null>(null);
   const [budgetVersion, setBudgetVersion] = useState(0);
@@ -173,7 +189,7 @@ export function TripExpensesPanel({
 
   useEffect(() => {
     void loadAll();
-  }, [loadAll]);
+  }, [loadAll, refreshKey]);
 
   const memberName = (memberId: string) => {
     const found = participants.find((p) => p.memberId === memberId);
@@ -359,19 +375,32 @@ export function TripExpensesPanel({
     }
   }
 
-  return (
-    <aside className="expenses-panel" aria-label="Trip budget and shared expenses">
-      <div className="expenses-header">
-        <div>
-          <span className="itinerary-eyebrow">TRIP FINANCES (VND)</span>
-          <h2>Budget &amp; Shared Expenses</h2>
-        </div>
-        <button type="button" className="expenses-close" onClick={onClose} disabled={busy}>
-          Close
-        </button>
-      </div>
+  const PanelTag = isPage ? 'section' : 'aside';
+  const panelClass = isPage ? 'expenses-page-panel' : 'expenses-panel';
+  const summaryKpiClass =
+    overBudgetBy > 0n
+      ? 'expenses-kpi expenses-kpi--over'
+      : budgetValue !== null
+        ? 'expenses-kpi expenses-kpi--positive'
+        : 'expenses-kpi';
 
-      {!isOwner && (
+  return (
+    <PanelTag className={panelClass} aria-label="Trip budget and shared expenses">
+      {!isPage && (
+        <div className="expenses-header">
+          <div>
+            <span className="itinerary-eyebrow">TRIP FINANCES (VND)</span>
+            <h2>Budget &amp; Shared Expenses</h2>
+          </div>
+          {onClose && (
+            <button type="button" className="expenses-close" onClick={onClose} disabled={busy}>
+              Close
+            </button>
+          )}
+        </div>
+      )}
+
+      {!isOwner && !isPage && (
         <p className="expenses-readonly-note">
           Only the Trip Owner can manage budgets and expenses.
         </p>
@@ -388,19 +417,30 @@ export function TripExpensesPanel({
       )}
 
       {loading ? (
-        <p role="status">Loading budget and expenses…</p>
+        <div className={isPage ? 'expenses-loading-grid' : undefined} role="status">
+          <p className="expenses-muted">Loading budget and expenses…</p>
+        </div>
       ) : (
         <>
-          <section className="expenses-summary" aria-label="Budget summary">
+          <section
+            className={isPage ? 'expenses-summary expenses-summary--page' : 'expenses-summary'}
+            aria-label="Budget summary"
+          >
             <div className="expenses-kpi">
               <small>Budget</small>
               <strong>{budgetValue !== null ? formatVnd(budgetValue) : 'Not set'}</strong>
+              {isPage && <span>Shared limit · VND</span>}
             </div>
             <div className="expenses-kpi">
               <small>Total spent</small>
               <strong>{formatVnd(totalSpent)}</strong>
+              {isPage && (
+                <span>
+                  {expenseTotal} {expenseTotal === 1 ? 'shared expense' : 'shared expenses'} · VND
+                </span>
+              )}
             </div>
-            <div className="expenses-kpi">
+            <div className={summaryKpiClass}>
               <small>{overBudgetBy > 0n ? 'Budget status' : 'Remaining'}</small>
               {budgetValue === null ? (
                 <strong>No limit set</strong>
@@ -410,6 +450,15 @@ export function TripExpensesPanel({
                 </strong>
               ) : (
                 <strong>{formatVnd(remaining)}</strong>
+              )}
+              {isPage && (
+                <span>
+                  {budgetValue === null
+                    ? 'Set a shared trip limit'
+                    : overBudgetBy > 0n
+                      ? 'Exceeds current trip budget'
+                      : 'Available within trip limit'}
+                </span>
               )}
             </div>
           </section>
@@ -427,11 +476,20 @@ export function TripExpensesPanel({
                   placeholder="e.g. 5000000"
                   disabled={busy}
                 />
-                <button type="submit" className="itinerary-primary" disabled={busy}>
+                <button
+                  type="submit"
+                  className="itinerary-primary expenses-btn-primary"
+                  disabled={busy}
+                >
                   Save budget
                 </button>
                 {budget !== null && (
-                  <button type="button" onClick={() => void persistBudget(null)} disabled={busy}>
+                  <button
+                    type="button"
+                    className="expenses-btn-secondary"
+                    onClick={() => void persistBudget(null)}
+                    disabled={busy}
+                  >
                     Clear budget
                   </button>
                 )}
@@ -452,11 +510,18 @@ export function TripExpensesPanel({
                   const net = BigInt(item.balance);
                   return (
                     <li key={item.memberId} className="expenses-balance-row">
-                      <div>
-                        <strong>{memberName(item.memberId)}</strong>
-                        <small>
-                          Paid {formatVnd(item.paid)} · Share {formatVnd(item.allocated)}
-                        </small>
+                      <div className={isPage ? 'expenses-member-id' : undefined}>
+                        {isPage && (
+                          <span className="expenses-avatar" aria-hidden="true">
+                            {initialsFor(memberName(item.memberId))}
+                          </span>
+                        )}
+                        <div>
+                          <strong>{memberName(item.memberId)}</strong>
+                          <small>
+                            Paid {formatVnd(item.paid)} · Share {formatVnd(item.allocated)}
+                          </small>
+                        </div>
                       </div>
                       <span
                         className={
@@ -478,6 +543,7 @@ export function TripExpensesPanel({
               <div className="expenses-inline-row" aria-label="Balances pagination">
                 <button
                   type="button"
+                  className="expenses-btn-secondary"
                   onClick={() => setBalancePage((p) => Math.max(1, p - 1))}
                   disabled={busy || balancePage <= 1}
                 >
@@ -488,6 +554,7 @@ export function TripExpensesPanel({
                 </span>
                 <button
                   type="button"
+                  className="expenses-btn-secondary"
                   onClick={() =>
                     setBalancePage((p) => Math.min(Math.ceil(balanceTotal / PAGE_SIZE), p + 1))
                   }
@@ -567,12 +634,21 @@ export function TripExpensesPanel({
                   </label>
                 ))}
               </fieldset>
-              <div className="itinerary-form-actions">
-                <button type="submit" className="itinerary-primary" disabled={busy}>
+              <div className="itinerary-form-actions expenses-form-actions">
+                <button
+                  type="submit"
+                  className="itinerary-primary expenses-btn-primary"
+                  disabled={busy}
+                >
                   {busy ? 'Saving…' : editingId ? 'Save expense' : 'Add expense'}
                 </button>
                 {editingId && (
-                  <button type="button" onClick={resetExpenseForm} disabled={busy}>
+                  <button
+                    type="button"
+                    className="expenses-btn-secondary"
+                    onClick={resetExpenseForm}
+                    disabled={busy}
+                  >
                     Cancel edit
                   </button>
                 )}
@@ -608,6 +684,7 @@ export function TripExpensesPanel({
                       <div className="expenses-item-actions">
                         <button
                           type="button"
+                          className="expenses-btn-secondary"
                           aria-label={`Edit ${expense.description}`}
                           onClick={() => startEdit(expense)}
                           disabled={busy}
@@ -616,6 +693,7 @@ export function TripExpensesPanel({
                         </button>
                         <button
                           type="button"
+                          className="expenses-btn-danger"
                           aria-label={`Delete ${expense.description}`}
                           onClick={() => void removeExpense(expense)}
                           disabled={busy}
@@ -632,6 +710,7 @@ export function TripExpensesPanel({
               <div className="expenses-inline-row" aria-label="Expense pagination">
                 <button
                   type="button"
+                  className="expenses-btn-secondary"
                   onClick={() => setExpensePage((p) => Math.max(1, p - 1))}
                   disabled={busy || expensePage <= 1}
                 >
@@ -642,6 +721,7 @@ export function TripExpensesPanel({
                 </span>
                 <button
                   type="button"
+                  className="expenses-btn-secondary"
                   onClick={() =>
                     setExpensePage((p) => Math.min(Math.ceil(expenseTotal / PAGE_SIZE), p + 1))
                   }
@@ -654,6 +734,6 @@ export function TripExpensesPanel({
           </section>
         </>
       )}
-    </aside>
+    </PanelTag>
   );
 }

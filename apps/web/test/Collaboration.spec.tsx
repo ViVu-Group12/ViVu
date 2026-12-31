@@ -473,11 +473,26 @@ describe('Trip Collaboration UI (US013 & US014)', () => {
     });
     vi.stubGlobal('fetch', fetcher);
 
-    render(<Itinerary tripId={TRIP_ID} onBack={vi.fn()} onExpired={vi.fn()} />);
+    const onOpenGroup = vi.fn();
+    const { unmount } = render(
+      <Itinerary tripId={TRIP_ID} onBack={vi.fn()} onExpired={vi.fn()} onOpenGroup={onOpenGroup} />,
+    );
 
     const groupButton = await screen.findByRole('button', { name: 'Group' });
     await waitFor(() => expect(groupButton).not.toBeDisabled());
     fireEvent.click(groupButton);
+    expect(onOpenGroup).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('complementary', { name: 'Trip group and permissions' })).toBeNull();
+    unmount();
+
+    render(
+      <TripCollaborationPanel
+        tripId={TRIP_ID}
+        tripTitle="Hoi An"
+        currentRole="VIEWER"
+        variant="page"
+      />,
+    );
 
     expect(await screen.findByText(/read-only access/)).toBeInTheDocument();
     expect(await screen.findByText('Minh Owner')).toBeInTheDocument();

@@ -18,8 +18,6 @@ import { VietnamMapSlot as VietnamMap } from '../map/PersistentVietnamMap';
 import { TripAssistant } from '../trips/TripAssistant';
 import { TripMapHeader } from '../trips/TripMapHeader';
 import type { TripMapSummary } from '../trips/TripMapHeader';
-import { TripExpensesPanel } from '../expenses/TripExpensesPanel';
-import { TripCollaborationPanel } from '../collaboration/TripCollaborationPanel';
 
 type Draft = {
   point?: PlacePoint;
@@ -48,6 +46,7 @@ export function Itinerary({
   suggestedPoint,
   onNavigationGuard,
   onRecommended,
+  onOpenGroup,
   initialSummary,
   onSummaryChange,
 }: {
@@ -59,10 +58,10 @@ export function Itinerary({
   suggestedPoint?: PlacePoint;
   onNavigationGuard?: (tripId: string, canLeave: (() => boolean) | null) => void;
   onRecommended?: () => void;
+  onOpenGroup?: () => void;
   initialSummary?: TripMapSummary;
   onSummaryChange?: (tripId: string, summary: TripMapSummary) => void;
 }) {
-  const [groupOpen, setGroupOpen] = useState(false);
   const [data, setData] = useState<ItineraryData | null>(null),
     [dayId, setDayId] = useState('');
   const [selected, setSelected] = useState<string | null>(null),
@@ -83,11 +82,6 @@ export function Itinerary({
       result: OrderingPreview;
     } | null>(null);
   const [findingPlace, setFindingPlace] = useState(false);
-  const [showExpenses, setShowExpenses] = useState(false);
-  useEffect(() => {
-    setShowExpenses(false);
-    setGroupOpen(false);
-  }, [tripId]);
   const titleInput = useRef<HTMLInputElement>(null),
     savingRef = useRef(false),
     activeDayRef = useRef(''),
@@ -200,8 +194,6 @@ export function Itinerary({
       note: item?.note ?? '',
       expectedVersion: day.itineraryVersion,
     });
-    setShowExpenses(false);
-    setGroupOpen(false);
     setOrderPreview(null);
     setOrderError('');
     setSelected(item?.id ?? null);
@@ -324,8 +316,6 @@ export function Itinerary({
     setNotice('');
   }
   function toggleSelection(id: string) {
-    setShowExpenses(false);
-    setGroupOpen(false);
     setOrderError('');
     setOrderPreview(null);
     setSelectedIds((prev) =>
@@ -335,8 +325,6 @@ export function Itinerary({
   async function requestOrderPreview() {
     if (!day || !canEdit || stale || savingRef.current || suggesting || selectedIds.length < 2)
       return;
-    setShowExpenses(false);
-    setGroupOpen(false);
     const targetDayId = day.id;
     const orderedSelection = day.activities
       .filter((item) => selectedIds.includes(item.id))
@@ -726,8 +714,6 @@ export function Itinerary({
                     className="itinerary-select"
                     onClick={() => {
                       if (draft && draft.id !== item.id) return;
-                      setShowExpenses(false);
-                      setGroupOpen(false);
                       setSelected(item.id);
                     }}
                     aria-pressed={selected === item.id}
@@ -812,28 +798,9 @@ export function Itinerary({
             <button
               type="button"
               className="itinerary-group"
-              aria-pressed={showExpenses}
-              disabled={!data || saving || suggesting || !!draft}
               onClick={() => {
-                setSelected(null);
-                setGroupOpen(false);
-                setOrderPreview(null);
-                setOrderError('');
-                setShowExpenses((prev) => !prev);
-              }}
-            >
-              Expenses
-            </button>
-            <button
-              type="button"
-              className="itinerary-group"
-              aria-expanded={groupOpen}
-              onClick={() => {
-                setShowExpenses(false);
-                setSelected(null);
-                setOrderPreview(null);
-                setOrderError('');
-                setGroupOpen((open) => !open);
+                if (!canLeave()) return;
+                onOpenGroup?.();
               }}
               disabled={!data || saving || suggesting}
             >
@@ -997,30 +964,10 @@ export function Itinerary({
               </div>
             )}
           </aside>
-        ) : showExpenses && data ? (
-          <TripExpensesPanel
-            tripId={tripId}
-            role={data.role}
-            defaultDate={day?.date ?? data.days[0]?.date ?? ''}
-            onExpired={onExpired}
-            onClose={() => setShowExpenses(false)}
-          />
         ) : null}
         <span className="itinerary-backdrop-label">
           Goong map · {data?.destination ?? 'Your journey'}
         </span>
-        {groupOpen && data && (
-          <TripCollaborationPanel
-            tripId={tripId}
-            tripTitle={data.title}
-            currentRole={data.role}
-            onExpired={onExpired}
-            onUpdated={async () => {
-              await load();
-            }}
-            onClose={() => setGroupOpen(false)}
-          />
-        )}
         <TripAssistant
           initiallyOpen={false}
           context={day ? `Ask about Day ${data!.days.indexOf(day) + 1}` : 'Your trip'}

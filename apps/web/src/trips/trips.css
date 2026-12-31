@@ -419,6 +419,10 @@
   background: #e0ece5;
   border-radius: 16px;
 }
+.group-manage-shortcut {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 .planner-error {
   background: #fff0ec;
   color: #923528;
