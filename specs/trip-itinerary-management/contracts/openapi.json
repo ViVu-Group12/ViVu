@@ -1771,9 +1771,8 @@
           },
           "budget": {
             "type": "string",
-            "nullable": true,
             "pattern": "^[0-9]+$",
-            "description": "Integer VND serialized as digits to preserve precision; null when unset; validate BIGINT bounds on the server."
+            "description": "Integer VND serialized as digits to preserve precision; validate BIGINT bounds on the server."
           },
           "version": {
             "type": "integer",
