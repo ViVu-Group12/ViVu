@@ -451,13 +451,30 @@ jobs:
       - name: Run final end-to-end Staging smoke checks
         env:
           APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
           set -euo pipefail
 
+          if [[ -n "${CF_ACCESS_CLIENT_ID}" && -z "${CF_ACCESS_CLIENT_SECRET}" ]] || \
+            [[ -z "${CF_ACCESS_CLIENT_ID}" && -n "${CF_ACCESS_CLIENT_SECRET}" ]]; then
+            echo "Both secrets.CF_ACCESS_CLIENT_ID and secrets.CF_ACCESS_CLIENT_SECRET must be set together." >&2
+            exit 1
+          fi
+
+          SMOKE_HEADERS=()
+          if [[ -n "${CF_ACCESS_CLIENT_ID}" ]]; then
+            SMOKE_HEADERS+=(
+              -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}"
+              -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}"
+            )
+          fi
+
           html_ok=false
           for attempt in $(seq 1 12); do
-            headers="$(curl -fsSI --max-time 10 "${APP_ORIGIN}/" 2>/dev/null || true)"
-            if grep -qi '^content-type:.*text/html' <<<"${headers}"; then
+            headers="$(curl -fsSI --max-time 10 "${SMOKE_HEADERS[@]}" "${APP_ORIGIN}/" 2>/dev/null || true)"
+            if grep -qiE '^HTTP/[0-9.]+ 200' <<<"${headers}" && \
+              grep -qi '^content-type:.*text/html' <<<"${headers}"; then
               echo "Frontend smoke check passed on attempt ${attempt}/12."
               html_ok=true
               break
@@ -474,7 +491,7 @@ jobs:
 
           health_ok=false
           for attempt in $(seq 1 12); do
-            if body="$(curl -fsS --max-time 10 "${APP_ORIGIN}/api/health" 2>/dev/null)" && \
+            if body="$(curl -fsS --max-time 10 "${SMOKE_HEADERS[@]}" "${APP_ORIGIN}/api/health" 2>/dev/null)" && \
               jq -e '.status == "ok" and .database == "up"' >/dev/null <<<"${body}"; then
               echo "API health smoke check passed on attempt ${attempt}/12."
               health_ok=true

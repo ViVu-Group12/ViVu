@@ -287,7 +287,10 @@ Cloudflare Workers Static Assets serves `apps/web/dist` with unlimited free band
 3. Choose your Worker names and resulting HTTPS origins:
    - Staging: `CF_WORKER_NAME=vivu-staging` → `APP_ORIGIN=https://vivu-staging.<your-subdomain>.workers.dev`
    - Production: `CF_WORKER_NAME=vivu-prod` → `APP_ORIGIN=https://vivu-prod.<your-subdomain>.workers.dev`
-4. *(Optional later — Custom Domain):* In Cloudflare Workers → **Settings → Domains & Routes → Add Custom Domain**, attach `staging.<yourdomain>` / `<yourdomain>`, then update `vars.APP_ORIGIN` (and your Google OAuth redirect URI `${APP_ORIGIN}/api/v1/auth/google/callback`).
+4. *(Optional — Restrict Staging to Team Members via Cloudflare Access):* In Cloudflare Dashboard → **Workers & Pages → `vivu-staging` → Settings → Domains & Routes**, enable **Cloudflare Access** on `vivu-staging.<your-subdomain>.workers.dev` and configure:
+   - An **Allow** policy for your team's email addresses (Email One-Time PIN or GitHub OAuth; Free plan supports up to 50 users).
+   - A **Service Token** (**Zero Trust → Access → Service Auth → Create Service Token**) plus a **Service Auth** policy attached to the `vivu-staging` Access application, storing its Client ID and Client Secret in GitHub `staging` environment secrets (`CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`) so `CD - Staging`'s final smoke checks pass automatically.
+5. *(Optional later — Custom Domain):* In Cloudflare Workers → **Settings → Domains & Routes → Add Custom Domain**, attach `staging.<yourdomain>` / `<yourdomain>`, then update `vars.APP_ORIGIN` (and your Google OAuth redirect URI `${APP_ORIGIN}/api/v1/auth/google/callback`).
 
 ---
 
@@ -317,6 +320,8 @@ Cloudflare Workers Static Assets serves `apps/web/dist` with unlimited free band
   - `VITE_GOOGLE_MAPS_EMBED_KEY` *(optional public key, HTTP-referrer restricted)* = `<google-maps-embed-key>`
 - **Secrets:**
   - `CLOUDFLARE_API_TOKEN` = `<scoped-workers-edit-token>`
+  - `CF_ACCESS_CLIENT_ID` *(optional, required together with `CF_ACCESS_CLIENT_SECRET` when Cloudflare Access gates Staging)* = `<service-token-client-id>`
+  - `CF_ACCESS_CLIENT_SECRET` *(optional)* = `<service-token-client-secret>`
 
 ### 7.2 `production` Environment
 
@@ -340,6 +345,8 @@ Cloudflare Workers Static Assets serves `apps/web/dist` with unlimited free band
   - `REVIEW_PUBLICATION_POLICY` *(optional, `PUBLISHED` default or `SUBMITTED`)* = `PUBLISHED`
 - **Secrets:**
   - `CLOUDFLARE_API_TOKEN` = `<scoped-workers-edit-token>`
+  - `CF_ACCESS_CLIENT_ID` *(optional, required together with `CF_ACCESS_CLIENT_SECRET` when Cloudflare Access gates Staging)* = `<service-token-client-id>`
+  - `CF_ACCESS_CLIENT_SECRET` *(optional)* = `<service-token-client-secret>`
 
 ---
 
