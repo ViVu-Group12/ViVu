@@ -220,7 +220,7 @@ function TripsContent({
       setNotice(
         editing
           ? 'Trip updated. Your itinerary is ready.'
-          : 'Trip created. Choose Group & VND on your trip card or Manage Group to invite members and track shared expenses.',
+          : 'Trip created. Choose Manage Group on your trip card to invite members and track shared expenses.',
       );
     } catch (e) {
       setError((e as Error).message);
@@ -382,7 +382,6 @@ function TripsContent({
           setActiveTripId(selectedTrip);
           navigate('explore', `explore/${selectedTrip}`);
         }}
-        onOpenGroup={() => openGroup(selectedTrip, 'trip')}
         onExpired={onExpired}
         renderHeader={(back) => (
           <>
@@ -650,14 +649,7 @@ function TripsContent({
           onEdit={(trip) => void edit(trip)}
           onDelete={(trip) => void remove(trip)}
           onRefresh={() => void load()}
-          onManageGroup={(trip) => {
-            if (trip) {
-              openGroup(trip, 'trips');
-            } else {
-              newTrip();
-              setNotice('Create a trip first to invite members and manage shared VND expenses.');
-            }
-          }}
+          onManageGroup={(trip) => openGroup(trip, 'trips')}
           onJoined={async (member: TripMemberRecord) => {
             setJoinedRoles((prev) => ({ ...prev, [member.tripId]: member.role }));
             await load();

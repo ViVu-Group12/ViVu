@@ -158,7 +158,7 @@ export function CreateTripForm({
                 <small>
                   {editing
                     ? 'Manage members, 6-character invitation codes, permissions, and shared VND expenses in Group & Expenses.'
-                    : 'After creating your trip, choose Group & VND on your trip card or Manage Group to invite members by code and track VND expenses.'}
+                    : 'After creating your trip, choose Manage Group on your trip card to invite members by code and track VND expenses.'}
                 </small>
               </div>
               {editing && onOpenGroup && (

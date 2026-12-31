@@ -104,8 +104,9 @@ test('US015 & US016 Owner sets/clears budget, records/edits/deletes shared expen
 
   await page.goto(`/#trip/${trip.id}`);
   await expect(page.getByRole('button', { name: 'Expenses', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Group', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Group', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Group', exact: true })).toHaveCount(0);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Manage Group', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/#group/${trip.id}$`));
 
   const groupPanel = page.getByRole('region', { name: 'Trip group and permissions' });
@@ -205,7 +206,9 @@ test('US015-AC04 Viewer sees shared expenses read-only and cannot write through 
   }
 
   await page.goto(`/#trip/${tripId}`);
-  await page.getByRole('button', { name: 'Group', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Group', exact: true })).toHaveCount(0);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Manage Group', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/#group/${tripId}$`));
 
   const panel = page.getByRole('region', { name: 'Trip budget and shared expenses' });

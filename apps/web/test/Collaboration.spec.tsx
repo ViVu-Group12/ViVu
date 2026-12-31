@@ -418,7 +418,7 @@ describe('Trip Collaboration UI (US013 & US014)', () => {
     expect(await screen.findByText('No active pending invitations.')).toBeInTheDocument();
   });
 
-  it('hides Owner write controls for Viewer/Editor, never fetches invitations, and opens via Itinerary Group button', async () => {
+  it('hides Owner write controls for Viewer/Editor, never fetches invitations and keeps group controls out of the itinerary', async () => {
     const fetcher = vi.fn(async (input: unknown) => {
       const url = String(input);
       if (url === `/api/trips/${TRIP_ID}/itinerary`) {
@@ -473,15 +473,10 @@ describe('Trip Collaboration UI (US013 & US014)', () => {
     });
     vi.stubGlobal('fetch', fetcher);
 
-    const onOpenGroup = vi.fn();
-    const { unmount } = render(
-      <Itinerary tripId={TRIP_ID} onBack={vi.fn()} onExpired={vi.fn()} onOpenGroup={onOpenGroup} />,
-    );
+    const { unmount } = render(<Itinerary tripId={TRIP_ID} onBack={vi.fn()} onExpired={vi.fn()} />);
 
-    const groupButton = await screen.findByRole('button', { name: 'Group' });
-    await waitFor(() => expect(groupButton).not.toBeDisabled());
-    fireEvent.click(groupButton);
-    expect(onOpenGroup).toHaveBeenCalledTimes(1);
+    await screen.findByRole('button', { name: '+ Add Activity' });
+    expect(screen.queryByRole('button', { name: 'Group' })).not.toBeInTheDocument();
     expect(screen.queryByRole('complementary', { name: 'Trip group and permissions' })).toBeNull();
     unmount();
 
@@ -494,8 +489,8 @@ describe('Trip Collaboration UI (US013 & US014)', () => {
       />,
     );
 
-    expect(await screen.findByText(/read-only access/)).toBeInTheDocument();
     expect(await screen.findByText('Minh Owner')).toBeInTheDocument();
+    expect(screen.queryByText(/As a Viewer|Only the Trip Owner can generate/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Create Code' })).not.toBeInTheDocument();
     expect(fetcher).not.toHaveBeenCalledWith(
       `/api/v1/trips/${TRIP_ID}/invitations`,

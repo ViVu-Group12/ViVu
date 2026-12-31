@@ -197,10 +197,7 @@ describe('US005 explicit Goong place selection', () => {
           ),
       ),
     );
-    const onOpenGroup = vi.fn();
-    const { container } = render(
-      <Itinerary tripId="trip" onBack={vi.fn()} onExpired={vi.fn()} onOpenGroup={onOpenGroup} />,
-    );
+    const { container } = render(<Itinerary tripId="trip" onBack={vi.fn()} onExpired={vi.fn()} />);
     await screen.findByText('Morning market');
     const timeline = container.querySelector('.itinerary-timeline');
     expect(timeline).not.toBeNull();
@@ -211,10 +208,7 @@ describe('US005 explicit Goong place selection', () => {
     expect(timeline).not.toContainElement(screen.getByRole('tab', { name: 'Itinerary' }));
     expect(timeline).not.toContainElement(screen.getByRole('button', { name: '+ Add Activity' }));
     expect(screen.queryByRole('button', { name: 'Expenses' })).not.toBeInTheDocument();
-    const groupButton = screen.getByRole('button', { name: 'Group' });
-    expect(timeline).not.toContainElement(groupButton);
-    fireEvent.click(groupButton);
-    expect(onOpenGroup).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Group' })).not.toBeInTheDocument();
     expect(container.querySelector('.collab-drawer')).toBeNull();
     expect(container.querySelector('.expenses-panel')).toBeNull();
   });

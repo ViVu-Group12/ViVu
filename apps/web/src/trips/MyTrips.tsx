@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { User } from '../api';
 import type { PlannerTrip } from './types';
 import { tripCover, tripDates, tripStatus } from './presentation';
-import arrow from '../assets/planner/arrow-right.svg';
 import { useFeatureNotice } from './futureFeature';
 import { JoinTripByCode } from '../collaboration/JoinTripByCode';
 import type { TripMemberRecord } from '../collaboration/api';
@@ -36,7 +35,7 @@ export function MyTrips({
   onEdit: (trip: PlannerTrip) => void;
   onDelete: (trip: PlannerTrip) => void;
   onRefresh: () => void;
-  onManageGroup: (trip?: PlannerTrip) => void;
+  onManageGroup: (trip: PlannerTrip) => void;
   onJoined?: (member: TripMemberRecord) => Promise<void> | void;
   onExpired?: () => void;
 }) {
@@ -192,7 +191,7 @@ export function MyTrips({
                       onClick={() => onManageGroup(trip)}
                       disabled={saving}
                     >
-                      Group &amp; VND
+                      Manage Group
                     </button>
                   </div>
                 </div>
@@ -215,23 +214,6 @@ export function MyTrips({
           </button>
         </div>
       )}
-      <div className="planner-group-banner">
-        <div>
-          <strong>Planning with friends or family?</strong>
-          <p>
-            Invite group members with a 6-character code to co-edit your map schedule and split
-            expenses automatically in VND.
-          </p>
-        </div>
-        <button
-          className="planner-primary"
-          onClick={() => onManageGroup(trips.find((trip) => trip.id === activeTripId) ?? trips[0])}
-          disabled={saving}
-        >
-          Manage Group
-          <img src={arrow} alt="" />
-        </button>
-      </div>
     </main>
   );
 }

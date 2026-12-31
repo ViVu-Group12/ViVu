@@ -12,7 +12,6 @@ import type {
   TripDay,
 } from './types';
 import rail from '../assets/itinerary/DashedRail.svg';
-import groupIcon from '../assets/explore/group.svg';
 import './itinerary.css';
 import { VietnamMapSlot as VietnamMap } from '../map/PersistentVietnamMap';
 import { TripAssistant } from '../trips/TripAssistant';
@@ -46,7 +45,6 @@ export function Itinerary({
   suggestedPoint,
   onNavigationGuard,
   onRecommended,
-  onOpenGroup,
   initialSummary,
   onSummaryChange,
 }: {
@@ -58,7 +56,6 @@ export function Itinerary({
   suggestedPoint?: PlacePoint;
   onNavigationGuard?: (tripId: string, canLeave: (() => boolean) | null) => void;
   onRecommended?: () => void;
-  onOpenGroup?: () => void;
   initialSummary?: TripMapSummary;
   onSummaryChange?: (tripId: string, summary: TripMapSummary) => void;
 }) {
@@ -794,17 +791,6 @@ export function Itinerary({
               disabled={!canEdit || !day || loading || saving || suggesting || stale || !!draft}
             >
               + Add Activity
-            </button>
-            <button
-              type="button"
-              className="itinerary-group"
-              onClick={() => {
-                if (!canLeave()) return;
-                onOpenGroup?.();
-              }}
-              disabled={!data || saving || suggesting}
-            >
-              <img src={groupIcon} alt="" /> Group
             </button>
           </footer>
         </>

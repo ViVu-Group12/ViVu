@@ -347,61 +347,48 @@ export function TripCollaborationPanel({
       )}
 
       {!isOwner ? (
-        <>
-          <div className="collab-section">
-            <p className="collab-muted">
-              {currentRole === 'EDITOR'
-                ? 'As an Editor, you can add, edit, and remove daily itinerary activities on this trip.'
-                : 'As a Viewer, you have read-only access to this trip itinerary.'}
+        <section className="collab-section" aria-label="Trip members">
+          {!isPage && <h3>Trip Members</h3>}
+          {loading ? (
+            <p className="collab-muted" role="status">
+              Loading group details…
             </p>
-            <p className="collab-muted">
-              Only the Trip Owner can generate invitation codes, revoke invitations, or change
-              member permissions.
-            </p>
-          </div>
-          <section className="collab-section" aria-label="Trip members">
-            <h3>Trip Members</h3>
-            {loading ? (
-              <p className="collab-muted" role="status">
-                Loading group details…
-              </p>
-            ) : members.length > 0 ? (
-              <ul className="collab-list" aria-label="Trip members list">
-                {members.map((member) => {
-                  const isInactive = member.status === 'INACTIVE';
-                  const label = memberLabel(member);
-                  return (
-                    <li key={member.id} className="collab-item">
-                      <div className="collab-item-top">
-                        <div className={isPage ? 'collab-member-id' : undefined}>
-                          {isPage && (
-                            <span
-                              className={`collab-avatar ${isInactive ? 'collab-avatar--inactive' : ''}`}
-                              aria-hidden="true"
-                            >
-                              {initialsFor(label)}
-                            </span>
+          ) : members.length > 0 ? (
+            <ul className="collab-list" aria-label="Trip members list">
+              {members.map((member) => {
+                const isInactive = member.status === 'INACTIVE';
+                const label = memberLabel(member);
+                return (
+                  <li key={member.id} className="collab-item">
+                    <div className="collab-item-top">
+                      <div className={isPage ? 'collab-member-id' : undefined}>
+                        {isPage && (
+                          <span
+                            className={`collab-avatar ${isInactive ? 'collab-avatar--inactive' : ''}`}
+                            aria-hidden="true"
+                          >
+                            {initialsFor(label)}
+                          </span>
+                        )}
+                        <div className="collab-member-copy">
+                          <strong>{label}</strong>
+                          {member.email && member.displayName && (
+                            <span className="collab-muted">{member.email}</span>
                           )}
-                          <div className="collab-member-copy">
-                            <strong>{label}</strong>
-                            {member.email && member.displayName && (
-                              <span className="collab-muted">{member.email}</span>
-                            )}
-                          </div>
                         </div>
-                        <span className={roleChipClass(member.role, isInactive)}>
-                          {member.role} · {member.status}
-                        </span>
                       </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="collab-muted">No trip members loaded yet.</p>
-            )}
-          </section>
-        </>
+                      <span className={roleChipClass(member.role, isInactive)}>
+                        {member.role} · {member.status}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="collab-muted">No trip members loaded yet.</p>
+          )}
+        </section>
       ) : (
         (() => {
           const inviteSection = (
@@ -436,8 +423,8 @@ export function TripCollaborationPanel({
                       disabled={Boolean(busyAction)}
                       onChange={(event) => setInviteRole(event.target.value as CollaboratorRole)}
                     >
-                      <option value="EDITOR">Editor (can edit itinerary)</option>
-                      <option value="VIEWER">Viewer (read-only)</option>
+                      <option value="EDITOR">Editor (edit itinerary and delete any expense)</option>
+                      <option value="VIEWER">Viewer (read-only itinerary)</option>
                     </select>
                   </label>
                   <button
