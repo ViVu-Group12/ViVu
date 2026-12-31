@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiFailure, post } from '../api';
 import type { User } from '../api';
+import { useI18n } from '../i18n/useI18n';
 import { AuthBrand } from './AuthBrand';
 import globe from '../assets/auth/globe.svg';
 import googleIcon from '../assets/auth/google.svg';
@@ -20,6 +21,8 @@ export function AccountCard({
   notice?: string;
   noticeIsError?: boolean;
 }) {
+  const { language, toggleLanguage } = useI18n();
+  const languageAction = language === 'en' ? 'Switch to Tiếng Việt' : 'Switch to English';
   const [mode, setMode] = useState<Mode>(location.pathname === '/register' ? 'register' : 'login');
   const [email, setEmail] = useState(''),
     [displayName, setDisplayName] = useState(''),
@@ -151,10 +154,16 @@ export function AccountCard({
       <AuthBrand signup={signup} />
       <section className="form-panel">
         <div className="auth-utility">
-          <span className="auth-language">
+          <button
+            type="button"
+            className="auth-language"
+            aria-label={languageAction}
+            title={languageAction}
+            onClick={toggleLanguage}
+          >
             <img src={globe} alt="" />
-            EN
-          </span>
+            {language.toUpperCase()}
+          </button>
           <span className="utility-divider" />
           <span className="utility-account">
             <span>{signup ? 'Already have an account?' : "Don't have an account?"}</span>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../api';
+import { useI18n } from '../i18n/useI18n';
 import type { SelectedPlace } from '../map/goong';
 import type { Kind, SearchResult } from '../../../api/src/discovery/types';
 import danang from '../assets/planner/danang.png';
@@ -134,8 +135,9 @@ export function ExploreDiscoveryPanel({
   aiFailedMessage = '',
   onUseArea,
 }: Props) {
-  const [language, setLanguage] = useState(0);
-  const tx = (en: string, vi: string) => (language ? vi : en);
+  const { language: locale, toggleLanguage, pick } = useI18n();
+  const language = locale === 'vi' ? 1 : 0;
+  const tx = pick;
   const [localFilters, setLocalFilters] = useState<SharedDiscoveryFilters>(() => ({
     ...emptySharedFilters(),
     q: initialQuery,
@@ -246,7 +248,7 @@ export function ExploreDiscoveryPanel({
       <section
         className="explore-panel"
         aria-label={tx('Explore filters', 'Bộ lọc khám phá')}
-        lang={language ? 'vi' : 'en'}
+        lang={locale}
       >
         {header}
         <div className="explore-demo-toolbar">
@@ -255,11 +257,7 @@ export function ExploreDiscoveryPanel({
               {tx('Map search', 'Tìm trên bản đồ')}
             </button>
           )}
-          <button
-            className="explore-back-btn"
-            type="button"
-            onClick={() => setLanguage(language ? 0 : 1)}
-          >
+          <button className="explore-back-btn" type="button" onClick={toggleLanguage}>
             {tx('Tiếng Việt', 'English')}
           </button>
         </div>
@@ -769,7 +767,7 @@ export function ExploreDiscoveryPanel({
           <DemoPlaceDetails
             key={selectedExample.id}
             selectedRecord={selectedExample}
-            language={language ? 'vi' : 'en'}
+            language={locale}
             heading={detailHeading}
             onBack={() => onSelect(null)}
             onAddPlace={onAddPlace}
