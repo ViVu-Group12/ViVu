@@ -26,6 +26,8 @@ As a signed-in Traveler unfamiliar with a destination, I want to describe the ex
 - **US019-AC13:** Given a café search in Hà Nội excluding milk, when I refine it with “rẻ hơn” or “gần Hồ Tây”, then the search retains milk and other resolved constraints. When I instead make a self-contained request such as “quán cafe ở Hanoi” or change to a hotel search in another city, then the assistant asks in chat whether to keep the prior exclusions before showing new matches.
 - **US019-AC14:** Given a pending carry-over question, when I answer in the existing composer, then an explicit yes keeps the listed exclusions and an explicit no starts the requested search without those prior exclusions. Ambiguous replies do not relax constraints. Only the named exclusions are affected. New exclusions in the request still apply and older history must not reinstate removed filters.
 
+- **US019-AC15:** Given an open or minimized Trip Assistant, when I switch between Recommended and Itinerary for the same trip, then its visibility stays unchanged. When I switch to another traveler section, then chat minimizes to an icon. Reopening it restores the conversation and unsent text for the same account and trip, including replies received while minimized.
+
 ## Scope and Requirements
 
 See [current scope](../../_shared/business/scope-update.md), FR28 / BR33-BR34. This story does not authorize itinerary mutation or internal booking.
