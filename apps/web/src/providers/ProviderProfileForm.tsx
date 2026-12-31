@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiFailure, post } from '../api';
+import { useI18n } from '../i18n/useI18n';
 import './provider-profile.css';
 
 type Language = 'English' | 'Tiếng Việt';
@@ -13,7 +14,7 @@ type Fields = {
   phone: string;
   photos: string;
 };
-type Profile = Omit<Fields, 'websiteUrl' | 'phone' | 'photos'> & {
+export type ProviderProfileRecord = Omit<Fields, 'websiteUrl' | 'phone' | 'photos'> & {
   websiteUrl: string | null;
   phone: string | null;
   photoUrls?: string[];
@@ -65,8 +66,8 @@ const notices: Record<Notice, [string, string]> = {
     'Kiểm tra thông tin liên hệ và nhập tối đa 20 liên kết ảnh HTTPS, mỗi dòng một liên kết.',
   ],
   conflict: [
-    'The saved profile has changed. Reload it before saving or submitting again.',
-    'Hồ sơ đã thay đổi. Hãy tải lại hồ sơ trước khi lưu hoặc gửi lại.',
+    'Your saved profile was updated elsewhere. Reload it before saving or submitting again.',
+    'Hồ sơ đã thay đổi từ nơi khác. Hãy tải lại hồ sơ trước khi lưu hoặc gửi lại.',
   ],
   requestError: [
     'Could not update your business profile. Please try again.',
@@ -82,7 +83,7 @@ const notices: Record<Notice, [string, string]> = {
   ],
 };
 
-function fieldsFrom(profile: Profile | null): Fields {
+function fieldsFrom(profile: ProviderProfileRecord | null): Fields {
   if (!profile) return emptyFields;
   return {
     businessName: profile.businessName,
@@ -106,28 +107,34 @@ function validUrl(value: string, protocols: string[]) {
 export function ProviderProfileForm({
   language,
   onExpired,
+  onProfileChange,
 }: {
-  language: Language;
+  language?: Language;
   onExpired?: () => void;
+  onProfileChange?: (profile: ProviderProfileRecord | null) => void;
 }) {
-  const vi = language === 'Tiếng Việt';
+  const { language: sharedLanguage } = useI18n();
+  const vi = language ? language === 'Tiếng Việt' : sharedLanguage === 'vi';
   const label = (en: string, vietnamese: string) => (vi ? vietnamese : en);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<ProviderProfileRecord | null>(null);
   const [fields, setFields] = useState<Fields>(emptyFields);
   const [loadVersion, reload] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const businessNameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    void api<Profile>(path, { signal: controller.signal })
+    void api<ProviderProfileRecord>(path, { signal: controller.signal })
       .then((result) => {
         if (controller.signal.aborted) return;
         setProfile(result);
         setFields(fieldsFrom(result));
         setLoaded(true);
+        onProfileChange?.(result);
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -135,6 +142,7 @@ export function ProviderProfileForm({
           setProfile(null);
           setFields(emptyFields);
           setLoaded(true);
+          onProfileChange?.(null);
         } else if (error instanceof ApiFailure && error.status === 401) {
           setNotice('expired');
           onExpired?.();
@@ -146,7 +154,7 @@ export function ProviderProfileForm({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [loadVersion, onExpired]);
+  }, [loadVersion, onExpired, onProfileChange]);
 
   const dirty = Object.entries(fieldsFrom(profile)).some(
     ([key, value]) => fields[key as keyof Fields] !== value,
@@ -188,18 +196,16 @@ export function ProviderProfileForm({
     setNotice('requestError');
   }
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!loaded || busy || conflict) return;
+  function validateDraft(form: HTMLFormElement | null) {
     if (!fields.businessName.trim() || !fields.address.trim() || !fields.contactEmail.trim()) {
       setNotice('requiredFields');
-      return;
+      return null;
     }
-    const contactEmail = event.currentTarget.elements.namedItem('contactEmail');
+    const contactEmail = form?.elements.namedItem('contactEmail');
     if (contactEmail instanceof HTMLInputElement && contactEmail.validity.typeMismatch) {
       setNotice('invalidEmail');
       contactEmail.focus();
-      return;
+      return null;
     }
     const photoUrls = fields.photos
       .split(/\r?\n/)
@@ -214,28 +220,50 @@ export function ProviderProfileForm({
       photoUrls.some((url) => !validUrl(url, ['https:']))
     ) {
       setNotice('validation');
-      return;
+      return null;
     }
+    return {
+      businessName: fields.businessName.trim(),
+      address: fields.address.trim(),
+      contactEmail: fields.contactEmail.trim(),
+      websiteUrl: websiteUrl || null,
+      phone: phone || null,
+      photoUrls,
+    };
+  }
+
+  async function persistAndOptionallySubmit(
+    submitAfterSave: boolean,
+    form: HTMLFormElement | null,
+  ) {
+    if (!loaded || busy || conflict) return;
+    const draft = validateDraft(form);
+    if (!draft) return;
+
     setBusy(true);
     setNotice(null);
     try {
-      const draft = {
-        businessName: fields.businessName.trim(),
-        address: fields.address.trim(),
-        contactEmail: fields.contactEmail.trim(),
-        websiteUrl: websiteUrl || null,
-        phone: phone || null,
-        photoUrls,
-      };
       const saved = profile
-        ? await api<Profile>(path, {
+        ? await api<ProviderProfileRecord>(path, {
             method: 'PATCH',
             body: JSON.stringify({ ...draft, expectedVersion: profile.version }),
           })
-        : await post<Profile>(path, draft);
+        : await post<ProviderProfileRecord>(path, draft);
       setProfile(saved);
       setFields(fieldsFrom(saved));
-      setNotice('saved');
+      onProfileChange?.(saved);
+
+      if (submitAfterSave && saved.status === 'DRAFT') {
+        const submitted = await post<ProviderProfileRecord>(`${path}/submission`, {
+          expectedVersion: saved.version,
+        });
+        setProfile(submitted);
+        setFields(fieldsFrom(submitted));
+        onProfileChange?.(submitted);
+        setNotice('submitted');
+      } else {
+        setNotice('saved');
+      }
     } catch (error) {
       handleError(error);
     } finally {
@@ -243,16 +271,22 @@ export function ProviderProfileForm({
     }
   }
 
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await persistAndOptionallySubmit(false, event.currentTarget);
+  }
+
   async function submit() {
     if (!loaded || profile?.status !== 'DRAFT' || dirty || busy || conflict) return;
     setBusy(true);
     setNotice(null);
     try {
-      const submitted = await post<Profile>(`${path}/submission`, {
+      const submitted = await post<ProviderProfileRecord>(`${path}/submission`, {
         expectedVersion: profile.version,
       });
       setProfile(submitted);
       setFields(fieldsFrom(submitted));
+      onProfileChange?.(submitted);
       setNotice('submitted');
     } catch (error) {
       handleError(error);
@@ -260,6 +294,14 @@ export function ProviderProfileForm({
       setBusy(false);
     }
   }
+
+  const canSaveAndSubmit =
+    loaded &&
+    !busy &&
+    !conflict &&
+    ((!profile && dirty) ||
+      (profile?.status === 'DRAFT' && dirty) ||
+      (profile?.status === 'REJECTED' && dirty));
 
   return (
     <section
@@ -298,17 +340,27 @@ export function ProviderProfileForm({
       {loaded && (
         <>
           {profile?.status === 'REJECTED' && profile.lastDecisionReason && (
-            <p>
-              <strong>{label('Rejection reason', 'Lý do từ chối')}</strong> ·{' '}
-              {profile.lastDecisionReason}
-            </p>
+            <div className="provider-rejection-callout" role="note">
+              <p>
+                <strong>{label('Rejection reason', 'Lý do từ chối')}</strong> ·{' '}
+                {profile.lastDecisionReason}
+              </p>
+              <button
+                type="button"
+                className="planner-outline"
+                onClick={() => businessNameRef.current?.focus()}
+              >
+                {label('Edit details to resubmit', 'Chỉnh sửa để gửi duyệt lại')}
+              </button>
+            </div>
           )}
-          <form noValidate onSubmit={(event) => void save(event)}>
+          <form ref={formRef} noValidate onSubmit={(event) => void save(event)}>
             <fieldset disabled={busy || conflict}>
               <div className="provider-profile-fields">
                 <label className="provider-profile-full">
                   {label('Business name *', 'Tên doanh nghiệp *')}
                   <input
+                    ref={businessNameRef}
                     required
                     maxLength={200}
                     value={fields.businessName}
@@ -366,24 +418,35 @@ export function ProviderProfileForm({
                 </label>
               </div>
               {dirty && profile && profile.status !== 'DRAFT' && (
-                <p>
-                  {label(
-                    'Saving changes returns the application to Draft. Submit it again when ready.',
-                    'Lưu thay đổi sẽ đưa hồ sơ về bản nháp. Hãy gửi duyệt lại khi sẵn sàng.',
-                  )}
+                <p className="provider-profile-warning">
+                  {profile.status === 'APPROVED'
+                    ? label(
+                        'Saving changes returns your approved profile to Draft and temporarily pauses public listings until re-approved.',
+                        'Lưu thay đổi sẽ đưa hồ sơ đã duyệt về Bản nháp và tạm ẩn danh sách dịch vụ cho đến khi được duyệt lại.',
+                      )
+                    : label(
+                        'Saving changes returns the application to Draft. Submit it again when ready.',
+                        'Lưu thay đổi sẽ đưa hồ sơ về bản nháp. Hãy gửi duyệt lại khi sẵn sàng.',
+                      )}
                 </p>
               )}
               <div className="provider-profile-actions">
-                <button className="planner-primary" type="submit" disabled={!dirty}>
+                <button className="planner-outline" type="submit" disabled={!dirty}>
                   {label('Save business profile', 'Lưu hồ sơ doanh nghiệp')}
                 </button>
-                {profile?.status === 'DRAFT' && (
+                {canSaveAndSubmit && (
                   <button
-                    className="planner-outline"
+                    className="planner-primary"
                     type="button"
-                    disabled={dirty}
-                    onClick={() => void submit()}
+                    onClick={() => void persistAndOptionallySubmit(true, formRef.current)}
                   >
+                    {profile?.status === 'REJECTED'
+                      ? label('Save & Resubmit', 'Lưu & gửi duyệt lại')
+                      : label('Save & Submit for Review', 'Lưu & gửi duyệt')}
+                  </button>
+                )}
+                {profile?.status === 'DRAFT' && !dirty && (
+                  <button className="planner-primary" type="button" onClick={() => void submit()}>
                     {label('Submit for review', 'Gửi duyệt hồ sơ')}
                   </button>
                 )}

@@ -4,7 +4,7 @@ import {
   ProviderServicesPanel,
   type ProviderServiceListing,
 } from '../src/providers/ProviderServicesPanel';
-import { Profile } from '../src/trips/Profile';
+import { ProviderWorkspace } from '../src/providers/ProviderWorkspace';
 import { FeatureProvider } from '../src/trips/FeatureNotice';
 
 const baseListing: ProviderServiceListing = {
@@ -59,7 +59,7 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
     render(<ProviderServicesPanel />);
     expect(
       await screen.findByText(
-        'Create and save your Business Profile below before creating service listings.',
+        'Create and save your Business Profile before creating service listings.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save listing draft' })).not.toBeInTheDocument();
@@ -325,7 +325,7 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
     expect(seenUrls.at(-1)).toContain('/providers/services?page=1&pageSize=20');
   });
 
-  it('forwards 401 session expiry via Profile -> ProviderServicesPanel and shows a fallback alert if onExpired is omitted', async () => {
+  it('forwards 401 session expiry via ProviderWorkspace -> ProviderServicesPanel and shows a fallback alert if onExpired is omitted', async () => {
     const onExpired = vi.fn();
     vi.stubGlobal(
       'fetch',
@@ -341,20 +341,17 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
 
     render(
       <FeatureProvider>
-        <Profile
+        <ProviderWorkspace
           user={{
             id: 'user-1',
             email: 'owner@example.com',
             displayName: 'Owner',
-            role: 'TRAVELER',
+            role: 'PROVIDER',
           }}
-          tripCount={0}
-          onTrips={() => {}}
           onExpired={onExpired}
         />
       </FeatureProvider>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Service Listings' }));
     await waitFor(() => expect(onExpired).toHaveBeenCalled());
 
     // Without onExpired callback, 401 renders a visible alert instead of failing silently
@@ -362,5 +359,58 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục.',
     );
+  });
+
+  it('supports one-click Fix & Resubmit for rejected listings', async () => {
+    let items: ProviderServiceListing[] = [baseListing];
+    const calls: Array<{ url: string; method: string; body?: unknown }> = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, options: RequestInit = {}) => {
+        const url = String(input);
+        const method = options.method || 'GET';
+        calls.push({
+          url,
+          method,
+          body: options.body ? JSON.parse(String(options.body)) : undefined,
+        });
+
+        if (url === '/api/providers/profile') return Response.json(existingProfile);
+        if (url.startsWith('/api/providers/services?')) {
+          return Response.json({ items, page: 1, total: items.length });
+        }
+        if (url === '/api/providers/services/svc-1' && method === 'PATCH') {
+          items = [{ ...baseListing, status: 'DRAFT', version: 3, lastDecisionReason: null }];
+          return Response.json(items[0]);
+        }
+        if (url === '/api/providers/services/svc-1/submission' && method === 'POST') {
+          items = [{ ...items[0], status: 'PENDING', version: 4 }];
+          return Response.json(items[0]);
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+
+    render(<ProviderServicesPanel />);
+    expect(await screen.findByText('Hoi An Kitchen')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fix & Resubmit' }));
+    expect(screen.getByText(/Rejection feedback:/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Resubmit' }));
+
+    expect(
+      await screen.findByText('Saved and submitted "Hoi An Kitchen" for Admin review.'),
+    ).toBeInTheDocument();
+    expect(
+      calls.some((c) => c.url === '/api/providers/services/svc-1' && c.method === 'PATCH'),
+    ).toBe(true);
+    expect(
+      calls.some(
+        (c) =>
+          c.url === '/api/providers/services/svc-1/submission' &&
+          c.method === 'POST' &&
+          (c.body as { expectedVersion?: number })?.expectedVersion === 3,
+      ),
+    ).toBe(true);
   });
 });

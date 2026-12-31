@@ -23,7 +23,7 @@ import { designPlaces } from './trips/destinations';
 import type { DesignPlace } from './trips/destinations';
 import { readTripDraft, saveTripDraft, clearTripDraft } from './trips/draft';
 import { AdminWorkspace } from './admin/AdminWorkspace';
-import { AdminModeration } from './moderation/AdminModeration';
+import { ProviderWorkspace } from './providers/ProviderWorkspace';
 import type { TripMemberRecord, TripMemberRole } from './collaboration/api';
 import './trips/navigation.css';
 import './trips/explore-figma.css';
@@ -42,6 +42,7 @@ const empty: Draft = {
 };
 function TripsContent({
   onExpired,
+  onRefreshUser,
   user,
   onLogout,
   signingOut,
@@ -49,6 +50,7 @@ function TripsContent({
   onEditName,
 }: {
   onExpired: () => void;
+  onRefreshUser?: () => Promise<void> | void;
   user?: User;
   onLogout?: () => void;
   signingOut?: boolean;
@@ -464,23 +466,15 @@ function TripsContent({
       ) : page === 'place' ? (
         <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />
       ) : page === 'admin' ? (
-        <AdminWorkspace
-          isAdmin={user?.role === 'ADMIN'}
-          onExpired={onExpired}
-          renderModerationPanel={(active) => (
-            <AdminModeration
-              isAdmin={user?.role === 'ADMIN'}
-              onExpired={onExpired}
-              embedded
-              active={active}
-            />
-          )}
-        />
+        <AdminWorkspace isAdmin={user?.role === 'ADMIN'} onExpired={onExpired} />
+      ) : page === 'provider' ? (
+        <ProviderWorkspace user={user} onExpired={onExpired} onRefreshUser={onRefreshUser} />
       ) : page === 'profile' ? (
         <Profile
           user={user}
           tripCount={trips.length}
           onTrips={back}
+          onProvider={() => navigate('provider')}
           onLogout={onLogout}
           signingOut={signingOut}
           onEditName={onEditName}

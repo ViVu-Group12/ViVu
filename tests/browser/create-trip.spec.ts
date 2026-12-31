@@ -395,18 +395,21 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   const vietnamese = page.getByRole('button', { name: 'Tiếng Việt', exact: true });
   await vietnamese.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Hồ sơ doanh nghiệp & Xác minh' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Đăng ký đối tác', exact: true })).toBeVisible();
   await page.reload();
   await expect(vietnamese).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Đăng ký đối tác', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Đăng ký đối tác', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Hồ sơ doanh nghiệp & Xác minh' })).toBeVisible();
   await page.getByRole('button', { name: 'Switch to English' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Business Profile & Verification' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
   await expect(page.getByRole('button', { name: 'English', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(
-    page.getByRole('heading', { name: 'Business Profile & Verification' }),
-  ).toBeVisible();
   await page.screenshot({ path: 'test-results/buttons-profile.png', fullPage: true });
   await page.getByRole('button', { name: 'View My Trips (0)' }).click();
   await page.getByRole('button', { name: 'Manage Group', exact: true }).click();

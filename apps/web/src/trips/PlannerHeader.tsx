@@ -89,6 +89,14 @@ export function PlannerHeader({
         <button aria-current={activePage === 'trips' ? 'page' : undefined} onClick={onPlanner}>
           Travel Planner
         </button>
+        {user?.role === 'PROVIDER' && (
+          <button
+            aria-current={activePage === 'provider' ? 'page' : undefined}
+            onClick={() => navigate('provider')}
+          >
+            Provider Portal
+          </button>
+        )}
         {user?.role === 'ADMIN' && (
           <button
             aria-current={activePage === 'admin' ? 'page' : undefined}
@@ -131,6 +139,13 @@ export function PlannerHeader({
             <div className="planner-user-dropdown">
               <span>{user?.email ?? 'Your account'}</span>
               <button onClick={() => navigate('profile')}>Profile &amp; settings</button>
+              {user?.role === 'PROVIDER' ? (
+                <button onClick={() => navigate('provider')}>Provider Portal</button>
+              ) : user?.role === 'ADMIN' ? (
+                <button onClick={() => navigate('admin')}>Admin Management</button>
+              ) : (
+                <button onClick={() => navigate('provider')}>Become a Provider</button>
+              )}
               <button onClick={onLogout} disabled={signingOut || !onLogout}>
                 {signingOut ? 'Signing out…' : 'Sign out'}
               </button>

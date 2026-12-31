@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../src/i18n/I18nContext';
+import { ProviderWorkspace } from '../src/providers/ProviderWorkspace';
 import { FeatureProvider } from '../src/trips/FeatureNotice';
 import { PlannerHeader } from '../src/trips/PlannerHeader';
 import { Profile } from '../src/trips/Profile';
@@ -68,7 +69,7 @@ it('keeps language selection usable in memory when storage is blocked', () => {
   expect(request).not.toHaveBeenCalled();
 });
 
-it('syncs shared language across PlannerHeader, Profile, and both provider panels without account writes', async () => {
+it('keeps Profile focused on account preferences and syncs shared language across PlannerHeader, Profile, and ProviderWorkspace without account writes', async () => {
   const providerProfile = {
     businessName: 'Lotus Tours',
     address: '12 Hue Street',
@@ -89,42 +90,39 @@ it('syncs shared language across PlannerHeader, Profile, and both provider panel
   });
   vi.stubGlobal('fetch', request);
 
+  const onProvider = vi.fn();
   render(
     <FeatureProvider>
       <I18nProvider>
         <PlannerHeader user={signedInUser} onPlanner={vi.fn()} onOpen={vi.fn()} />
-        <Profile user={signedInUser} tripCount={0} onTrips={vi.fn()} />
+        <Profile user={signedInUser} tripCount={0} onTrips={vi.fn()} onProvider={onProvider} />
+        <ProviderWorkspace user={signedInUser} />
       </I18nProvider>
     </FeatureProvider>,
   );
 
+  // Profile links to the dedicated #provider workspace rather than nesting forms inline
+  fireEvent.click(screen.getByRole('button', { name: 'Become a Provider' }));
+  expect(onProvider).toHaveBeenCalledTimes(1);
+
   expect(
     await screen.findByRole('heading', { name: 'Business Profile & Verification' }),
   ).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Manage Service Listings' }));
-  expect(await screen.findByRole('heading', { name: 'Service Listings (0)' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Switch to Tiếng Việt' })).toBeVisible();
 
   fireEvent.click(screen.getByRole('button', { name: 'Tiếng Việt' }));
   expect(screen.getByRole('heading', { name: 'Hồ sơ doanh nghiệp & Xác minh' })).toBeVisible();
-  expect(await screen.findByRole('heading', { name: 'Danh sách dịch vụ (0)' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Đăng ký đối tác' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Switch to English' })).toBeVisible();
+
+  fireEvent.click(screen.getByRole('tab', { name: 'Danh sách dịch vụ' }));
+  expect(await screen.findByRole('heading', { name: 'Danh sách dịch vụ (0)' })).toBeVisible();
   expect(screen.queryByRole('dialog')).toBeNull();
 
   fireEvent.click(screen.getByRole('button', { name: 'Switch to English' }));
   expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByRole('heading', { name: 'Business Profile & Verification' })).toBeVisible();
   expect(await screen.findByRole('heading', { name: 'Service Listings (0)' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Switch to Tiếng Việt' })).toBeVisible();
-  expect(screen.queryByRole('dialog')).toBeNull();
-
-  fireEvent.click(screen.getByRole('button', { name: 'Switch to Tiếng Việt' }));
-  expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  expect(screen.getByRole('heading', { name: 'Hồ sơ doanh nghiệp & Xác minh' })).toBeVisible();
-  expect(await screen.findByRole('heading', { name: 'Danh sách dịch vụ (0)' })).toBeVisible();
   expect(screen.queryByRole('dialog')).toBeNull();
 
   await waitFor(() => expect(request).toHaveBeenCalled());

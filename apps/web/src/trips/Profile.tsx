@@ -1,28 +1,26 @@
-import { useState } from 'react';
-import { ProviderProfileForm } from '../providers/ProviderProfileForm';
 import type { User } from '../api';
 import { useI18n } from '../i18n/useI18n';
-import { ProviderServicesPanel } from '../providers/ProviderServicesPanel';
+
 export function Profile({
   user,
   tripCount,
   onTrips,
+  onProvider,
   onLogout,
   signingOut,
   onEditName,
-  onExpired,
 }: {
   user?: User;
   tripCount: number;
   onTrips: () => void;
+  onProvider?: () => void;
   onLogout?: () => void;
   signingOut?: boolean;
   onEditName?: () => void;
   onExpired?: () => void;
 }) {
-  const { language, setLanguage } = useI18n();
-  const providerLanguage = language === 'vi' ? 'Tiếng Việt' : 'English';
-  const [showListings, setShowListings] = useState(false);
+  const { language, setLanguage, pick } = useI18n();
+  const isProvider = user?.role === 'PROVIDER';
   const initials = (user?.displayName ?? 'Traveler')
     .split(/\s+/)
     .slice(0, 2)
@@ -46,7 +44,7 @@ export function Profile({
           <h2>{user?.displayName ?? 'Traveler'}</h2>
           <p>{user?.email}</p>
           <span className="planner-chip">
-            {user?.role === 'ADMIN' ? 'Admin' : user?.role === 'PROVIDER' ? 'Provider' : 'Traveler'}
+            {user?.role === 'ADMIN' ? 'Admin' : isProvider ? 'Provider' : 'Traveler'}
           </span>
           <div className="profile-counts">
             <div>
@@ -108,27 +106,35 @@ export function Profile({
               </div>
             </fieldset>
           </div>
-          <div className="profile-save">
-            <button
-              type="button"
-              className="planner-primary"
-              onClick={() => setShowListings((prev) => !prev)}
-            >
-              {showListings ? 'Hide Service Listings' : 'Manage Service Listings'}
-            </button>
-          </div>
-          {showListings && (
-            <ProviderServicesPanel
-              key={user?.id}
-              language={providerLanguage}
-              onExpired={onExpired}
-            />
+          {onProvider && (
+            <div className="profile-provider-shortcut">
+              <div>
+                <h3>
+                  {isProvider
+                    ? pick('Provider Portal', 'Cổng đối tác')
+                    : pick('Become a Provider', 'Trở thành đối tác')}
+                </h3>
+                <p>
+                  {isProvider
+                    ? pick(
+                        'Manage your business profile, verification status, and published service listings in the dedicated Provider Portal.',
+                        'Quản lý hồ sơ doanh nghiệp, trạng thái xác minh và danh sách dịch vụ tại Cổng đối tác riêng.',
+                      )
+                    : pick(
+                        'Register your restaurant or hotel on ViVu, track verification status, and manage service listings in a dedicated workspace.',
+                        'Đăng ký nhà hàng hoặc khách sạn trên ViVu, theo dõi trạng thái duyệt và quản lý dịch vụ trong không gian riêng.',
+                      )}
+                </p>
+              </div>
+              <button type="button" className="planner-primary" onClick={onProvider}>
+                {isProvider
+                  ? pick('Open Provider Portal', 'Mở Cổng đối tác')
+                  : pick('Become a Provider', 'Đăng ký đối tác')}
+              </button>
+            </div>
           )}
         </section>
       </div>
-      {user && (
-        <ProviderProfileForm key={user.id} language={providerLanguage} onExpired={onExpired} />
-      )}
     </main>
   );
 }
