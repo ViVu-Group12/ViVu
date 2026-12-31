@@ -19,3 +19,7 @@ bundle; their scope is this story folder. The story tag now uses US003.
 Run every US003-AC scenario from [spec.md](spec.md), record commit/build,
 environment, actual result and evidence, and review migration/regression effects.
 Do not mark work complete without the project Definition of Done.
+
+## Issue #103 · Working trip form actions
+
+Check Trips.spec.tsx, Navigation.spec.tsx and the browser create-trip flow with zero and existing trips. Confirm one submit, no plan-source tabs, and the existing stale-edit protection.

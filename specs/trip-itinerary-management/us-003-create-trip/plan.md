@@ -11,3 +11,7 @@ Implement only [this story](spec.md) under FR03. Priority P1; delivery: Sprint 1
 ## Verification Target
 Create Trip, refresh and query from a different account.
 Run all US003-AC scenarios and track tasks in [tasks.md](tasks.md).
+
+## Issue #103 · Working trip form actions
+
+Limit the form to direct creation and US004 edits. New days start empty. Keep discovery in Explore and preserve existing activities on edit under the current date rules. No import contract exists.

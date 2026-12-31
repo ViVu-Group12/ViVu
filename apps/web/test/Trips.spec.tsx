@@ -18,7 +18,6 @@ async function openForm() {
     expect(screen.getByRole('button', { name: '+ Plan New Trip' })).toBeEnabled(),
   );
   fireEvent.click(screen.getByRole('button', { name: '+ Plan New Trip' }));
-  fireEvent.click(screen.getByRole('tab', { name: 'Start Blank' }));
 }
 beforeEach(() => history.replaceState(null, '', '/'));
 describe('Exact Travel Planner navigation', () => {
@@ -45,10 +44,7 @@ describe('Exact Travel Planner navigation', () => {
     render(<Trips onExpired={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Plan New Trip' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Create Group' })).toBeEnabled());
-    expect(screen.getByRole('tab', { name: 'Start Blank' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(screen.queryByRole('tablist', { name: 'Plan source' })).not.toBeInTheDocument();
     fillTrip();
     fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
     expect(await screen.findByRole('heading', { name: 'Coastal escape' })).toBeInTheDocument();
@@ -110,7 +106,7 @@ describe('Exact Travel Planner navigation', () => {
     await openForm();
     expect(screen.getByRole('heading', { name: 'Create Travel Group' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '2. Invite Members' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '3. Import Plan into Group' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '3. Trip summary' })).toBeInTheDocument();
   });
   it('rejects unsupported native date input years without crashing the preview', () => {
     expect(parseTripDate('10000-12-01')).toBeNull();
@@ -180,7 +176,12 @@ describe('US004-AC08 editing a versioned trip', () => {
     fireEvent.click(await screen.findByLabelText('Actions for Coastal escape'));
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
   };
-  const save = () => screen.getByRole('button', { name: 'Save changes' });
+  const save = () => {
+    expect(
+      screen.queryByRole('tab', { name: /My Plans|Trip Assistant|Start Blank/ }),
+    ).not.toBeInTheDocument();
+    return screen.getByRole('button', { name: 'Save changes' });
+  };
   const name = () => screen.getByLabelText('Group name', { exact: true });
   beforeEach(() => sessionStorage.clear());
 
