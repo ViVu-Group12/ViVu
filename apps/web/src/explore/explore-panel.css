@@ -688,7 +688,8 @@
   height: 12px;
 }
 
-.explore-stage-collapsed img {
+.explore-stage-collapsed img,
+.explore-stage-search img {
   transform: rotate(180deg);
 }
 

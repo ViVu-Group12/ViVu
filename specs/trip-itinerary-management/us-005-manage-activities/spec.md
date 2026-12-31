@@ -2,7 +2,7 @@
 
 Feature: [Trip and Itinerary Management](../README.md)
 Story ID: US005
-Status: Local implementation and final review acceptance passed. See [evidence](../acceptance-evidence.md). PostgreSQL 16.16 local acceptance passed; CI passed for `c80dd9c`.
+Status: Local implementation and final review acceptance passed. See [evidence](../acceptance-evidence.md). PostgreSQL 16.16 local acceptance passed; CI passed for `c80dd9c` (AC01–AC08) and `be3c6b7` (AC09; mobile follow-up verified locally).
 Delivery: Sprint 1, Weeks 10–11
 
 ## User Story and Acceptance Scenarios
@@ -26,6 +26,8 @@ As a Trip Owner or Editor, I want to add, edit and remove activities for each da
 - **US005-AC07:** Given an Activity belonging to another Trip, when I update or delete it through the current Trip URL, then the server denies the request and both Trips remain unchanged.
 - **US005-AC08:** Given two edits based on the same Activity/day version, when one commits first, then the second receives a version conflict and cannot overwrite the committed result.
 
+- **US005-AC09:** Given a laptop-height itinerary with multiple activities, when I scroll through a day, then road distances, ordering controls and activities scroll together while the day selector, view tabs and action bar stay reachable.
+
 ## Business Context and Requirements
 
 Requirements: FR04.
@@ -47,4 +49,4 @@ also contains other stories from this feature.
 
 Every US005-AC scenario is verified on an identified build with actual outcomes.
 NFR01–NFR06 and relevant global test cases apply. Documentation checks are not
-application acceptance evidence. Local and `c80dd9c` CI results are recorded in [acceptance evidence](../acceptance-evidence.md); no deployment is claimed.
+application acceptance evidence. Local and CI results (`c80dd9c`, `be3c6b7`) are recorded in [acceptance evidence](../acceptance-evidence.md); no deployment is claimed.

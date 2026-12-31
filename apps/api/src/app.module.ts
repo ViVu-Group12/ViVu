@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { SessionGuard } from './auth.js';
 import { AccountsModule } from './accounts/accounts.module.js';
+import { HealthController } from './health/health.controller.js';
 import { TripsController } from './trips/trips.controller.js';
 import { CollaborationController } from './trips/collaboration.controller.js';
 import { CollaborationService } from './trips/collaboration.service.js';
@@ -48,6 +49,7 @@ import { AdminApprovalService } from './admin-approval/admin-approval.service.js
     ReviewSummaryModule.register(PgPublicReviewSource),
   ],
   controllers: [
+    HealthController,
     TripsController,
     CollaborationController,
     ActivitiesController,

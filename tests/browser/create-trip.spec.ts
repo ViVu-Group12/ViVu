@@ -413,9 +413,23 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Account & Travel Preferences' })).toBeVisible();
   await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Trip Traveler');
-  await page.getByRole('button', { name: 'Save Preferences', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Travel preferences');
-  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.getByText('VND (₫)', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save Preferences' })).toHaveCount(0);
+  const vietnamese = page.getByRole('button', { name: 'Tiếng Việt', exact: true });
+  await vietnamese.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Hồ sơ doanh nghiệp & Xác minh' })).toBeVisible();
+  await page.reload();
+  await expect(vietnamese).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'Hồ sơ doanh nghiệp & Xác minh' })).toBeVisible();
+  await page.getByRole('button', { name: 'Switch to English' }).click();
+  await expect(page.getByRole('button', { name: 'English', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Business Profile & Verification' }),
+  ).toBeVisible();
   await page.screenshot({ path: 'test-results/buttons-profile.png', fullPage: true });
   await page.getByRole('button', { name: 'View My Trips (0)' }).click();
   await page.getByRole('button', { name: 'Manage Group', exact: true }).click();
@@ -538,12 +552,19 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   );
   await page.screenshot({ path: 'test-results/create-trip-desktop.png', fullPage: true });
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Trip created');
+  await expect(page.getByRole('status')).toContainText(
+    'Trip created. To invite members, choose Open Map, expand the places panel, then select Itinerary and open Group.',
+  );
   await expect(page.locator('.planner-trip-card h2')).toHaveText('A few days in Hoi An');
   await page.reload();
   await page.getByLabel('Actions for A few days in Hoi An').click();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('A few days in Hoi An');
+  await expect(
+    page.getByText(/After saving, choose Open Map in My Trips, expand the places panel/),
+  ).toBeVisible();
+  await expect(page.getByLabel('Invite email')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /invite/i })).toHaveCount(0);
   await page.getByLabel('Group name', { exact: true }).fill('Hoi An lantern escape');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.locator('.planner-trip-card h2')).toHaveText('Hoi An lantern escape');
@@ -554,10 +575,62 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   await expect(
     page.getByRole('heading', { name: 'Hoi An lantern escape', exact: true }),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Group', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Create Code' })).toBeVisible();
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
 });
+test('US004-AC08 reloads after a budget change and preserves edits across a concurrent update', async ({
+  page,
+}) => {
+  await fill(page);
+  await page.getByRole('button', { name: 'Create Group', exact: true }).click();
+  const actions = page.getByLabel('Actions for A few days in Hoi An');
+  await expect(actions).toBeVisible();
+  const {
+    items: [trip],
+  } = await (await page.request.get('/api/trips')).json();
+  const path = `/api/trips/${trip.id}`;
+  const budget = await page.request.patch(`/api/v1/trips/${trip.id}/budget`, {
+    headers,
+    data: { budget: '800000', expectedVersion: trip.version },
+  });
+  expect(budget.ok()).toBe(true);
+  await actions.click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const name = page.getByLabel('Group name', { exact: true });
+  const save = page.getByRole('button', { name: 'Save changes', exact: true });
+  await name.fill('Hoi An evening');
+  await save.click();
+  await expect(page.locator('.planner-trip-card h2')).toHaveText('Hoi An evening');
+  expect(await (await page.request.get(path)).json()).toMatchObject({
+    title: 'Hoi An evening',
+    version: trip.version + 2,
+  });
+
+  await page.getByLabel('Actions for Hoi An evening').click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await name.fill('Lantern weekend');
+  const update = await page.request.patch(path, {
+    headers,
+    data: { destination: 'Hue', expectedVersion: trip.version + 2 },
+  });
+  expect(update.ok()).toBe(true);
+  await save.click();
+  await page.getByRole('button', { name: 'Review latest trip' }).click();
+  await expect(page.getByLabel('Destination', { exact: true })).toHaveValue('Hue');
+  await expect(name).toHaveValue('Lantern weekend');
+  expect((await (await page.request.get(path)).json()).title).toBe('Hoi An evening');
+  await save.click();
+  await expect(page.locator('.planner-trip-card h2')).toHaveText('Lantern weekend');
+  expect(await (await page.request.get(path)).json()).toMatchObject({
+    title: 'Lantern weekend',
+    destination: 'Hue',
+    version: trip.version + 4,
+  });
+});
+
 test('Figma Trip form remains usable on phones and preserves a failed draft', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await fill(page);

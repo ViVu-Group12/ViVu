@@ -9,11 +9,6 @@ const features: Record<FutureFeature, { title: string; sprint: number; detail: s
     sprint: 3,
     detail: 'Shared groups, member permissions and group budgets will be available here.',
   },
-  invite: {
-    title: 'Inviting members',
-    sprint: 3,
-    detail: 'You’ll be able to invite friends by email or copy a group join link.',
-  },
   import: {
     title: 'Importing plans',
     sprint: 3,
@@ -33,16 +28,6 @@ const features: Record<FutureFeature, { title: string; sprint: number; detail: s
     title: 'Saved places',
     sprint: 3,
     detail: 'Your saved places will stay available across your trips.',
-  },
-  preferences: {
-    title: 'Travel preferences',
-    sprint: 3,
-    detail: 'You’ll be able to save your profile, notification and travel preferences.',
-  },
-  language: {
-    title: 'Language settings',
-    sprint: 3,
-    detail: 'Additional interface languages will be available here.',
   },
   contact: {
     title: 'Verified venue contact',

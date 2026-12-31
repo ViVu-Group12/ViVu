@@ -157,3 +157,200 @@ describe('Exact Travel Planner navigation', () => {
     expect(screen.getByRole('button', { name: 'Create Group' })).toBeEnabled();
   });
 });
+
+describe('US004-AC08 editing a versioned trip', () => {
+  const trip = {
+    id: '22222222-2222-4222-8222-222222222222',
+    ownerId: 'owner',
+    role: 'OWNER',
+    title: 'Coastal escape',
+    destination: 'Da Nang',
+    startDate: '2099-12-01',
+    endDate: '2099-12-03',
+    timezone: 'Asia/Ho_Chi_Minh',
+    version: 0,
+  };
+  const user = {
+    id: 'owner',
+    displayName: 'Lan',
+    email: 'lan@example.com',
+    role: 'TRAVELER' as const,
+  };
+  const edit = async () => {
+    fireEvent.click(await screen.findByLabelText('Actions for Coastal escape'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  };
+  const save = () => screen.getByRole('button', { name: 'Save changes' });
+  const name = () => screen.getByLabelText('Group name', { exact: true });
+  beforeEach(() => sessionStorage.clear());
+
+  it('loads the latest version before editing and preserves a stale draft through a failed refresh', async () => {
+    const current = { ...trip, title: 'Latest title', version: 1 };
+    const concurrent = { ...current, destination: 'Hue', version: 2 };
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(response({ items: [trip] }))
+      .mockResolvedValueOnce(response(current))
+      .mockResolvedValueOnce(response({ code: 'STALE_TRIP_VERSION', message: 'Stale' }, 409))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(response(concurrent))
+      .mockResolvedValueOnce(response({ ...concurrent, title: 'My edit', version: 3 }))
+      .mockResolvedValueOnce(
+        response({ items: [{ ...concurrent, title: 'My edit', version: 3 }] }),
+      );
+    vi.stubGlobal('fetch', request);
+    render(<Trips user={user} onExpired={vi.fn()} />);
+    await edit();
+    await screen.findByDisplayValue('Latest title');
+    fireEvent.change(name(), { target: { value: 'My edit' } });
+    fireEvent.click(save());
+    const review = await screen.findByRole('button', { name: 'Review latest trip' });
+    expect(JSON.parse(request.mock.calls[2][1].body).expectedVersion).toBe(1);
+    expect(save()).toBeDisabled();
+    expect(name()).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Stale');
+    fireEvent.click(review);
+    await screen.findByText(/could not connect/i);
+    expect(name()).toHaveValue('My edit');
+    expect(name()).toBeDisabled();
+    fireEvent.click(review);
+    await screen.findByText('Review your changes before saving.');
+    expect(name()).toBeEnabled();
+    expect(name()).toHaveValue('My edit');
+    expect(screen.getByLabelText('Destination', { exact: true })).toHaveValue('Hue');
+    expect(request.mock.calls.filter(([, options]) => options.method === 'PATCH')).toHaveLength(1);
+    fireEvent.click(save());
+    await screen.findByRole('heading', { name: 'My edit' });
+    expect(JSON.parse(request.mock.calls[5][1].body)).toMatchObject({
+      expectedVersion: 2,
+      title: 'My edit',
+      destination: 'Hue',
+    });
+  });
+
+  it('keeps date conflicts editable at version zero and flags a saved draft after another change', async () => {
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(response({ items: [trip] }))
+      .mockResolvedValueOnce(response(trip))
+      .mockResolvedValueOnce(response({ code: 'CONFLICT', message: 'Move activities first' }, 409))
+      .mockResolvedValueOnce(response({ ...trip, title: 'Another title', version: 1 }));
+    vi.stubGlobal('fetch', request);
+    render(<Trips user={user} onExpired={vi.fn()} />);
+    await edit();
+    await screen.findByDisplayValue(trip.title);
+    fireEvent.change(name(), { target: { value: 'Draft title' } });
+    fireEvent.click(save());
+    await screen.findByText('Move activities first');
+    expect(JSON.parse(request.mock.calls[2][1].body).expectedVersion).toBe(0);
+    expect(save()).toBeEnabled();
+    expect(screen.queryByText('Review latest trip')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save Draft' }));
+    await edit();
+    await screen.findByText(/Currently saved: Another title/);
+    expect(name()).toHaveValue('Draft title');
+  });
+
+  it('does not open cached details if access was lost', async () => {
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(response({ items: [trip] }))
+      .mockResolvedValueOnce(response({ message: 'Trip not found' }, 404));
+    vi.stubGlobal('fetch', request);
+    render(<Trips user={user} onExpired={vi.fn()} />);
+    await edit();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trip not found');
+    expect(screen.queryByRole('form', { name: 'Trip details' })).toBeNull();
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('preserves owner edit on same-field conflict and keeps draft locked if review loses access', async () => {
+    const concurrent = { ...trip, title: 'Server title', version: 1 };
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(response({ items: [trip] }))
+      .mockResolvedValueOnce(response(trip))
+      .mockResolvedValueOnce(response({ code: 'STALE_TRIP_VERSION', message: 'Stale' }, 409))
+      .mockResolvedValueOnce(response({ message: 'Trip not found' }, 404))
+      .mockResolvedValueOnce(response(concurrent))
+      .mockResolvedValueOnce(response({ ...concurrent, title: 'Owner title', version: 2 }))
+      .mockResolvedValueOnce(
+        response({ items: [{ ...concurrent, title: 'Owner title', version: 2 }] }),
+      );
+    vi.stubGlobal('fetch', request);
+    render(<Trips user={user} onExpired={vi.fn()} />);
+    await edit();
+    await screen.findByDisplayValue(trip.title);
+    fireEvent.change(name(), { target: { value: 'Owner title' } });
+    fireEvent.click(save());
+    const review = await screen.findByRole('button', { name: 'Review latest trip' });
+    fireEvent.click(review);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trip not found');
+    expect(name()).toHaveValue('Owner title');
+    expect(save()).toBeDisabled();
+    fireEvent.click(review);
+    await screen.findByText(/Currently saved: Server title/);
+    expect(name()).toHaveValue('Owner title');
+    expect(request.mock.calls.filter(([, options]) => options?.method === 'PATCH')).toHaveLength(1);
+    fireEvent.click(save());
+    await screen.findByRole('heading', { name: 'Owner title' });
+    expect(JSON.parse(request.mock.calls[5][1].body)).toMatchObject({
+      expectedVersion: 1,
+      title: 'Owner title',
+    });
+  });
+
+  it('ignores header back navigation while refreshing a stale edit', async () => {
+    let resolveRefresh!: (value: Response) => void;
+    const concurrent = { ...trip, destination: 'Hue', version: 1 };
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(response({ items: [trip] }))
+      .mockResolvedValueOnce(response(trip))
+      .mockResolvedValueOnce(response({ code: 'STALE_TRIP_VERSION', message: 'Stale' }, 409))
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveRefresh = resolve;
+          }),
+      );
+    vi.stubGlobal('fetch', request);
+    render(<Trips user={user} onExpired={vi.fn()} />);
+    await edit();
+    await screen.findByDisplayValue(trip.title);
+    fireEvent.change(name(), { target: { value: 'Pending edit' } });
+    fireEvent.click(save());
+    const review = await screen.findByRole('button', { name: 'Review latest trip' });
+    fireEvent.click(review);
+    fireEvent.click(screen.getByRole('button', { name: 'Travel Planner' }));
+    expect(screen.getByRole('form', { name: 'Trip details' })).toBeInTheDocument();
+    resolveRefresh(response(concurrent));
+    await screen.findByText('Review your changes before saving.');
+    expect(name()).toHaveValue('Pending edit');
+    expect(screen.getByLabelText('Destination', { exact: true })).toHaveValue('Hue');
+  });
+
+  it('keeps trip cards visible while opening Edit and syncs refreshed metadata on Back', async () => {
+    let resolveTrip!: (value: Response) => void;
+    const latest = { ...trip, title: 'Refreshed title', version: 2 };
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(response({ items: [trip] }))
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveTrip = resolve;
+          }),
+      );
+    vi.stubGlobal('fetch', request);
+    render(<Trips user={user} onExpired={vi.fn()} />);
+    await edit();
+    expect(screen.queryByRole('status', { name: 'Loading trips' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Coastal escape' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled();
+    resolveTrip(response(latest));
+    await screen.findByDisplayValue('Refreshed title');
+    fireEvent.click(screen.getByRole('button', { name: '← Back to My Trips' }));
+    expect(await screen.findByRole('heading', { name: 'Refreshed title' })).toBeInTheDocument();
+  });
+});

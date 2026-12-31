@@ -11,3 +11,7 @@ Implement only [this story](spec.md) under FR03, FR06. Priority P1; delivery: Sp
 ## Verification Target
 Shorten Trip around an existing Activity, submit stale version and delete a Trip while another Trip exists.
 Run all US004-AC scenarios and track tasks in [tasks.md](tasks.md).
+
+## Issue #90 (US004-AC08)
+
+Fetch GET /trips/{tripId} before editing. Preserve the locked version check on PATCH and distinguish a stale version from date or timezone conflicts. Keep local changes available for review against current details without retrying a write automatically.
