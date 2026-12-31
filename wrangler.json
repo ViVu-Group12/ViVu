@@ -2,6 +2,7 @@
   "name": "vivu-web",
   "main": "apps/web/src/worker.ts",
   "compatibility_date": "2026-12-01",
+  "preview_urls": false,
   "assets": {
     "directory": "apps/web/dist",
     "binding": "ASSETS",
