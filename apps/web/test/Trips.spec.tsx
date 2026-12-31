@@ -18,7 +18,6 @@ async function openForm() {
     expect(screen.getByRole('button', { name: '+ Plan New Trip' })).toBeEnabled(),
   );
   fireEvent.click(screen.getByRole('button', { name: '+ Plan New Trip' }));
-  fireEvent.click(screen.getByRole('tab', { name: 'Start Blank' }));
 }
 beforeEach(() => history.replaceState(null, '', '/'));
 describe('Exact Travel Planner navigation', () => {
@@ -45,12 +44,12 @@ describe('Exact Travel Planner navigation', () => {
     render(<Trips onExpired={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Plan New Trip' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Create Group' })).toBeEnabled());
-    expect(screen.getByRole('tab', { name: 'Start Blank' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Trip Assistant/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Import Plan/i })).not.toBeInTheDocument();
     fillTrip();
     fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Coastal escape' })).toBeInTheDocument();
     expect(fetch.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1);
   });
@@ -110,7 +109,13 @@ describe('Exact Travel Planner navigation', () => {
     await openForm();
     expect(screen.getByRole('heading', { name: 'Create Travel Group' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '2. Invite Members' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '3. Import Plan into Group' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '3. Trip Plan' })).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /VND/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Split equally/i })).not.toBeInTheDocument();
+    expect(screen.getByText('VND (₫)')).toBeInTheDocument();
+    expect(screen.getByText('Split equally')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
   it('rejects unsupported native date input years without crashing the preview', () => {
     expect(parseTripDate('10000-12-01')).toBeNull();

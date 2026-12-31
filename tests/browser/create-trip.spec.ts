@@ -66,10 +66,8 @@ async function fill(page: import('@playwright/test').Page) {
   await expect(
     page.getByRole('heading', { name: 'Create Travel Group', exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Start Blank' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(page.getByRole('heading', { name: '3. Trip Plan', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveCount(0);
   await page.getByLabel('Group name', { exact: true }).fill('A few days in Hoi An');
   await page.getByLabel('Destination', { exact: true }).fill('Hoi An, Vietnam');
   await page.getByLabel('Start date', { exact: true }).fill('2099-12-01');
@@ -433,7 +431,6 @@ test('save draft survives reload and new navigation guards a suggested activity'
   await page.reload();
   await page.getByRole('button', { name: '+ Plan New Trip' }).click();
   await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('A few days in Hoi An');
-  await page.getByRole('tab', { name: 'Start Blank' }).click();
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await expect(page.locator('.planner-trip-card')).toHaveCount(1);
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
@@ -507,10 +504,9 @@ test('My Trips uses the photo card layout and opens a separate Create Travel Gro
   ).toBeVisible();
   await expect(page.locator('.planner-trip-card')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Create Group', exact: true })).toBeEnabled();
-  await page.getByRole('tab', { name: 'My Plans (3)' }).click();
-  await page.getByRole('button', { name: 'Create Group & Import Plan' }).click();
-  await expect(page.getByRole('dialog')).toContainText('Importing plans');
-  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Create Group & Import Plan' })).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/create-travel-group-desktop.png', fullPage: true });
   await page.getByRole('button', { name: '← Back to My Trips' }).click();
   await expect(page.locator('.planner-trip-card')).toHaveCount(3);
@@ -522,7 +518,7 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   await page.setViewportSize({ width: 1440, height: 1000 });
   await fill(page);
   await expect(page.getByRole('heading', { name: '2. Invite Members' })).toBeVisible();
-  await expect(page.getByRole('complementary', { name: 'Import plan' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Trip plan' })).toBeVisible();
   await expect(page.locator('.create-group-workspace')).toHaveCSS(
     'grid-template-columns',
     '744px 528px',

@@ -9,16 +9,6 @@ const features: Record<FutureFeature, { title: string; sprint: number; detail: s
     sprint: 3,
     detail: 'Shared groups, member permissions and group budgets will be available here.',
   },
-  import: {
-    title: 'Importing plans',
-    sprint: 3,
-    detail: 'You’ll be able to copy a saved itinerary into a travel group.',
-  },
-  expenses: {
-    title: 'Shared expenses',
-    sprint: 3,
-    detail: 'You’ll be able to track VND expenses and split costs with your group.',
-  },
   reviews: {
     title: 'Reviews & reports',
     sprint: 3,
@@ -28,12 +18,6 @@ const features: Record<FutureFeature, { title: string; sprint: number; detail: s
     title: 'Saved places',
     sprint: 3,
     detail: 'Your saved places will stay available across your trips.',
-  },
-  assistant: {
-    title: 'Trip Assistant',
-    sprint: 2,
-    detail:
-      'Discovery and selected-activity planning assistance are being prepared. You can already plan activities manually.',
   },
   contact: {
     title: 'Verified venue contact',

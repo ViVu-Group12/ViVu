@@ -494,7 +494,7 @@ function TripsContent({
           <div className="planner-page-heading">
             <div className="create-group-title">
               <h1>{editing ? 'Edit Travel Group' : 'Create Travel Group'}</h1>
-              <span className="planner-chip">Details · Invite · Import Plan</span>
+              <span className="planner-chip">Details · Invite · Trip Plan</span>
             </div>
             <button
               className="planner-secondary"
@@ -528,7 +528,6 @@ function TripsContent({
           <CreateTripForm
             key={editing?.id ?? 'new'}
             user={user}
-            trips={trips}
             draft={draft}
             editing={!!editing}
             onRefreshTrip={
