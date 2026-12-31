@@ -328,9 +328,6 @@ export function PlaceDetail({
           <button className="planner-secondary" onClick={() => showFeature('reviews')}>
             Report Issue / Bug
           </button>
-          <button className="planner-secondary" onClick={() => showFeature('saved')}>
-            ♡ Save
-          </button>
         </div>
       </div>
       <div className="place-detail-grid">

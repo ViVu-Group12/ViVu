@@ -19,3 +19,7 @@ Run all US009-AC scenarios and track tasks in [tasks.md](tasks.md).
 Implement US009-AC04 through US009-AC06 under BR43-BR45 and the [Admin contract](../../admin-moderation/contracts/openapi.json). Use the current publication/visibility predicate, invalidate affected derivatives in the same transaction and recheck versions before serving cached or in-flight output. Record cross-role denial, changed eligibility and rollback evidence; application results are Not Run.
 
 Verify US009-AC07 and US009-AC08 with linked and unlinked catalog fixtures. Assert one stable record, consistent effective fields across retrieval paths, and fallback after publication or link changes.
+
+## Issue #104 · Discovery without a bookmark store
+
+Show supported discovery actions only. A saved itinerary activity under US028 does not create a personal bookmark. Omit bookmark actions and counts until a bookmark contract exists.

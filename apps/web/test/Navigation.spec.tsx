@@ -80,6 +80,7 @@ describe('Figma traveler button interactions', () => {
     expect(screen.getByLabelText('Natural-language search')).toHaveValue(
       'Find museums for the evening',
     );
+    expect(screen.queryByRole('tab', { name: 'Saved' })).toBeNull();
     const tripHeading = document.querySelector('.trip-map-heading')!.textContent;
     fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
     await screen.findByRole('heading', { name: 'A day full of possibilities' });
@@ -164,6 +165,19 @@ describe('Figma traveler button interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
     expect(screen.getByRole('heading', { name: 'Ha Long Bay' })).toBeInTheDocument();
   });
+  it('keeps featured details accessible without exposing bookmarks', async () => {
+    setup();
+    await screen.findByRole('heading', { name: trip.title });
+    expect(screen.queryByRole('tab', { name: 'Saved Places' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ViVu' }));
+    expect(screen.getByText('Featured Destinations')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Save / })).toBeNull();
+    const button = document.querySelector<HTMLButtonElement>('.home-feature-title')!;
+    fireEvent.click(button);
+    expect(screen.getByRole('button', { name: /Back to Explore Map/ })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
   it('shows the real profile from the header and returns to My Trips', async () => {
     setup();
     await screen.findByRole('heading', { name: 'Da Nang escape' });
@@ -171,6 +185,7 @@ describe('Figma traveler button interactions', () => {
     expect(
       screen.getByRole('heading', { name: 'Account & Travel Preferences' }),
     ).toBeInTheDocument();
+    expect(screen.queryByText('Saved')).toBeNull();
     expect(screen.getByLabelText('Email address')).toHaveValue(user.email);
     fireEvent.click(screen.getByRole('button', { name: 'View My Trips (1)' }));
     expect(screen.getByRole('heading', { name: 'My Trips' })).toBeInTheDocument();

@@ -23,3 +23,7 @@ Do not mark work complete without the project Definition of Done.
 
 - [ ] T009 [US009] Implement and verify US009-AC04 through US009-AC06 with Admin approval/moderation fixtures, current eligibility/version checks and recorded actual outcomes.
 - [ ] T010 [US009] Implement and verify confirmed Goong-place links, approved field precedence and fallback under US009-AC07 and US009-AC08.
+
+## Issue #104 · Discovery without a bookmark store
+
+Exercise Home, place details, both trip lists, map tabs and Profile in Navigation.spec.tsx. Verify featured cards still open and no bookmark control or count appears.
