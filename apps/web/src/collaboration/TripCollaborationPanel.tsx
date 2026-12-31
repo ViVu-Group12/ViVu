@@ -88,17 +88,35 @@ export function TripCollaborationPanel({
     setLoading(true);
     setLoadError('');
     try {
-      const [membersRes, invitesRes] = await Promise.all([
+      const [membersResult, invitesResult] = await Promise.allSettled([
         collaborationApi.listMembers(tripId),
         isOwner ? collaborationApi.listInvitations(tripId) : Promise.resolve({ items: [] }),
       ]);
       if (gen !== loadGenRef.current) return;
-      setMembers(membersRes.items);
-      setPendingInvites(invitesRes.items);
-    } catch (err) {
-      if (gen !== loadGenRef.current) return;
-      const message = formatApiError(err, 'Could not load trip members and invitations.');
-      if (message) setLoadError(message);
+      if (membersResult.status === 'fulfilled') {
+        setMembers(membersResult.value.items);
+      }
+      if (invitesResult.status === 'fulfilled') {
+        setPendingInvites(invitesResult.value.items);
+      } else {
+        setPendingInvites([]);
+      }
+      const firstError =
+        membersResult.status === 'rejected'
+          ? {
+              reason: membersResult.reason,
+              fallback: 'Could not load trip members and invitations.',
+            }
+          : invitesResult.status === 'rejected'
+            ? {
+                reason: invitesResult.reason,
+                fallback: 'Could not load pending invitations.',
+              }
+            : null;
+      if (firstError) {
+        const message = formatApiError(firstError.reason, firstError.fallback);
+        if (message) setLoadError(message);
+      }
     } finally {
       if (gen === loadGenRef.current) setLoading(false);
     }

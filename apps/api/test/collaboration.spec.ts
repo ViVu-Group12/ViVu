@@ -164,16 +164,8 @@ databaseDescribe('US013/US014 signed-in trip collaboration', () => {
     expect(memberCount.rows[0].n).toBe(2);
   });
 
-  it('rejects unknown, expired, revoked, unverified and non-Traveler invitations without mutation', async () => {
+  it('rejects unknown, expired, revoked and unverified invitations without mutation', async () => {
     expect((await accept('X12345')).status).toBe(404);
-    const adminInvite = await invite('EDITOR', 'admin@example.com');
-    expect((await accept(adminInvite.code, admin)).status).toBe(403);
-    // Zero-mutation check: admin rejection did not consume the invitation or add a member
-    const adminState = await fixture.pool.query(
-      'select consumed_at from trip_invitations where id=$1',
-      [adminInvite.id],
-    );
-    expect(adminState.rows[0].consumed_at).toBeNull();
 
     // Unverified account cannot accept even if a matching invitation exists
     const {
@@ -442,5 +434,142 @@ databaseDescribe('US013/US014 signed-in trip collaboration', () => {
       ).rows,
     ).toEqual([{ active: false, amount: '12345' }]);
     expect(await (await accept((await invite()).code)).json()).toEqual(m);
+  });
+
+  it('allows verified PROVIDER and ADMIN accounts to own Trips and accept invitations while enforcing BR41 isolation', async () => {
+    const {
+      rows: [providerUser],
+    } = await fixture.pool.query(
+      "insert into users(email,display_name,email_verified_at,auth_method,password_hash,role) values('provider@example.com','Provider User',now(),'password','fixture','TRAVELER') returning id",
+    );
+    // Simulate US025 server-side promotion from TRAVELER to PROVIDER
+    const providerTrip = (
+      await app.get(TripsService).create(providerUser.id, {
+        title: 'Provider Da Nang',
+        destination: 'Da Nang',
+        startDate: '2026-12-01',
+        endDate: '2026-12-02',
+        timezone: 'UTC',
+      })
+    ).id;
+    await fixture.pool.query("update users set role='PROVIDER' where id=$1", [providerUser.id]);
+    const provider = (await app.get(SessionService).create(providerUser.id, false)).token;
+
+    const {
+      rows: [adminUser],
+    } = await fixture.pool.query("select id from users where email='admin@example.com'");
+    const adminTrip = (
+      await app.get(TripsService).create(adminUser.id, {
+        title: 'Admin Hoi An',
+        destination: 'Hoi An',
+        startDate: '2026-12-01',
+        endDate: '2026-12-02',
+        timezone: 'UTC',
+      })
+    ).id;
+
+    // BR41: PROVIDER and ADMIN have zero implicit access to foreign private Trips (404)
+    for (const sid of [provider, admin]) {
+      expect((await request(sid, '/trips/' + trip)).status).toBe(404);
+      expect((await request(sid, membersPath())).status).toBe(404);
+      expect((await request(sid, invitations())).status).toBe(404);
+      expect(
+        (await request(sid, invitations(), 'POST', { email: 'guest@example.com', role: 'VIEWER' }))
+          .status,
+      ).toBe(404);
+    }
+
+    // Verified PROVIDER and ADMIN invitees can accept invitations to the Traveler's Trip
+    const providerInvite = await invite('EDITOR', 'provider@example.com');
+    const providerAccept = await accept(providerInvite.code, provider);
+    expect(providerAccept.status).toBe(200);
+    expect(await providerAccept.json()).toMatchObject({
+      tripId: trip,
+      userId: providerUser.id,
+      role: 'EDITOR',
+      status: 'ACTIVE',
+    });
+
+    const adminInvite = await invite('VIEWER', 'admin@example.com');
+    const adminAccept = await accept(adminInvite.code, admin);
+    expect(adminAccept.status).toBe(200);
+    expect(await adminAccept.json()).toMatchObject({
+      tripId: trip,
+      userId: adminUser.id,
+      role: 'VIEWER',
+      status: 'ACTIVE',
+    });
+
+    // As non-owner active members, PROVIDER and ADMIN still receive 403 on owner-only actions & masked emails
+    for (const sid of [provider, admin]) {
+      expect((await request(sid, invitations(), 'GET')).status).toBe(403);
+      expect(
+        (await request(sid, invitations(), 'POST', { email: 'x@example.com', role: 'VIEWER' }))
+          .status,
+      ).toBe(403);
+      const membersRes = await request(sid, membersPath(), 'GET');
+      expect(membersRes.status).toBe(200);
+      const members = (await membersRes.json()).items as Array<{
+        id: string;
+        role: string;
+        email?: string;
+      }>;
+      for (const m of members) expect(m).not.toHaveProperty('email');
+      const otherMember = members.find((m) => m.role === 'OWNER')!;
+      expect(
+        (await request(sid, memberPath(otherMember.id), 'PATCH', { role: 'VIEWER' })).status,
+      ).toBe(403);
+      expect((await request(sid, memberPath(otherMember.id), 'DELETE')).status).toBe(403);
+    }
+
+    // Both PROVIDER and ADMIN Trip Owners retain full owner management on their OWN Trips
+    for (const [sid, ownedTrip, ownerEmail] of [
+      [provider, providerTrip, 'provider@example.com'],
+      [admin, adminTrip, 'admin@example.com'],
+    ] as const) {
+      const ownMembersRes = await request(sid, `/v1/trips/${ownedTrip}/members`, 'GET');
+      expect(ownMembersRes.status).toBe(200);
+      expect((await ownMembersRes.json()).items[0]).toMatchObject({
+        email: ownerEmail,
+        role: 'OWNER',
+        status: 'ACTIVE',
+      });
+
+      const ownInvitesRes = await request(sid, `/v1/trips/${ownedTrip}/invitations`, 'GET');
+      expect(ownInvitesRes.status).toBe(200);
+      expect((await ownInvitesRes.json()).items).toEqual([]);
+
+      // Create & revoke invitation
+      const revocableRes = await request(sid, `/v1/trips/${ownedTrip}/invitations`, 'POST', {
+        email: 'other@example.com',
+        role: 'VIEWER',
+      });
+      expect(revocableRes.status).toBe(201);
+      const revocable = await revocableRes.json();
+      expect(
+        (await request(sid, `/v1/trips/${ownedTrip}/invitations/${revocable.id}`, 'DELETE')).status,
+      ).toBe(204);
+
+      // Invite guest, change role EDITOR -> VIEWER, deactivate member
+      const guestInvRes = await request(sid, `/v1/trips/${ownedTrip}/invitations`, 'POST', {
+        email: 'guest@example.com',
+        role: 'EDITOR',
+      });
+      expect(guestInvRes.status).toBe(201);
+      const guestInv = await guestInvRes.json();
+      const joinedRes = await accept(guestInv.code, guest);
+      expect(joinedRes.status).toBe(200);
+      const joined = await joinedRes.json();
+
+      const patchRes = await request(sid, `/v1/trips/${ownedTrip}/members/${joined.id}`, 'PATCH', {
+        role: 'VIEWER',
+      });
+      expect(patchRes.status).toBe(200);
+      expect(await patchRes.json()).toMatchObject({ id: joined.id, role: 'VIEWER' });
+
+      expect(
+        (await request(sid, `/v1/trips/${ownedTrip}/members/${joined.id}`, 'DELETE')).status,
+      ).toBe(204);
+    }
   });
 });

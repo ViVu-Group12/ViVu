@@ -76,7 +76,7 @@ export class CollaborationService {
     );
     if (!member) throw new NotFoundException('Trip not found');
     return {
-      isOwner: p.role === 'TRAVELER' && parent.owner_id === p.id && member.role === 'OWNER',
+      isOwner: parent.owner_id === p.id && member.role === 'OWNER',
       role: member.role as Role | 'OWNER',
     };
   }
@@ -162,7 +162,6 @@ export class CollaborationService {
   }
 
   async accept(p: Principal, code: string) {
-    if (p.role !== 'TRAVELER') throw new ForbiddenException('A Traveler account is required');
     await this.limits.check('invitationAccept', p.id);
     return this.db.transaction(async (client) => {
       const {
@@ -187,7 +186,7 @@ export class CollaborationService {
       } = await client.query(
         `update trip_invitations i set consumed_at=clock_timestamp() from users u
          where i.trip_id=$1 and i.code_hash=$2 and i.email=u.email and u.id=$3
-         and u.email_verified_at is not null and u.role='TRAVELER'
+         and u.email_verified_at is not null
          and i.expires_at>clock_timestamp() and i.revoked_at is null and i.consumed_at is null
          returning i.role`,
         [trip.id, hash, p.id],

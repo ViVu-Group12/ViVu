@@ -516,4 +516,45 @@ describe('Trip Collaboration UI (US013 & US014)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('No active pending invitations.')).toBeInTheDocument();
   });
+
+  it('still renders active members when the invitations request fails for an Owner', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        if (url === `/api/v1/trips/${TRIP_ID}/members`) {
+          return new Response(
+            JSON.stringify({
+              items: [
+                {
+                  id: OWNER_MEMBER_ID,
+                  tripId: TRIP_ID,
+                  userId: 'provider-owner',
+                  displayName: 'Provider Owner',
+                  email: 'provider@example.com',
+                  role: 'OWNER',
+                  status: 'ACTIVE',
+                },
+              ],
+            }),
+          );
+        }
+        if (url === `/api/v1/trips/${TRIP_ID}/invitations`) {
+          return new Response(JSON.stringify({ message: 'Invitations temporarily unavailable' }), {
+            status: 500,
+          });
+        }
+        return new Response(JSON.stringify({}), { status: 404 });
+      }),
+    );
+
+    render(<TripCollaborationPanel tripId={TRIP_ID} tripTitle="Da Nang" currentRole="OWNER" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Invitations temporarily unavailable',
+    );
+    expect(screen.getByText('Provider Owner')).toBeInTheDocument();
+    expect(screen.getByText('provider@example.com')).toBeInTheDocument();
+    expect(screen.queryByText(/No trip members found/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  });
 });
