@@ -44,3 +44,17 @@ export function tripDates(trip: Pick<PlannerTrip, 'startDate' | 'endDate'>) {
   };
   return `${format(trip.startDate)} – ${format(trip.endDate)}, ${trip.endDate.slice(0, 4)} · ${tripDuration(trip)} Days`;
 }
+export function parseBudgetVnd(raw: string | null | undefined): bigint | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  return BigInt(trimmed);
+}
+export function formatVndAmount(value: bigint): string {
+  const abs = value < 0n ? -value : value;
+  return `${value < 0n ? '-' : ''}${new Intl.NumberFormat('vi-VN').format(abs)} VND`;
+}
+export function formatTripBudget(raw: string | null | undefined): string {
+  const parsed = parseBudgetVnd(raw);
+  return parsed === null ? 'Not set' : formatVndAmount(parsed);
+}

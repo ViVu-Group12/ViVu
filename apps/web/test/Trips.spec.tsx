@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Trips } from '../src/Trips';
 import { parseTripDate } from '../src/trips/dates';
@@ -115,6 +115,75 @@ describe('Exact Travel Planner navigation', () => {
     expect(screen.queryByRole('button', { name: /Split equally/i })).not.toBeInTheDocument();
     expect(screen.getByText('VND (₫)')).toBeInTheDocument();
     expect(screen.getByText('Split equally')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('VND (₫)'));
+    fireEvent.click(screen.getByText('Split equally'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+  it('displays persisted VND budgets on My Trips cards, stats header, and edit summary', async () => {
+    const first = {
+      id: '11111111-1111-4111-8111-111111111111',
+      ownerId: 'owner',
+      role: 'OWNER' as const,
+      title: 'Da Nang getaway',
+      destination: 'Da Nang',
+      startDate: '2099-12-01',
+      endDate: '2099-12-03',
+      timezone: 'Asia/Ho_Chi_Minh',
+      budget: '5000000',
+      version: 1,
+    };
+    const second = {
+      id: '22222222-2222-4222-8222-222222222222',
+      ownerId: 'owner',
+      role: 'OWNER' as const,
+      title: 'Hoi An weekend',
+      destination: 'Hoi An',
+      startDate: '2099-12-05',
+      endDate: '2099-12-06',
+      timezone: 'Asia/Ho_Chi_Minh',
+      budget: null,
+      version: 0,
+    };
+    const third = {
+      id: '33333333-3333-4333-8333-333333333333',
+      ownerId: 'owner',
+      role: 'OWNER' as const,
+      title: 'Zero budget walk',
+      destination: 'Hue',
+      startDate: '2099-12-08',
+      endDate: '2099-12-09',
+      timezone: 'Asia/Ho_Chi_Minh',
+      budget: '0',
+      version: 1,
+    };
+    const fetch = vi.fn(async (url: unknown) => {
+      if (String(url).endsWith(`/trips/${first.id}`)) return response(first);
+      return response({ items: [first, second, third] });
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(
+      <Trips
+        user={{ id: 'owner', displayName: 'Lan', email: 'lan@example.com', role: 'TRAVELER' }}
+        onExpired={vi.fn()}
+      />,
+    );
+
+    const firstCard = (await screen.findByRole('heading', { name: 'Da Nang getaway' })).closest(
+      'article',
+    )!;
+    const secondCard = screen.getByRole('heading', { name: 'Hoi An weekend' }).closest('article')!;
+    const thirdCard = screen.getByRole('heading', { name: 'Zero budget walk' }).closest('article')!;
+
+    expect(screen.getByText('3 Trips · Total budget 5.000.000 VND')).toBeInTheDocument();
+    expect(within(firstCard).getByText('5.000.000 VND')).toBeInTheDocument();
+    expect(within(secondCard).getByText('Not set')).toBeInTheDocument();
+    expect(within(thirdCard).getByText('0 VND')).toBeInTheDocument();
+
+    fireEvent.click(within(firstCard).getByLabelText('Actions for Da Nang getaway'));
+    fireEvent.click(within(firstCard).getByRole('button', { name: 'Edit' }));
+    await screen.findByDisplayValue('Da Nang getaway');
+    expect(screen.getByText('Budget: 5.000.000 VND')).toBeInTheDocument();
+    expect(screen.queryByText('Budget not set')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
   it('rejects unsupported native date input years without crashing the preview', () => {

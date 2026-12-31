@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react';
 import type { User } from '../api';
 import { parseTripDate } from './dates';
+import { formatVndAmount, parseBudgetVnd } from './presentation';
 import './trips.css';
 
 export type TripDraft = {
@@ -23,6 +24,7 @@ type Props = {
   onSubmit: (event: FormEvent) => void;
   onCancel: () => void;
   user?: User;
+  budget?: string | null;
 };
 export function CreateTripForm({
   draft,
@@ -36,8 +38,10 @@ export function CreateTripForm({
   onChange,
   onSubmit,
   user,
+  budget,
 }: Props) {
   const start = parseTripDate(draft.startDate);
+  const parsedBudget = editing ? parseBudgetVnd(budget) : null;
   const field = (key: keyof TripDraft, label: string, type = 'text', placeholder?: string) => {
     const id = `trip-${key}`;
     return (
@@ -89,7 +93,7 @@ export function CreateTripForm({
           <section className="planner-surface group-details">
             <div className="planner-card-heading">
               <h2>1. Group Details</h2>
-              <small>Shared trip workspace &amp; default currency</small>
+              <small>Shared trip workspace · VND budgets &amp; equal splits</small>
             </div>
             <fieldset disabled={saving || (editing && busy) || !!onRefreshTrip}>
               <div className="planner-form-row">
@@ -177,7 +181,11 @@ export function CreateTripForm({
           </div>
           <div className="group-create-summary">
             <span>{editing ? 'Keep current members' : 'Summary: 1 member · Blank itinerary'}</span>
-            <strong>Budget not set</strong>
+            <strong>
+              {parsedBudget !== null
+                ? `Budget: ${formatVndAmount(parsedBudget)}`
+                : 'Budget not set'}
+            </strong>
           </div>
           {latest && (
             <div className="planner-notice" role="status">

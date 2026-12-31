@@ -29,8 +29,19 @@ const tripSelection = {
   startDate: trips.startDate,
   endDate: trips.endDate,
   timezone: trips.timezone,
+  budgetVnd: trips.budgetVnd,
   version: trips.version,
 };
+
+function serializeTrip<T extends { budgetVnd: bigint | null }>({
+  budgetVnd,
+  ...rest
+}: T): Omit<T, 'budgetVnd'> & { budget: string | null } {
+  return {
+    ...rest,
+    budget: budgetVnd === null || budgetVnd === undefined ? null : budgetVnd.toString(),
+  };
+}
 
 @Injectable()
 export class TripsService {
@@ -74,7 +85,7 @@ export class TripsService {
       memberCounts = new Map(counts.map((c) => [c.tripId, c.count]));
     }
     const items = rows.map((row) => ({
-      ...row,
+      ...serializeTrip(row),
       memberCount: memberCounts.get(row.id) ?? 1,
     }));
     return { page, pageSize, total: countResult[0]?.total ?? 0, items };
@@ -89,7 +100,7 @@ export class TripsService {
         and(eq(trips.id, tripId), eq(tripMembers.userId, userId), eq(tripMembers.active, true)),
       );
     if (!rows.length) throw new NotFoundException('Trip not found');
-    return rows[0];
+    return serializeTrip(rows[0]);
   }
 
   async create(userId: string, dto: CreateTripDto) {
@@ -127,7 +138,7 @@ export class TripsService {
       }
 
       const [trip] = await tx.select(tripSelection).from(trips).where(eq(trips.id, id));
-      return trip;
+      return serializeTrip(trip);
     });
   }
 
@@ -235,7 +246,7 @@ export class TripsService {
       await tx.update(trips).set(updateValues).where(eq(trips.id, tripId));
 
       const [updatedTrip] = await tx.select(tripSelection).from(trips).where(eq(trips.id, tripId));
-      return updatedTrip;
+      return serializeTrip(updatedTrip);
     });
   }
 

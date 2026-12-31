@@ -528,6 +528,7 @@ function TripsContent({
           <CreateTripForm
             key={editing?.id ?? 'new'}
             user={user}
+            budget={editing?.budget}
             draft={draft}
             editing={!!editing}
             onRefreshTrip={

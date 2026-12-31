@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import type { User } from '../api';
 import type { PlannerTrip } from './types';
-import { tripCover, tripDates, tripStatus } from './presentation';
+import {
+  formatTripBudget,
+  formatVndAmount,
+  parseBudgetVnd,
+  tripCover,
+  tripDates,
+  tripStatus,
+} from './presentation';
 import arrow from '../assets/planner/arrow-right.svg';
 import { useFeatureNotice } from './futureFeature';
 import { JoinTripByCode } from '../collaboration/JoinTripByCode';
@@ -44,6 +51,12 @@ export function MyTrips({
   const upcoming = trips.filter((t) => tripStatus(t) !== 'Completed'),
     completed = trips.filter((t) => tripStatus(t) === 'Completed');
   const list = tab === 'completed' ? completed : upcoming;
+  const budgetedTrips = trips
+    .map((trip) => parseBudgetVnd(trip.budget))
+    .filter((value): value is bigint => value !== null);
+  const totalBudget = budgetedTrips.reduce((sum, value) => sum + value, 0n);
+  const budgetSummary =
+    budgetedTrips.length === 0 ? 'Budget not set' : `Total budget ${formatVndAmount(totalBudget)}`;
   return (
     <main className="planner-page my-trips-page">
       <div className="planner-page-heading">
@@ -95,7 +108,9 @@ export function MyTrips({
           <span>
             {user?.displayName ?? 'Traveler'} · {user?.role === 'ADMIN' ? 'Admin' : 'Traveler'}
           </span>
-          <small>{trips.length} Trips · Budget not set</small>
+          <small>
+            {trips.length} {trips.length === 1 ? 'Trip' : 'Trips'} · {budgetSummary}
+          </small>
         </div>
       </div>
       {error && (
@@ -174,7 +189,7 @@ export function MyTrips({
                     </div>
                     <div>
                       <small>Group Budget</small>
-                      <strong>Not set</strong>
+                      <strong>{formatTripBudget(trip.budget)}</strong>
                     </div>
                   </div>
                   <div className="planner-trip-buttons">

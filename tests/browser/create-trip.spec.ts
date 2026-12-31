@@ -572,11 +572,14 @@ test('US004-AC08 reloads after a budget change and preserves edits across a conc
   expect(budget.ok()).toBe(true);
   await actions.click();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page.getByText('Budget: 800.000 VND', { exact: true })).toBeVisible();
   const name = page.getByLabel('Group name', { exact: true });
   const save = page.getByRole('button', { name: 'Save changes', exact: true });
   await name.fill('Hoi An evening');
   await save.click();
   await expect(page.locator('.planner-trip-card h2')).toHaveText('Hoi An evening');
+  await expect(page.locator('.planner-trip-card')).toContainText('800.000 VND');
+  await expect(page.locator('.planner-stats')).toContainText('Total budget 800.000 VND');
   expect(await (await page.request.get(path)).json()).toMatchObject({
     title: 'Hoi An evening',
     version: trip.version + 2,

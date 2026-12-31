@@ -33,7 +33,9 @@ function rowToArray(sqlText: string, row: any) {
   return cols.map((col) => {
     const camel = toCamel(col);
     const capitalized = camel.charAt(0).toUpperCase() + camel.slice(1);
-    return row[camel] ?? row[col] ?? row['current' + capitalized];
+    if (camel in row) return row[camel];
+    if (col in row) return row[col];
+    return row['current' + capitalized];
   });
 }
 
@@ -72,13 +74,14 @@ describe('TripsService US003/US004', () => {
       startDate: '2026-12-01',
       endDate: '2026-12-03',
       timezone: 'UTC',
+      budget: null,
       version: 0,
     };
     const { service, query } = harness([
       { rows: [{ id: tripId }] },
       { rows: [] },
       { rows: [] },
-      { rows: [trip] },
+      { rows: [{ ...trip, budgetVnd: null }] },
     ]);
     await expect(
       service.create(ownerId, {
@@ -103,6 +106,7 @@ describe('TripsService US003/US004', () => {
       startDate: '2026-12-01',
       endDate: '2026-12-04',
       timezone: 'UTC',
+      budget: null,
       version: 1,
     };
     const { service, query } = harness([
@@ -121,7 +125,7 @@ describe('TripsService US003/US004', () => {
       { rows: [] },
       { rows: [] },
       { rows: [] },
-      { rows: [trip] },
+      { rows: [{ ...trip, budgetVnd: null }] },
     ]);
     await expect(
       service.update(ownerId, tripId, { endDate: '2026-12-04T00:00:00Z', expectedVersion: 0 }),
@@ -142,13 +146,14 @@ describe('TripsService US003/US004', () => {
       startDate: '2026-12-01',
       endDate: '2026-12-01',
       timezone: 'Asia/Ho_Chi_Minh',
+      budget: null,
       version: 0,
     };
     const { service, recordedQueries } = harness([
       { rows: [{ id: tripId }] },
       { rows: [] },
       { rows: [] },
-      { rows: [trip] },
+      { rows: [{ ...trip, budgetVnd: null }] },
     ]);
     await expect(
       service.create(ownerId, {
@@ -172,7 +177,7 @@ describe('TripsService US003/US004', () => {
     await expect(service.get(ownerId, tripId)).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('lists trips with separate count query preserving true total', async () => {
+  it('lists trips with separate count query preserving true total and serialized VND budgets', async () => {
     const trip = {
       id: tripId,
       ownerId,
@@ -181,12 +186,13 @@ describe('TripsService US003/US004', () => {
       startDate: '2026-12-01',
       endDate: '2026-12-01',
       timezone: 'Asia/Ho_Chi_Minh',
+      budget: '9007199254740993',
       version: 0,
       role: 'OWNER',
     };
     const { service } = harness([
       { rows: [{ total: 5 }] },
-      { rows: [trip] },
+      { rows: [{ ...trip, budgetVnd: '9007199254740993' }] },
       { rows: [[tripId, 2]] },
     ]);
     await expect(service.list(ownerId, 1, 20)).resolves.toEqual({
@@ -195,6 +201,26 @@ describe('TripsService US003/US004', () => {
       total: 5,
       items: [{ ...trip, memberCount: 2 }],
     });
+  });
+
+  it('serializes persisted zero and null VND budgets when reading a single Trip', async () => {
+    const base = {
+      id: tripId,
+      ownerId,
+      title: 'Hue',
+      destination: 'Hue',
+      startDate: '2026-12-01',
+      endDate: '2026-12-01',
+      timezone: 'Asia/Ho_Chi_Minh',
+      version: 2,
+      role: 'OWNER',
+    };
+    const { service } = harness([
+      { rows: [{ ...base, budgetVnd: '0' }] },
+      { rows: [{ ...base, budgetVnd: null }] },
+    ]);
+    await expect(service.get(ownerId, tripId)).resolves.toEqual({ ...base, budget: '0' });
+    await expect(service.get(ownerId, tripId)).resolves.toEqual({ ...base, budget: null });
   });
 
   it('rejects an inverted date range before persistence', async () => {
@@ -254,6 +280,7 @@ describe('TripsService US003/US004', () => {
       startDate: '2026-12-01',
       endDate: '2026-12-03',
       timezone: 'Asia/Ho_Chi_Minh',
+      budget: '500000',
       version: 1,
     };
     const { service, query } = harness([
@@ -272,7 +299,7 @@ describe('TripsService US003/US004', () => {
       { rows: [] }, // insert days
       { rows: [] }, // delete days
       { rows: [] }, // update trips
-      { rows: [updated] }, // select updated
+      { rows: [{ ...updated, budgetVnd: '500000' }] }, // select updated
     ]);
     await expect(
       service.update(ownerId, tripId, { title: 'Updated Title', expectedVersion: 0 }),
