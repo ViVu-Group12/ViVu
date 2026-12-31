@@ -250,7 +250,11 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     expect(ask).toBeDisabled();
     fireEvent.change(input, { target: { value: 'What about June?' } });
 
+    fireEvent.click(screen.getByRole('button', { name: 'Destinations' }));
+    expect(screen.queryByRole('complementary', { name: 'Trip Assistant' })).toBeNull();
     release();
+    await waitFor(() => expect(ask).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
     await chat.findByText(/Tháng 5 ở Đà Nẵng thường nắng ráo/);
     expect(input).toHaveValue('What about June?');
     expect(ask).toBeEnabled();
@@ -323,6 +327,8 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     fireEvent.change(draft, { target: { value: 'What about July?' } });
     for (const name of ['Destinations', 'Travel Planner', 'Profile & settings', 'Explore']) {
       fireEvent.click(screen.getByRole('button', { name }));
+      expect(screen.queryByRole('complementary', { name: 'Trip Assistant' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
       expect(screen.getAllByRole('complementary', { name: 'Trip Assistant' })).toHaveLength(1);
       expect(screen.getByLabelText('Natural-language search')).toHaveValue('What about July?');
       expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toHaveTextContent(

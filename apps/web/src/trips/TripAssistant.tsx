@@ -56,16 +56,10 @@ export function TripAssistant({
           type="button"
           className="trip-assistant-launcher"
           aria-label="Open Trip Assistant"
+          title={`Open Trip Assistant · ${context}`}
           onClick={() => setOpen(true)}
         >
-          <span className="assistant-launcher-icon">
-            <img src={launcherCompass} alt="" />
-          </span>
-          <span>
-            <strong>Trip Assistant</strong>
-            <small>{context}</small>
-          </span>
-          <i aria-hidden="true" />
+          <img src={launcherCompass} width="24" height="24" alt="" />
         </button>
       )}
     </>

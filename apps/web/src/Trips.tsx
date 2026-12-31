@@ -85,6 +85,10 @@ function TripsContent({
     () => /^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null,
   );
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const assistantSection = selectedTrip ? 'explore' : page;
+  useEffect(() => {
+    setAssistantOpen(false);
+  }, [assistantSection]);
   const suggestionSeqRef = useRef(0);
   const navigationGuard = useRef<{ tripId: string; canLeave: () => boolean } | null>(null);
   const registerNavigationGuard = useCallback(

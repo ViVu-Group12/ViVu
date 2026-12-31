@@ -666,6 +666,8 @@ test('US019 Trip Assistant follows the traveler across pages and opens results i
   await question.fill('A museum in Đà Nẵng');
   for (const name of ['ViVu', 'Destinations', 'Details', 'Profile & settings', 'Travel Planner']) {
     await button(name).first().click();
+    await expect(assistant).toBeHidden();
+    await button('Open Trip Assistant').click();
     await expect(assistant).toHaveCount(1);
     await expect(question).toHaveValue('A museum in Đà Nẵng');
   }
