@@ -16,8 +16,9 @@
 .planner-header .planner-user-button {
   gap: 8px;
 }
-.trip-shell .planner-form-static {
+.trip-shell .planner-form-select {
   display: flex;
+  justify-content: space-between;
   align-items: center;
   width: 100%;
   min-height: 40px;
@@ -28,6 +29,7 @@
   color: #172027;
   font-size: 12px;
   font-weight: 400;
+  gap: 8px;
 }
 .feature-backdrop {
   position: fixed;

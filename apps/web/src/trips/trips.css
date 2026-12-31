@@ -637,6 +637,66 @@
   background: #e0ece5;
   color: #00483b;
 }
+.group-plan-list {
+  display: grid;
+  gap: 10px;
+  max-height: 300px;
+  overflow: auto;
+}
+.group-plan-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #dce3e0;
+  border-radius: 10px;
+  padding: 10px;
+}
+.group-plan-option > img {
+  width: 75px;
+  height: 65px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.group-plan-option > div {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+.group-plan-option strong {
+  font-size: 12px;
+}
+.group-plan-option small {
+  font-size: 10px;
+  color: #60716e;
+}
+.group-plan-option input {
+  width: 16px;
+  height: 16px;
+}
+.group-import-options {
+  border-top: 1px solid #dce3e0;
+  margin-top: 16px;
+  padding-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+.group-import-options > span {
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  color: #60716e;
+}
+.group-import-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 400;
+}
+.group-import-options input {
+  accent-color: #00483b;
+  width: 14px;
+  height: 14px;
+}
 .group-create-summary {
   display: flex;
   justify-content: space-between;
