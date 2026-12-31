@@ -44,12 +44,6 @@ const features: Record<FutureFeature, { title: string; sprint: number; detail: s
     sprint: 3,
     detail: 'Additional interface languages will be available here.',
   },
-  assistant: {
-    title: 'Trip Assistant',
-    sprint: 2,
-    detail:
-      'Discovery and selected-activity planning assistance are being prepared. You can already plan activities manually.',
-  },
   contact: {
     title: 'Verified venue contact',
     sprint: 2,

@@ -55,6 +55,7 @@ export function Itinerary({
   hideAssistant = false,
   assistantOpen = false,
   onCloseAssistant,
+  onSuggestionApplied,
 }: {
   tripId: string;
   onBack: () => void;
@@ -70,6 +71,7 @@ export function Itinerary({
   hideAssistant?: boolean;
   assistantOpen?: boolean;
   onCloseAssistant?: () => void;
+  onSuggestionApplied?: () => void;
 }) {
   const [groupOpen, setGroupOpen] = useState(false);
   const [data, setData] = useState<ItineraryData | null>(null),
@@ -206,7 +208,19 @@ export function Itinerary({
     setError('');
     setOverlap('');
     setNotice('');
-  }, [suggestedId, suggestedTitle, suggestedPoint, data, day, canEdit, draft, suggesting, stale]);
+    onSuggestionApplied?.();
+  }, [
+    onSuggestionApplied,
+    suggestedId,
+    suggestedTitle,
+    suggestedPoint,
+    data,
+    day,
+    canEdit,
+    draft,
+    suggesting,
+    stale,
+  ]);
   useEffect(() => {
     if (draftKey !== null) titleInput.current?.focus();
   }, [draftKey]);

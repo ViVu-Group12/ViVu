@@ -159,6 +159,7 @@ export function parseInterpretation(value: unknown): Interpretation {
     'lookupWhen',
     'clearFilters',
     'separateInterests',
+    'newSearch',
   ]);
   return {
     intent: choice(r.intent, intents),
@@ -168,6 +169,10 @@ export function parseInterpretation(value: unknown): Interpretation {
     firstTool: optional(r.firstTool, (v) => choice(v, ['knowledge', 'places'])),
     lookupWhen: optional(r.lookupWhen, (v) => choice(v, ['always', 'if_empty'])),
     clearFilters: optional(r.clearFilters, (v) => list(v, (key) => choice(key, clearableFilters))),
+    newSearch: optional(r.newSearch, (value) => {
+      if (typeof value !== 'boolean') throw new Error('Invalid search context');
+      return value;
+    }),
     separateInterests: optional(r.separateInterests, (v) => {
       if (typeof v !== 'boolean') throw new Error('Invalid grouping');
       return v;

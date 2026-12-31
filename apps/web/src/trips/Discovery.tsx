@@ -5,17 +5,11 @@ import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
 import collapseArrow from '../assets/itinerary/IconCollapseArrow.svg';
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useEffect, useState } from 'react';
 import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
 import type { CatalogPlace } from '../explore/ExploreDiscoveryPanel';
 import type { DemoPlace } from '../explore/demoPlaces';
-import {
-  emptySharedFilters,
-  fromNaturalFilters,
-  toNaturalFilters,
-  type SharedDiscoveryFilters,
-} from '../explore/sharedDiscoveryState';
-import type { SearchItem, SearchResult } from '../../../api/src/discovery/types';
+import { useDiscoverySession } from '../explore/useDiscoverySession';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
@@ -132,7 +126,6 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
     </main>
   );
 }
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function Explore({
   onItinerary,
@@ -148,26 +141,12 @@ export function Explore({
   discoveryAnchor = '',
   onUseDiscoveryArea,
   hideAssistant = false,
-  sharedFilters: controlledSharedFilters,
-  onSharedFiltersChange,
-  activeSource: controlledActiveSource,
-  aiResult: controlledAiResult,
-  aiFailedMessage: controlledAiFailedMessage,
-  stateRevisionRef: controlledStateRevisionRef,
-  onBumpRevision,
-  selectedAssistantPlace,
+  discoverySession,
 }: Props & {
   discoveryAnchor?: string;
   onUseDiscoveryArea?: (area: string) => void;
   hideAssistant?: boolean;
-  sharedFilters?: SharedDiscoveryFilters;
-  onSharedFiltersChange?: (next: SharedDiscoveryFilters) => void;
-  activeSource?: 'catalog' | 'ai';
-  aiResult?: SearchResult | null;
-  aiFailedMessage?: string;
-  stateRevisionRef?: MutableRefObject<number>;
-  onBumpRevision?: () => number;
-  selectedAssistantPlace?: { seq: number; place: SearchItem } | null;
+  discoverySession?: ReturnType<typeof useDiscoverySession>;
 }) {
   const [mode, setMode] = useState<'collapsed' | 'search' | 'catalog'>('collapsed');
   const expanded = mode === 'catalog';
@@ -183,38 +162,16 @@ export function Explore({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [catalogOpened, setCatalogOpened] = useState(false);
   const [places, setPlaces] = useState<CatalogPlace[]>([]);
-  const [localSharedFilters, setLocalSharedFilters] = useState<SharedDiscoveryFilters>(() => ({
-    ...emptySharedFilters(),
-    q: initialQuery,
-  }));
-  const [localActiveSource, setLocalActiveSource] = useState<'catalog' | 'ai'>('catalog');
-  const [localAiResult, setLocalAiResult] = useState<SearchResult | null>(null);
-  const [localAiFailedMessage, setLocalAiFailedMessage] = useState('');
-  const localStateRevisionRef = useRef(0);
-  const sharedFilters = controlledSharedFilters ?? localSharedFilters;
-  const activeSource = controlledActiveSource ?? localActiveSource;
-  const aiResult = controlledAiResult !== undefined ? controlledAiResult : localAiResult;
-  const aiFailedMessage = controlledAiFailedMessage ?? localAiFailedMessage;
-  const stateRevisionRef = controlledStateRevisionRef ?? localStateRevisionRef;
-  const bumpRevision = useCallback(() => {
-    if (onBumpRevision) return onBumpRevision();
-    localStateRevisionRef.current += 1;
-    return localStateRevisionRef.current;
-  }, [onBumpRevision]);
-  const focusAssistantPlace = useCallback((place: SearchItem) => {
+  const localSession = useDiscoverySession(queryContext ?? 'explore', initialQuery);
+  const session = discoverySession ?? localSession;
+  useEffect(() => {
+    if (!session.openList) return;
     setGoongDetails(null);
     setFromSearch(false);
     setCatalogOpened(true);
     setMode('catalog');
-    setSelectedId(UUID_RE.test(place.id) ? place.id : null);
-  }, []);
-  const lastAssistantSeqRef = useRef<number | null>(null);
-  useEffect(() => {
-    if (!selectedAssistantPlace || selectedAssistantPlace.seq === lastAssistantSeqRef.current)
-      return;
-    lastAssistantSeqRef.current = selectedAssistantPlace.seq;
-    focusAssistantPlace(selectedAssistantPlace.place);
-  }, [selectedAssistantPlace, focusAssistantPlace]);
+    setSelectedId(null);
+  }, [session.openList]);
   function openSearchDetails(place: SelectedPlace | DemoPlace) {
     setFromSearch(true);
     setCatalogOpened(true);
@@ -242,7 +199,7 @@ export function Explore({
       onItinerary={onItinerary}
     />
   );
-  const naturalFilters = toNaturalFilters(sharedFilters);
+
   return (
     <main className="discovery-map" aria-label="Explore map">
       <VietnamMap
@@ -281,20 +238,8 @@ export function Explore({
           onAddPlace={onAddPlace}
           onPlaces={setPlaces}
           onClose={backToSearch}
-          sharedFilters={sharedFilters}
-          onSharedFiltersChange={(next) => {
-            if (onSharedFiltersChange) {
-              onSharedFiltersChange(next);
-            } else {
-              bumpRevision();
-              setLocalSharedFilters(next);
-              setLocalAiFailedMessage('');
-              setLocalActiveSource('catalog');
-            }
-          }}
-          activeSource={activeSource}
-          aiResult={aiResult}
-          aiFailedMessage={aiFailedMessage}
+          {...session.panel}
+          searchRevision={session.openList}
           onUseArea={onUseDiscoveryArea}
         />
       )}
@@ -325,33 +270,7 @@ export function Explore({
             anchor={discoveryAnchor}
             initialQuestion={initialQuery}
             onUseArea={(area) => onUseDiscoveryArea?.(area)}
-            sharedFilters={naturalFilters}
-            onSharedFiltersChange={(next, options) => {
-              setLocalSharedFilters(fromNaturalFilters(next));
-              if (!options?.fromAi) {
-                setLocalAiFailedMessage('');
-              }
-            }}
-            onAiResult={(result, meta) => {
-              setLocalSharedFilters(fromNaturalFilters(meta.filters));
-              if (meta.failed) {
-                setLocalAiFailedMessage(meta.errorMessage || 'Discovery request failed.');
-                setLocalAiResult(result);
-                setLocalActiveSource('ai');
-              } else if (result) {
-                setLocalAiFailedMessage('');
-                setLocalAiResult(result);
-                setLocalActiveSource('ai');
-              } else {
-                setLocalAiFailedMessage('');
-                setLocalAiResult(null);
-                setLocalActiveSource('catalog');
-              }
-            }}
-            stateRevisionRef={stateRevisionRef}
-            onBumpRevision={bumpRevision}
-            placeActionLabel="View in Recommended"
-            onSelectPlace={focusAssistantPlace}
+            {...session.assistant}
           />
         </TripAssistant>
       )}

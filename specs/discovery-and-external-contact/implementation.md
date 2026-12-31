@@ -6,7 +6,7 @@ See the [US019 story](us-019-natural-language-discovery/spec.md), [technical pla
 
 Follow the [application setup](../../IMPLEMENTATION.md). Put credentials in the ignored root `.env`. `OPENAI_API_KEY` enables natural-language interpretation, `OPENAI_MODEL` sets the model, and `VIVU_DISCOVERY_OPENAI_WEB_SEARCH=1` opts in to public web lookup. `VIVU_DISCOVERY_GOOGLE_PLACES_KEY` optionally expands catalog results. `VITE_GOOGLE_MAPS_EMBED_KEY` is optional and must be a separate browser-restricted key. The existing Goong map retains its own configuration.
 
-Open **Explore**, then **Trip Assistant**. Manual catalog search remains usable with provider keys unset. Search uses the existing same-origin API proxy and JSON request middleware. The public read-only API uses the shared database-backed IP limiter before calling providers. There is no discovery migration.
+Signed-in travelers can open **Trip Assistant** across tabs. Chat remains independent until **View in Recommended** applies a reply in Explore. The existing Explore filters and subsequent chat then share one search. New conversation ends synchronization. A self-contained request with prior exclusions can prompt for confirmation in chat. Only an explicit negative answer drops the named exclusions. Opening a suggestion in Itinerary creates an unsaved draft after permission and discard checks. Manual catalog search remains usable with provider keys unset. Search uses the existing same-origin API proxy and JSON request middleware. The signed-in discovery API uses the shared database-backed IP limiter before calling providers. There is no discovery migration.
 
 ## Architecture
 
@@ -32,7 +32,7 @@ flowchart TD
     G -->|Traveler chooses area| T["Unsaved Trip form"]
 ```
 
-The arrows between web and Places describe alternative paths within a turn. Each source is visited at most once by the orchestrator. A turn may use one interpretation request, one hosted web lookup with up to two tool calls, one optional term extraction from cited findings, and a batch of up to three Places text queries. All outbound calls have timeouts. Model responses and provider results are validated at their adapter boundaries.
+The arrows between web and Places describe alternative paths within a turn. Each source is visited at most once by the orchestrator. A turn may use one interpretation request, one hosted web lookup with up to two tool calls, one optional term extraction from cited findings, and a batch of up to three Places text queries. When sources are missing, one optional direct answer is limited to general travel advice such as packing or seasonal planning. The UI retains lookup warnings and identifies unverified guidance. The fallback excludes live facts, allergy context, URLs and contact data. All outbound calls have timeouts. Model responses and provider results are validated at their adapter boundaries.
 
 ## Turn and tool flow
 
@@ -54,6 +54,6 @@ React submits the current question, up to three recent user messages truncated t
 - Experience interests influence grouping and ranking. Explicit place types, area, budget and known allergen conflicts are enforced in the server search. A retrieved venue is an unverified candidate when required evidence is missing. The starter catalog includes known and unknown food evidence to exercise these states.
 - The Explore screen keeps its existing Goong map and itinerary navigation. Discovery result cards have a separate selected-place preview with optional Google Maps Embed and keyless Maps URLs. There is no in-app route computation in US019.
 - Search and model tools have no access to Trip writes. The traveler can copy the selected search area into the existing form and explicitly save with the existing Trip flow. Activity ordering and route proposals against selected activities remain owned by US007 and issue #35. The current branch does not expose an itinerary-write tool.
-- Chat is transient in the browser. The application does not persist searches or allergy preferences. OpenAI requests use `store: false`; production privacy, provider terms, limits, and data ownership still need deployment review.
+- The browser keeps up to 40 chat turns (15 on quota retry), a draft of up to 500 characters and interpreted filters including exclusions in tab-scoped sessionStorage per account and trip. Reload restores chat context without applying it to Explore. New conversation clears the current chat. Sign-out or session expiry clears that account’s chats. Discovery writes no chat history or allergy profile to the server database. OpenAI requests use `store: false`; production privacy, provider terms, limits, and data ownership still need deployment review.
 
 See [acceptance evidence](acceptance-evidence.md) for dated verification and remaining checks.

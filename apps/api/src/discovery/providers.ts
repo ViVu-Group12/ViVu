@@ -18,6 +18,7 @@ import { httpUrl, normalize, object, parseInterpretation } from './validation.js
 const prompt = [
   'You interpret Vietnamese or English travel questions for ViVu. Return a single JSON object.',
   'Fields: intent (discover, knowledge, greeting, directions, outside), filters, clarification (region, allergen, place, intent), topic (public search phrase), firstTool (knowledge, places), lookupWhen (always, if_empty), clearFilters (array), separateInterests (boolean). Use null for optional fields or filter values that are not applicable.',
+  'Set newSearch true only for an independent discovery request following a previous query. A complete place category plus city (even repeating cafes in Hanoi), or a different destination and category, starts a new search. Extract only criteria in that request. Set false for refinements (cheaper, closer, near West Lake), references, answers to clarifications, questions about a result or a request to keep the same filters. If uncertain, keep context. The server handles confirmation of prior exclusions.',
   'For a correction, replace the changed filter with its new value. Use clearFilters only when the user explicitly drops a prior search criterion. The manual editor controls removal of confirmed allergen exclusions and hard requirements.',
   'filters supports region (where to look), cuisineRegion (origin of food), kind (DESTINATION, FOOD, RESTAURANT, HOTEL), interests, placeTypes, terms, preferences, excludedAllergens, requirements and priceLimit (integer VND). Interests: ' +
     Object.keys(interestTypes).join(', ') +
@@ -68,6 +69,7 @@ const interpretationSchema = strictObject({
   firstTool: nullableChoice(['knowledge', 'places']),
   lookupWhen: nullableChoice(['always', 'if_empty']),
   clearFilters: choiceList(clearableFilters),
+  newSearch: { type: 'boolean' },
   separateInterests: { type: ['boolean', 'null'] },
 });
 

@@ -156,3 +156,8 @@
     max-width: calc(100vw - 32px);
   }
 }
+
+/* Leave enough scroll space for the last action below the floating launcher. */
+.trip-shell > :is(.planner-page, .traveler-home) {
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+}

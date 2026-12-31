@@ -15,6 +15,80 @@ function setup(interpretation: Interpretation) {
 }
 
 describe('US019 discovery', () => {
+  it.each(['quán cafe ở Hanoi', 'quan ca phe o ha noi', 'Tìm khách sạn ở Đà Nẵng'])(
+    'asks whether to keep milk before a standalone search: %s',
+    async (query) => {
+      const { service, providers } = setup({ intent: 'discover', filters: { region: 'Hà Nội' } });
+      const reply = await service.search({
+        mode: 'natural',
+        query,
+        previousQuery: 'quán cà phê cho người dị ứng sữa ở Hà Nội',
+        confirmedFilters: { excludedAllergens: ['milk'], priceLimit: 50000 },
+      });
+      expect(reply.status).toBe('clarification');
+      expect(reply.clarificationQuestion).toContain('sữa');
+      expect(reply.interpretedFilters.excludedAllergens).toEqual(['milk']);
+      expect(reply.items).toHaveLength(0);
+      expect(providers.places).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['Tìm quán rẻ hơn', 'Có quán nào gần Hồ Tây không?', 'Ở Hà Nội'])(
+    'keeps exclusions on refinement: %s',
+    async (query) => {
+      const { service } = setup({ intent: 'discover', filters: { region: 'Hà Nội' } });
+      const reply = await service.search({
+        mode: 'natural',
+        query,
+        previousQuery: 'cafe in Hanoi',
+        confirmedFilters: { excludedAllergens: ['milk'], priceLimit: 50000 },
+      });
+      expect(reply.interpretedFilters).toMatchObject({
+        excludedAllergens: ['milk'],
+        priceLimit: 50000,
+      });
+      expect(reply.requiresClarification).toBe(false);
+    },
+  );
+
+  it('uses the validated new-search intent without handing removal authority to the model', async () => {
+    const { service } = setup(
+      parseInterpretation({
+        intent: 'discover',
+        newSearch: true,
+        filters: { region: 'Hue', kind: 'HOTEL' },
+      }),
+    );
+    const request = {
+      mode: 'natural' as const,
+      query: 'Lodging in Hue',
+      previousQuery: 'cafe in Hanoi',
+    };
+    const result = await service.search({
+      ...request,
+      confirmedFilters: { priceLimit: 50000, kind: 'RESTAURANT' },
+    });
+    expect(result.interpretedFilters.priceLimit).toBeUndefined();
+    const guarded = await service.search({
+      ...request,
+      confirmedFilters: { excludedAllergens: ['milk'] },
+    });
+    expect(guarded.clarificationQuestion).toContain('milk');
+    expect(() =>
+      parseInterpretation({ intent: 'discover', filters: {}, newSearch: 'yes' }),
+    ).toThrow();
+  });
+
+  it('recognizes milk in an unaccented Vietnamese allergy request', async () => {
+    const { service } = setup({ intent: 'discover', filters: { region: 'Hà Nội' } });
+    const reply = await service.search({
+      mode: 'natural',
+      query: 'quan ca phe cho nguoi di ung sua o ha noi',
+    });
+    expect(reply.interpretedFilters.excludedAllergens).toEqual(['milk']);
+    expect(reply.requiresClarification).toBe(false);
+  });
+
   it('keeps explicit allergy exclusions and labels unknown evidence (AC01, AC02)', async () => {
     const { service } = setup({ intent: 'discover', filters: food });
     const reply = await service.search({
@@ -528,6 +602,7 @@ describe('US019 discovery', () => {
         status: 'information',
         items: [],
         warnings: [
+          'Some public information could not be retrieved or used for place search.',
           'General travel guidance without a live verified source; confirm time-sensitive details like hours, weather, and prices locally.',
         ],
         blocks: [
@@ -572,6 +647,31 @@ describe('US019 discovery', () => {
     }
   });
 
+  it.each([
+    ['Is Cham Museum open tomorrow?', undefined],
+    ['Best time to visit? What are the opening hours?', undefined],
+    ['Best time to visit? Contact 090 123 4567', undefined],
+    ['Best time to visit? https://example.org', undefined],
+    ['What should I pack?', 'I am allergic to milk'],
+  ])(
+    'blocks unverified fallback for sensitive or live requests: %s',
+    async (query, previousQuery) => {
+      const { service, providers } = setup({
+        intent: 'knowledge',
+        topic: 'Travel tips',
+        filters: {},
+      });
+      jest.spyOn(providers, 'knowledge').mockRejectedValue(new Error('offline'));
+      const answer = jest.spyOn(providers, 'answer').mockResolvedValue('not verified');
+      const reply = await service.search({ mode: 'natural', query, previousQuery });
+      expect(answer).not.toHaveBeenCalled();
+      expect(reply.status).toBe('unavailable');
+      expect(reply.warnings).toContain(
+        'Some public information could not be retrieved or used for place search.',
+      );
+    },
+  );
+
   it('falls back to a notice when both web lookup and direct answer fail', async () => {
     const env = jest.replaceProperty(process, 'env', {
       ...process.env,
@@ -580,13 +680,13 @@ describe('US019 discovery', () => {
     try {
       const { service, providers } = setup({
         intent: 'knowledge',
-        topic: 'Weather in Da Nang',
+        topic: 'Packing for Da Nang',
         filters: { region: 'Đà Nẵng' },
       });
       jest.spyOn(providers, 'answer').mockRejectedValue(new Error('OpenAI is unavailable'));
       const reply = await service.search({
         mode: 'natural',
-        query: 'How is the weather in Da Nang?',
+        query: 'What should I pack for Da Nang?',
       });
       expect(reply.status).toBe('unavailable');
       expect(reply.items).toEqual([]);

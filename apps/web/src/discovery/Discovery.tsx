@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react';
+import { asksToKeepAllergens } from '../../../api/src/discovery/allergy-question';
 import { api, ApiFailure } from '../api';
 import {
   dedupeSearchItems,
@@ -467,7 +468,7 @@ function ResultReply({
   select: (place: SearchItem) => void;
   onSelectPlace?: (place: SearchItem) => void;
   placeActionLabel?: string;
-  onOpenRecommended?: () => void;
+  onOpenRecommended?: (reply: SearchResult) => void;
 }) {
   const items = new Map(reply.items.map((item) => [item.id, item]));
   const isPureAnswer = reply.status === 'information' && reply.items.length === 0;
@@ -484,12 +485,12 @@ function ResultReply({
             : labels[reply.status]}
         </h3>
       )}
-      {!compact && activeFilterSummary.length > 0 && (
+      {activeFilterSummary.length > 0 && (
         <p className="discovery-unknown">Filters used: {activeFilterSummary.join(' · ')}</p>
       )}
       {reply.status === 'no_matches' && (
         <p className="discovery-answer">
-          Try another area or edit the filters. Known conflicts remain excluded.
+          Try another area or edit filters in Explore. Known conflicts remain excluded.
         </p>
       )}
       {reply.blocks.map((block, index) => (
@@ -519,17 +520,20 @@ function ResultReply({
           </ul>
         </section>
       )}
-      {onOpenRecommended && reply.items.length > 0 && (
-        <div className="discovery-reply-footer">
-          <button
-            type="button"
-            className="secondary discovery-recommended-btn"
-            onClick={onOpenRecommended}
-          >
-            View in Recommended
-          </button>
-        </div>
-      )}
+      {onOpenRecommended &&
+        !asksToKeepAllergens(reply) &&
+        !isPureAnswer &&
+        reply.status !== 'unavailable' && (
+          <div className="discovery-reply-footer">
+            <button
+              type="button"
+              className="secondary discovery-recommended-btn"
+              onClick={() => onOpenRecommended(reply)}
+            >
+              View in Recommended
+            </button>
+          </div>
+        )}
       {reply.warnings.map((warning) => (
         <p key={warning} className="discovery-unknown">
           {warning}
@@ -558,7 +562,7 @@ export function Discovery({
   initialQuestion = '',
   storageKey,
   sharedFilters,
-  onSharedFiltersChange,
+  inheritedExclusions = [],
   onAiResult,
   stateRevisionRef,
   onBumpRevision,
@@ -573,23 +577,30 @@ export function Discovery({
   initialQuestion?: string;
   storageKey?: string;
   sharedFilters?: Filters;
-  onSharedFiltersChange?: (next: Filters, options?: { fromAi?: boolean }) => void;
+  inheritedExclusions?: string[];
   onAiResult?: (
     result: SearchResult | null,
-    meta: { filters: Filters; failed?: boolean; errorMessage?: string },
+    meta: { filters: Filters; failed?: boolean; errorMessage?: string; released?: string[] },
   ) => void;
   stateRevisionRef?: MutableRefObject<number>;
   onBumpRevision?: () => number;
   compactFilters?: boolean;
   onSelectPlace?: (place: SearchItem) => void;
   placeActionLabel?: string;
-  onOpenRecommended?: () => void;
+  onOpenRecommended?: (reply: SearchResult) => void;
   onExpired?: () => void;
 }) {
   const [initialStored] = useState(() => readAssistantChat(storageKey));
   const [question, setQuestion] = useState(() =>
     (initialStored?.question || initialQuestion).slice(0, 500),
   );
+  const previousQuestion = useRef(initialQuestion);
+  useEffect(() => {
+    if (initialQuestion !== previousQuestion.current) {
+      setQuestion((current) => current || initialQuestion.slice(0, 500));
+      previousQuestion.current = initialQuestion;
+    }
+  }, [initialQuestion]);
   const draftRevision = useRef(0);
   function editQuestion(value: string) {
     draftRevision.current += 1;
@@ -597,13 +608,9 @@ export function Discovery({
   }
   const [latest, setLatest] = useState<SearchResult | undefined>(() => initialStored?.latest);
   const [turns, setTurns] = useState<ChatTurn[]>(() => initialStored?.turns ?? []);
-  const [localFilters, setLocalFilters] = useState<Filters>(() => initialStored?.filters ?? {});
+  const [localFilters, setFilters] = useState<Filters>(() => initialStored?.filters ?? {});
   const [filtersOpen, setFiltersOpen] = useState(!compactFilters);
   const filters = sharedFilters ?? localFilters;
-  const setFilters = (next: Filters, fromAi = false) => {
-    if (onSharedFiltersChange) onSharedFiltersChange(next, { fromAi });
-    else setLocalFilters(next);
-  };
   const [selected, setSelected] = useState<SearchItem>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -616,6 +623,7 @@ export function Discovery({
   const localRevisionRef = useRef(0);
   const activeRevisionRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortControllerRef.current?.abort(), []);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const readRevision = () => (stateRevisionRef ?? localRevisionRef).current;
   const bumpRevision = () => {
@@ -623,8 +631,12 @@ export function Discovery({
     localRevisionRef.current += 1;
     return localRevisionRef.current;
   };
-  const recentQueries = turns
-    .map((entry) => entry.query)
+  const contextStart = turns.map((turn) => Boolean(turn.restartQuery)).lastIndexOf(true);
+  const contextTurns = turns.slice(Math.max(0, contextStart));
+  const released = sharedFilters ? [] : (contextTurns.at(-1)?.released ?? []);
+  const activeExclusions = inheritedExclusions.filter((value) => !released.includes(value));
+  const recentQueries = contextTurns
+    .map((entry) => entry.restartQuery ?? entry.query)
     .filter((entry): entry is string => Boolean(entry))
     .slice(-3);
 
@@ -649,7 +661,15 @@ export function Discovery({
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
   }, [compactFilters, turns.length, busy, selected?.id]);
 
-  async function search(request: SearchRequest) {
+  async function search(
+    request: SearchRequest,
+    confirmation?: { answer: string; removed: string[] },
+  ) {
+    const turn = {
+      query: confirmation?.answer ?? request.query,
+      restartQuery: confirmation ? request.query : undefined,
+      released: confirmation?.removed ?? released,
+    };
     abortControllerRef.current?.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -665,6 +685,10 @@ export function Discovery({
         isDiscoveryFallback,
       );
       if (controller.signal.aborted || requestRevision !== readRevision()) return;
+      if (confirmation && raw.status === 'unavailable') {
+        setError(raw.blocks.find((block) => block.type === 'notice')?.text ?? labels.unavailable);
+        return;
+      }
       const next: SearchResult = { ...raw, items: dedupeSearchItems(raw.items) };
       const isInfoOnly =
         request.mode === 'natural' && next.status === 'information' && next.items.length === 0;
@@ -672,25 +696,25 @@ export function Discovery({
       turnSeqRef.current += 1;
       setTurns((previous) => [
         ...previous.slice(-(MAX_CHAT_TURNS - 1)),
-        { id: turnSeqRef.current, query: request.query, result: next },
+        { id: turnSeqRef.current, ...turn, result: next },
       ]);
       if (request.query && draftRevision.current === submittedRevision) setQuestion('');
 
+      // Asking for consent must never replace the current Explore results.
+      if (asksToKeepAllergens(next)) return;
       if (!isInfoOnly) {
-        setFilters(next.interpretedFilters, true);
+        if (!compactFilters || next.status !== 'unavailable') setFilters(next.interpretedFilters);
         const needsAllergen = next.blocks.some(
           (block) => block.type === 'question' && block.field === 'allergen',
         );
         setAllergenReview(needsAllergen);
-        if (compactFilters && (next.status === 'unavailable' || needsAllergen)) {
-          setFiltersOpen(true);
-        }
         setSelected((current) =>
           next.requiresClarification ? current : next.items.find((item) => current?.id === item.id),
         );
         const noticeMessage = next.blocks.find((block) => block.type === 'notice')?.text;
         onAiResult?.(next, {
           filters: next.interpretedFilters,
+          released: confirmation?.removed,
           failed: next.status === 'unavailable',
           ...(next.status === 'unavailable' && noticeMessage
             ? { errorMessage: noticeMessage }
@@ -704,14 +728,15 @@ export function Discovery({
         return;
       }
       const message = err instanceof Error ? err.message : 'Discovery request failed.';
-      setLatest(undefined);
       setError(message);
+      if (confirmation) return;
+      setLatest(undefined);
       turnSeqRef.current += 1;
       setTurns((previous) => [
         ...previous.slice(-(MAX_CHAT_TURNS - 1)),
         { id: turnSeqRef.current, query: request.query, error: message },
       ]);
-      if (compactFilters) setFiltersOpen(true);
+
       onAiResult?.(null, { filters, failed: true, errorMessage: message });
     } finally {
       if (activeRevisionRef.current === requestRevision) setBusy(false);
@@ -722,8 +747,59 @@ export function Discovery({
     event.preventDefault();
     const query = question.trim();
     if (busy || !query) return;
+    const pending = turns.at(-1);
+    if (pending?.query && asksToKeepAllergens(pending.result)) {
+      const answer = query
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .replace(/[.!]+$/, '')
+        .trim();
+      const keep = /^(co|co giu|giu|giu lai|van giu|tiep tuc|yes|yes please|keep|keep it)$/.test(
+        answer,
+      );
+      const remove =
+        /^(khong|khong can|khong giu|bo|bo di|bo loc|no|no thanks|remove|remove it)$/.test(answer);
+      if (!keep && !remove) {
+        setError(pending.result?.clarificationQuestion ?? '');
+        return;
+      }
+      const named = pending.result?.interpretedFilters.excludedAllergens ?? [];
+      const removed = remove ? named : [];
+      const remaining = [...new Set([...activeExclusions, ...named])].filter(
+        (value) => !removed.includes(value),
+      );
+      if (remaining.length > 8) {
+        setError(
+          'Review allergen exclusions in Explore before searching. Up to eight are supported.',
+        );
+        return;
+      }
+      // Replay only the pending request. No previousQuery, selected place or stale filters.
+      const constraints: Filters = {
+        ...(remaining.length ? { excludedAllergens: remaining } : {}),
+        ...(filters.requirements?.length ? { requirements: filters.requirements } : {}),
+      };
+      void search(
+        {
+          mode: 'natural',
+          query: pending.query,
+          anchor: anchor || undefined,
+          confirmedFilters: Object.keys(constraints).length ? constraints : undefined,
+        },
+        { answer: query, removed },
+      );
+      return;
+    }
     const previousQuery = recentQueries.join('\n').slice(-500) || undefined;
-    const confirmedFilters = cleanFilters(filters);
+    const exclusions = [...new Set([...activeExclusions, ...(filters.excludedAllergens ?? [])])];
+    if (exclusions.length > 8) {
+      setError(
+        'Review allergen exclusions in Explore before searching. Up to eight are supported.',
+      );
+      return;
+    }
+    const confirmedFilters = cleanFilters({ ...filters, excludedAllergens: exclusions });
     const hasFilters = Object.values(confirmedFilters).some((value) =>
       Array.isArray(value) ? value.length > 0 : value !== undefined,
     );
@@ -759,7 +835,7 @@ export function Discovery({
     bumpRevision();
     clearAssistantChat(storageKey);
     setTurns([]);
-    setFilters({}, false);
+    setFilters({});
     setLatest(undefined);
     setSelected(undefined);
     setQuestion('');
@@ -863,7 +939,7 @@ export function Discovery({
               <div className="discovery-assistant-bubble">
                 <p className="discovery-answer">
                   Hi! Ask me any travel question or search for places. Matching places appear right
-                  here and stay synced with Recommended.
+                  here. Choose View in Recommended to sync your search.
                 </p>
               </div>
               <div className="discovery-chips" aria-label="Example questions">
@@ -894,7 +970,15 @@ export function Discovery({
                         select={setSelected}
                         onSelectPlace={onSelectPlace}
                         placeActionLabel={placeActionLabel}
-                        onOpenRecommended={onOpenRecommended}
+                        onOpenRecommended={
+                          inheritedExclusions.every(
+                            (value) =>
+                              turn.result?.interpretedFilters.excludedAllergens?.includes(value) ||
+                              (!sharedFilters && turn.released?.includes(value)),
+                          )
+                            ? onOpenRecommended
+                            : undefined
+                        }
                       />
                     </div>
                   )}
@@ -920,18 +1004,6 @@ export function Discovery({
           {mapSelectionCard}
         </div>
         <div className="discovery-chat-dock">
-          <FilterForm
-            value={filters}
-            update={(next) => {
-              bumpRevision();
-              setFilters(next, false);
-            }}
-            busy={busy}
-            submit={submitFilters}
-            awaiting={latest?.requiresClarification ?? false}
-            open={filtersOpen}
-            onToggle={() => setFiltersOpen((current) => !current)}
-          />
           <form className="discovery-composer" onSubmit={send}>
             <label
               htmlFor="discovery-query"
@@ -1038,7 +1110,7 @@ export function Discovery({
         value={filters}
         update={(next) => {
           bumpRevision();
-          setFilters(next, false);
+          setFilters(next);
         }}
         busy={busy}
         submit={submitFilters}

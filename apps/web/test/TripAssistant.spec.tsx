@@ -143,6 +143,96 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     vi.unstubAllGlobals();
   });
 
+  it('preserves an unscoped Explore draft when trips load late', async () => {
+    history.replaceState(null, '', '#explore');
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const fetcher = makeFetchMock();
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/trips')) await pending;
+      return fetcher(url, init);
+    });
+    render(<Trips user={user} onExpired={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
+    fireEvent.change(screen.getByLabelText('Natural-language search'), {
+      target: { value: 'Best beach?' },
+    });
+    release();
+    await screen.findAllByText(/Da Nang escape/);
+    expect(screen.getByLabelText('Natural-language search')).toHaveValue('Best beach?');
+    expect(sessionStorage.getItem('vivu.trip-assistant:' + user.id + ':explore')).toContain(
+      'Best beach?',
+    );
+  });
+
+  it('aborts a pending response on trip change and leaves the next chat untouched', async () => {
+    let release!: () => void;
+    const fetcher = makeFetchMock(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    );
+    vi.stubGlobal('fetch', fetcher);
+    history.replaceState(null, '', '#explore/' + trip.id);
+    render(<Trips user={user} onExpired={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
+    fireEvent.change(screen.getByLabelText('Natural-language search'), {
+      target: { value: 'museum' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    const signal = fetcher.mock.calls.find(([url]) => url.includes('/discovery/search'))?.[1]
+      ?.signal;
+    history.replaceState(null, '', '#explore/33333333-3333-4333-8333-333333333333');
+    fireEvent(window, new Event('hashchange'));
+    await waitFor(() => expect(signal?.aborted).toBe(true));
+    release();
+    await waitFor(() => expect(screen.getByLabelText('Natural-language search')).toHaveValue(''));
+    expect(screen.queryByText('View in Recommended')).toBeNull();
+  });
+
+  it.each(['VIEWER', 'OWNER'])(
+    'keeps narrow chat open for a rejected %s suggestion',
+    async (role) => {
+      vi.stubGlobal('innerWidth', 1024);
+      const confirm = vi.fn(() => false);
+      vi.stubGlobal('confirm', confirm);
+      const fetcher = makeFetchMock();
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        const response = await fetcher(url, init);
+        return url.includes('/itinerary')
+          ? Response.json({ ...(await response.json()), role })
+          : response;
+      });
+      history.replaceState(null, '', '#trip/' + trip.id);
+      render(<Trips user={user} onExpired={vi.fn()} />);
+      await screen.findByRole('heading', { name: 'A day full of possibilities' });
+      if (role === 'OWNER') {
+        fireEvent.click(screen.getByRole('button', { name: '+ Add Activity' }));
+        fireEvent.change(screen.getByLabelText('Activity name'), { target: { value: 'My draft' } });
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
+      fireEvent.change(screen.getByLabelText('Natural-language search'), {
+        target: { value: 'museum' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Add to itinerary' }));
+      expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
+      if (role === 'OWNER') {
+        expect(confirm).toHaveBeenCalledTimes(1);
+        expect(screen.getByLabelText('Activity name')).toHaveValue('My draft');
+        confirm.mockReturnValue(true);
+        fireEvent.click(screen.getByRole('button', { name: 'Add to itinerary' }));
+        expect(screen.getByRole('button', { name: 'Open Trip Assistant' })).toBeVisible();
+        expect(screen.getByLabelText('Activity name')).toHaveValue('Bảo tàng Mỹ thuật Đà Nẵng');
+      } else {
+        expect(screen.getByText(/This trip is read-only/)).toBeVisible();
+        expect(screen.queryByLabelText('Activity name')).toBeNull();
+      }
+    },
+  );
+
   it('preserves a follow-up typed while the previous answer is pending', async () => {
     let release!: () => void;
     const pending = new Promise<void>((resolve) => {
@@ -166,8 +256,25 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     expect(ask).toBeEnabled();
 
     fireEvent.click(ask);
-    await chat.findByRole('button', { name: 'Bảo tàng Mỹ thuật Đà Nẵng' });
+    await chat.findByRole('heading', { name: 'Bảo tàng Mỹ thuật Đà Nẵng' });
     expect(input).toHaveValue('');
+  });
+
+  it('opens the shared assistant from My Trips and the trip form without submitting it', async () => {
+    vi.stubGlobal('fetch', makeFetchMock());
+    render(<Trips user={user} onExpired={vi.fn()} />);
+    await screen.findByRole('button', { name: 'Open Map' });
+    fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
+    fireEvent.change(screen.getByLabelText('Natural-language search'), {
+      target: { value: 'A quiet café' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize Trip Assistant' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Plan New Trip' }));
+    fireEvent.change(screen.getByLabelText('Group name'), { target: { value: 'Hà Nội' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Trip Assistant' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Natural-language search')).toHaveValue('A quiet café');
+    expect(screen.getByLabelText('Group name')).toHaveValue('Hà Nội');
   });
 
   it('starts closed, preserves open/closed across Recommended <-> Itinerary, keeps chat history in sessionStorage across navigation/reload, isolates accounts, and clears on New conversation', async () => {
@@ -211,17 +318,17 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
       'Tháng 5 ở Đà Nẵng thường nắng ráo',
     );
 
-    // Navigate away to Destinations, then back to Explore -> resets open/closed to CLOSED, but keeps chat history in session.
-    fireEvent.click(screen.getByRole('button', { name: 'Destinations' }));
-    expect(screen.queryByRole('complementary', { name: 'Trip Assistant' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Open Trip Assistant' })).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
-    expect(screen.getByRole('button', { name: 'Open Trip Assistant' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
-    expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toHaveTextContent(
-      'Tháng 5 ở Đà Nẵng thường nắng ráo',
-    );
+    // The same chat and draft follow the traveler across tabs.
+    const draft = screen.getByLabelText('Natural-language search');
+    fireEvent.change(draft, { target: { value: 'What about July?' } });
+    for (const name of ['Destinations', 'Travel Planner', 'Profile & settings', 'Explore']) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(screen.getAllByRole('complementary', { name: 'Trip Assistant' })).toHaveLength(1);
+      expect(screen.getByLabelText('Natural-language search')).toHaveValue('What about July?');
+      expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toHaveTextContent(
+        'Tháng 5 ở Đà Nẵng thường nắng ráo',
+      );
+    }
 
     // Simulate browser reload on the same trip hash -> starts closed, history is still restored from sessionStorage.
     view.unmount();
@@ -278,13 +385,17 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     await within(assistant).findByText(/Tháng 5 ở Đà Nẵng thường nắng ráo/);
     expect(within(panel).getByText('Showing 1 of 1 places')).toBeVisible();
 
-    // Ask a place search -> shows clickable result card in chat AND syncs Recommended.
+    // Ask a place search -> only sync after choosing View in Recommended.
     fireEvent.change(within(assistant).getByLabelText('Natural-language search'), {
       target: { value: 'Tìm bảo tàng ở Đà Nẵng' },
     });
     fireEvent.click(within(assistant).getByRole('button', { name: 'Ask' }));
-    await within(assistant).findByRole('button', { name: 'Bảo tàng Mỹ thuật Đà Nẵng' });
+    await within(assistant).findByRole('heading', { name: 'Bảo tàng Mỹ thuật Đà Nẵng' });
+    expect(within(panel).getByText('Showing 1 of 1 places')).toBeVisible();
+    fireEvent.click(within(assistant).getByRole('button', { name: 'View in Recommended' }));
     await within(panel).findByText('Showing 1 search results');
+    const launcher = screen.queryByRole('button', { name: 'Open Trip Assistant' });
+    if (launcher) fireEvent.click(launcher);
 
     // Switch to Itinerary -> same search result card is clickable right inside chat and opens an unsaved Activity draft.
     fireEvent.click(within(panel).getByRole('tab', { name: 'Itinerary' }));
@@ -319,7 +430,7 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     await waitFor(() =>
       expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument(),
     );
-    expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
+    expect(await screen.findByText('Showing 1 search results')).toBeVisible();
   });
 
   it('ignores form submission while busy, preserves allergen filters across reload, minimizes on Itinerary drawers, and handles 401 session expiry', async () => {
@@ -331,10 +442,10 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     const searchCalls: Array<Record<string, unknown>> = [];
     const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
       if (input.includes('/api/discovery/search')) {
+        searchCalls.push(JSON.parse(String(init?.body ?? '{}')));
         if (fail401) {
           return Response.json({ message: 'Session expired' }, { status: 401 });
         }
-        searchCalls.push(JSON.parse(String(init?.body ?? '{}')));
         if (searchCalls.length === 1) await pending;
         return Response.json({
           status: 'results',
@@ -393,7 +504,7 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     expect(searchCalls).toHaveLength(1);
 
     release();
-    await assistant.findByRole('button', { name: 'Bảo tàng Mỹ thuật Đà Nẵng' });
+    await assistant.findByRole('heading', { name: 'Bảo tàng Mỹ thuật Đà Nẵng' });
     expect(input).toHaveValue('Draft while loading');
 
     // Simulate page reload on the same trip hash -> persisted excludedAllergens MUST survive reload.
@@ -402,8 +513,10 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     const reloaded = render(<Trips user={user} onExpired={onExpired} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Open Trip Assistant' }));
     const reloadedChat = within(screen.getByRole('complementary', { name: 'Trip Assistant' }));
-    fireEvent.click(reloadedChat.getByText('Editable filters'));
-    expect(reloadedChat.getByLabelText('Allergens to exclude')).toHaveValue('peanut');
+    expect(reloadedChat.queryByText('Editable filters')).toBeNull();
+    expect(reloadedChat.getByText(/Excluded allergens: peanut/)).toBeVisible();
+    const key = 'vivu.trip-assistant:' + user.id + ':' + trip.id;
+    expect(JSON.parse(sessionStorage.getItem(key)!).filters.excludedAllergens).toEqual(['peanut']);
 
     // Opening Expenses or Group in Itinerary minimizes the open Trip Assistant.
     fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
@@ -429,6 +542,7 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     });
     fireEvent.click(expiredChat.getByRole('button', { name: 'Ask' }));
     await waitFor(() => expect(onExpired).toHaveBeenCalledTimes(1));
+    expect(searchCalls.at(-1)?.confirmedFilters).toMatchObject({ excludedAllergens: ['peanut'] });
     expect(expiredChat.queryByRole('alert')).toBeNull();
     reloaded.unmount();
   });

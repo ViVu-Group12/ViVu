@@ -8,7 +8,6 @@ export type FutureFeature =
   | 'saved'
   | 'preferences'
   | 'language'
-  | 'assistant'
   | 'contact'
   | 'ordering';
 export const FeatureContext = createContext<(feature: FutureFeature) => void>(() => {});

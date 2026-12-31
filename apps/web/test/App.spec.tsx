@@ -157,3 +157,17 @@ it('dismisses the name editor with Escape without saving changes', async () => {
   expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Traveler');
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === 'PATCH')).toHaveLength(0);
 });
+
+it('clears only the signed-out account’s assistant chats', async () => {
+  signedInFetch(vi.fn());
+  const own = 'vivu.trip-assistant:user-1:trip';
+  const other = 'vivu.trip-assistant:user-10:trip';
+  sessionStorage.setItem(own, 'saved');
+  sessionStorage.setItem(other, 'saved');
+  render(<App />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  await waitFor(() => expect(sessionStorage.getItem(own)).toBeNull());
+  expect(sessionStorage.getItem(other)).toBe('saved');
+  sessionStorage.removeItem(other);
+});

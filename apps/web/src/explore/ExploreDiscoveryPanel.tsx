@@ -14,6 +14,7 @@ import {
   describeActiveFilters,
   emptySharedFilters,
   hasActiveSharedFilters,
+  toNaturalFilters,
   type SharedDiscoveryFilters,
 } from './sharedDiscoveryState';
 import './explore-panel.css';
@@ -67,25 +68,28 @@ const regionalPhotos = new Map([
 
 type Remote<T> = { state: 'loading' | 'error' } | { state: 'ready'; data: T };
 
-function useCatalogData<T>(path: string | null): [Remote<T>, () => void] {
+function useCatalogData<T>(path: string | null, body?: string): [Remote<T>, () => void] {
+  const requestKey = path && (body ?? path);
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState<{ path: string; retry: number; response: Remote<T> } | null>(
     null,
   );
   useEffect(() => {
-    if (!path) return;
+    if (!path || !requestKey) return;
     const request = new AbortController();
-    void api<T>(path, { signal: request.signal })
+    void api<T>(path, { signal: request.signal, ...(body ? { method: 'POST', body } : {}) })
       .then((data) => {
-        if (!request.signal.aborted) setResult({ path, retry, response: { state: 'ready', data } });
+        if (!request.signal.aborted)
+          setResult({ path: requestKey, retry, response: { state: 'ready', data } });
       })
       .catch(() => {
-        if (!request.signal.aborted) setResult({ path, retry, response: { state: 'error' } });
+        if (!request.signal.aborted)
+          setResult({ path: requestKey, retry, response: { state: 'error' } });
       });
     return () => request.abort();
-  }, [path, retry]);
+  }, [path, body, requestKey, retry]);
   return [
-    path && result?.path === path && result.retry === retry
+    requestKey && result?.path === requestKey && result.retry === retry
       ? result.response
       : { state: 'loading' },
     () => setRetry((value) => value + 1),
@@ -109,6 +113,7 @@ type Props = {
   hidden?: boolean;
   goongPlace?: SelectedPlace | null;
   onAddPlace?: (place: { name: string; lat?: number; lng?: number }) => void;
+  searchRevision?: number;
   sharedFilters?: SharedDiscoveryFilters;
   onSharedFiltersChange?: (next: SharedDiscoveryFilters) => void;
   activeSource?: 'catalog' | 'ai';
@@ -128,10 +133,11 @@ export function ExploreDiscoveryPanel({
   goongPlace,
   onAddPlace,
   sharedFilters,
+  searchRevision,
   onSharedFiltersChange,
-  activeSource = 'catalog',
-  aiResult = null,
-  aiFailedMessage = '',
+  activeSource: source = 'catalog',
+  aiResult: reply = null,
+  aiFailedMessage: failure = '',
   onUseArea,
 }: Props) {
   const [language, setLanguage] = useState(0);
@@ -146,15 +152,39 @@ export function ExploreDiscoveryPanel({
   const excluded = filters.excludedAllergens;
   const region = filters.region;
   const price = filters.priceLimit;
+  // The basic catalog endpoint cannot represent these constraints. Reuse
+  // structured discovery for refinements so editing price never drops them.
+  const structured =
+    source === 'catalog' &&
+    Boolean(
+      filters.cuisineRegion ||
+      filters.interests.length ||
+      filters.placeTypes.length ||
+      filters.requirements.length ||
+      filters.preferences.length,
+    );
+  const [manual] = useCatalogData<SearchResult>(
+    !hidden && structured ? '/discovery/search' : null,
+    structured
+      ? JSON.stringify({ mode: 'manual', confirmedFilters: toNaturalFilters(filters) })
+      : undefined,
+  );
+  const activeSource = structured ? 'ai' : source;
+  const aiResult = structured && manual.state === 'ready' ? manual.data : reply;
+  const aiFailedMessage =
+    structured && manual.state === 'error'
+      ? tx('Search unavailable. Try again.', 'Không thể tìm kiếm. Hãy thử lại.')
+      : failure;
   const [input, setInput] = useState(query);
   const [priceInput, setPriceInput] = useState(price);
   const [page, setPage] = useState(1);
   useEffect(() => {
     setInput(query);
-  }, [query]);
+  }, [query, searchRevision]);
   useEffect(() => {
     setPriceInput(price);
-  }, [price]);
+  }, [price, searchRevision]);
+  useEffect(() => setPage(1), [searchRevision]);
   const updateFilters = (next: SharedDiscoveryFilters) => {
     setPage(1);
     if (onSharedFiltersChange) onSharedFiltersChange(next);
@@ -185,9 +215,11 @@ export function ExploreDiscoveryPanel({
   const aiItems = useMemo(
     () =>
       activeSource === 'ai' && aiResult && !aiFailedMessage
-        ? dedupeSearchItems(aiResult.items)
+        ? dedupeSearchItems(aiResult.items).filter(
+            (item) => kind.length < 2 || kind.includes(item.kind),
+          )
         : [],
-    [activeSource, aiFailedMessage, aiResult],
+    [activeSource, aiFailedMessage, aiResult, kind],
   );
   const pins = useMemo(() => {
     if (activeSource === 'ai') {
@@ -427,6 +459,9 @@ export function ExploreDiscoveryPanel({
                   {tx('Active filters', 'Bộ lọc đang áp dụng')}:{' '}
                   {describeActiveFilters(filters, language).join(' · ')}
                 </p>
+              )}
+              {structured && manual.state === 'loading' && (
+                <p role="status">{tx('Searching…', 'Đang tìm…')}</p>
               )}
               {activeSource === 'ai' && aiFailedMessage && (
                 <div className="explore-state-box explore-state-box--error" role="alert">
