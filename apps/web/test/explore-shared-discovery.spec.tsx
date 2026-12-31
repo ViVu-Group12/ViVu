@@ -327,6 +327,45 @@ describe('Shared Explore AI + manual catalog controls (PR #71)', () => {
     },
   );
 
+  it('US019-AC14 preserves a declined exclusion after a failed independent follow-up', async () => {
+    const requests: { confirmedFilters?: { excludedAllergens?: string[] } }[] = [];
+    const prompt = 'Should I keep excluding milk for this search? Reply “yes” or “no”.';
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (!url.includes('/discovery/search')) return Response.json({ items: [], total: 0 });
+      requests.push(JSON.parse(String(init?.body)));
+      if (requests.length === 3) throw new Error('offline');
+      const pending = requests.length === 1;
+      return Response.json({
+        status: pending ? 'clarification' : 'no_matches',
+        interpretedFilters: pending ? { excludedAllergens: ['milk'] } : {},
+        requiresClarification: pending,
+        clarificationQuestion: pending ? prompt : null,
+        items: [],
+        warnings: [],
+        blocks: pending ? [{ type: 'question', field: 'allergen', text: prompt }] : [],
+      });
+    });
+    renderExplore();
+    const milk = screen.getByRole('button', { name: 'Milk allergy' });
+    fireEvent.click(milk);
+    const chat = within(screen.getByRole('complementary', { name: 'Trip Assistant' }));
+    const send = (value: string) => {
+      fireEvent.change(chat.getByRole('textbox'), { target: { value } });
+      fireEvent.click(chat.getByRole('button', { name: 'Ask' }));
+    };
+    send('Hotels in Hue');
+    await chat.findByText(prompt);
+    send('no');
+    await chat.findByText('View in Recommended');
+    send('Near the river');
+    expect(await chat.findByRole('alert')).toHaveTextContent('could not connect');
+    expect(chat.getByRole('textbox')).toHaveValue('Near the river');
+    fireEvent.click(chat.getByRole('button', { name: 'Ask' }));
+    await waitFor(() => expect(requests).toHaveLength(4));
+    expect(requests[3].confirmedFilters?.excludedAllergens ?? []).toEqual([]);
+    expect(milk).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('applies directly, syncs follow-ups and leaves the search intact on new conversation', async () => {
     vi.stubGlobal(
       'fetch',

@@ -734,7 +734,7 @@ export function Discovery({
       turnSeqRef.current += 1;
       setTurns((previous) => [
         ...previous.slice(-(MAX_CHAT_TURNS - 1)),
-        { id: turnSeqRef.current, query: request.query, error: message },
+        { id: turnSeqRef.current, ...turn, error: message },
       ]);
 
       onAiResult?.(null, { filters, failed: true, errorMessage: message });
