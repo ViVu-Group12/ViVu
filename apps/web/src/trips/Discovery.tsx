@@ -5,7 +5,8 @@ import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
 import collapseArrow from '../assets/itinerary/IconCollapseArrow.svg';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, ApiFailure } from '../api';
 import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
 import type { CatalogPlace } from '../explore/ExploreDiscoveryPanel';
 import type { DemoPlace } from '../explore/demoPlaces';
@@ -15,16 +16,37 @@ import {
   toNaturalFilters,
   type SharedDiscoveryFilters,
 } from '../explore/sharedDiscoveryState';
+import { CatalogReviews } from '../reviews/CatalogReviews';
 import type { SearchResult } from '../../../api/src/discovery/types';
-import { designPlaces } from './destinations';
-import type { DesignPlace } from './destinations';
+import {
+  catalogKindLabel,
+  catalogPlacePhoto,
+  catalogPriceLabel,
+  catalogRatingLabel,
+  catalogSourceDate,
+  safePhoneHref,
+  safeWebsiteHref,
+  type CatalogContacts,
+} from './destinations';
 import { useFeatureNotice } from './futureFeature';
 import searchIcon from '../assets/traveler/a585e.svg';
+
+function isCatalogPlace(value: unknown): value is CatalogPlace {
+  return (
+    Boolean(value) &&
+    typeof value === 'object' &&
+    typeof (value as CatalogPlace).id === 'string' &&
+    typeof (value as CatalogPlace).name === 'string' &&
+    typeof (value as CatalogPlace).region === 'string'
+  );
+}
+
 type Props = {
-  onDetails: (place: DesignPlace) => void;
+  onDetails: (place: CatalogPlace) => void;
   onExplore: () => void;
   onItinerary: () => void;
-  onAdd: (place: DesignPlace) => void;
+  onAdd: (place: CatalogPlace) => void;
+  onExpired?: () => void;
   tripTitle?: string;
   tripDestination?: string;
   tripDays?: number;
@@ -37,28 +59,67 @@ type Props = {
     place: Pick<SelectedPlace, 'name'> & Partial<Pick<SelectedPlace, 'lat' | 'lng'>>,
   ) => void;
 };
-export function DesignPreview() {
-  return (
-    <p className="design-preview">
-      Figma design preview · Example places and prices. Live discovery is being worked on for Sprint
-      2.
-    </p>
-  );
-}
-export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props) {
-  const [query, setQuery] = useState(initialQuery),
-    [region, setRegion] = useState('All Regions');
-  const list = designPlaces.filter(
-    (p) =>
-      (region === 'All Regions' || p.region === region) &&
-      `${p.title} ${p.category} ${p.region}`.toLowerCase().includes(query.toLowerCase()),
-  );
+export function Destinations({ onDetails, onExplore, onExpired, initialQuery = '' }: Props) {
+  const [query, setQuery] = useState(initialQuery);
+  const [region, setRegion] = useState('All Regions');
+  const [regions, setRegions] = useState<string[]>([]);
+  const [items, setItems] = useState<CatalogPlace[]>([]);
+  const [total, setTotal] = useState(0);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void api<{ items?: unknown[] }>('/v1/discovery/regions', { signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        const next = Array.isArray(data?.items)
+          ? data.items.filter((entry): entry is string => typeof entry === 'string')
+          : [];
+        setRegions(next);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiFailure && error.status === 401) onExpired?.();
+      });
+    return () => controller.abort();
+  }, [onExpired, retryCount]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setStatus('loading');
+    const params = new URLSearchParams({ page: '1', pageSize: '24' });
+    const trimmed = query.trim();
+    if (trimmed) params.set('q', trimmed);
+    if (region !== 'All Regions') params.set('region', region);
+    void api<{ items?: unknown[]; total?: number }>(`/v1/discovery/records?${params}`, {
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        const next = Array.isArray(data?.items) ? data.items.filter(isCatalogPlace) : [];
+        setItems(next);
+        setTotal(typeof data?.total === 'number' ? data.total : next.length);
+        setStatus('ready');
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiFailure && error.status === 401) {
+          onExpired?.();
+          return;
+        }
+        setStatus('error');
+      });
+    return () => controller.abort();
+  }, [query, region, onExpired, retryCount]);
+
+  const filterRegions = ['All Regions', ...regions];
   return (
     <main className="planner-page destinations-page">
       <div className="planner-page-heading">
         <div>
           <h1>Curated Vietnam Destinations</h1>
-          <p>Explore handpicked regions, landmarks and local hidden gems ready for your map.</p>
+          <p>Explore verified places, local food and stays ready for your trip map.</p>
         </div>
         <label className="destination-search">
           <img src={searchIcon} alt="" />
@@ -72,41 +133,64 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
         </label>
       </div>
       <div className="destination-filters">
-        {['All Regions', 'Central Coast', 'Northern Bay', 'Heritage Towns', 'Highlands'].map(
-          (name) => (
-            <button
-              key={name}
-              className={region === name ? 'selected' : ''}
-              aria-pressed={region === name}
-              onClick={() => setRegion(name)}
-            >
-              {name}
-            </button>
-          ),
-        )}
-        <span>Showing {list.length} curated destinations</span>
+        {filterRegions.map((name) => (
+          <button
+            key={name}
+            type="button"
+            className={region === name ? 'selected' : ''}
+            aria-pressed={region === name}
+            onClick={() => setRegion(name)}
+          >
+            {name}
+          </button>
+        ))}
+        <span>
+          {status === 'loading'
+            ? 'Loading destinations…'
+            : total > items.length
+              ? `Showing ${items.length} of ${total} destinations`
+              : `Showing ${items.length} destinations`}
+        </span>
       </div>
+      {status === 'error' && (
+        <div className="planner-error" role="alert">
+          Could not load catalog destinations.
+          <button
+            type="button"
+            className="planner-secondary"
+            onClick={() => setRetryCount((n) => n + 1)}
+          >
+            Try again
+          </button>
+        </div>
+      )}
       <div className="destination-grid">
-        {list.map((place) => (
+        {items.map((place, index) => (
           <article key={place.id} className="destination-card">
             <div className="destination-cover">
-              <img src={place.photo} alt="" />
-              <span>{place.category}</span>
+              <img src={catalogPlacePhoto(place, index)} alt="" />
+              <span>{catalogKindLabel(place.kind)}</span>
             </div>
             <div className="destination-copy">
               <div>
-                <h2>{place.title}</h2>
+                <h2>{place.name}</h2>
                 <span className="destination-rating">
-                  <img src={ratingStar} alt="" /> {place.rating}
+                  <img src={ratingStar} alt="" /> {catalogRatingLabel(place.rating)}
                 </span>
               </div>
-              <p>{place.description}</p>
+              <p>
+                {place.address} · {place.region}
+              </p>
               <div>
-                <small>{place.price}</small>
-                <button className="planner-secondary" onClick={() => onDetails(place)}>
+                <small>{catalogPriceLabel(place.indicativePrice)}</small>
+                <button
+                  type="button"
+                  className="planner-secondary"
+                  onClick={() => onDetails(place)}
+                >
                   Details
                 </button>
-                <button className="planner-primary" onClick={onExplore}>
+                <button type="button" className="planner-primary" onClick={onExplore}>
                   Explore Map
                 </button>
               </div>
@@ -114,10 +198,11 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
           </article>
         ))}
       </div>
-      {!list.length && (
+      {status === 'ready' && !items.length && (
         <div className="planner-empty">
           <h2>No destinations match</h2>
           <button
+            type="button"
             className="planner-outline"
             onClick={() => {
               setQuery('');
@@ -128,7 +213,6 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
           </button>
         </div>
       )}
-      <DesignPreview />
     </main>
   );
 }
@@ -307,110 +391,275 @@ export function Explore({
   );
 }
 export function PlaceDetail({
-  place,
+  placeId,
+  initialPlace,
   onExplore,
   onAdd,
   onDetails,
+  onExpired,
 }: {
-  place: DesignPlace;
-  onDetails: (place: DesignPlace) => void;
+  placeId: string;
+  initialPlace?: CatalogPlace | null;
+  onDetails: (place: CatalogPlace) => void;
   onExplore: () => void;
-  onAdd: (place: DesignPlace) => void;
+  onAdd: (place: CatalogPlace) => void;
+  onExpired?: () => void;
 }) {
   const showFeature = useFeatureNotice();
+  const [place, setPlace] = useState<CatalogPlace | null>(initialPlace ?? null);
+  const [detailState, setDetailState] = useState<'loading' | 'ready' | 'error'>(
+    initialPlace ? 'ready' : 'loading',
+  );
+  const [contacts, setContacts] = useState<CatalogContacts | null>(null);
+  const [contactsState, setContactsState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [nearby, setNearby] = useState<CatalogPlace[]>([]);
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    setPlace(initialPlace && initialPlace.id === placeId ? initialPlace : null);
+    setDetailState(initialPlace && initialPlace.id === placeId ? 'ready' : 'loading');
+    setContacts(null);
+    setContactsState('loading');
+  }, [placeId, initialPlace]);
+
+  useEffect(() => {
+    if (!placeId) {
+      setDetailState('error');
+      setContactsState('error');
+      return;
+    }
+    const controller = new AbortController();
+    const encoded = encodeURIComponent(placeId);
+
+    void api<unknown>(`/v1/discovery/${encoded}`, { signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        if (isCatalogPlace(data)) {
+          setPlace(data);
+          setDetailState('ready');
+        } else {
+          setDetailState((prev) => (prev === 'ready' ? 'ready' : 'error'));
+        }
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiFailure && error.status === 401) {
+          onExpired?.();
+          return;
+        }
+        setDetailState((prev) => (prev === 'ready' ? 'ready' : 'error'));
+      });
+
+    void api<CatalogContacts>(`/v1/discovery/${encoded}/contacts`, { signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setContacts({
+          recordId: typeof data?.recordId === 'string' ? data.recordId : placeId,
+          website: safeWebsiteHref(data?.website),
+          phone: safePhoneHref(data?.phone),
+          evidence: Array.isArray(data?.evidence) ? data.evidence : [],
+        });
+        setContactsState('ready');
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiFailure && error.status === 401) {
+          onExpired?.();
+          return;
+        }
+        setContactsState('error');
+      });
+
+    void api<{ items?: unknown[] }>('/v1/discovery/records?page=1&pageSize=4', {
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        const list = Array.isArray(data?.items)
+          ? data.items.filter(isCatalogPlace).filter((item) => item.id !== placeId)
+          : [];
+        setNearby(list.slice(0, 3));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setNearby([]);
+      });
+
+    return () => controller.abort();
+  }, [placeId, onExpired, retryCount]);
+
+  const verifiedWebsite = contacts ? safeWebsiteHref(contacts.website) : null;
+  const verifiedPhone = contacts ? safePhoneHref(contacts.phone) : null;
+  const evidence = contacts?.evidence?.length ? contacts.evidence : (place?.evidence ?? []);
+
   return (
     <main className="planner-page place-detail-page">
       <div className="place-detail-toolbar">
-        <button className="planner-back" onClick={onExplore}>
-          ← Back to Explore Map · Da Nang, Vietnam
+        <button type="button" className="planner-back" onClick={onExplore}>
+          ← Back to Explore Map{place ? ` · ${place.region}` : ''}
         </button>
         <div>
-          <button className="planner-secondary" onClick={() => showFeature('reviews')}>
-            Report Issue / Bug
-          </button>
-          <button className="planner-secondary" onClick={() => showFeature('saved')}>
+          <button
+            type="button"
+            className="planner-secondary"
+            onClick={() => showFeature('saved')}
+          >
             ♡ Save
           </button>
         </div>
       </div>
-      <div className="place-detail-grid">
-        <div>
-          <section className="place-banner">
-            <img src={place.photo} alt="" />
-            <div>
-              <h1>{place.subtitle}</h1>
-              <p>Vietnam · {place.category}</p>
-            </div>
-            <span>
-              <img src={ratingStar} alt="" /> {place.rating} · Example rating
-            </span>
-          </section>
-          <section className="planner-surface">
-            <h2>About this destination</h2>
-            <p>{place.description}</p>
-            <div className="place-facts">
-              {[
-                ['Opening Hours', 'See verified venue details'],
-                ['Visit type', place.category],
-                ['Admission', place.price],
-                ['Suggested Stay', place.duration],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <small>{label}</small>
-                  <span>{value}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-          <section className="planner-surface">
-            <h2>Traveler Reviews</h2>
-            <p>Reviews and review summaries are being worked on for Sprint 3.</p>
-            <button className="planner-outline" onClick={() => showFeature('reviews')}>
-              View Reviews
-            </button>
-          </section>
-          <DesignPreview />
+      {detailState === 'loading' && !place ? (
+        <div className="planner-surface" role="status">
+          Loading place details…
         </div>
-        <aside>
-          <section className="planner-surface">
-            <h2>Official Venue Contact</h2>
-            <div className="place-contact">
-              <button className="planner-outline" onClick={() => showFeature('contact')}>
-                Visit Website ↗
+      ) : !place ? (
+        <div className="planner-empty">
+          <h2>Place unavailable</h2>
+          <p>This destination could not be loaded or is no longer available.</p>
+          <button
+            type="button"
+            className="planner-outline"
+            onClick={() => setRetryCount((n) => n + 1)}
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <div className="place-detail-grid">
+          <div>
+            <section className="place-banner">
+              <img src={catalogPlacePhoto(place)} alt="" />
+              <div>
+                <h1>{place.name}</h1>
+                <p>
+                  {place.region} · {catalogKindLabel(place.kind)}
+                </p>
+              </div>
+              <span>
+                <img src={ratingStar} alt="" /> {catalogRatingLabel(place.rating)}
+              </span>
+            </section>
+            <section className="planner-surface">
+              <h2>About this destination</h2>
+              <p>{place.address}</p>
+              <div className="place-facts">
+                {[
+                  ['Category', catalogKindLabel(place.kind)],
+                  ['Region', place.region],
+                  ['Indicative price', catalogPriceLabel(place.indicativePrice)],
+                  ['Source updated', catalogSourceDate(place.updatedAt)],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <small>{label}</small>
+                    <span>{value}</span>
+                  </div>
+                ))}
+              </div>
+              {evidence.length > 0 && (
+                <div className="place-evidence">
+                  <small>Verified source</small>
+                  {evidence.map((source) => {
+                    const href = safeWebsiteHref(source.url);
+                    if (!href) return null;
+                    return (
+                      <a
+                        key={source.sourceId}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {source.sourceId.startsWith('curated:')
+                          ? 'Official catalog source ↗'
+                          : source.sourceId.startsWith('provider:')
+                            ? 'Provider listing source ↗'
+                            : 'Catalog source ↗'}
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+            <section className="planner-surface">
+              <h2>Traveler Reviews</h2>
+              <CatalogReviews recordId={place.id} recordName={place.name} />
+            </section>
+          </div>
+          <aside>
+            <section className="planner-surface" aria-label="Official Venue Contact">
+              <h2>Official Venue Contact</h2>
+              {contactsState === 'loading' ? (
+                <p role="status">Loading verified contact details…</p>
+              ) : contactsState === 'error' ? (
+                <div>
+                  <p role="alert">Could not load verified contact details.</p>
+                  <button
+                    type="button"
+                    className="planner-outline"
+                    onClick={() => setRetryCount((n) => n + 1)}
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {(verifiedWebsite || verifiedPhone) && (
+                    <div className="place-contact">
+                      {verifiedWebsite && (
+                        <a
+                          className="planner-outline place-contact-link"
+                          href={verifiedWebsite}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Visit Website ↗
+                        </a>
+                      )}
+                      {verifiedPhone && (
+                        <a
+                          className="planner-secondary place-contact-link"
+                          href={`tel:${verifiedPhone}`}
+                        >
+                          Call Venue · {verifiedPhone}
+                        </a>
+                      )}
+                    </div>
+                  )}
+                  {!verifiedWebsite && (
+                    <p className="place-contact-empty">No verified website available.</p>
+                  )}
+                  {!verifiedPhone && (
+                    <p className="place-contact-empty">No verified phone number available.</p>
+                  )}
+                </>
+              )}
+            </section>
+            <section className="planner-surface">
+              <h2>Add to Your Trip</h2>
+              <p>Choose a saved trip, then confirm its activity details.</p>
+              <button type="button" className="planner-primary" onClick={() => onAdd(place)}>
+                + Add to Day 1 Itinerary
               </button>
-              <button className="planner-secondary" onClick={() => showFeature('contact')}>
-                Call Venue
-              </button>
-            </div>
-            <small>Verified contact details will be available with live discovery.</small>
-          </section>
-          <section className="planner-surface">
-            <h2>Add to Your Trip</h2>
-            <p>Choose a saved trip, then confirm its activity details.</p>
-            <label>
-              Suggested Stay
-              <input readOnly value={place.duration} />
-            </label>
-            <button className="planner-primary" onClick={() => onAdd(place)}>
-              + Add to Day 1 Itinerary
-            </button>
-          </section>
-          <section className="planner-surface">
-            <h2>Near You on Your Map</h2>
-            {designPlaces
-              .filter((p) => p.id !== place.id)
-              .slice(0, 3)
-              .map((p) => (
-                <button className="place-nearby" key={p.id} onClick={() => onDetails(p)}>
-                  <span>{p.subtitle}</span>
-                  <small>
-                    <img src={ratingStar} alt="" /> {p.rating}
-                  </small>
-                </button>
-              ))}
-          </section>
-        </aside>
-      </div>
+            </section>
+            {nearby.length > 0 && (
+              <section className="planner-surface">
+                <h2>More in Catalog</h2>
+                {nearby.map((p) => (
+                  <button
+                    type="button"
+                    className="place-nearby"
+                    key={p.id}
+                    onClick={() => onDetails(p)}
+                  >
+                    <span>{p.name}</span>
+                    <small>
+                      <img src={ratingStar} alt="" /> {catalogRatingLabel(p.rating)}
+                    </small>
+                  </button>
+                ))}
+              </section>
+            )}
+          </aside>
+        </div>
+      )}
     </main>
   );
 }

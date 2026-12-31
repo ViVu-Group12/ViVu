@@ -389,7 +389,7 @@
           "rating": {
             "type": "number",
             "nullable": true,
-            "description": "Unknown for these records; no inferred stars."
+            "description": "Eligible published public review average rating; null when unrated."
           },
           "websiteUrl": {
             "type": "string",

@@ -582,7 +582,32 @@ databaseDescribe('Source-backed discovery HTTP (PostgreSQL)', () => {
     const fineArts = await (await get('/c33a0000-0000-4000-8000-000000000002')).json();
     expect(fineArts.updatedAt).toBe('2026-01-21T17:00:00.000Z');
     expect(fineArts.evidence[0].sourceId).toBe('curated:da-nang-fine-arts-museum');
+    expect(fineArts.rating).toBeNull();
     expect(deterministicUuid('check')).toMatch(/^[0-9a-f-]{36}$/);
+
+    // Eligible PUBLISHED reviews populate rating on list and detail; non-PUBLISHED reviews are excluded
+    const authorId = (
+      await fixture.pool.query(
+        `insert into users(email,display_name,password_hash,email_verified_at,auth_method)
+         values('catalog-rater@example.com','Catalog Rater','hash',now(),'password') returning id`,
+      )
+    ).rows[0].id;
+    await fixture.pool.query(
+      `insert into reviews(discovery_record_id,author_user_id,rating,content,publication_state)
+       values
+         ('c33a0000-0000-4000-8000-000000000002',$1,4,'Nice gallery','PUBLISHED'),
+         ('c33a0000-0000-4000-8000-000000000002',$1,5,'Great exhibits','PUBLISHED'),
+         ('c33a0000-0000-4000-8000-000000000002',$1,1,'Hidden review','HIDDEN')`,
+      [authorId],
+    );
+    const ratedDetail = await (await get('/c33a0000-0000-4000-8000-000000000002')).json();
+    expect(ratedDetail.rating).toBe(4.5);
+    const ratedList = await (await get('/records?pageSize=20')).json();
+    expect(
+      ratedList.items.find(
+        (item: { id: string }) => item.id === 'c33a0000-0000-4000-8000-000000000002',
+      )?.rating,
+    ).toBe(4.5);
   });
 
   it('upgrades cleanly from the three main migrations to 0003_discovery_catalog while preserving existing users', async () => {

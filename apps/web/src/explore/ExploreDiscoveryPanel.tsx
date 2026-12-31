@@ -31,6 +31,7 @@ export type CatalogPlace = {
   updatedAt: string | null;
   websiteUrl: string | null;
   phone: string | null;
+  photoUrls?: readonly string[];
   evidence: { sourceId: string; url: string; observedAt: string | null }[];
 };
 

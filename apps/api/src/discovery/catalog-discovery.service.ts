@@ -29,6 +29,7 @@ type Row = {
   service_listing_id?: string | null;
   menu_items?: unknown;
   photo_urls?: string[] | null;
+  average_rating?: number | string | null;
 };
 
 const RESOLVED_CATALOG_CTE = `
@@ -74,7 +75,8 @@ with resolved_catalog as (
     (sl.id is not null and pp.id is not null) as provider_override,
     sl.id as service_listing_id,
     sl.menu_items as menu_items,
-    sl.photo_urls as photo_urls
+    sl.photo_urls as photo_urls,
+    rv.average_rating as average_rating
   from discovery_records dr
   left join service_listings sl
     on sl.discovery_record_id = dr.id
@@ -83,6 +85,14 @@ with resolved_catalog as (
   left join provider_profiles pp
     on pp.id = sl.provider_profile_id
    and pp.status = 'APPROVED'
+  left join (
+    select
+      discovery_record_id,
+      round(avg(rating)::numeric, 2)::double precision as average_rating
+    from reviews
+    where publication_state = 'PUBLISHED'
+    group by discovery_record_id
+  ) rv on rv.discovery_record_id = dr.id::text
   where dr.eligible = true
     and (
       dr.provider_id not like 'provider:%'
@@ -129,7 +139,10 @@ function record(row: Row) {
     lng: row.lng,
     categories: row.categories,
     indicativePrice: row.indicative_price === null ? null : String(row.indicative_price),
-    rating: null,
+    rating:
+      row.average_rating === null || row.average_rating === undefined
+        ? null
+        : Number(row.average_rating),
     ingredientKnowledge: 'UNKNOWN',
     crossContactKnowledge: 'UNKNOWN',
     knownIngredients: [],

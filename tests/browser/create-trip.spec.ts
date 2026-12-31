@@ -372,20 +372,35 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   await page.getByRole('button', { name: 'Destinations', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
   await expect(page.locator('.destination-card')).toHaveCount(6);
+  await expect(page.getByText(/Figma design preview/i)).toHaveCount(0);
   await page.screenshot({ path: 'test-results/buttons-destinations.png', fullPage: true });
-  await page.getByRole('button', { name: 'Highlands', exact: true }).click();
+  await page.getByRole('button', { name: 'Hội An', exact: true }).click();
   await expect(page.locator('.destination-card')).toHaveCount(1);
   await page.getByRole('button', { name: 'Details', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Ba Na Hills', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Phố cổ Hội An', exact: true })).toBeVisible();
+  await expect(page.getByText('No verified website available.')).toBeVisible();
+  await expect(page.getByText('No verified phone number available.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Report Issue / Bug' })).toHaveCount(0);
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
-  await page.getByRole('button', { name: 'Details', exact: true }).first().click();
-  await expect(page.getByRole('button', { name: '+ Write a Review', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'View Reviews', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Sprint 3');
-  await expect(page.getByRole('dialog')).toContainText('This feature is being worked on');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'View Reviews', exact: true })).toBeFocused();
+  const chamCard = page.locator('.destination-card', {
+    hasText: 'Bảo tàng Điêu khắc Chăm Đà Nẵng',
+  });
+  await chamCard.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Bảo tàng Điêu khắc Chăm Đà Nẵng', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Visit Website ↗' })).toHaveAttribute(
+    'href',
+    'http://chammuseum.vn/en',
+  );
+  await expect(page.getByRole('link', { name: /Call Venue/ })).toHaveAttribute(
+    'href',
+    'tel:+842363572935',
+  );
+  await expect(page.getByRole('button', { name: 'Report Issue / Bug' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'View Reviews', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/buttons-place-detail.png', fullPage: true });
   await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Account & Travel Preferences' })).toBeVisible();
@@ -414,6 +429,8 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   await page.getByRole('button', { name: 'Got it' }).click();
   await page.getByRole('button', { name: 'ViVu', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Discover the world, your way.' })).toBeVisible();
+  await expect(page.locator('.home-feature-card')).toHaveCount(3);
+  await expect(page.getByText(/Design example/i)).toHaveCount(0);
   await page.screenshot({ path: 'test-results/buttons-home.png', fullPage: true });
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
