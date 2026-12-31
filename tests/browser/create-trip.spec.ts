@@ -1,8 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID, createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { Pool } from 'pg';
+
+const requireCjs = createRequire(resolve(process.cwd(), 'package.json'));
+const { importRecords } = requireCjs('./apps/api/scripts/discovery-source.cjs');
+const catalogPlaces = requireCjs('./apps/api/scripts/catalog-places.json');
 
 const headers = {
   Origin: 'http://127.0.0.1:5174',
@@ -368,6 +373,14 @@ test('My Trips includes saved trips beyond the first API page', async ({ page })
 test('Figma navigation opens destinations, details, profile and future-feature messages', async ({
   page,
 }) => {
+  const url = process.env.BROWSER_DATABASE_URL!;
+  const pool = new Pool({ connectionString: url });
+  try {
+    await pool.query('delete from discovery_records');
+    await importRecords(pool, catalogPlaces);
+  } finally {
+    await pool.end();
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('button', { name: 'Destinations', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
