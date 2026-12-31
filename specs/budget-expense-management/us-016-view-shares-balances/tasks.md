@@ -10,6 +10,8 @@ See [acceptance evidence](../acceptance-evidence.md).
 
 ## Story Tasks
 
+The checks below passed locally for [#97](https://github.com/ViVu-Group12/ViVu/issues/97). The #54 results apply to the original permissions.
+
 - [x] T012 [US016] Implement server behavior and resource authorization for FR20–FR22.
 - [x] T013 [US016] Implement UI loading, empty, success and error paths for see accurate shares and balances.
 - [x] T014 [US016] Verify all US016-AC scenarios and record build, actual result and evidence.
