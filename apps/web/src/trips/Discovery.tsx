@@ -498,11 +498,7 @@ export function PlaceDetail({
           ← Back to Explore Map{place ? ` · ${place.region}` : ''}
         </button>
         <div>
-          <button
-            type="button"
-            className="planner-secondary"
-            onClick={() => showFeature('saved')}
-          >
+          <button type="button" className="planner-secondary" onClick={() => showFeature('saved')}>
             ♡ Save
           </button>
         </div>
