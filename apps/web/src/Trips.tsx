@@ -153,9 +153,12 @@ function TripsContent({
       setBusy(false);
     }
   }, [request]);
+  const inItinerary = Boolean(selectedTrip);
+  const initialLoad = useRef(true);
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (initialLoad.current || !inItinerary) void load();
+    initialLoad.current = false;
+  }, [load, inItinerary]);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (mutationPending.current || busy || loadingEdit || (editing && editStatus === 'stale'))
@@ -382,7 +385,6 @@ function TripsContent({
           setPage('trips');
           setCreating(false);
           setActivitySuggestion(undefined);
-          void load();
         }}
       />
     );
@@ -531,6 +533,7 @@ function TripsContent({
             trips={trips}
             draft={draft}
             editing={!!editing}
+            budget={editing?.budget}
             onRefreshTrip={
               editing && editStatus === 'stale' ? () => void edit(editing, true) : undefined
             }
