@@ -10,4 +10,4 @@ Acceptance evidence: [Application test results](../acceptance-evidence.md)
 
 ## Issue #89 (US018-AC09)
 
-Verify Hoi An read and optional submission controls, missing and ambiguous matches, failed requests and a destination change during loading in DestinationReviews.spec.tsx and create-trip.spec.ts.
+Verify Hoi An read and optional submission controls, missing and ambiguous matches, failed requests and a destination change during loading in DestinationReviews.spec.tsx and create-trip.spec.ts. Verify 401 handling and use a seeded PostgreSQL record for the Hoi An journey.

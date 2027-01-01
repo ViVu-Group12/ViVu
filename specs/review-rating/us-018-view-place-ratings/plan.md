@@ -19,4 +19,4 @@ Implement US018-AC06 through US018-AC08 under BR43-BR45 and the [Admin contract]
 
 ## Issue #89 (US018-AC09)
 
-Look up the destination by its local catalog name and region on demand. Reuse CatalogReviews for the returned UUID. Reset the lookup when switching destinations and offer retry on errors.
+Look up the destination by its local catalog name and region on demand. Reuse CatalogReviews for the returned UUID. Reset the lookup when switching destinations and offer retry on recoverable errors. Forward 401 responses to the session handler for the active destination, including review submission and summary requests. Exercise the shared catalog importer in the isolated browser database.

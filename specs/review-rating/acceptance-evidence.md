@@ -50,6 +50,13 @@ The PostgreSQL 18 run used disposable databases. Both `apps/api/test/reviews.spe
 - `npm run test:e2e` passed 40 browser tests. Two pre-existing discovery cases marked `fixme` were skipped. In a separate run with those markers disabled in a temporary copy, anonymous API denial passed. The other case expected HTTP 404 for `/discover` and received 200. The active guest-access test confirmed the login screen appeared and no guest link was shown.
 
 
+## PR #92 follow-up (1 January 2027)
+
+US018-AC09 passed on Windows with Node 22.22.3 and PostgreSQL 18.6, using the local changes on top of `57e8895` and `origin/main` at `61d32cd`.
+
+- The destination, review and summary Vitest suites passed 29 tests. The active lookup, list, summary and submission each invoked the session-expiry handler on HTTP 401. The lookup tests also cover cancellation, retry and unsafe matches.
+- Chromium passed the seeded Hoi An and navigation cases in `tests/browser/create-trip.spec.ts`. The shared importer loaded `curated:hoi-an-old-town` into the isolated browser database. The real review endpoint returned HTTP 200 for its UUID and the UI showed zero public reviews. Revoking the session before submission produced HTTP 401 and the sign-in screen. No catalog or review requests were intercepted in this journey.
+
 ## Issue #89 regression (30 December 2026)
 
 Windows, Node 22.22.3, local PostgreSQL 18.6. Source build SHA-256: `f766fa8746c5810127a26d99bcb34637b606fc25904a2c25ffb279c33833ccb9`.
