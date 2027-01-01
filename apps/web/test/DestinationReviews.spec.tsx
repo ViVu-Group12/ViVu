@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { PlaceDetail } from '../src/trips/Discovery';
 import { designPlaces } from '../src/trips/destinations';
@@ -9,8 +9,16 @@ const record = {
   kind: 'DESTINATION',
   id: 'c33a0000-0000-4000-8000-000000000003',
 };
-function details(place = hoiAn, onExplore = vi.fn()) {
-  return <PlaceDetail place={place} onExplore={onExplore} onAdd={vi.fn()} onDetails={vi.fn()} />;
+function details(place = hoiAn, onExplore = vi.fn(), onExpired = vi.fn()) {
+  return (
+    <PlaceDetail
+      onExpired={onExpired}
+      place={place}
+      onExplore={onExplore}
+      onAdd={vi.fn()}
+      onDetails={vi.fn()}
+    />
+  );
 }
 function openReviews() {
   fireEvent.click(screen.getByRole('button', { name: 'View Reviews' }));
@@ -38,6 +46,33 @@ it('US018-AC09 retries a failed lookup and opens live reviews by UUID on demand'
   expect(request.mock.calls[2][0]).toBe(`/api/discovery/${record.id}/reviews`);
   expect(screen.getByRole('button', { name: /Write a review/ })).toBeVisible();
 });
+
+it.each(['lookup', 'reviews', 'summary', 'submit'])(
+  'expires the session on a 401 during %s',
+  async (stage) => {
+    const expired = vi.fn();
+    const request = vi.fn();
+    if (stage !== 'lookup')
+      request.mockResolvedValueOnce(Response.json({ items: [record], total: 1 }));
+    if (stage === 'summary' || stage === 'submit')
+      request.mockResolvedValueOnce(Response.json({ reviews: [], averageRating: null, count: 0 }));
+    request.mockResolvedValueOnce(Response.json({}, { status: 401 }));
+    vi.stubGlobal('fetch', request);
+    render(details(hoiAn, vi.fn(), expired));
+    openReviews();
+    if (stage === 'summary')
+      fireEvent.click(await screen.findByRole('button', { name: 'Get review summary' }));
+    if (stage === 'submit') {
+      fireEvent.click(await screen.findByRole('button', { name: /Write a review/ }));
+      fireEvent.change(screen.getByLabelText('Your experience'), {
+        target: { value: 'The old town was beautiful.' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Submit review' }));
+    }
+    await waitFor(() => expect(expired).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('alert')).toBeNull();
+  },
+);
 
 it.each([
   { items: [], total: 0 },

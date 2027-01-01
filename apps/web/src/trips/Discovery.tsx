@@ -136,6 +136,7 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
   );
 }
 export function Explore({
+  onExpired,
   onItinerary,
   tripTitle = 'Explore Vietnam',
   tripDestination = 'Vietnam',
@@ -150,6 +151,7 @@ export function Explore({
   discoveryAnchor = '',
   onUseDiscoveryArea,
 }: Props & {
+  onExpired?: () => void;
   discoveryAnchor?: string;
   onUseDiscoveryArea?: (area: string) => void;
 }) {
@@ -235,6 +237,7 @@ export function Explore({
       />
       {catalogOpened && (
         <ExploreDiscoveryPanel
+          onExpired={onExpired}
           hidden={!expanded}
           header={header}
           initialQuery={initialQuery}
@@ -313,9 +316,11 @@ export function Explore({
   );
 }
 function DestinationReviews({
+  onExpired,
   catalog,
   onExplore,
 }: {
+  onExpired?: () => void;
   catalog: DesignPlace['catalog'];
   onExplore: (query: string) => void;
 }) {
@@ -327,6 +332,7 @@ function DestinationReviews({
   });
   const [result, retry] = useCatalogData<{ items: CatalogPlace[]; total: number }>(
     open ? '/v1/discovery/records?' + params : null,
+    onExpired,
   );
   if (!open) {
     return (
@@ -362,15 +368,19 @@ function DestinationReviews({
       </>
     );
   }
-  return <CatalogReviews recordId={matches[0].id} recordName={matches[0].name} />;
+  return (
+    <CatalogReviews onExpired={onExpired} recordId={matches[0].id} recordName={matches[0].name} />
+  );
 }
 
 export function PlaceDetail({
+  onExpired,
   place,
   onExplore,
   onAdd,
   onDetails,
 }: {
+  onExpired?: () => void;
   place: DesignPlace;
   onDetails: (place: DesignPlace) => void;
   onExplore: (query?: string) => void;
@@ -420,7 +430,12 @@ export function PlaceDetail({
           </section>
           <section className="planner-surface">
             <h2>Traveler Reviews</h2>
-            <DestinationReviews key={place.id} catalog={place.catalog} onExplore={onExplore} />
+            <DestinationReviews
+              onExpired={onExpired}
+              key={place.id}
+              catalog={place.catalog}
+              onExplore={onExplore}
+            />
           </section>
           <DesignPreview />
         </div>

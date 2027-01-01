@@ -439,6 +439,7 @@ function TripsContent({
         />
       ) : page === 'explore' ? (
         <Explore
+          onExpired={onExpired}
           onDetails={details}
           onExplore={explore}
           onItinerary={showItinerary}
@@ -466,6 +467,7 @@ function TripsContent({
         />
       ) : page === 'place' ? (
         <PlaceDetail
+          onExpired={onExpired}
           place={place}
           onExplore={(search) => {
             explore();

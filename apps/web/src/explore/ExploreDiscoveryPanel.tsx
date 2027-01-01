@@ -72,6 +72,7 @@ function toggle<T>(items: T[], item: T) {
 const emptyRecords: CatalogPlace[] = [];
 
 type Props = {
+  onExpired?: () => void;
   header: ReactNode;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -90,6 +91,7 @@ type Props = {
 };
 
 export function ExploreDiscoveryPanel({
+  onExpired,
   header,
   selectedId,
   onSelect,
@@ -136,6 +138,7 @@ export function ExploreDiscoveryPanel({
   const detailsButton = useRef<HTMLButtonElement | null>(null);
   const [regions, retryRegions] = useCatalogData<{ items: string[] }>(
     hidden ? null : endpoint + '/regions',
+    onExpired,
   );
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (query) params.set('q', query);
@@ -145,6 +148,7 @@ export function ExploreDiscoveryPanel({
   if (price) params.set('priceLimit', price);
   const [results, retryResults] = useCatalogData<{ items: CatalogPlace[]; total: number }>(
     hidden || activeSource !== 'catalog' ? null : endpoint + '/records?' + params,
+    onExpired,
   );
   const examples = useMemo(() => {
     if (activeSource !== 'catalog' || excluded.length || price || page !== 1) return [];
@@ -749,6 +753,7 @@ export function ExploreDiscoveryPanel({
         )}
         {selectedId && !selectedExample && (
           <CatalogDetails
+            onExpired={onExpired}
             key={selectedId}
             id={selectedId}
             onBack={() => onSelect(null)}
@@ -762,18 +767,23 @@ export function ExploreDiscoveryPanel({
 }
 
 function CatalogDetails({
+  onExpired,
   id,
   onBack,
   language,
   heading,
 }: {
+  onExpired?: () => void;
   id: string;
   onBack: () => void;
   language: number;
   heading: React.RefObject<HTMLHeadingElement>;
 }) {
   const tx = (en: string, vi: string) => (language ? vi : en);
-  const [result, retry] = useCatalogData<CatalogPlace>(endpoint + '/' + encodeURIComponent(id));
+  const [result, retry] = useCatalogData<CatalogPlace>(
+    endpoint + '/' + encodeURIComponent(id),
+    onExpired,
+  );
   const place = result.state === 'ready' ? result.data : null;
   useEffect(() => {
     heading.current?.focus();
@@ -842,7 +852,7 @@ function CatalogDetails({
             </p>
           </div>
           <PlaceContact language={language} website={place.websiteUrl} phone={place.phone} />
-          <CatalogReviews recordId={place.id} recordName={place.name} />
+          <CatalogReviews onExpired={onExpired} recordId={place.id} recordName={place.name} />
           <div className="explore-detail-section">
             <h3>{tx('Source', 'Nguồn')}</h3>
             {place.evidence.map((source) => (
