@@ -14,6 +14,7 @@ type Props = {
   user?: User;
   backTo: 'trips' | 'trip';
   onBack: () => void;
+  onBackToTrips: () => void;
   onOpenMap: (tripId: string) => void;
   onSelectTrip: (trip: PlannerTrip) => void;
   onTripUpdated: () => Promise<void> | void;
@@ -27,6 +28,7 @@ export function TripGroupPage({
   user,
   backTo,
   onBack,
+  onBackToTrips,
   onOpenMap,
   onSelectTrip,
   onTripUpdated,
@@ -104,7 +106,7 @@ export function TripGroupPage({
         <div className="group-error-card" role="alert">
           <h1>Travel group unavailable</h1>
           <p>{tripError || 'This trip could not be found or you do not have access to it.'}</p>
-          <button type="button" className="planner-primary" onClick={onBack}>
+          <button type="button" className="planner-primary" onClick={onBackToTrips}>
             Back to My Trips
           </button>
         </div>

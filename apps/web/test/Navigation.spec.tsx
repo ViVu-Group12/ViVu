@@ -136,13 +136,30 @@ describe('Figma traveler button interactions', () => {
     fireEvent.click(hotel);
     expect(hotel).toHaveAttribute('aria-pressed', 'false');
   });
-  it('opens the live Group & Expenses workspace from the trip card and Edit Travel Group', async () => {
+  function mockGroupRequests() {
+    const guest = {
+      id: 'm-guest',
+      tripId: trip.id,
+      userId: 'guest',
+      role: 'VIEWER',
+      status: 'ACTIVE',
+      displayName: 'Minh',
+    };
     const requests = vi.fn(async (input: unknown, _options?: RequestInit) => {
       const url = String(input);
+      if (url.endsWith('/itinerary'))
+        return Response.json({
+          ...trip,
+          days: [{ id: 'day-1', date: trip.startDate, itineraryVersion: 0, activities: [] }],
+        });
+      if (url.endsWith('/members/m-guest') && _options?.method === 'PATCH') {
+        return Response.json({ ...guest, role: 'EDITOR' });
+      }
       if (url.endsWith(`/v1/trips/${trip.id}/members`)) {
         return new Response(
           JSON.stringify({
             items: [
+              guest,
               {
                 id: 'm-owner',
                 tripId: trip.id,
@@ -199,6 +216,114 @@ describe('Figma traveler button interactions', () => {
       return new Response(JSON.stringify({ items: [trip] }), { status: 200 });
     });
     vi.stubGlobal('fetch', requests);
+    return requests;
+  }
+
+  it('opens the group from browser history while creating a trip', async () => {
+    mockGroupRequests();
+    setup();
+    await create();
+    expect(screen.getByRole('heading', { name: 'Create Travel Group' })).toBeVisible();
+    history.pushState(null, '', '#group/' + trip.id);
+    fireEvent(window, new HashChangeEvent('hashchange'));
+    expect(
+      await screen.findByRole('heading', { name: /Da Nang escape · Group & Expenses/ }),
+    ).toBeVisible();
+  });
+
+  it('guards an activity draft on header entry and returns to the itinerary', async () => {
+    mockGroupRequests();
+    history.replaceState(null, '', '#trip/' + trip.id);
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: '+ Add Activity' }));
+    fireEvent.change(screen.getByLabelText('Activity name'), { target: { value: 'Museum' } });
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    const pill = screen.getByRole('button', { name: 'Da Nang escape · 3 Days' });
+    fireEvent.click(pill);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('Activity name')).toHaveValue('Museum');
+    expect(location.hash).toBe('#trip/' + trip.id);
+    confirm.mockReturnValue(true);
+    fireEvent.click(pill);
+    expect(location.hash).toBe('#group/' + trip.id);
+    fireEvent.click(await screen.findByRole('button', { name: '← Back to Itinerary' }));
+    expect(location.hash).toBe('#trip/' + trip.id);
+    expect(await screen.findByRole('button', { name: '+ Add Activity' })).toBeVisible();
+  });
+
+  it('returns to My Trips when a group opened from Itinerary becomes unavailable', async () => {
+    const requests = mockGroupRequests();
+    history.replaceState(null, '', '#trip/' + trip.id);
+    setup();
+    const pill = await screen.findByRole('button', { name: 'Da Nang escape · 3 Days' });
+    await screen.findByRole('button', { name: '+ Add Activity' });
+    requests.mockImplementation(async (input) =>
+      String(input).endsWith('/trips/' + trip.id)
+        ? Response.json({ message: 'No longer a member' }, { status: 404 })
+        : Response.json({ items: [] }),
+    );
+    fireEvent.click(pill);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('No longer a member');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Back to My Trips' }));
+    expect(location.hash).toBe('');
+    expect(await screen.findByRole('button', { name: '+ Plan New Trip' })).toBeVisible();
+  });
+
+  it.each([401, 404])('loads a group deep link and handles HTTP %i', async (status) => {
+    history.replaceState(null, '', '#group/' + trip.id);
+    const onExpired = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) =>
+        String(input).endsWith('/trips/' + trip.id)
+          ? Response.json({ message: 'Trip unavailable' }, { status })
+          : Response.json({ items: [] }),
+      ),
+    );
+    render(<Trips user={user} onExpired={onExpired} />);
+    expect(screen.getByText('Loading travel group…')).toBeVisible();
+    if (status === 401) {
+      await waitFor(() => expect(onExpired).toHaveBeenCalledTimes(1));
+    } else {
+      expect(await screen.findByRole('alert')).toHaveTextContent('Trip unavailable');
+      expect(onExpired).not.toHaveBeenCalled();
+    }
+  });
+
+  it('shows Editor access without invitation or permission controls', async () => {
+    const requests = mockGroupRequests();
+    requests.mockResolvedValueOnce(
+      Response.json({ items: [{ ...trip, ownerId: 'other', role: 'EDITOR' }] }),
+    );
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage Group' }));
+    expect(await screen.findByText('Editor access')).toBeVisible();
+    expect(screen.getByText(/You can still edit the itinerary/)).toBeVisible();
+    expect(await screen.findByText('Minh')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Create Code' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Role for Minh')).not.toBeInTheDocument();
+    expect(requests.mock.calls.some(([url]) => String(url).endsWith('/invitations'))).toBe(false);
+  });
+
+  it('reloads the expense panel after the Owner updates a member role', async () => {
+    const requests = mockGroupRequests();
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage Group' }));
+    const role = await screen.findByLabelText('Role for Minh');
+    await screen.findByText('No expenses recorded yet.');
+    const expenseReads = () =>
+      requests.mock.calls.filter(([url]) => String(url).includes('/expenses?')).length;
+    const before = expenseReads();
+    expect(before).toBeGreaterThan(0);
+    fireEvent.change(role, { target: { value: 'EDITOR' } });
+    expect(await screen.findByText('Updated member permissions to EDITOR.')).toBeVisible();
+    await waitFor(() => expect(expenseReads()).toBeGreaterThan(before));
+  });
+
+  it('opens the live Group & Expenses workspace from the trip card and Edit Travel Group', async () => {
+    mockGroupRequests();
     setup();
     await screen.findByRole('heading', { name: 'Da Nang escape' });
     fireEvent.click(screen.getByRole('button', { name: 'Manage Group' }));
@@ -221,8 +346,11 @@ describe('Figma traveler button interactions', () => {
     });
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
-    fireEvent.click(shortcut);
+    fireEvent.click(screen.getByRole('button', { name: 'Da Nang escape · 3 Days' }));
     expect(confirm).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('Group name', { exact: true })).toHaveValue('Unsaved title');
+    fireEvent.click(shortcut);
+    expect(confirm).toHaveBeenCalledTimes(2);
     expect(screen.getByLabelText('Group name', { exact: true })).toHaveValue('Unsaved title');
     confirm.mockReturnValue(true);
     fireEvent.click(shortcut);

@@ -77,6 +77,7 @@ function TripsContent({
     () => /^#(?:trip|explore|group)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? '',
   );
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<Trip | null>(null);
   const [selectedTrip, setSelectedTrip] = useState<string | null>(
     () => /^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null,
   );
@@ -103,6 +104,10 @@ function TripsContent({
       }
       setActivitySuggestion(undefined);
       setSelectedTrip(nextTrip);
+      if (nextGroup) {
+        setCreating(false);
+        setEditing(null);
+      }
       setGroupTripId(nextGroup);
       const nextActive = /^#(?:trip|explore|group)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
       if (nextActive) setActiveTripId(nextActive);
@@ -128,7 +133,6 @@ function TripsContent({
   const [trips, setTrips] = useState<Trip[]>([]),
     [joinedRoles, setJoinedRoles] = useState<Record<string, TripMemberRole>>({}),
     [draft, setDraft] = useState<Draft>(empty),
-    [editing, setEditing] = useState<Trip | null>(null),
     [busy, setBusy] = useState(true),
     [error, setError] = useState('');
   const [saving, setSaving] = useState(false),
@@ -441,6 +445,16 @@ function TripsContent({
   const editingHasUnsavedChanges =
     !!editing &&
     (Object.keys(empty) as (keyof Draft)[]).some((key) => draft[key] !== tripDetails(editing)[key]);
+  const openGroupFromPlanner = (trip: Trip) => {
+    if (
+      editingHasUnsavedChanges &&
+      !window.confirm(
+        'You have unsaved changes to this trip. Leave without saving to open Group & Expenses?',
+      )
+    )
+      return;
+    openGroup(trip, 'trips');
+  };
   return (
     <>
       <PlannerHeader
@@ -450,7 +464,7 @@ function TripsContent({
         onNavigate={navigate}
         activePage={page}
         onOpen={open}
-        onGroup={(trip) => openGroup(trip, 'trips')}
+        onGroup={openGroupFromPlanner}
         onLogout={onLogout}
         signingOut={signingOut}
       />
@@ -593,21 +607,7 @@ function TripsContent({
             }}
             onSubmit={(event) => void submit(event)}
             onCancel={back}
-            onOpenGroup={
-              editing
-                ? () => {
-                    if (
-                      editingHasUnsavedChanges &&
-                      !window.confirm(
-                        'You have unsaved changes to this trip. Leave without saving to open Group & Expenses?',
-                      )
-                    ) {
-                      return;
-                    }
-                    openGroup(editing, 'trips');
-                  }
-                : undefined
-            }
+            onOpenGroup={editing ? () => openGroupFromPlanner(editing) : undefined}
           />
         </main>
       ) : groupTripId ? (
@@ -617,6 +617,7 @@ function TripsContent({
           trips={mergedTrips}
           user={user}
           backTo={groupBackTo}
+          onBackToTrips={back}
           onBack={() => {
             if (groupBackTo === 'trip') {
               setGroupTripId(null);
