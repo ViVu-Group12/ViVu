@@ -158,24 +158,21 @@ test('US015 & US016 Owner sets/clears budget, records/edits/deletes shared expen
   await expect(panel.getByText('No expenses recorded yet.')).toBeVisible();
 });
 
-test('US015-AC04..07 Viewer records own expenses and needs Editor access to delete other payments', async ({
+test('US015-AC04..07 Viewer records payments and Editor and Owner confirm targeted deletions', async ({
   page,
+  browser,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const viewer = await registerAndLogin(page, 'Expense Viewer');
 
-  const ownerId = randomUUID();
+  const ownerPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const { id: ownerId } = await registerAndLogin(ownerPage, 'Shared Owner');
   const tripId = randomUUID();
   const mOwner = randomUUID();
   const mViewer = randomUUID();
   const expenseId = randomUUID();
   const pool = browserPool();
   try {
-    await pool.query('insert into users(id, email, display_name) values($1, $2, $3)', [
-      ownerId,
-      `${ownerId}@example.com`,
-      'Shared Owner',
-    ]);
     await pool.query(
       "insert into trips(id, owner_id, title, destination, start_date, end_date, timezone, budget_vnd) values($1, $2, 'Shared Budget Trip', 'Da Nang', '2099-12-01', '2099-12-02', 'Asia/Ho_Chi_Minh', 200000)",
       [tripId, ownerId],
@@ -246,6 +243,11 @@ test('US015-AC04..07 Viewer records own expenses and needs Editor access to dele
   await remove.click();
   await expect(remove).toHaveCount(0);
 
+  await panel.getByLabel('Description').fill('Viewer lunch');
+  await panel.getByLabel('Amount (VND)').fill('30000');
+  await panel.getByRole('button', { name: 'Add expense' }).click();
+  await expect(panel.getByText('Viewer lunch', { exact: true })).toBeVisible();
+
   const roles = browserPool();
   try {
     await roles.query("update trip_members set role='EDITOR' where trip_id=$1 and id=$2", [
@@ -260,17 +262,30 @@ test('US015-AC04..07 Viewer records own expenses and needs Editor access to dele
   const deleteOther = panel.getByRole('button', { name: 'Delete Shared seafood' });
   await expect(deleteOther).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Edit Shared seafood' })).toHaveCount(0);
-  let requests = 0;
+  const deleted: string[] = [];
   page.on('request', (request) => {
-    if (request.method() === 'DELETE' && request.url().endsWith('/expenses/' + expenseId))
-      requests++;
+    if (request.method() === 'DELETE') deleted.push(new URL(request.url()).pathname);
   });
   page.once('dialog', (d) => d.dismiss());
   await deleteOther.click();
-  expect(requests).toBe(0);
+  expect(deleted).toEqual([]);
   await expect(deleteOther).toBeVisible();
   page.once('dialog', (d) => d.accept());
   await deleteOther.click();
-  await expect(panel.getByText('No expenses recorded yet.')).toBeVisible();
-  expect(requests).toBe(1);
+  await expect(panel.getByText('Shared seafood', { exact: true })).toHaveCount(0);
+  await expect(panel.getByText('Viewer lunch', { exact: true })).toBeVisible();
+  expect(deleted).toEqual([`/api/v1/trips/${tripId}/expenses/${expenseId}`]);
+
+  await ownerPage.goto(`/#trip/${tripId}`);
+  await ownerPage.getByRole('button', { name: 'Expenses', exact: true }).click();
+  const ownerPanel = ownerPage.getByRole('complementary', {
+    name: 'Trip budget and shared expenses',
+  });
+  const deleteLunch = ownerPanel.getByRole('button', { name: 'Delete Viewer lunch' });
+  await expect(deleteLunch).toBeVisible();
+  await expect(ownerPanel.getByRole('button', { name: 'Edit Viewer lunch' })).toHaveCount(0);
+  ownerPage.once('dialog', (dialog) => dialog.accept());
+  await deleteLunch.click();
+  await expect(ownerPanel.getByText('No expenses recorded yet.')).toBeVisible();
+  await ownerPage.close();
 });

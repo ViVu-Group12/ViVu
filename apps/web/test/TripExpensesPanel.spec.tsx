@@ -500,6 +500,62 @@ describe('TripExpensesPanel (US015 & US016)', () => {
     expect(screen.getByRole('button', { name: 'Save budget' })).toBeEnabled();
   });
 
+  it.each([
+    ['OWNER', mOwner, mViewer, true],
+    ['EDITOR', mEditor, mOwner, true],
+    ['VIEWER', mViewer, mEditor, false],
+  ] as const)(
+    'US015-AC05..07: %s actions depend on the payer and confirmation',
+    async (role, currentMemberId, otherMemberId, canDeleteOther) => {
+      const items = [currentMemberId, otherMemberId].map((payerMemberId, index) => ({
+        id: 'expense-' + index,
+        tripId: 't1',
+        payerMemberId,
+        amount: '100',
+        description: index === 0 ? 'Taxi' : 'Dinner',
+        incurredOn: '2026-12-01',
+        shares: [{ memberId: payerMemberId, amount: '100' }],
+      }));
+      const fetchMock = vi.fn(async (input: unknown, options: RequestInit = {}) => {
+        const url = String(input);
+        if (options.method === 'DELETE') return new Response(null, { status: 204 });
+        if (url.endsWith('/budget'))
+          return Response.json({ id: 't1', budget: null, totalSpent: '200', version: 0 });
+        if (url.endsWith('/participants'))
+          return Response.json({ ...participantsPayload, currentMemberId });
+        if (url.includes('/expenses?'))
+          return Response.json({ page: 1, pageSize: 20, total: items.length, items });
+        return Response.json({ page: 1, pageSize: 20, total: 0, groupNet: '0', items: [] });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const confirm = vi.fn(() => false);
+      vi.stubGlobal('confirm', confirm);
+      render(
+        <TripExpensesPanel
+          tripId="t1"
+          role={role}
+          defaultDate="2026-12-01"
+          onExpired={vi.fn()}
+          onClose={vi.fn()}
+        />,
+      );
+      expect(await screen.findByRole('button', { name: 'Edit Taxi' })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: 'Edit Dinner' })).not.toBeInTheDocument();
+      const own = screen.getByRole('button', { name: 'Delete Taxi' });
+      expect(own).toBeEnabled();
+      fireEvent.click(own);
+      const other = screen.queryByRole('button', { name: 'Delete Dinner' });
+      if (canDeleteOther) {
+        expect(other).toBeEnabled();
+        fireEvent.click(other!);
+      } else {
+        expect(other).not.toBeInTheDocument();
+      }
+      expect(confirm).toHaveBeenCalledTimes(canDeleteOther ? 2 : 1);
+      expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false);
+    },
+  );
+
   it('allows Editor expenses without budget access and invokes onExpired on 401', async () => {
     vi.stubGlobal(
       'fetch',

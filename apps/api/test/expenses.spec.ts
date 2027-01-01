@@ -598,6 +598,24 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
   });
 
   it('US015-AC05..08: binds every payment to its payer and rechecks delete rights', async () => {
+    async function storedState() {
+      const expenses = await fixture.pool.query(
+        'select * from expenses where trip_id = $1 order by id',
+        [trip],
+      );
+      const shares = await fixture.pool.query(
+        'select * from expense_shares where trip_id = $1 order by expense_id, member_id',
+        [trip],
+      );
+      const budget = await call('/budget');
+      expect(budget.status).toBe(200);
+      return {
+        expenses: expenses.rows,
+        shares: shares.rows,
+        totalSpent: (await budget.json()).totalSpent,
+      };
+    }
+
     const input = {
       amount: '900',
       description: 'Taxi',
@@ -619,11 +637,17 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
       const expense = await result.json();
       expect(expense.payerMemberId).toBe(memberId);
       const path = `/expenses/${expense.id}`;
-      expect((await call(path, 'PATCH', { ...input, payerMemberId: mViewer })).status).toBe(400);
+      const created = await storedState();
+      expect(
+        (await call(path, 'PATCH', { ...input, amount: '1500', payerMemberId: mViewer })).status,
+      ).toBe(400);
+      expect(await storedState()).toEqual(created);
       expect((await call(path, 'PATCH', { ...input, amount: '1200' })).status).toBe(200);
+      const edited = await storedState();
       for (const other of [owner, editor, viewer].filter((id) => id !== user)) {
         principal = other;
         expect((await call(path, 'PATCH', input)).status).toBe(403);
+        expect(await storedState()).toEqual(edited);
       }
       principal = user;
       expect((await call(path, 'DELETE')).status).toBe(204);
@@ -635,7 +659,9 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
     expect((await call(`/expenses/${first.id}`, 'DELETE')).status).toBe(204);
     principal = editor;
     await fixture.pool.query("update trip_members set role='VIEWER' where id=$1", [mEditor]);
+    const beforeDelete = await storedState();
     expect((await call(`/expenses/${second.id}`, 'DELETE')).status).toBe(403);
+    expect(await storedState()).toEqual(beforeDelete);
     await fixture.pool.query("update trip_members set role='EDITOR' where id=$1", [mEditor]);
     expect((await call(`/expenses/${second.id}`, 'DELETE')).status).toBe(204);
     expect((await (await call('/budget')).json()).totalSpent).toBe('0');
