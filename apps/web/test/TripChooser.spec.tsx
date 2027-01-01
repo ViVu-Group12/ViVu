@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Trips } from '../src/Trips';
+import { TripChooserDialog } from '../src/trips/TripChooserDialog';
 
 const user = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -70,6 +71,15 @@ function stubTripsApi(initialTrips: (typeof tripA)[]) {
   });
   vi.stubGlobal('fetch', fetch);
   return fetch;
+}
+
+function openExploreSearchPlace(query = 'Hội An') {
+  fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search Vietnam places' }), {
+    target: { value: query },
+  });
+  return screen.getAllByRole('button', { name: 'Add to Trip' })[0];
 }
 
 function openExploreItineraryTab() {
@@ -251,5 +261,69 @@ describe('Trip Chooser and activeTripId synchronization', () => {
     expect(document.querySelector('.planner-active-trip')).toHaveTextContent('Your travel plans');
     const remainingCard = screen.getByRole('heading', { name: tripA.title }).closest('article')!;
     expect(remainingCard).not.toHaveClass('planner-trip-card--active');
+  });
+
+  it('handles Add to Trip from unscoped Explore across 0, 1, and 2+ trips and preserves chooser focus on rerender', async () => {
+    // 0 trips: opens Create Travel Group prefilled with the selected place title.
+    stubTripsApi([]);
+    const view = render(<Trips user={user} onExpired={vi.fn()} />);
+    await screen.findByRole('heading', { name: 'My Trips' });
+    fireEvent.click(openExploreSearchPlace());
+    expect(screen.getByRole('heading', { name: 'Create Travel Group' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Destination', { exact: true })).not.toHaveValue('');
+    view.unmount();
+
+    // 1 trip: auto-selects the sole trip, syncs activeTripId, and opens the prefilled activity draft.
+    history.replaceState(null, '', '/');
+    stubTripsApi([tripA]);
+    const oneTripView = render(<Trips user={user} onExpired={vi.fn()} />);
+    await screen.findByRole('heading', { name: tripA.title });
+    fireEvent.click(openExploreSearchPlace());
+    const nameInput = await screen.findByLabelText('Activity name');
+    expect(nameInput).not.toHaveValue('');
+    expect(location.hash).toBe(`#trip/${tripA.id}`);
+    expect(document.querySelector('.planner-active-trip')).toHaveTextContent(tripA.title);
+    oneTripView.unmount();
+
+    // 2+ trips: opens Trip Chooser and syncs activeTripId on selection.
+    history.replaceState(null, '', '/');
+    stubTripsApi([tripA, tripB]);
+    const twoTripView = render(<Trips user={user} onExpired={vi.fn()} />);
+    await screen.findByRole('heading', { name: tripA.title });
+    fireEvent.click(openExploreSearchPlace());
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: new RegExp(tripB.title) }));
+    await screen.findByLabelText('Activity name');
+    expect(location.hash).toBe(`#trip/${tripB.id}`);
+    expect(document.querySelector('.planner-active-trip')).toHaveTextContent(tripB.title);
+    twoTripView.unmount();
+
+    // TripChooserDialog preserves trigger focus and user focus across parent rerenders with inline onCancel.
+    const trigger = document.createElement('button');
+    trigger.textContent = 'Trigger';
+    document.body.appendChild(trigger);
+    trigger.focus();
+    const { rerender } = render(
+      <TripChooserDialog
+        trips={[tripA, tripB]}
+        onSelect={vi.fn()}
+        onPlanNew={vi.fn()}
+        onCancel={() => {}}
+      />,
+    );
+    const cancelBtn = screen.getByRole('button', { name: 'Cancel' });
+    cancelBtn.focus();
+    rerender(
+      <TripChooserDialog
+        trips={[tripA, tripB]}
+        onSelect={vi.fn()}
+        onPlanNew={vi.fn()}
+        onCancel={() => {}}
+      />,
+    );
+    expect(cancelBtn).toHaveFocus();
+    fireEvent.click(cancelBtn);
+    expect(trigger).toHaveFocus();
+    trigger.remove();
   });
 });

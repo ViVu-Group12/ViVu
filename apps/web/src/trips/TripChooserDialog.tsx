@@ -21,11 +21,15 @@ export function TripChooserDialog({
 }: TripChooserDialogProps) {
   const trigger = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const onCancelRef = useRef(onCancel);
+  useEffect(() => {
+    onCancelRef.current = onCancel;
+  }, [onCancel]);
 
   const cancel = useCallback(() => {
-    onCancel();
+    onCancelRef.current();
     trigger.current?.focus();
-  }, [onCancel]);
+  }, []);
 
   useEffect(() => {
     trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -45,7 +49,10 @@ export function TripChooserDialog({
         if (!buttons?.length) return;
         const first = buttons[0];
         const last = buttons[buttons.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        if (!panel.current?.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        } else if (event.shiftKey && document.activeElement === first) {
           event.preventDefault();
           last.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
