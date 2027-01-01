@@ -97,11 +97,7 @@ export function TripChooserDialog({
         <ul className="trip-chooser-list">
           {trips.map((trip) => (
             <li key={trip.id}>
-              <button
-                type="button"
-                className="trip-chooser-option"
-                onClick={() => onSelect(trip)}
-              >
+              <button type="button" className="trip-chooser-option" onClick={() => onSelect(trip)}>
                 <strong>{trip.title}</strong>
                 <span>
                   {trip.destination} · {tripDates(trip)}

@@ -43,7 +43,9 @@ function makeItinerary(trip: typeof tripA) {
     ...trip,
     days: [1, 2, 3].map((index) => ({
       id: `${trip.id}-day-${index}`,
-      date: trip.startDate.slice(0, 8) + String(Number(trip.startDate.slice(8)) + index - 1).padStart(2, '0'),
+      date:
+        trip.startDate.slice(0, 8) +
+        String(Number(trip.startDate.slice(8)) + index - 1).padStart(2, '0'),
       itineraryVersion: 0,
       activities: [],
     })),
@@ -99,7 +101,9 @@ describe('Trip Chooser and activeTripId synchronization', () => {
     stubTripsApi([tripA, tripB]);
     render(<Trips user={user} onExpired={vi.fn()} />);
 
-    const firstCard = (await screen.findByRole('heading', { name: tripA.title })).closest('article')!;
+    const firstCard = (await screen.findByRole('heading', { name: tripA.title })).closest(
+      'article',
+    )!;
     const secondCard = screen.getByRole('heading', { name: tripB.title }).closest('article')!;
 
     expect(document.querySelector('.planner-active-trip')).toHaveTextContent('Your travel plans');
@@ -135,9 +139,9 @@ describe('Trip Chooser and activeTripId synchronization', () => {
     const card = (await screen.findByRole('heading', { name: tripA.title })).closest('article')!;
     expect(card).toHaveClass('planner-trip-card--active');
     expect(document.querySelector('.planner-active-trip')).toHaveTextContent(tripA.title);
-    expect(fetch.mock.calls.every(([, options]) => !options?.method || options.method === 'GET')).toBe(
-      true,
-    );
+    expect(
+      fetch.mock.calls.every(([, options]) => !options?.method || options.method === 'GET'),
+    ).toBe(true);
   });
 
   it('prompts with an accessible Trip Chooser for 2+ trips, supports cancel/Escape with zero writes, and syncs activeTripId on selection', async () => {
@@ -190,14 +194,16 @@ describe('Trip Chooser and activeTripId synchronization', () => {
 
     // Travel Planner highlights the chosen trip card.
     fireEvent.click(screen.getByRole('button', { name: 'Travel Planner' }));
-    const firstCard = (await screen.findByRole('heading', { name: tripA.title })).closest('article')!;
+    const firstCard = (await screen.findByRole('heading', { name: tripA.title })).closest(
+      'article',
+    )!;
     const secondCard = screen.getByRole('heading', { name: tripB.title }).closest('article')!;
     expect(firstCard).not.toHaveClass('planner-trip-card--active');
     expect(secondCard).toHaveClass('planner-trip-card--active');
 
-    expect(fetch.mock.calls.every(([, options]) => !options?.method || options.method === 'GET')).toBe(
-      true,
-    );
+    expect(
+      fetch.mock.calls.every(([, options]) => !options?.method || options.method === 'GET'),
+    ).toBe(true);
   });
 
   it('opens Trip Chooser when adding a place from unscoped PlaceDetail with 2+ trips and supports + Plan New Trip', async () => {
@@ -227,7 +233,9 @@ describe('Trip Chooser and activeTripId synchronization', () => {
 
     await screen.findByRole('heading', { name: tripA.title });
     fireEvent.click(openExploreItineraryTab());
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '+ Plan New Trip' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: '+ Plan New Trip' }),
+    );
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Create Travel Group' })).toBeInTheDocument();
@@ -235,19 +243,24 @@ describe('Trip Chooser and activeTripId synchronization', () => {
 
   it('clears activeTripId when the active trip is deleted', async () => {
     stubTripsApi([tripA, tripB]);
-    vi.stubGlobal('confirm', vi.fn(() => true));
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    );
     render(<Trips user={user} onExpired={vi.fn()} />);
 
     // Select tripB as active via Open Map -> Travel Planner.
-    const secondCard = (await screen.findByRole('heading', { name: tripB.title })).closest('article')!;
+    const secondCard = (await screen.findByRole('heading', { name: tripB.title })).closest(
+      'article',
+    )!;
     fireEvent.click(within(secondCard).getByRole('button', { name: 'Open Map' }));
     expect(document.querySelector('.planner-active-trip')).toHaveTextContent(tripB.title);
     fireEvent.click(screen.getByRole('button', { name: 'Travel Planner' }));
 
     await waitFor(() =>
-      expect(
-        screen.getByRole('heading', { name: tripB.title }).closest('article'),
-      ).toHaveClass('planner-trip-card--active'),
+      expect(screen.getByRole('heading', { name: tripB.title }).closest('article')).toHaveClass(
+        'planner-trip-card--active',
+      ),
     );
 
     // Delete active tripB.
