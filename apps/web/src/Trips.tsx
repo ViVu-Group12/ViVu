@@ -301,6 +301,7 @@ function TripsContent({
     setError('');
   };
   const newTrip = () => {
+    setPendingTripAction(null);
     setDraft(readTripDraft(user?.id)?.draft ?? empty);
     setEditing(null);
     setEditStatus('current');
@@ -343,7 +344,7 @@ function TripsContent({
     if (trips.length === 0) {
       newTrip();
       if (action.type === 'addPlace') {
-        setDraft({ ...empty, destination: action.place.title });
+        setDraft((current) => ({ ...current, destination: action.place.title }));
       }
       return;
     }
@@ -358,10 +359,9 @@ function TripsContent({
   };
   const planNewFromChooser = () => {
     const action = pendingTripAction;
-    setPendingTripAction(null);
     newTrip();
     if (action?.type === 'addPlace') {
-      setDraft({ ...empty, destination: action.place.title });
+      setDraft((current) => ({ ...current, destination: action.place.title }));
     }
   };
   const selectedMetadata = trips.find((trip) => trip.id === selectedTrip);

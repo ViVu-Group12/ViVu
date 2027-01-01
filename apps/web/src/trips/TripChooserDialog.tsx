@@ -32,11 +32,19 @@ export function TripChooserDialog({
   }, []);
 
   useEffect(() => {
-    trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (
+      !trigger.current &&
+      document.activeElement instanceof HTMLElement &&
+      !panel.current?.contains(document.activeElement)
+    ) {
+      trigger.current = document.activeElement;
+    }
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const firstOption = panel.current?.querySelector<HTMLButtonElement>('.trip-chooser-option');
-    (firstOption ?? panel.current?.querySelector<HTMLButtonElement>('button'))?.focus();
+    if (!panel.current?.contains(document.activeElement)) {
+      const firstOption = panel.current?.querySelector<HTMLButtonElement>('.trip-chooser-option');
+      (firstOption ?? panel.current?.querySelector<HTMLButtonElement>('button'))?.focus();
+    }
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
