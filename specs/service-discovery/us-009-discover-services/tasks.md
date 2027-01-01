@@ -2,7 +2,7 @@
 
 Acceptance evidence: [Local US009 results](../acceptance-evidence.md)
 
-Status: Partial against the approved scope. T006/T007 have local baseline coverage; full approved Provider eligibility/precedence and shared US019 transitions remain pending. T008 remains incomplete. Task IDs are preserved; unchecked items do not mean the recorded baseline checks were not run.
+Status: Partial against the approved scope. T006/T007 have local baseline coverage; full approved Provider eligibility/precedence and shared US019 transitions remain pending. T008 remains incomplete. T011–T017 for issue #118 are Not Run. Task IDs are preserved; unchecked items do not mean the recorded baseline checks were not run.
 
 ## Prerequisites
 
@@ -23,3 +23,15 @@ Do not mark work complete without the project Definition of Done.
 
 - [ ] T009 [US009] Implement and verify US009-AC04 through US009-AC06 with Admin approval/moderation fixtures, current eligibility/version checks and recorded actual outcomes.
 - [ ] T010 [US009] Implement and verify confirmed Goong-place links, approved field precedence and fallback under US009-AC07 and US009-AC08.
+
+## Unified Explore search (issue #118)
+
+- [ ] T011 [US009] Implement normalized search over effective public names, addresses, regions, place types and eligible menu items, with consistent totals and pages (US009-AC10).
+- [ ] T012 [US009] Implement bounded, authenticated server resolution of confirmed Goong place IDs across all eligible catalog pages, with filter and nondisclosure outcomes (US009-AC12, US009-AC13).
+- [ ] T013 [US009] Replace Map search and the local language toggle with one globally translated Explore search field that retains its state (US009-AC09).
+- [ ] T014 [US009] Combine independently paginated catalog results with resolved Goong suggestions, including later-page copies, partial failures and superseded responses (US009-AC11 through US009-AC14).
+- [ ] T015 [US009] Implement the shared Detail view with catalog reviews by UUID and explicit unknown states for Goong-only places (US009-AC15, US009-AC16).
+- [ ] T016 [US009] Synchronize cards, pins and Detail, and open an unsaved Activity draft for catalog and Goong places (US009-AC17).
+- [ ] T017 [US009] Run the issue #118 verification in [plan.md](plan.md) and record the build, environment and actual outcome of US009-AC09 through US009-AC17.
+
+Issue #119 photos and curated identity evidence, and issue #100 evidence, remain pending outside these tasks. Do not mark them complete through issue #118 fixtures. Recheck reviews, language and Trip behavior after issues #92, #121 and #126 merge.
