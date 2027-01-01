@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID, createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { parseEnv } from 'node:util';
 import { Pool } from 'pg';
 
 const headers = {
@@ -9,6 +12,10 @@ const headers = {
   'Content-Type': 'application/json',
   'X-Vivu-Request': '1',
 };
+const localEnv = existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {};
+const requireCjs = createRequire(resolve(process.cwd(), 'package.json'));
+const { importRecords } = requireCjs('./apps/api/scripts/discovery-source.cjs');
+const catalogPlaces = requireCjs('./apps/api/scripts/catalog-places.json');
 test.beforeEach(async ({ page }) => {
   const url = process.env.BROWSER_DATABASE_URL;
   if (
@@ -365,27 +372,42 @@ test('My Trips includes saved trips beyond the first API page', async ({ page })
   await expect(page.getByRole('heading', { name: 'Demo trip 21', exact: true })).toBeVisible();
 });
 
-test('Figma navigation opens destinations, details, profile and future-feature messages', async ({
+test('Figma navigation opens live catalog destinations, details, profile and future-feature messages', async ({
   page,
 }) => {
+  const database = process.env.BROWSER_DATABASE_URL || localEnv.BROWSER_DATABASE_URL;
+  const pool = new Pool({ connectionString: database });
+  try {
+    await pool.query('delete from discovery_records');
+    await importRecords(pool, catalogPlaces);
+  } finally {
+    await pool.end();
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('button', { name: 'Destinations', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
   await expect(page.locator('.destination-card')).toHaveCount(6);
   await page.screenshot({ path: 'test-results/buttons-destinations.png', fullPage: true });
-  await page.getByRole('button', { name: 'Highlands', exact: true }).click();
+  await page.getByRole('button', { name: 'Hội An', exact: true }).click();
   await expect(page.locator('.destination-card')).toHaveCount(1);
   await page.getByRole('button', { name: 'Details', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Ba Na Hills', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Phố cổ Hội An', exact: true })).toBeVisible();
+  await expect(page.getByText('No verified website available.')).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
+  await page.getByRole('button', { name: 'All Regions', exact: true }).click();
   await page.getByRole('button', { name: 'Details', exact: true }).first().click();
-  await expect(page.getByRole('button', { name: '+ Write a Review', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'View Reviews', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Sprint 3');
-  await expect(page.getByRole('dialog')).toContainText('This feature is being worked on');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'View Reviews', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Report Issue / Bug' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Visit Website ↗' })).toHaveAttribute(
+    'href',
+    'http://chammuseum.vn/en',
+  );
+  await expect(page.getByRole('link', { name: /Call Venue/ })).toHaveAttribute(
+    'href',
+    'tel:+842363572935',
+  );
+  await expect(page.getByRole('heading', { name: 'AI review summary' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/buttons-place-detail.png', fullPage: true });
   await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Account & Travel Preferences' })).toBeVisible();

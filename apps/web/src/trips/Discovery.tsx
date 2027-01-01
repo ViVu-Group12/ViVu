@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { VietnamMapSlot as VietnamMap } from '../map/PersistentVietnamMap';
 import { TripAssistant } from './TripAssistant';
 import { Discovery as NaturalDiscovery } from '../discovery/Discovery';
@@ -5,7 +6,6 @@ import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
 import collapseArrow from '../assets/itinerary/IconCollapseArrow.svg';
-import { useCallback, useRef, useState } from 'react';
 import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
 import type { CatalogPlace } from '../explore/ExploreDiscoveryPanel';
 import type { DemoPlace } from '../explore/demoPlaces';
@@ -16,15 +16,32 @@ import {
   type SharedDiscoveryFilters,
 } from '../explore/sharedDiscoveryState';
 import type { SearchResult } from '../../../api/src/discovery/types';
-import { designPlaces } from './destinations';
-import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
 import searchIcon from '../assets/traveler/a585e.svg';
+import {
+  catalogDateLabel,
+  catalogKindLabel,
+  catalogPhoto,
+  catalogPriceLabel,
+  fetchCatalogContacts,
+  fetchCatalogDetail,
+  fetchCatalogRecords,
+  fetchCatalogRegions,
+  fetchReviewSummariesMap,
+  formatCatalogRating,
+  safePhoneHref,
+  safeWebsiteUrl,
+} from './catalogDiscovery';
+import type { CatalogContacts, CatalogRecord } from './catalogDiscovery';
+import { CatalogReviews } from '../reviews/CatalogReviews';
+import type { PublicReviewPage } from '../sprint3/types';
+
 type Props = {
-  onDetails: (place: DesignPlace) => void;
+  onDetails: (place: CatalogRecord) => void;
   onExplore: () => void;
   onItinerary: () => void;
-  onAdd: (place: DesignPlace) => void;
+  onAdd: (place: CatalogRecord) => void;
+  onExpired?: () => void;
   tripTitle?: string;
   tripDestination?: string;
   tripDays?: number;
@@ -37,101 +54,214 @@ type Props = {
     place: Pick<SelectedPlace, 'name'> & Partial<Pick<SelectedPlace, 'lat' | 'lng'>>,
   ) => void;
 };
-export function DesignPreview() {
-  return (
-    <p className="design-preview">
-      Figma design preview · Example places and prices. Live discovery is being worked on for Sprint
-      2.
-    </p>
-  );
-}
-export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props) {
-  const [query, setQuery] = useState(initialQuery),
-    [region, setRegion] = useState('All Regions');
-  const list = designPlaces.filter(
-    (p) =>
-      (region === 'All Regions' || p.region === region) &&
-      `${p.title} ${p.category} ${p.region}`.toLowerCase().includes(query.toLowerCase()),
-  );
+
+const DESTINATIONS_PAGE_SIZE = 12;
+
+export function Destinations({ onDetails, onExplore, onExpired, initialQuery = '' }: Props) {
+  const [query, setQuery] = useState(initialQuery);
+  const [region, setRegion] = useState('');
+  const [page, setPage] = useState(1);
+  const [regions, setRegions] = useState<string[]>([]);
+  const [items, setItems] = useState<CatalogRecord[]>([]);
+  const [total, setTotal] = useState(0);
+  const [reviews, setReviews] = useState<Record<string, PublicReviewPage>>({});
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchCatalogRegions(controller.signal, onExpired)
+      .then((list) => {
+        if (!controller.signal.aborted) setRegions(list);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setRegions([]);
+      });
+    return () => controller.abort();
+  }, [onExpired, retryCount]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setStatus('loading');
+    void fetchCatalogRecords(
+      {
+        q: query.trim() || undefined,
+        region: region || undefined,
+        page,
+        pageSize: DESTINATIONS_PAGE_SIZE,
+      },
+      controller.signal,
+      onExpired,
+    )
+      .then(async (result) => {
+        if (controller.signal.aborted) return;
+        setItems(result.items);
+        setTotal(result.total);
+        setStatus('ready');
+        const map = await fetchReviewSummariesMap(result.items, controller.signal);
+        if (!controller.signal.aborted) setReviews(map);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setItems([]);
+          setTotal(0);
+          setStatus('error');
+        }
+      });
+    return () => controller.abort();
+  }, [query, region, page, onExpired, retryCount]);
+
+  const totalPages = Math.max(1, Math.ceil(total / DESTINATIONS_PAGE_SIZE));
+  const regionOptions = region && !regions.includes(region) ? [region, ...regions] : regions;
+
   return (
     <main className="planner-page destinations-page">
       <div className="planner-page-heading">
         <div>
           <h1>Curated Vietnam Destinations</h1>
-          <p>Explore handpicked regions, landmarks and local hidden gems ready for your map.</p>
+          <p>Explore verified places, local dishes, and stays across Vietnam.</p>
         </div>
         <label className="destination-search">
           <img src={searchIcon} alt="" />
           <input
             type="search"
             aria-label="Search destinations"
-            placeholder="Search cities, beaches, heritage…"
+            placeholder="Search places, regions, addresses…"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
           />
         </label>
       </div>
       <div className="destination-filters">
-        {['All Regions', 'Central Coast', 'Northern Bay', 'Heritage Towns', 'Highlands'].map(
-          (name) => (
-            <button
-              key={name}
-              className={region === name ? 'selected' : ''}
-              aria-pressed={region === name}
-              onClick={() => setRegion(name)}
-            >
-              {name}
-            </button>
-          ),
-        )}
-        <span>Showing {list.length} curated destinations</span>
-      </div>
-      <div className="destination-grid">
-        {list.map((place) => (
-          <article key={place.id} className="destination-card">
-            <div className="destination-cover">
-              <img src={place.photo} alt="" />
-              <span>{place.category}</span>
-            </div>
-            <div className="destination-copy">
-              <div>
-                <h2>{place.title}</h2>
-                <span className="destination-rating">
-                  <img src={ratingStar} alt="" /> {place.rating}
-                </span>
-              </div>
-              <p>{place.description}</p>
-              <div>
-                <small>{place.price}</small>
-                <button className="planner-secondary" onClick={() => onDetails(place)}>
-                  Details
-                </button>
-                <button className="planner-primary" onClick={onExplore}>
-                  Explore Map
-                </button>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
-      {!list.length && (
-        <div className="planner-empty">
-          <h2>No destinations match</h2>
+        <button
+          className={region === '' ? 'selected' : ''}
+          aria-pressed={region === ''}
+          onClick={() => {
+            setRegion('');
+            setPage(1);
+          }}
+        >
+          All Regions
+        </button>
+        {regionOptions.map((name) => (
           <button
-            className="planner-outline"
+            key={name}
+            className={region === name ? 'selected' : ''}
+            aria-pressed={region === name}
             onClick={() => {
-              setQuery('');
-              setRegion('All Regions');
+              setRegion(name);
+              setPage(1);
             }}
           >
-            Clear filters
+            {name}
           </button>
+        ))}
+        <span>
+          {status === 'ready'
+            ? `Showing ${items.length} of ${total} ${total === 1 ? 'destination' : 'destinations'}`
+            : 'Loading destinations…'}
+        </span>
+      </div>
+      {status === 'loading' ? (
+        <div className="destination-grid" role="status" aria-label="Loading destinations">
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="planner-loading-card" />
+          ))}
+        </div>
+      ) : status === 'error' ? (
+        <div className="planner-error" role="alert">
+          Could not load destinations right now.
+          <button onClick={() => setRetryCount((count) => count + 1)}>Try again</button>
+        </div>
+      ) : items.length ? (
+        <>
+          <div className="destination-grid">
+            {items.map((place, index) => {
+              const summary = reviews[place.id];
+              const ratingText = formatCatalogRating(
+                summary?.averageRating ?? place.rating,
+                summary?.count,
+              );
+              return (
+                <article key={place.id} className="destination-card">
+                  <div className="destination-cover">
+                    <img src={catalogPhoto(place, index)} alt="" />
+                    <span>{catalogKindLabel(place.kind)}</span>
+                  </div>
+                  <div className="destination-copy">
+                    <div>
+                      <h2>{place.name}</h2>
+                      <span className="destination-rating">
+                        <img src={ratingStar} alt="" /> {ratingText ?? 'No reviews yet'}
+                      </span>
+                    </div>
+                    <p>
+                      {place.address} · {place.region}
+                    </p>
+                    <div>
+                      <small>{catalogPriceLabel(place.indicativePrice)}</small>
+                      <button className="planner-secondary" onClick={() => onDetails(place)}>
+                        Details
+                      </button>
+                      <button className="planner-primary" onClick={onExplore}>
+                        Explore Map
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          {total > DESTINATIONS_PAGE_SIZE && (
+            <nav className="destination-pagination" aria-label="Destination pages">
+              <button
+                type="button"
+                className="planner-secondary"
+                disabled={page <= 1}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+              >
+                Previous
+              </button>
+              <span>
+                Page {page} of {totalPages}
+              </span>
+              <button
+                type="button"
+                className="planner-secondary"
+                disabled={page >= totalPages}
+                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+              >
+                Next
+              </button>
+            </nav>
+          )}
+        </>
+      ) : (
+        <div className="planner-empty">
+          <h2>No destinations match</h2>
+          {query || region ? (
+            <button
+              className="planner-outline"
+              onClick={() => {
+                setQuery('');
+                setRegion('');
+                setPage(1);
+              }}
+            >
+              Clear filters
+            </button>
+          ) : (
+            <p>Verified catalog destinations will appear here once published.</p>
+          )}
         </div>
       )}
-      <DesignPreview />
     </main>
   );
 }
+
 export function Explore({
   onItinerary,
   tripTitle = 'Explore Vietnam',
@@ -306,28 +436,155 @@ export function Explore({
     </main>
   );
 }
+
 export function PlaceDetail({
-  place,
+  placeId,
+  initialPlace,
   onExplore,
   onAdd,
   onDetails,
+  onExpired,
 }: {
-  place: DesignPlace;
-  onDetails: (place: DesignPlace) => void;
+  placeId: string;
+  initialPlace?: CatalogRecord | null;
+  onDetails: (place: CatalogRecord) => void;
   onExplore: () => void;
-  onAdd: (place: DesignPlace) => void;
+  onAdd: (place: CatalogRecord) => void;
+  onExpired?: () => void;
 }) {
   const showFeature = useFeatureNotice();
+  const [detail, setDetail] = useState<CatalogRecord | null>(
+    initialPlace && initialPlace.id === placeId ? initialPlace : null,
+  );
+  const [detailStatus, setDetailStatus] = useState<'loading' | 'ready' | 'error'>(
+    initialPlace && initialPlace.id === placeId ? 'ready' : 'loading',
+  );
+  const [contacts, setContacts] = useState<CatalogContacts | null>(null);
+  const [contactsStatus, setContactsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [nearby, setNearby] = useState<CatalogRecord[]>([]);
+  const [reviewStats, setReviewStats] = useState<PublicReviewPage | null>(null);
+  const [detailRetry, setDetailRetry] = useState(0);
+  const [contactsRetry, setContactsRetry] = useState(0);
+
+  useEffect(() => {
+    setDetail(initialPlace && initialPlace.id === placeId ? initialPlace : null);
+    setDetailStatus(initialPlace && initialPlace.id === placeId ? 'ready' : 'loading');
+    setReviewStats(null);
+  }, [placeId, initialPlace]);
+
+  useEffect(() => {
+    if (!placeId) {
+      setDetailStatus('error');
+      return;
+    }
+    const controller = new AbortController();
+    void fetchCatalogDetail(placeId, controller.signal, onExpired)
+      .then((record) => {
+        if (controller.signal.aborted) return;
+        setDetail(record);
+        setDetailStatus('ready');
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setDetailStatus((current) => (current === 'ready' ? 'ready' : 'error'));
+      });
+    return () => controller.abort();
+  }, [placeId, onExpired, detailRetry]);
+
+  useEffect(() => {
+    if (!placeId) {
+      setContacts(null);
+      setContactsStatus('error');
+      return;
+    }
+    const controller = new AbortController();
+    setContactsStatus('loading');
+    void fetchCatalogContacts(placeId, controller.signal, onExpired)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setContacts(data);
+        setContactsStatus('ready');
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setContacts(null);
+        setContactsStatus('error');
+      });
+    return () => controller.abort();
+  }, [placeId, onExpired, contactsRetry]);
+
+  const placeRegion = detail?.region;
+  useEffect(() => {
+    if (!placeId) return;
+    const controller = new AbortController();
+    void fetchCatalogRecords(
+      { region: placeRegion || undefined, page: 1, pageSize: 4 },
+      controller.signal,
+      onExpired,
+    )
+      .then((page) => {
+        if (!controller.signal.aborted) {
+          setNearby(page.items.filter((item) => item.id !== placeId).slice(0, 3));
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setNearby([]);
+      });
+    return () => controller.abort();
+  }, [placeId, placeRegion, onExpired]);
+
+  if (!placeId || (!detail && detailStatus === 'loading')) {
+    return (
+      <main className="planner-page place-detail-page">
+        <div className="place-detail-toolbar">
+          <button className="planner-back" onClick={onExplore}>
+            ← Back to Explore Map
+          </button>
+        </div>
+        {!placeId ? (
+          <div className="planner-empty">
+            <h2>No destination selected</h2>
+            <p>Choose a verified destination to view details and contacts.</p>
+          </div>
+        ) : (
+          <p className="place-detail-status" role="status">
+            Loading destination details…
+          </p>
+        )}
+      </main>
+    );
+  }
+
+  if (!detail) {
+    return (
+      <main className="planner-page place-detail-page">
+        <div className="place-detail-toolbar">
+          <button className="planner-back" onClick={onExplore}>
+            ← Back to Explore Map
+          </button>
+        </div>
+        <div className="planner-error" role="alert">
+          This destination could not be loaded or is no longer available.
+          <button onClick={() => setDetailRetry((count) => count + 1)}>Try again</button>
+        </div>
+      </main>
+    );
+  }
+
+  const websiteHref = safeWebsiteUrl(contacts?.website);
+  const phoneHref = safePhoneHref(contacts?.phone);
+  const ratingText = formatCatalogRating(
+    reviewStats?.averageRating ?? detail.rating,
+    reviewStats?.count,
+  );
+
   return (
     <main className="planner-page place-detail-page">
       <div className="place-detail-toolbar">
         <button className="planner-back" onClick={onExplore}>
-          ← Back to Explore Map · Da Nang, Vietnam
+          ← Back to Explore Map · {detail.region}
         </button>
         <div>
-          <button className="planner-secondary" onClick={() => showFeature('reviews')}>
-            Report Issue / Bug
-          </button>
           <button className="planner-secondary" onClick={() => showFeature('saved')}>
             ♡ Save
           </button>
@@ -336,24 +593,26 @@ export function PlaceDetail({
       <div className="place-detail-grid">
         <div>
           <section className="place-banner">
-            <img src={place.photo} alt="" />
+            <img src={catalogPhoto(detail)} alt="" />
             <div>
-              <h1>{place.subtitle}</h1>
-              <p>Vietnam · {place.category}</p>
+              <h1>{detail.name}</h1>
+              <p>
+                {detail.region} · {catalogKindLabel(detail.kind)}
+              </p>
             </div>
             <span>
-              <img src={ratingStar} alt="" /> {place.rating} · Example rating
+              <img src={ratingStar} alt="" /> {ratingText ?? 'No reviews yet'}
             </span>
           </section>
           <section className="planner-surface">
             <h2>About this destination</h2>
-            <p>{place.description}</p>
+            <p>{detail.address}</p>
             <div className="place-facts">
               {[
-                ['Opening Hours', 'See verified venue details'],
-                ['Visit type', place.category],
-                ['Admission', place.price],
-                ['Suggested Stay', place.duration],
+                ['Visit type', catalogKindLabel(detail.kind)],
+                ['Region', detail.region],
+                ['Indicative price', catalogPriceLabel(detail.indicativePrice)],
+                ['Source date', catalogDateLabel(detail.updatedAt)],
               ].map(([label, value]) => (
                 <div key={label}>
                   <small>{label}</small>
@@ -361,53 +620,106 @@ export function PlaceDetail({
                 </div>
               ))}
             </div>
+            <p className="place-safety-note">
+              Ingredient and cross-contact information is unknown. Contact the venue directly
+              regarding dietary requirements.
+            </p>
+            {detail.evidence.length > 0 && (
+              <div className="place-sources">
+                <small>Source</small>
+                {detail.evidence.map((source) => (
+                  <a
+                    key={source.sourceId}
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {source.sourceId.startsWith('curated:')
+                      ? 'Official catalog source'
+                      : source.sourceId.startsWith('provider:')
+                        ? 'Provider submitted listing'
+                        : 'Geoapify · OpenStreetMap'}
+                  </a>
+                ))}
+              </div>
+            )}
           </section>
           <section className="planner-surface">
             <h2>Traveler Reviews</h2>
-            <p>Reviews and review summaries are being worked on for Sprint 3.</p>
-            <button className="planner-outline" onClick={() => showFeature('reviews')}>
-              View Reviews
-            </button>
+            <CatalogReviews
+              recordId={detail.id}
+              recordName={detail.name}
+              onReviewPageChange={setReviewStats}
+              onExpired={onExpired}
+            />
           </section>
-          <DesignPreview />
         </div>
         <aside>
           <section className="planner-surface">
             <h2>Official Venue Contact</h2>
-            <div className="place-contact">
-              <button className="planner-outline" onClick={() => showFeature('contact')}>
-                Visit Website ↗
-              </button>
-              <button className="planner-secondary" onClick={() => showFeature('contact')}>
-                Call Venue
-              </button>
-            </div>
-            <small>Verified contact details will be available with live discovery.</small>
+            {contactsStatus === 'loading' ? (
+              <p role="status">Loading verified contact details…</p>
+            ) : contactsStatus === 'error' ? (
+              <div className="place-contact-error">
+                <p role="alert">Verified contact details could not be loaded.</p>
+                <button
+                  type="button"
+                  className="planner-secondary"
+                  onClick={() => setContactsRetry((count) => count + 1)}
+                >
+                  Retry
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="place-contact">
+                  {websiteHref ? (
+                    <a
+                      className="planner-outline"
+                      href={websiteHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Visit Website ↗
+                    </a>
+                  ) : (
+                    <span className="place-contact-empty">No verified website available.</span>
+                  )}
+                  {phoneHref ? (
+                    <a className="planner-secondary" href={phoneHref}>
+                      Call Venue · {contacts?.phone}
+                    </a>
+                  ) : (
+                    <span className="place-contact-empty">No verified phone number available.</span>
+                  )}
+                </div>
+                <small>
+                  {contacts?.evidence.length
+                    ? 'Verified contact details from catalog records.'
+                    : 'No verified contact source on record.'}
+                </small>
+              </>
+            )}
           </section>
           <section className="planner-surface">
             <h2>Add to Your Trip</h2>
             <p>Choose a saved trip, then confirm its activity details.</p>
-            <label>
-              Suggested Stay
-              <input readOnly value={place.duration} />
-            </label>
-            <button className="planner-primary" onClick={() => onAdd(place)}>
+            <button className="planner-primary" onClick={() => onAdd(detail)}>
               + Add to Day 1 Itinerary
             </button>
           </section>
           <section className="planner-surface">
             <h2>Near You on Your Map</h2>
-            {designPlaces
-              .filter((p) => p.id !== place.id)
-              .slice(0, 3)
-              .map((p) => (
-                <button className="place-nearby" key={p.id} onClick={() => onDetails(p)}>
-                  <span>{p.subtitle}</span>
-                  <small>
-                    <img src={ratingStar} alt="" /> {p.rating}
-                  </small>
+            {nearby.length ? (
+              nearby.map((item) => (
+                <button className="place-nearby" key={item.id} onClick={() => onDetails(item)}>
+                  <span>{item.name}</span>
+                  <small>{catalogPriceLabel(item.indicativePrice)}</small>
                 </button>
-              ))}
+              ))
+            ) : (
+              <p>No nearby catalog destinations loaded.</p>
+            )}
           </section>
         </aside>
       </div>
