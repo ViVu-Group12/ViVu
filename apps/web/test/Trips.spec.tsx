@@ -110,7 +110,12 @@ describe('Exact Travel Planner navigation', () => {
     await openForm();
     expect(screen.getByRole('heading', { name: 'Create Travel Group' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '2. Invite Members' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '3. Import Plan into Group' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Group name', { exact: true })).toBeInTheDocument();
+    expect(screen.getByLabelText('Destination', { exact: true })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Start Blank' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
   it('rejects unsupported native date input years without crashing the preview', () => {
     expect(parseTripDate('10000-12-01')).toBeNull();

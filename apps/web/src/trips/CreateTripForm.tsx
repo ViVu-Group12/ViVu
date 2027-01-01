@@ -1,9 +1,6 @@
-import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { User } from '../api';
-import type { PlannerTrip } from './types';
 import { parseTripDate } from './dates';
-import { tripCover, tripDuration } from './presentation';
 import './trips.css';
 import { useFeatureNotice } from './futureFeature';
 import down from '../assets/traveler/2a12d.svg';
@@ -28,7 +25,6 @@ type Props = {
   onSubmit: (event: FormEvent) => void;
   onCancel: () => void;
   user?: User;
-  trips?: PlannerTrip[];
 };
 export function CreateTripForm({
   draft,
@@ -42,11 +38,8 @@ export function CreateTripForm({
   onChange,
   onSubmit,
   user,
-  trips = [],
 }: Props) {
   const showFeature = useFeatureNotice();
-  const [selectedPlan, setSelectedPlan] = useState(trips[0]?.id ?? '');
-  const [tab, setTab] = useState<'plans' | 'blank'>('blank');
   const start = parseTripDate(draft.startDate);
   const field = (key: keyof TripDraft, label: string, type = 'text', placeholder?: string) => {
     const id = `trip-${key}`;
@@ -90,8 +83,7 @@ export function CreateTripForm({
       aria-label="Trip details"
       onSubmit={(event) => {
         event.preventDefault();
-        if (tab === 'blank') onSubmit(event);
-        else showFeature('import');
+        onSubmit(event);
       }}
       noValidate
     >
@@ -175,12 +167,12 @@ export function CreateTripForm({
             </p>
           </section>
         </div>
-        <aside className="planner-surface group-import" aria-label="Import plan">
+        <aside className="planner-surface group-import" aria-label="Trip plan">
           <div className="planner-card-heading">
             <div>
-              <h2>3. Import Plan into Group</h2>
+              <h2>3. Start Your Group Plan</h2>
               <small>
-                Bring an existing itinerary, map route &amp; estimated costs into this group.
+                Create the group first, then add activities and map stops from the planner.
               </small>
             </div>
           </div>
@@ -188,90 +180,22 @@ export function CreateTripForm({
             <button
               type="button"
               role="tab"
-              aria-selected={tab === 'plans'}
-              onClick={() => setTab('plans')}
-              disabled={saving}
-            >
-              My Plans ({trips.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={false}
-              onClick={() => showFeature('assistant')}
-            >
-              Trip Assistant
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'blank'}
-              onClick={() => setTab('blank')}
+              aria-selected="true"
               disabled={saving}
             >
               Start Blank
             </button>
           </div>
-          {tab === 'plans' ? (
-            <>
-              <div className="group-plan-list">
-                {trips.length ? (
-                  trips.map((trip, index) => (
-                    <div className="group-plan-option" key={trip.id}>
-                      <img src={tripCover(trip, index)} alt="" />
-                      <div>
-                        <strong>
-                          {trip.title} · {tripDuration(trip)}-Day Plan
-                        </strong>
-                        <small>
-                          {tripDuration(trip)} Days · {trip.activityCount ?? '—'} map stops
-                        </small>
-                        <small>Saved in My Trips</small>
-                      </div>
-                      <input
-                        type="radio"
-                        name="import-plan"
-                        checked={selectedPlan === trip.id}
-                        onChange={() => setSelectedPlan(trip.id)}
-                        aria-label={`Import ${trip.title}`}
-                      />
-                    </div>
-                  ))
-                ) : (
-                  <p className="group-blank-copy">
-                    No saved plans yet. Choose Start Blank to begin a new trip.
-                  </p>
-                )}
-              </div>
-              <div className="group-import-options">
-                <span>WHAT GETS IMPORTED</span>
-                {[
-                  'Copy all stops, schedule times & map route',
-                  'Pre-fill estimated costs into Group Expenses (VND)',
-                  'Keep my original personal copy untouched',
-                ].map((text) => (
-                  <label key={text}>
-                    <input type="checkbox" defaultChecked />
-                    {text}
-                  </label>
-                ))}
-              </div>
-              <p className="planner-feature-note">
-                Plan import is not available yet. Choose Start Blank to create a new trip.
-              </p>
-            </>
-          ) : (
-            <div className="group-blank-copy">
-              <h3>{editing ? 'Keep your existing itinerary' : 'Start with a blank group'}</h3>
-              <p>
-                {editing
-                  ? 'Your saved activities stay with this trip. Update its details when you’re ready.'
-                  : 'Your travel dates create an empty daily schedule. Add activities from the map after creating your group.'}
-              </p>
-            </div>
-          )}
+          <div className="group-blank-copy">
+            <h3>{editing ? 'Keep your existing itinerary' : 'Start with a blank group'}</h3>
+            <p>
+              {editing
+                ? 'Your saved activities stay with this trip. Update its details when you’re ready.'
+                : 'Your travel dates create an empty daily schedule. Add activities from the map after creating your group.'}
+            </p>
+          </div>
           <div className="group-create-summary">
-            <span>{editing ? 'Keep current members' : 'Summary: 1 member · 0 stops imported'}</span>
+            <span>{editing ? 'Keep current members' : 'Summary: 1 member · no activities yet'}</span>
             <strong>Budget not set</strong>
           </div>
           {latest && (
@@ -309,9 +233,7 @@ export function CreateTripForm({
               ? 'Saving…'
               : editing
                 ? 'Save changes'
-                : tab === 'plans'
-                  ? 'Create Group & Import Plan'
-                  : 'Create Group'}
+                : 'Create Group'}
             <span aria-hidden="true">→</span>
           </button>
         </aside>
