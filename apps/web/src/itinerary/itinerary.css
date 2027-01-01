@@ -795,8 +795,8 @@
   background: white;
 }
 .itinerary--unified .itinerary-timeline {
-  flex: none;
-  max-height: clamp(120px, calc(100svh - 510px), 500px);
+  flex: 1;
+  max-height: none;
   min-height: 0;
   overflow-y: auto;
 }
@@ -852,7 +852,8 @@
     height: auto;
   }
   .itinerary--unified .itinerary-timeline {
-    max-height: 360px;
+    max-height: none;
+    overflow-y: visible;
   }
   .itinerary--unified > .itinerary-editor,
   .itinerary--unified > .itinerary-detail {

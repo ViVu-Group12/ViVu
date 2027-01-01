@@ -58,7 +58,7 @@ imply that a Spec Kit CLI is installed.
 
 US008 and US010–US012 are withdrawn and reserved; do not reuse them. Compact tombstones remain in [inventory.json](inventory.json). The removed Provider/booking specifications are available in Git history at commit `c7406e8`; they are not implementation inputs.
 
-The current tree contains ten active feature folders, 24 stories and 176 acceptance scenarios. `_shared/` holds required specification context and is not a feature or story folder.
+The current tree contains ten active feature folders, 24 stories and 180 acceptance scenarios. `_shared/` holds required specification context and is not a feature or story folder.
 
 Manual planning and selected-Activity ordering remain in scope; autonomous Trip
 generation is excluded. Natural-language discovery and review summarization are

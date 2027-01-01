@@ -7,7 +7,7 @@ async function main() {
   if (!process.env.DATABASE_URL) throw new Error('Configure DATABASE_URL before seeding.');
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 10_000,
   });
   try {
     await importRecords(pool, places);

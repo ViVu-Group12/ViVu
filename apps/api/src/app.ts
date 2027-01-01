@@ -13,7 +13,7 @@ export function configureApp(app: INestApplication) {
   const config = settings(),
     server = app.getHttpAdapter().getInstance();
   server.disable('x-powered-by');
-  server.set('trust proxy', false);
+  server.set('trust proxy', config.trustProxy);
   app.use((request: Request, response: Response, next: NextFunction) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'no-referrer');
