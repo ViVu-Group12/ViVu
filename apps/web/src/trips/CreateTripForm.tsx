@@ -177,12 +177,7 @@ export function CreateTripForm({
             </div>
           </div>
           <div className="planner-import-tabs" role="tablist" aria-label="Plan source">
-            <button
-              type="button"
-              role="tab"
-              aria-selected="true"
-              disabled={saving}
-            >
+            <button type="button" role="tab" aria-selected="true" disabled={saving}>
               Start Blank
             </button>
           </div>
@@ -195,7 +190,9 @@ export function CreateTripForm({
             </p>
           </div>
           <div className="group-create-summary">
-            <span>{editing ? 'Keep current members' : 'Summary: 1 member · no activities yet'}</span>
+            <span>
+              {editing ? 'Keep current members' : 'Summary: 1 member · no activities yet'}
+            </span>
             <strong>Budget not set</strong>
           </div>
           {latest && (
@@ -229,11 +226,7 @@ export function CreateTripForm({
             type="submit"
             disabled={busy || saving || !!onRefreshTrip}
           >
-            {saving
-              ? 'Saving…'
-              : editing
-                ? 'Save changes'
-                : 'Create Group'}
+            {saving ? 'Saving…' : editing ? 'Save changes' : 'Create Group'}
             <span aria-hidden="true">→</span>
           </button>
         </aside>
