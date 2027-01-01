@@ -1107,6 +1107,15 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
       phone: '+842363000111',
     });
 
+    expect(
+      (await catalogDiscovery.resolveGoong(['goong-match-1'])).get('goong-match-1'),
+    ).toMatchObject({ id: goongRecordId, name: 'Provider Upgraded Bistro' });
+    for (const q of ['phở   bò', 'nha hang', 'catering']) {
+      expect((await catalogDiscovery.list({ q })).items.map((item) => item.id)).toContain(
+        goongRecordId,
+      );
+    }
+
     // Second active listing targeting the same Goong record -> 409 DISCOVERY_RECORD_ALREADY_LINKED, zero mutation.
     const dupRes = await requestJson(`/api/admin/services/${duplicateLinkedListing.id}/decisions`, {
       method: 'POST',
@@ -1140,6 +1149,9 @@ databaseDescribe('Admin approval PostgreSQL integration (US025-US026)', () => {
       address: '10 Bach Dang',
       phone: '+842363000111',
     });
+
+    expect((await catalogDiscovery.resolveGoong(['goong-match-1'])).size).toBe(0);
+    expect((await catalogDiscovery.list({ q: 'pho bo' })).items).toEqual([]);
 
     // Unseeded LINK_GOONG falls back to creating provider:<id> with Ha Giang coordinates (not Hanoi).
     const approveFallback = await requestJson(

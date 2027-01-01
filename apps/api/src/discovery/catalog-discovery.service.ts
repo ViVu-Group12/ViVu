@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Logger, BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Database } from '../database.js';
 import { fold, isUuid, safePhone, safeWebsite, toIsoTimestamp } from './discovery-validation.js';
 import {
@@ -30,6 +30,25 @@ type Row = {
   menu_items?: unknown;
   photo_urls?: string[] | null;
 };
+
+// #119 supplies reviewed identities for curated seeds. Never infer a link from a slug.
+const curatedIdentities: readonly {
+  providerId: string;
+  goongId: string;
+  source: string;
+  reviewedBy: string;
+  checkedAt: string;
+}[] = [];
+
+const kindLabels: Record<string, string> = {
+  DESTINATION: 'destination điểm tham quan',
+  RESTAURANT: 'restaurant nhà hàng',
+  HOTEL: 'hotel khách sạn',
+  FOOD: 'local food ẩm thực địa phương đặc sản',
+};
+function normalize(text: string) {
+  return fold(text).trim().replace(/\s+/g, ' ');
+}
 
 const RESOLVED_CATALOG_CTE = `
 with resolved_catalog as (
@@ -70,7 +89,8 @@ with resolved_catalog as (
       when sl.id is not null and pp.id is not null then sl.updated_at
       else dr.source_updated_at
     end as source_updated_at,
-    dr.search_text,
+    case when pp.id is not null and sl.goong_match_choice='LINK_GOONG'
+          then sl.linked_goong_place_id end as linked_goong_id,
     (sl.id is not null and pp.id is not null) as provider_override,
     sl.id as service_listing_id,
     sl.menu_items as menu_items,
@@ -184,7 +204,7 @@ export class CatalogDiscoveryService {
       add('kind=any(?::text[])', kinds);
     }
     if (query.region) add('region=?', query.region);
-    const search = query.q ? fold(String(query.q).trim()) : '';
+    const search = query.q ? normalize(String(query.q)) : '';
     if (query.priceLimit !== undefined) {
       if (
         !/^\d+$/.test(String(query.priceLimit)) ||
@@ -210,14 +230,16 @@ export class CatalogDiscoveryService {
       const candidates = await client.query<{
         id: string;
         source_url: string;
-        search_text: string;
+        categories: string[];
+        kind: string;
+        menu_items: unknown;
         provider_override: boolean;
         name: string;
         region: string;
         address: string;
       }>(
         `${RESOLVED_CATALOG_CTE}
-         select id, source_url, search_text, provider_override, name, region, address
+         select id, source_url, categories, kind, menu_items, provider_override, name, region, address
          from resolved_catalog
          where ${where}
          order by name collate "C", id`,
@@ -227,8 +249,20 @@ export class CatalogDiscoveryService {
         .filter((row) => {
           if (safeWebsite(row.source_url) === null) return false;
           if (!search) return true;
-          if (!row.provider_override) return row.search_text.includes(search);
-          return fold(`${row.name} ${row.region} ${row.address}`).includes(search);
+          const menu =
+            row.provider_override && row.kind === 'RESTAURANT' && Array.isArray(row.menu_items)
+              ? row.menu_items.map((item) => (typeof item?.name === 'string' ? item.name : ''))
+              : [];
+          return normalize(
+            [
+              row.name,
+              row.region,
+              row.address,
+              kindLabels[row.kind],
+              ...row.categories,
+              ...menu,
+            ].join(' '),
+          ).includes(search);
         })
         .map((row) => row.id);
       const total = validIds.length;
@@ -241,6 +275,37 @@ export class CatalogDiscoveryService {
       );
       return { items: rows.rows.map(record), total, page, pageSize };
     });
+  }
+  // Autocomplete already validates and limits the IDs. Resolve them in one snapshot.
+  async resolveGoong(ids: string[]) {
+    const matches = new Map<string, ReturnType<typeof record> | null>();
+    if (!ids.length) return matches;
+    const reviewed = curatedIdentities.filter((entry) => ids.includes(entry.goongId));
+    const rows = await this.db.pool.query<Row & { linked_goong_id: string | null }>(
+      `${RESOLVED_CATALOG_CTE}
+       select * from resolved_catalog
+       where provider_id = any($1::text[]) or linked_goong_id = any($2::text[])`,
+      [[...ids.map((id) => 'goong:' + id), ...reviewed.map((entry) => entry.providerId)], ids],
+    );
+    for (const id of ids) {
+      const eligible = rows.rows.filter(
+        (row) =>
+          safeWebsite(row.source_url) &&
+          (row.provider_id === 'goong:' + id ||
+            row.linked_goong_id === id ||
+            reviewed.some((entry) => entry.providerId === row.provider_id && entry.goongId === id)),
+      );
+      const bases = eligible.filter((row) => !row.provider_id.startsWith('provider:'));
+      const candidates = bases.length ? bases : eligible;
+      if (candidates.length > 1) {
+        Logger.warn(
+          'Conflicting confirmed Goong identities. Suggestion withheld.',
+          'CatalogDiscoveryService',
+        );
+        matches.set(id, null);
+      } else if (candidates.length) matches.set(id, record(candidates[0]));
+    }
+    return matches;
   }
   async regions() {
     const rows = await this.db.pool.query<{ region: string; source_url: string }>(

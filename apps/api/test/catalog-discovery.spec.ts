@@ -276,6 +276,27 @@ databaseDescribe('Source-backed discovery HTTP (PostgreSQL)', () => {
   const get = (path: string, cookie: string | null = sessionCookie) =>
     fetch(`${base}/api/v1/discovery${path}`, cookie ? { headers: { Cookie: cookie } } : undefined);
 
+  it('US009 resolves beyond the first page without guessing curated slugs or exposing withdrawn records', async () => {
+    const service = app.get(CatalogDiscoveryService);
+    const { rows } = await fixture.pool.query(
+      "update discovery_records set provider_id='goong:last',categories=array['Đặc biệt'] where provider_id='openstreetmap:4' returning id",
+    );
+    const page = await service.list({ q: '  dac   BIET ' });
+    expect(page.items.map((item) => item.id)).toEqual([rows[0].id]);
+    expect((await service.list({ pageSize: '1' })).items[0].id).not.toBe(rows[0].id);
+    expect((await service.resolveGoong(['last'])).get('last')).toMatchObject({ id: rows[0].id });
+    await fixture.pool.query(
+      "update discovery_records set provider_id='curated:last' where id=$1",
+      [rows[0].id],
+    );
+    expect((await service.resolveGoong(['last', 'unavailable-place'])).size).toBe(0);
+    await fixture.pool.query(
+      "update discovery_records set provider_id='goong:last', eligible=false where id=$1",
+      [rows[0].id],
+    );
+    expect((await service.resolveGoong(['last'])).size).toBe(0);
+  });
+
   it('rejects missing, invalid, expired and revoked sessions on all catalog endpoints', async () => {
     const validId = normalizePlace(feature('0'), 'Hà Nội', '2026-11-26T00:00:00Z').id;
     for (const path of ['/regions', '/records', `/${validId}`, `/${validId}/contacts`]) {
