@@ -29,7 +29,7 @@ export function PlannerHeader({
   activePage?: TravelerPage;
 }) {
   const showFeature = useFeatureNotice();
-  const { language, toggleLanguage } = useI18n();
+  const { language, toggleLanguage, pick } = useI18n();
   const languageAction = language === 'en' ? 'Switch to Tiếng Việt' : 'Switch to English';
   const navigate = (page: TravelerPage) => {
     setOpen(false);
@@ -68,15 +68,19 @@ export function PlannerHeader({
         <span className="planner-header-divider" />
         <button className="planner-active-trip" onClick={() => showFeature('group')}>
           <img src={calendar} alt="" />
-          <span>{trip ? `${trip.title} · ${tripDuration(trip)} Days` : 'Your travel plans'}</span>
+          <span>
+            {trip
+              ? `${trip.title} · ${tripDuration(trip)} ${pick('Days', 'Ngày')}`
+              : pick('Your travel plans', 'Kế hoạch du lịch')}
+          </span>
         </button>
       </div>
-      <nav className="planner-nav" aria-label="Main navigation">
+      <nav className="planner-nav" aria-label={pick('Main navigation', 'Điều hướng chính')}>
         <button
           aria-current={activePage === 'explore' ? 'page' : undefined}
           onClick={() => navigate('explore')}
         >
-          Explore
+          {pick('Explore', 'Khám phá')}
         </button>
         <button
           aria-current={
@@ -84,17 +88,17 @@ export function PlannerHeader({
           }
           onClick={() => navigate('destinations')}
         >
-          Destinations
+          {pick('Destinations', 'Điểm đến')}
         </button>
         <button aria-current={activePage === 'trips' ? 'page' : undefined} onClick={onPlanner}>
-          Travel Planner
+          {pick('Travel Planner', 'Lập kế hoạch')}
         </button>
         {user?.role === 'ADMIN' && (
           <button
             aria-current={activePage === 'admin' ? 'page' : undefined}
             onClick={() => navigate('admin')}
           >
-            Management
+            {pick('Management', 'Quản trị')}
           </button>
         )}
       </nav>
@@ -112,15 +116,17 @@ export function PlannerHeader({
           <div className="planner-user-button">
             <button
               className="planner-profile-link"
-              aria-label="Profile & settings"
+              aria-label={pick('Profile & settings', 'Hồ sơ & cài đặt')}
               onClick={() => navigate('profile')}
             >
               <span className="planner-avatar">{initials}</span>
-              <span className="planner-user-name">{user?.displayName ?? 'Traveler'}</span>
+              <span className="planner-user-name">
+                {user?.displayName ?? pick('Traveler', 'Du khách')}
+              </span>
             </button>
             <button
               className="planner-menu-toggle"
-              aria-label="Account menu"
+              aria-label={pick('Account menu', 'Menu tài khoản')}
               aria-expanded={open}
               onClick={() => setOpen(!open)}
             >
@@ -129,10 +135,14 @@ export function PlannerHeader({
           </div>
           {open && (
             <div className="planner-user-dropdown">
-              <span>{user?.email ?? 'Your account'}</span>
-              <button onClick={() => navigate('profile')}>Profile &amp; settings</button>
+              <span>{user?.email ?? pick('Your account', 'Tài khoản của bạn')}</span>
+              <button onClick={() => navigate('profile')}>
+                {pick('Profile & settings', 'Hồ sơ & cài đặt')}
+              </button>
               <button onClick={onLogout} disabled={signingOut || !onLogout}>
-                {signingOut ? 'Signing out…' : 'Sign out'}
+                {signingOut
+                  ? pick('Signing out…', 'Đang đăng xuất…')
+                  : pick('Sign out', 'Đăng xuất')}
               </button>
             </div>
           )}

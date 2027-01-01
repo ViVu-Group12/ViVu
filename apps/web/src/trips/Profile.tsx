@@ -20,7 +20,7 @@ export function Profile({
   onEditName?: () => void;
   onExpired?: () => void;
 }) {
-  const { language, setLanguage } = useI18n();
+  const { language, setLanguage, pick } = useI18n();
   const providerLanguage = language === 'vi' ? 'Tiếng Việt' : 'English';
   const [showListings, setShowListings] = useState(false);
   const initials = (user?.displayName ?? 'Traveler')
@@ -30,69 +30,78 @@ export function Profile({
     .join('')
     .toUpperCase();
   return (
-    <main className="planner-page profile-page">
+    <main className="planner-page profile-page" lang={language}>
       <div className="planner-page-heading">
         <div>
-          <h1>Account &amp; Travel Preferences</h1>
-          <p>Manage your account and choose the interface language for this browser.</p>
+          <h1>{pick('Account & Travel Preferences', 'Tài khoản & Tùy chọn du lịch')}</h1>
+          <p>
+            {pick(
+              'Manage your account and choose the interface language for this browser.',
+              'Quản lý tài khoản và chọn ngôn ngữ giao diện cho trình duyệt này.',
+            )}
+          </p>
         </div>
         <button className="profile-signout" onClick={onLogout} disabled={signingOut}>
-          {signingOut ? 'Signing out…' : 'Sign Out'}
+          {signingOut ? pick('Signing out…', 'Đang đăng xuất…') : pick('Sign Out', 'Đăng xuất')}
         </button>
       </div>
       <div className="profile-grid">
         <aside className="planner-surface profile-card">
           <span className="profile-avatar">{initials}</span>
-          <h2>{user?.displayName ?? 'Traveler'}</h2>
+          <h2>{user?.displayName ?? pick('Traveler', 'Du khách')}</h2>
           <p>{user?.email}</p>
           <span className="planner-chip">
-            {user?.role === 'ADMIN' ? 'Admin' : user?.role === 'PROVIDER' ? 'Provider' : 'Traveler'}
+            {user?.role === 'ADMIN'
+              ? pick('Admin', 'Quản trị viên')
+              : user?.role === 'PROVIDER'
+                ? pick('Provider', 'Đối tác')
+                : pick('Traveler', 'Du khách')}
           </span>
           <div className="profile-counts">
             <div>
               <strong>{tripCount}</strong>
-              <small>Trips</small>
+              <small>{pick('Trips', 'Chuyến đi')}</small>
             </div>
             <div>
               <strong>—</strong>
-              <small>Reviews</small>
+              <small>{pick('Reviews', 'Đánh giá')}</small>
             </div>
             <div>
               <strong>—</strong>
-              <small>Saved</small>
+              <small>{pick('Saved', 'Đã lưu')}</small>
             </div>
           </div>
           <button className="planner-primary" onClick={onTrips}>
-            View My Trips ({tripCount})
+            {pick(`View My Trips (${tripCount})`, `Xem chuyến đi của tôi (${tripCount})`)}
           </button>
         </aside>
         <section className="planner-surface profile-preferences">
-          <h2>Personal Information</h2>
+          <h2>{pick('Personal Information', 'Thông tin cá nhân')}</h2>
           {onEditName && (
             <button className="profile-signout" disabled={signingOut} onClick={onEditName}>
-              Edit display name
+              {pick('Edit display name', 'Đổi tên hiển thị')}
             </button>
           )}
           <div className="profile-fields">
             <label>
-              Full name
+              {pick('Full name', 'Họ và tên')}
               <input value={user?.displayName ?? ''} readOnly />
             </label>
             <label>
-              Email address
+              {pick('Email address', 'Địa chỉ email')}
               <input value={user?.email ?? ''} readOnly />
             </label>
           </div>
-          <h3>Regional &amp; Budget Settings</h3>
+          <h3>{pick('Regional & Budget Settings', 'Cài đặt khu vực & Ngân sách')}</h3>
           <div className="profile-settings-row">
             <fieldset>
-              <legend>Default Currency</legend>
+              <legend>{pick('Default Currency', 'Tiền tệ mặc định')}</legend>
               <div>
                 <strong className="profile-currency">VND (₫)</strong>
               </div>
             </fieldset>
             <fieldset>
-              <legend>Interface Language</legend>
+              <legend>{pick('Interface Language', 'Ngôn ngữ giao diện')}</legend>
               <div>
                 {(['en', 'vi'] as const).map((value) => (
                   <button
@@ -114,7 +123,9 @@ export function Profile({
               className="planner-primary"
               onClick={() => setShowListings((prev) => !prev)}
             >
-              {showListings ? 'Hide Service Listings' : 'Manage Service Listings'}
+              {showListings
+                ? pick('Hide Service Listings', 'Ẩn danh sách dịch vụ')
+                : pick('Manage Service Listings', 'Quản lý danh sách dịch vụ')}
             </button>
           </div>
           {showListings && (

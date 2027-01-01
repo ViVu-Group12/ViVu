@@ -21,7 +21,7 @@ export function AccountCard({
   notice?: string;
   noticeIsError?: boolean;
 }) {
-  const { language, toggleLanguage } = useI18n();
+  const { language, toggleLanguage, pick } = useI18n();
   const languageAction = language === 'en' ? 'Switch to Tiếng Việt' : 'Switch to English';
   const [mode, setMode] = useState<Mode>(location.pathname === '/register' ? 'register' : 'login');
   const [email, setEmail] = useState(''),
@@ -112,18 +112,33 @@ export function AccountCard({
         setPassword('');
         setMode('verify');
         setCooldown(60);
-        setSuccess('Use the newest code to verify your email before creating an account.');
+        setSuccess(
+          pick(
+            'Use the newest code to verify your email before creating an account.',
+            'Hãy dùng mã mới nhất để xác minh email trước khi tạo tài khoản.',
+          ),
+        );
       } else if (mode === 'verify') {
         await post('/v1/auth/verify-email', { email, code });
         setMode('credentials');
         setCode('');
-        setSuccess('Email verified. Choose your details within 10 minutes.');
+        setSuccess(
+          pick(
+            'Email verified. Choose your details within 10 minutes.',
+            'Đã xác minh email. Hoàn tất thông tin tài khoản trong vòng 10 phút.',
+          ),
+        );
       } else if (mode === 'credentials') {
         const user = await post<User>('/v1/auth/register', { displayName, email, password });
         setEmail(user.email);
         setPassword('');
         setMode('login');
-        setSuccess('Account created. You can now sign in.');
+        setSuccess(
+          pick(
+            'Account created. You can now sign in.',
+            'Đã tạo tài khoản. Bạn có thể đăng nhập ngay bây giờ.',
+          ),
+        );
         history.replaceState(null, '', '/login');
       } else {
         const user = await post<User>('/v1/auth/login', { email, password, rememberMe: remember });
@@ -142,7 +157,11 @@ export function AccountCard({
   }
   const signup = mode !== 'login';
   const title =
-    mode === 'verify' ? 'Check your inbox' : signup ? 'Create your account' : 'Welcome back';
+    mode === 'verify'
+      ? pick('Check your inbox', 'Kiểm tra hộp thư')
+      : signup
+        ? pick('Create your account', 'Tạo tài khoản của bạn')
+        : pick('Welcome back', 'Chào mừng trở lại');
   const requirements = [
     Array.from(password).length >= 15 && Array.from(password).length <= 128,
     /\p{Lu}/u.test(password),
@@ -150,7 +169,11 @@ export function AccountCard({
   ];
   const completed = requirements.filter(Boolean).length;
   return (
-    <main className={`auth-page ${signup ? 'auth-signup' : 'auth-login'}`} data-mode={mode}>
+    <main
+      className={`auth-page ${signup ? 'auth-signup' : 'auth-login'}`}
+      data-mode={mode}
+      lang={language}
+    >
       <AuthBrand signup={signup} />
       <section className="form-panel">
         <div className="auth-utility">
@@ -166,14 +189,18 @@ export function AccountCard({
           </button>
           <span className="utility-divider" />
           <span className="utility-account">
-            <span>{signup ? 'Already have an account?' : "Don't have an account?"}</span>
+            <span>
+              {signup
+                ? pick('Already have an account?', 'Đã có tài khoản?')
+                : pick("Don't have an account?", 'Chưa có tài khoản?')}
+            </span>
             <button
               className="account-link"
               type="button"
               disabled={busy}
               onClick={() => changeMode(signup ? 'login' : 'register')}
             >
-              {signup ? 'Sign In' : 'Sign Up'}
+              {signup ? pick('Sign In', 'Đăng nhập') : pick('Sign Up', 'Đăng ký')}
             </button>
           </span>
         </div>
@@ -182,12 +209,24 @@ export function AccountCard({
             <h1>{title}</h1>
             <p>
               {mode === 'verify'
-                ? 'Enter the six-digit code for your email address. Codes expire after 10 minutes.'
+                ? pick(
+                    'Enter the six-digit code for your email address. Codes expire after 10 minutes.',
+                    'Nhập mã 6 chữ số đã gửi tới email của bạn. Mã hết hạn sau 10 phút.',
+                  )
                 : mode === 'credentials'
-                  ? 'Your email is verified. Choose your name and password to finish.'
+                  ? pick(
+                      'Your email is verified. Choose your name and password to finish.',
+                      'Email đã được xác minh. Nhập tên hiển thị và mật khẩu để hoàn tất.',
+                    )
                   : signup
-                    ? 'Register your ViVu traveler account to discover places & plan trips.'
-                    : 'Sign in to access your saved places and group trips.'}
+                    ? pick(
+                        'Register your ViVu traveler account to discover places & plan trips.',
+                        'Đăng ký tài khoản du khách ViVu để khám phá địa điểm và lập kế hoạch chuyến đi.',
+                      )
+                    : pick(
+                        'Sign in to access your saved places and group trips.',
+                        'Đăng nhập để truy cập địa điểm đã lưu và chuyến đi nhóm của bạn.',
+                      )}
             </p>
           </header>
           {mode !== 'verify' && (
@@ -200,17 +239,24 @@ export function AccountCard({
                   onClick={google}
                 >
                   <img src={googleIcon} alt="" />
-                  {signup ? 'Sign up with Google' : 'Continue with Google'}
+                  {signup
+                    ? pick('Sign up with Google', 'Đăng ký với Google')
+                    : pick('Continue with Google', 'Tiếp tục với Google')}
                 </button>
                 {!options.googleEnabled && (
                   <p className="provider-note">
-                    Google sign-in is currently unavailable. You can use email instead.
+                    {pick(
+                      'Google sign-in is currently unavailable. You can use email instead.',
+                      'Đăng nhập bằng Google hiện chưa khả dụng. Bạn có thể dùng email thay thế.',
+                    )}
                   </p>
                 )}
               </div>
               <div className="account-divider">
                 <span />
-                {signup ? 'or register with email' : 'or sign in with email'}
+                {signup
+                  ? pick('or register with email', 'hoặc đăng ký bằng email')
+                  : pick('or sign in with email', 'hoặc đăng nhập bằng email')}
                 <span />
               </div>
             </>
@@ -228,7 +274,7 @@ export function AccountCard({
           <form className="account-form" onSubmit={submit}>
             {mode === 'credentials' && (
               <div className="account-field">
-                <label htmlFor="account-name">Display name</label>
+                <label htmlFor="account-name">{pick('Display name', 'Tên hiển thị')}</label>
                 <input
                   id="account-name"
                   autoComplete="nickname"
@@ -237,8 +283,8 @@ export function AccountCard({
                   onChange={(event) => setDisplayName(event.target.value)}
                   aria-invalid={Boolean(fields.displayName)}
                   aria-describedby={fields.displayName ? 'name-note' : undefined}
-                  title="3–30 characters"
-                  placeholder="Your name"
+                  title={pick('3–30 characters', '3–30 ký tự')}
+                  placeholder={pick('Your name', 'Tên của bạn')}
                 />
                 {fields.displayName && (
                   <small id="name-note" className="field-error">
@@ -248,7 +294,7 @@ export function AccountCard({
               </div>
             )}
             <div className="account-field">
-              <label htmlFor="account-email">Email address</label>
+              <label htmlFor="account-email">{pick('Email address', 'Địa chỉ email')}</label>
               <input
                 id="account-email"
                 type="email"
@@ -269,7 +315,9 @@ export function AccountCard({
             </div>
             {mode === 'verify' ? (
               <div className="account-field">
-                <label htmlFor="verification-code">Verification code</label>
+                <label htmlFor="verification-code">
+                  {pick('Verification code', 'Mã xác minh')}
+                </label>
                 <input
                   className="verification-code"
                   id="verification-code"
@@ -293,15 +341,18 @@ export function AccountCard({
               mode !== 'register' && (
                 <div className="account-field">
                   <div className="password-label">
-                    <label htmlFor="account-password">Password</label>
+                    <label htmlFor="account-password">{pick('Password', 'Mật khẩu')}</label>
                     {mode === 'login' && (
                       <button
                         className="password-reset"
                         type="button"
                         disabled
-                        title="Password reset is not available yet"
+                        title={pick(
+                          'Password reset is not available yet',
+                          'Tính năng đặt lại mật khẩu hiện chưa khả dụng',
+                        )}
                       >
-                        Forgot password?
+                        {pick('Forgot password?', 'Quên mật khẩu?')}
                       </button>
                     )}
                   </div>
@@ -318,12 +369,18 @@ export function AccountCard({
                         mode === 'credentials' || fields.password ? 'password-note' : undefined
                       }
                       placeholder={
-                        mode === 'credentials' ? 'Choose your password' : 'Enter your password'
+                        mode === 'credentials'
+                          ? pick('Choose your password', 'Chọn mật khẩu của bạn')
+                          : pick('Enter your password', 'Nhập mật khẩu của bạn')
                       }
                     />
                     <button
                       type="button"
-                      aria-label={visible ? 'Hide password' : 'Show password'}
+                      aria-label={
+                        visible
+                          ? pick('Hide password', 'Ẩn mật khẩu')
+                          : pick('Show password', 'Hiện mật khẩu')
+                      }
                       aria-pressed={visible}
                       onClick={() => setVisible((value) => !value)}
                     >
@@ -333,7 +390,10 @@ export function AccountCard({
                   {mode === 'credentials' && (
                     <div
                       className="password-requirements"
-                      aria-label="Password requirement completion"
+                      aria-label={pick(
+                        'Password requirement completion',
+                        'Mức độ đáp ứng yêu cầu mật khẩu',
+                      )}
                     >
                       <span className="requirement-bars">
                         {requirements.map((met, index) => (
@@ -341,14 +401,19 @@ export function AccountCard({
                         ))}
                       </span>
                       <small>
-                        {completed === 3 ? 'Meets requirements' : `${completed}/3 requirements`}
+                        {completed === 3
+                          ? pick('Meets requirements', 'Đạt yêu cầu')
+                          : pick(`${completed}/3 requirements`, `${completed}/3 yêu cầu`)}
                       </small>
                     </div>
                   )}
                   {(mode === 'credentials' || fields.password) && (
                     <small id="password-note" className={fields.password ? 'field-error' : ''}>
                       {fields.password ||
-                        '15–128 characters, including an uppercase letter, number and symbol.'}
+                        pick(
+                          '15–128 characters, including an uppercase letter, number and symbol.',
+                          '15–128 ký tự, gồm ít nhất một chữ hoa, một chữ số và một ký tự đặc biệt.',
+                        )}
                     </small>
                   )}
                 </div>
@@ -364,19 +429,21 @@ export function AccountCard({
                 <span className="remember-box" aria-hidden="true">
                   <img src={check} alt="" />
                 </span>
-                <span>Keep me signed in for 30 days</span>
+                <span>
+                  {pick('Keep me signed in for 30 days', 'Duy trì đăng nhập trong 30 ngày')}
+                </span>
               </label>
             )}
             <button className="account-primary" disabled={busy} type="submit">
               {busy
-                ? 'Please wait…'
+                ? pick('Please wait…', 'Vui lòng chờ…')
                 : mode === 'credentials'
-                  ? 'Create Account'
+                  ? pick('Create Account', 'Tạo tài khoản')
                   : mode === 'register'
-                    ? 'Send verification code'
+                    ? pick('Send verification code', 'Gửi mã xác minh')
                     : mode === 'verify'
-                      ? 'Verify email'
-                      : 'Sign In'}
+                      ? pick('Verify email', 'Xác minh email')
+                      : pick('Sign In', 'Đăng nhập')}
               <img src={arrow} alt="" />
             </button>
           </form>
@@ -384,14 +451,17 @@ export function AccountCard({
             <>
               {options.emailPreview && (
                 <div className="preview-note">
-                  <strong>Development email preview</strong>
+                  <strong>{pick('Development email preview', 'Xem trước email phát triển')}</strong>
                   <span>
-                    No email was sent. Read the code from your private local preview inbox.
+                    {pick(
+                      'No email was sent. Read the code from your private local preview inbox.',
+                      'Không có email thật nào được gửi. Hãy đọc mã từ hộp thư xem trước cục bộ.',
+                    )}
                   </span>
                 </div>
               )}
               <p className="account-bottom">
-                No code yet?{' '}
+                {pick('No code yet?', 'Chưa nhận được mã?')}{' '}
                 <button
                   className="account-link"
                   type="button"
@@ -401,11 +471,18 @@ export function AccountCard({
                       await post('/v1/auth/verification/resend', { email });
                       setCode('');
                       setCooldown(60);
-                      setSuccess('A new code has been requested. Use the newest code.');
+                      setSuccess(
+                        pick(
+                          'A new code has been requested. Use the newest code.',
+                          'Đã yêu cầu mã mới. Hãy sử dụng mã mới nhất.',
+                        ),
+                      );
                     });
                   }}
                 >
-                  {cooldown ? `Resend in ${cooldown}s` : 'Resend code'}
+                  {cooldown
+                    ? pick(`Resend in ${cooldown}s`, `Gửi lại sau ${cooldown}s`)
+                    : pick('Resend code', 'Gửi lại mã')}
                 </button>
               </p>
               <button
@@ -414,19 +491,23 @@ export function AccountCard({
                 disabled={busy}
                 onClick={() => changeMode('register')}
               >
-                ← Change email
+                {pick('← Change email', '← Đổi email')}
               </button>
             </>
           ) : (
             <p className="account-bottom">
-              {signup ? 'Already have an account?' : 'New to ViVu?'}{' '}
+              {signup
+                ? pick('Already have an account?', 'Đã có tài khoản?')
+                : pick('New to ViVu?', 'Mới dùng ViVu?')}{' '}
               <button
                 className="account-link"
                 type="button"
                 disabled={busy}
                 onClick={() => changeMode(signup ? 'login' : 'register')}
               >
-                {signup ? 'Sign In' : 'Create a free account'}
+                {signup
+                  ? pick('Sign In', 'Đăng nhập')
+                  : pick('Create a free account', 'Tạo tài khoản miễn phí')}
               </button>
             </p>
           )}
@@ -438,7 +519,7 @@ export function AccountCard({
             disabled={busy}
             onClick={() => changeMode('register')}
           >
-            Verify an email
+            {pick('Verify an email', 'Xác minh email')}
           </button>
         )}
       </section>

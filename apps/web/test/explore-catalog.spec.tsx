@@ -189,6 +189,8 @@ it('syncs ExploreDiscoveryPanel filters, place details, and reviews with shared 
 
   expect(localStorage.getItem('vivu.language')).toBe('vi');
   expect(screen.getByRole('button', { name: 'Switch to English' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Khám phá' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Tài khoản & Tùy chọn du lịch' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -196,10 +198,12 @@ it('syncs ExploreDiscoveryPanel filters, place details, and reviews with shared 
   expect(screen.getByRole('heading', { name: 'Liên hệ' })).toBeVisible();
   expect(screen.getByRole('heading', { name: 'Đánh giá công khai & Tóm tắt' })).toBeVisible();
 
-  // Toggle back to English via PlannerHeader -> updates Explore & Reviews too
+  // Toggle back to English via PlannerHeader -> updates Header, Profile, Explore & Reviews too
   fireEvent.click(screen.getByRole('button', { name: 'Switch to English' }));
 
   expect(localStorage.getItem('vivu.language')).toBe('en');
+  expect(screen.getByRole('button', { name: 'Explore' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Account & Travel Preferences' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'English', pressed: true })).toBeVisible();
   expect(screen.getByRole('heading', { name: 'Contact' })).toBeVisible();
   expect(screen.getByRole('heading', { name: 'Public Reviews & Summary' })).toBeVisible();

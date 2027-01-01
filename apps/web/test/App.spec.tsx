@@ -49,7 +49,7 @@ describe('account application entry', () => {
       history.replaceState(null, '', '/');
     }
   });
-  it('syncs the AccountCard language toggle with shared I18nContext and vivu.language', async () => {
+  it('syncs the AccountCard language toggle with shared I18nContext and translates auth UI copy', async () => {
     history.replaceState(null, '', '/');
     localStorage.setItem('vivu.language', 'vi');
     const view = render(
@@ -57,17 +57,21 @@ describe('account application entry', () => {
         <App />
       </I18nProvider>,
     );
-    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Chào mừng trở lại' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeInTheDocument();
     const toggleToEn = screen.getByRole('button', { name: 'Switch to English' });
     expect(toggleToEn).toHaveTextContent('VI');
 
     fireEvent.click(toggleToEn);
     expect(localStorage.getItem('vivu.language')).toBe('en');
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
     const toggleToVi = screen.getByRole('button', { name: 'Switch to Tiếng Việt' });
     expect(toggleToVi).toHaveTextContent('EN');
 
     fireEvent.click(toggleToVi);
     expect(localStorage.getItem('vivu.language')).toBe('vi');
+    expect(screen.getByRole('heading', { name: 'Chào mừng trở lại' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Switch to English' })).toHaveTextContent('VI');
 
     view.unmount();
