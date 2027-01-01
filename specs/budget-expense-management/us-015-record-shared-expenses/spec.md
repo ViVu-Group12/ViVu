@@ -3,7 +3,7 @@
 Feature: [Budget and Expense Management](../README.md)
 Story ID: US015
 Status: Active scope. Revised expense permissions passed local API, UI and targeted browser checks.
-Delivery: [#97](https://github.com/ViVu-Group12/ViVu/issues/97). See [local results](../acceptance-evidence.md).
+Delivery: [#116](https://github.com/ViVu-Group12/ViVu/issues/116). See [local results](../acceptance-evidence.md).
 
 ## User Story and Acceptance Scenarios
 

@@ -1,13 +1,13 @@
 # Issue #116 — Trip expense permissions
 
-Local run on 31 December 2026, Windows, Node 24 and PostgreSQL 18. Branch `feat/116-member-expense-permissions` (split from `fix/97-manage-group-workspace` / `f9c35f1`).
-Source build SHA-256: `57c4aa1fb032d1f7089d5aebffed5bba85995aab400c8b06343153321d6757b7` (sorted tracked paths under apps and tests/browser plus package-lock.json, each path and LF-normalized content followed by NUL).
+Local run on 1 January 2027, Windows, Node 24.22.1 and PostgreSQL 18.6. Branch `feat/116-member-expense-permissions` with review fixes based on `2e7bd4e`.
+Source build SHA-256 from `python tools/identify_build.py` was `d38f6471744c343f361cdf28c280e16d17b156aedee4182c5eec3ca8e31d2c63`.
 
-The tests ran in a separate copy of the working tree with isolated PostgreSQL test databases. The #54 report below describes the previous Owner-only rules.
+Verification ran outside the Vite-blocked `.local` directory in a copy with the same build fingerprint as the worktree. The API and browser suites used separate databases in a temporary PostgreSQL cluster. The #54 report below describes the previous Owner-only rules.
 
-- `npm run verify` — Exit0. Documentation validation, lint and typecheck passed. All 385 API tests and 148 web tests passed.
-- `npm run test:e2e -- tests/browser/expenses.spec.ts tests/browser/create-trip.spec.ts -g "US015|Figma Trip form creates|Figma navigation opens"` — Exit0. Four Chromium tests passed. This was a targeted browser run.
-- On the local Group & Expenses page, the Owner could delete the Viewer's hotel charge but only edit their own dinner. Paid by displayed the signed-in member in a read-only field.
+- `npm run verify` passed documentation validation, lint, typechecking, all 385 API tests and all 150 web tests. The panel tests checked Edit and Delete visibility for each role on both own and other members’ payments. Cancelling sent no DELETE requests.
+- `npm run test:e2e -- tests/browser/expenses.spec.ts` passed both Chromium tests in the Itinerary Expenses drawer. The Viewer could record a payment with a read-only payer field. The Owner could delete another member’s payment and had no Edit button for it.
+- `npm run test:e2e` passed 42 Chromium tests with zero failures. Two pending discovery tests were skipped.
 
 | Criterion | Observed result |
 | --- | --- |
@@ -15,9 +15,9 @@ The tests ran in a separate copy of the working tree with isolated PostgreSQL te
 | US015-AC02 | Pass. API tests rejected supplied payers, invalid participants and invalid amounts without partial inserts. |
 | US015-AC03 | Pass. Browser and API tests saved spending above the budget and displayed the excess. |
 | US015-AC04 | Pass. Owner set and cleared the budget. Editor and Viewer updates returned 403 without changing it. |
-| US015-AC05 | Pass. Each payer updated their own expense. Other members, including the Owner, received 403. |
-| US015-AC06 | Pass. All roles deleted their own entries. Owner and Editor deleted other payments. Demotion removed that right. |
-| US015-AC07 | Pass. Chromium observed zero DELETE requests on cancellation and one on confirmation for an Editor deleting another payment. |
+| US015-AC05 | Pass. Each payer updated their own expense. Non-payer edits returned 403, including for the Owner. After each rejected edit (400 or 403), PostgreSQL expense and share rows and the reported total were unchanged. |
+| US015-AC06 | Pass. All roles deleted their own entries. Owner and Editor deleted other payments. After demotion, DELETE returned 403 and left expense rows, shares and total spending unchanged. |
+| US015-AC07 | Pass. The Editor cancelled without sending DELETE, then confirmed exactly one DELETE for Shared seafood. Viewer lunch remained visible until the Owner confirmed its deletion. |
 | US015-AC08 | Pass. PostgreSQL tests covered invalid sessions, inactive members, outsiders, foreign expenses and role changes. |
 | US016-AC01 | Pass. API split 100000 into 33334, 33333 and 33333. |
 | US016-AC02 | Pass. API split 2 into 1, 1 and 0. |
