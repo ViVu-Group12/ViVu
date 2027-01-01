@@ -475,6 +475,7 @@ function TripsContent({
           tripCount={trips.length}
           onTrips={back}
           onProvider={() => navigate('provider')}
+          onAdmin={() => navigate('admin')}
           onLogout={onLogout}
           signingOut={signingOut}
           onEditName={onEditName}

@@ -816,4 +816,72 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
       screen.getByLabelText('Feedback note (optional for Approve, required for Reject)'),
     ).toHaveValue('Preserved provider note');
   });
+
+  it('refreshes Service Listings automatically after approving a pending Provider profile', async () => {
+    let profileStatus: 'PENDING' | 'APPROVED' = 'PENDING';
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, options: RequestInit = {}) => {
+        const url = String(input);
+        if (url.startsWith('/api/admin/providers?')) {
+          return Response.json({
+            page: 1,
+            total: 1,
+            items: [{ ...pendingProfile, status: profileStatus }],
+          });
+        }
+        if (url.startsWith('/api/admin/services?')) {
+          return Response.json({
+            page: 1,
+            total: 1,
+            items: [
+              {
+                ...pendingRestaurant,
+                providerProfileStatus: profileStatus,
+                parentApproved: profileStatus === 'APPROVED',
+              },
+            ],
+          });
+        }
+        if (url.startsWith('/api/admin/reviews?')) {
+          return Response.json({ page: 1, total: 0, items: [] });
+        }
+        if (
+          url === `/api/admin/providers/${pendingProfile.id}/decisions` &&
+          options.method === 'POST'
+        ) {
+          profileStatus = 'APPROVED';
+          return Response.json({
+            targetId: pendingProfile.id,
+            version: 2,
+            audit: {
+              id: 'aud-prov-auto',
+              actorUserId: 'a1',
+              targetType: 'PROFILE',
+              targetId: pendingProfile.id,
+              targetVersion: 1,
+              action: 'APPROVE',
+              reason: null,
+              decidedAt: '2026-12-31T10:00:00.000Z',
+              previousState: 'PENDING',
+              resultingState: 'APPROVED',
+            },
+          });
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+
+    render(<AdminWorkspace isAdmin />);
+    expect(await screen.findByText('Hoi An Lantern Bistro Group')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Approved "Hoi An Lantern Bistro Group".',
+    );
+
+    // Switching to Service Listings immediately shows Approve enabled without manual Refresh
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings \(1\)/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled());
+  });
 });

@@ -331,6 +331,13 @@ export function ProviderServicesPanel({
     }
   }
 
+  const canDirectSubmit = Boolean(
+    editing &&
+    editing.goongMatchChoice !== 'UNDECIDED' &&
+    address.trim() === editing.address.trim(),
+  );
+  const addressChanged = Boolean(editing && address.trim() !== editing.address.trim());
+
   async function saveDraft(event: FormEvent) {
     event.preventDefault();
     await persistListing(false);
@@ -638,24 +645,44 @@ export function ProviderServicesPanel({
             />
           </label>
 
+          {!canDirectSubmit && (
+            <p className="provider-muted">
+              {addressChanged
+                ? tx(
+                    'Changing the address resets the Goong place match. Save your draft first, then confirm the Goong match on the listing card before submitting.',
+                    'Đổi địa chỉ sẽ đặt lại trạng thái khớp địa điểm Goong. Hãy lưu bản nháp trước rồi xác nhận lại địa điểm Goong trên thẻ dịch vụ trước khi gửi duyệt.',
+                  )
+                : tx(
+                    'Save your draft first, then confirm the Goong place match on the listing card before submitting for review.',
+                    'Hãy lưu bản nháp trước, sau đó xác nhận khớp địa điểm Goong trên thẻ dịch vụ rồi gửi duyệt.',
+                  )}
+            </p>
+          )}
+
           <div className="provider-actions">
-            <button type="submit" className="planner-outline" disabled={busy}>
+            <button
+              type="submit"
+              className={canDirectSubmit ? 'planner-outline' : 'planner-primary'}
+              disabled={busy}
+            >
               {busy
                 ? tx('Saving…', 'Đang lưu…')
                 : editing
                   ? tx('Save changes as draft', 'Lưu thay đổi dạng nháp')
                   : tx('Save listing draft', 'Lưu bản nháp')}
             </button>
-            <button
-              type="button"
-              className="planner-primary"
-              disabled={busy || !name.trim() || !address.trim() || !description.trim()}
-              onClick={() => void persistListing(true)}
-            >
-              {editing?.status === 'REJECTED'
-                ? tx('Save & Resubmit', 'Lưu & gửi duyệt lại')
-                : tx('Save & Submit for Review', 'Lưu & gửi duyệt')}
-            </button>
+            {canDirectSubmit && (
+              <button
+                type="button"
+                className="planner-primary"
+                disabled={busy || !name.trim() || !address.trim() || !description.trim()}
+                onClick={() => void persistListing(true)}
+              >
+                {editing?.status === 'REJECTED'
+                  ? tx('Save & Resubmit', 'Lưu & gửi duyệt lại')
+                  : tx('Save & Submit for Review', 'Lưu & gửi duyệt')}
+              </button>
+            )}
             {editing && (
               <button type="button" onClick={resetForm} disabled={busy}>
                 {tx('Cancel edit', 'Hủy sửa')}

@@ -133,3 +133,22 @@ it('keeps Profile focused on account preferences and syncs shared language acros
     ),
   ).toBe(true);
 });
+
+it('shows Admin Management shortcut instead of Become a Provider for ADMIN users on Profile', () => {
+  const onAdmin = vi.fn();
+  const onProvider = vi.fn();
+  render(
+    <I18nProvider>
+      <Profile
+        user={{ ...signedInUser, role: 'ADMIN' }}
+        tripCount={0}
+        onTrips={vi.fn()}
+        onProvider={onProvider}
+        onAdmin={onAdmin}
+      />
+    </I18nProvider>,
+  );
+  expect(screen.queryByRole('button', { name: 'Become a Provider' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Open Admin Management' }));
+  expect(onAdmin).toHaveBeenCalledTimes(1);
+});

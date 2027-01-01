@@ -361,8 +361,12 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
     );
   });
 
-  it('supports one-click Fix & Resubmit for rejected listings', async () => {
-    let items: ProviderServiceListing[] = [baseListing];
+  it('gates Save & Resubmit on a confirmed Goong place match and unchanged address', async () => {
+    const confirmedRejected: ProviderServiceListing = {
+      ...baseListing,
+      goongMatchChoice: 'NEW_PLACE',
+    };
+    let items: ProviderServiceListing[] = [confirmedRejected];
     const calls: Array<{ url: string; method: string; body?: unknown }> = [];
 
     vi.stubGlobal(
@@ -381,7 +385,7 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
           return Response.json({ items, page: 1, total: items.length });
         }
         if (url === '/api/providers/services/svc-1' && method === 'PATCH') {
-          items = [{ ...baseListing, status: 'DRAFT', version: 3, lastDecisionReason: null }];
+          items = [{ ...confirmedRejected, status: 'DRAFT', version: 3, lastDecisionReason: null }];
           return Response.json(items[0]);
         }
         if (url === '/api/providers/services/svc-1/submission' && method === 'POST') {
@@ -394,8 +398,31 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
 
     render(<ProviderServicesPanel />);
     expect(await screen.findByText('Hoi An Kitchen')).toBeInTheDocument();
+
+    // Brand-new listing form must NOT offer direct Save & Submit before Goong match confirmation
+    expect(
+      screen.queryByRole('button', { name: /Save & Submit for Review/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save listing draft' })).toHaveClass(
+      'planner-primary',
+    );
+
+    // Editing a rejected listing with confirmed Goong match enables Save & Resubmit
     fireEvent.click(screen.getByRole('button', { name: 'Fix & Resubmit' }));
     expect(screen.getByText(/Rejection feedback:/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save & Resubmit' })).toBeInTheDocument();
+
+    // Changing the address hides Save & Resubmit (since server resets Goong match to UNDECIDED)
+    fireEvent.change(screen.getByLabelText('Service address'), {
+      target: { value: '99 New Address' },
+    });
+    expect(screen.queryByRole('button', { name: 'Save & Resubmit' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Changing the address resets the Goong place match/)).toBeVisible();
+
+    // Restoring original address re-enables Save & Resubmit and executes PATCH + submission
+    fireEvent.change(screen.getByLabelText('Service address'), {
+      target: { value: confirmedRejected.address },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Save & Resubmit' }));
 
     expect(

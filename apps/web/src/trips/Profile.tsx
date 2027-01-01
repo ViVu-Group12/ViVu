@@ -6,6 +6,7 @@ export function Profile({
   tripCount,
   onTrips,
   onProvider,
+  onAdmin,
   onLogout,
   signingOut,
   onEditName,
@@ -14,12 +15,14 @@ export function Profile({
   tripCount: number;
   onTrips: () => void;
   onProvider?: () => void;
+  onAdmin?: () => void;
   onLogout?: () => void;
   signingOut?: boolean;
   onEditName?: () => void;
   onExpired?: () => void;
 }) {
   const { language, setLanguage, pick } = useI18n();
+  const isAdmin = user?.role === 'ADMIN';
   const isProvider = user?.role === 'PROVIDER';
   const initials = (user?.displayName ?? 'Traveler')
     .split(/\s+/)
@@ -106,33 +109,50 @@ export function Profile({
               </div>
             </fieldset>
           </div>
-          {onProvider && (
-            <div className="profile-provider-shortcut">
-              <div>
-                <h3>
-                  {isProvider
-                    ? pick('Provider Portal', 'Cổng đối tác')
-                    : pick('Become a Provider', 'Trở thành đối tác')}
-                </h3>
-                <p>
-                  {isProvider
-                    ? pick(
-                        'Manage your business profile, verification status, and published service listings in the dedicated Provider Portal.',
-                        'Quản lý hồ sơ doanh nghiệp, trạng thái xác minh và danh sách dịch vụ tại Cổng đối tác riêng.',
-                      )
-                    : pick(
-                        'Register your restaurant or hotel on ViVu, track verification status, and manage service listings in a dedicated workspace.',
-                        'Đăng ký nhà hàng hoặc khách sạn trên ViVu, theo dõi trạng thái duyệt và quản lý dịch vụ trong không gian riêng.',
+          {isAdmin
+            ? onAdmin && (
+                <div className="profile-provider-shortcut">
+                  <div>
+                    <h3>{pick('Admin Management', 'Quản trị hệ thống')}</h3>
+                    <p>
+                      {pick(
+                        'Review partner applications, approve or moderate service listings, and manage public reviews.',
+                        'Duyệt hồ sơ đối tác, kiểm duyệt danh sách dịch vụ và quản lý đánh giá công khai.',
                       )}
-                </p>
-              </div>
-              <button type="button" className="planner-primary" onClick={onProvider}>
-                {isProvider
-                  ? pick('Open Provider Portal', 'Mở Cổng đối tác')
-                  : pick('Become a Provider', 'Đăng ký đối tác')}
-              </button>
-            </div>
-          )}
+                    </p>
+                  </div>
+                  <button type="button" className="planner-primary" onClick={onAdmin}>
+                    {pick('Open Admin Management', 'Mở trang Quản trị')}
+                  </button>
+                </div>
+              )
+            : onProvider && (
+                <div className="profile-provider-shortcut">
+                  <div>
+                    <h3>
+                      {isProvider
+                        ? pick('Provider Portal', 'Cổng đối tác')
+                        : pick('Become a Provider', 'Trở thành đối tác')}
+                    </h3>
+                    <p>
+                      {isProvider
+                        ? pick(
+                            'Manage your business profile, verification status, and published service listings in the dedicated Provider Portal.',
+                            'Quản lý hồ sơ doanh nghiệp, trạng thái xác minh và danh sách dịch vụ tại Cổng đối tác riêng.',
+                          )
+                        : pick(
+                            'Register your restaurant or hotel on ViVu, track verification status, and manage service listings in a dedicated workspace.',
+                            'Đăng ký nhà hàng hoặc khách sạn trên ViVu, theo dõi trạng thái duyệt và quản lý dịch vụ trong không gian riêng.',
+                          )}
+                    </p>
+                  </div>
+                  <button type="button" className="planner-primary" onClick={onProvider}>
+                    {isProvider
+                      ? pick('Open Provider Portal', 'Mở Cổng đối tác')
+                      : pick('Become a Provider', 'Đăng ký đối tác')}
+                  </button>
+                </div>
+              )}
         </section>
       </div>
     </main>
