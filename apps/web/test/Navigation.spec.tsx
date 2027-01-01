@@ -189,9 +189,12 @@ describe('Figma traveler button interactions', () => {
     expect(screen.queryByRole('button', { name: /invite/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Group name', { exact: true })).toHaveValue('My next trip');
-    fireEvent.click(screen.getByRole('tab', { name: 'My Plans (1)' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create Group & Import Plan' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Importing plans');
+    expect(screen.getByRole('tab', { name: 'Start Blank' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.queryByRole('tab', { name: /My Plans/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Trip Assistant' })).not.toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
   it('US013-AC05 shows Group guidance after creating and when editing without sending invitation requests', async () => {
