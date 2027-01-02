@@ -50,3 +50,7 @@ remain open decisions.
 ## Shared natural-language search controls
 
 The manual Explore controls and active results list are shared with [US019](../../discovery-and-external-contact/us-019-natural-language-discovery/spec.md). AI interpretation populates these controls; user edits and manual search use the same current filter values, eligibility rules and source disclosures. Destinations retains its existing interface. Verify the integrated transitions before recording application acceptance.
+
+## Self-collected restaurant photos (issue #119)
+
+- **US009-AC18:** Given an eligible self-collected restaurant, when a Traveler opens its Explore card and Detail, then both show the corresponding local JPEG or a neutral fallback. Neither view uses embedded data, temporary image links or a different venue's photo.

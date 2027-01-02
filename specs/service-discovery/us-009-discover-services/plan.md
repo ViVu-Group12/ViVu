@@ -19,3 +19,7 @@ Run all US009-AC scenarios and track tasks in [tasks.md](tasks.md).
 Implement US009-AC04 through US009-AC06 under BR43-BR45 and the [Admin contract](../../admin-moderation/contracts/openapi.json). Use the current publication/visibility predicate, invalidate affected derivatives in the same transaction and recheck versions before serving cached or in-flight output. Record cross-role denial, changed eligibility and rollback evidence; application results are Not Run.
 
 Verify US009-AC07 and US009-AC08 with linked and unlinked catalog fixtures. Assert one stable record, consistent effective fields across retrieval paths, and fallback after publication or link changes.
+
+## Self-collected restaurant photos (issue #119)
+
+Normalize the 19 embedded photos and the temporary Night BBQ image from the issue #58 attachment. Verify image bytes, orientation and dimensions, remove metadata and store JPEGs under the web public catalog directory. Keep the cleaned menu and stable identities separate from unverified map coordinates. Serve curated paths only for their corresponding public records. Verify all files, importer behavior and the Explore card and detail fallback.
