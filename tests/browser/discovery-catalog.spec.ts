@@ -226,10 +226,7 @@ test('US009-AC18 serves all curated JPEGs and renders the same restaurant on car
   const [venue] = venues;
   const pool = new Pool({ connectionString: database });
   try {
-    // Coordinates are test-only. Production locations require verification.
-    await importRecords(pool, [
-      { ...venue, lat: 21.03, lng: 105.85, categories: [], fetchedAt: '2027-01-02T00:00:00Z' },
-    ]);
+    await importRecords(pool, [venue]);
   } finally {
     await pool.end();
   }

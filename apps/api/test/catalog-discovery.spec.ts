@@ -582,11 +582,40 @@ databaseDescribe('Source-backed discovery HTTP (PostgreSQL)', () => {
     });
   });
 
+  it('US009-AC18 seeds 17 located restaurants twice without importing unresolved locations', async () => {
+    const { places } = requireCjs('../scripts/seed-catalog.cjs');
+    const venues = requireCjs('../scripts/hanoi-restaurants.json') as {
+      id: string;
+      locationMatch: string;
+      goongId?: string;
+      photoUrls: string[];
+    }[];
+    const matched = venues.filter((v) => v.locationMatch === 'VENUE');
+    expect(matched).toHaveLength(6);
+    expect(new Set(matched.map((v) => v.goongId).filter(Boolean)).size).toBe(6);
+    expect(venues.every((v) => v.locationMatch === 'VENUE' || !v.goongId)).toBe(true);
+    // Other test records can push Hanoi restaurants onto a second page.
+    await fixture.pool.query('truncate discovery_records cascade');
+    await importRecords(fixture.pool, places);
+    await importRecords(fixture.pool, places);
+    const service = new CatalogDiscoveryService(new Database(fixture.pool));
+    const expected = venues.filter((v) => v.locationMatch !== 'UNRESOLVED');
+    expect(expected).toHaveLength(17);
+    const list = await service.list({ region: 'Hà Nội', pageSize: '20' });
+    expect(list.items.filter((item) => venues.some((v) => v.id === item.id))).toHaveLength(17);
+    for (const v of expected) {
+      expect(list.items).toContainEqual(
+        expect.objectContaining({ id: v.id, photoUrls: v.photoUrls }),
+      );
+    }
+    for (const i of [12, 14, 15])
+      await expect(service.detail(venues[i].id)).rejects.toThrow('Place not found');
+  });
+
   it('US009-AC18 binds curated photos to the eligible UUID and provider identity', async () => {
     const [venue] = requireCjs('../scripts/hanoi-restaurants.json');
     const service = new CatalogDiscoveryService(new Database(fixture.pool));
-    const sample = { ...catalogPlaces[0], ...venue, categories: [], indicativePrice: null };
-    await importRecords(fixture.pool, [sample]);
+    await importRecords(fixture.pool, [venue]);
     expect((await service.detail(venue.id)).photoUrls).toEqual(venue.photoUrls);
     expect((await service.list({ q: venue.name })).items).toContainEqual(
       expect.objectContaining({ id: venue.id, photoUrls: venue.photoUrls }),

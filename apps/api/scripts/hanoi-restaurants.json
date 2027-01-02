@@ -95,7 +95,15 @@
         "price_reference": "~100.000đ – 340.000đ",
         "note": "Soju, Makgeolli, rượu Phúc Bồn Tử, Vodka Men"
       }
-    ]
+    ],
+    "locationMatch": "VENUE",
+    "lat": 21.0461909,
+    "lng": 105.8146524,
+    "locationSource": "Meat Plus Hồ Tây, 73 P. Trích Sài, Tây Hồ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00",
+    "goongId": "iHxmfJhFsY9Xq1pEtUpt-4u3WiiBdWaGUJ5SZYEcj595mHcSsniDg0qebQqAdovsLKfAEbdKqodRsBT6ZVk6p5VWAPimyTbXDY6dRRZh3h-5inUIRhxGXh2C1SjqHEPzH"
   },
   {
     "id": "321c02ef-0ce3-51a1-8455-c772ba2902d5",
@@ -361,7 +369,15 @@
         "price_reference": "185.000đ",
         "note": ""
       }
-    ]
+    ],
+    "locationMatch": "VENUE",
+    "lat": 21.0443042,
+    "lng": 105.8169155,
+    "locationSource": "Nhà Hàng Tùng Sing - Lẩu Bò Ba Toa, 2A Đ. Văn Cao, Tây Hồ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00",
+    "goongId": "aUxdg5jDvcuUkmQIdXhrzbvMZMy4a_hhXCZ3k47zrpWlizFIOoGSHz27PUiu-R7XPaZJFSLtoi8lpqiEsukGXiV2rRk-2QYf8b6tRSYt7i-JukU4dvR2bMmy5RouLHPA2"
   },
   {
     "id": "8767f4ea-12fc-5eb5-9fd6-6c8785e9b0c7",
@@ -669,7 +685,15 @@
         "price_reference": "350.000đ",
         "note": ""
       }
-    ]
+    ],
+    "locationMatch": "VENUE",
+    "lat": 21.0431133,
+    "lng": 105.8232901,
+    "locationSource": "Nollowa Chicken, 152 Đường Thụy Khuê, Tây Hồ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00",
+    "goongId": "qZfIgLRvCHh42vkUwqHj7wHa2TR64HpjqWmJBTI95qtGWWUXPuFUN2GHPcJShaYTQXpJ8BqEcqvdqqHBNjkSmymmocxS9MbJEbKheSojXiOFqkk0evm2YRR66iDWIH_NF"
   },
   {
     "id": "42f0798b-7044-5aa9-a461-1d781891df08",
@@ -929,7 +953,15 @@
         "price_reference": "+39.000đ",
         "note": "Gói buffet hải sản bổ sung"
       }
-    ]
+    ],
+    "locationMatch": "VENUE",
+    "lat": 20.9835226,
+    "lng": 105.8158996,
+    "locationSource": "Buffet Lẩu Nướng 139k Night BBQ - 605 Vũ Tông Phan, 605 P. Vũ Tông Phan, Khương Đình, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00",
+    "goongId": "Tz_fh-PnZZ5fJdxmrWql3hyHKTXKZUufhKoFBfLFpkHodq3d5q8K2e1uWQXyfVbmbA4JBSa9UhOchumMBkGeQsiCCb3z6Rbr-WrhOfZhomPEOgl1Vrg6umFWqf3KID5jY"
   },
   {
     "id": "928815c4-0e01-5bbe-9f63-d87ac14cea99",
@@ -1033,7 +1065,15 @@
         "price_reference": "68.000đ",
         "note": "Tham khảo từ hóa đơn"
       }
-    ]
+    ],
+    "locationMatch": "VENUE",
+    "lat": 20.9978442,
+    "lng": 105.8060418,
+    "locationSource": "Kuroi Sushi Nguyễn Huy Tưởng, Nhà A2, Ng. 102 Đ. Nguyễn Huy Tưởng, Thanh Xuân, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00",
+    "goongId": "hJOiqWSUZkNFjFFXpV-2znKkXlMti3TLnKZ7pCjvO5nXfi0JWWaKc7nW3qhoAMnbjaqVND9OqdP1qklFVimu6_2nTQSuSSZjrcLRCVpRkfv2UjlECogJxlHOmWSmUA-_U"
   },
   {
     "id": "90b9a218-a8bd-51dc-ad2e-ce76baccf638",
@@ -1167,7 +1207,14 @@
         "price_reference": "10.000đ",
         "note": "Nước suối"
       }
-    ]
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.0560977,
+    "lng": 105.8432427,
+    "locationSource": "11 Ngõ 76 Ngách 86 An Dương, Hồng Hà, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
   },
   {
     "id": "0c8756b4-d2c0-5651-8e4a-1cde49ce5f18",
@@ -1241,7 +1288,14 @@
         "price_reference": "55.000đ",
         "note": "Bún trắng, thịt nướng,  nước chấm và rau xanh"
       }
-    ]
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.0385446,
+    "lng": 105.7775725,
+    "locationSource": "28 Ng. 66 Đ. Hồ Tùng Mậu, Phú Diễn, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
   },
   {
     "id": "f887aa5a-4db8-590b-a761-9fa58e559895",
@@ -1369,7 +1423,14 @@
         "price_reference": "100.000đ",
         "note": "250g / 1 hộp"
       }
-    ]
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.050604836000048,
+    "lng": 105.83922117600008,
+    "locationSource": "9 Thanh Niên, Tây Hồ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
   },
   {
     "id": "571b9326-fd8d-597a-91d3-282f82f5278e",
@@ -1479,7 +1540,14 @@
         "price_reference": "15.000đ",
         "note": ""
       }
-    ]
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.0455771,
+    "lng": 105.7965391,
+    "locationSource": "6 P. Tô Hiệu, Khu tập thể Nghĩa Tân, Nghĩa Đô, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
   },
   {
     "id": "0debc1c4-9c66-590b-8709-6ea94abc478a",
@@ -1583,7 +1651,14 @@
         "price_reference": "51.000đ",
         "note": "( Cơm trắng + Cánh gà rán + rau ăn kèm giá bao gồm 5000đ hộp)"
       }
-    ]
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 20.9906292,
+    "lng": 105.796446,
+    "locationSource": "163 Lương Thế Vinh, Đại Mỗ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
   },
   {
     "id": "d59f476c-be26-5e6c-b537-4498a4e8ec07",
@@ -1723,7 +1798,14 @@
         "price_reference": "18.000đ",
         "note": ""
       }
-    ]
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.02122398100005,
+    "lng": 105.81372154700006,
+    "locationSource": "112 Nhà A5 Khu tập thể Bắc Thành Công, Giảng Võ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
   },
   {
     "id": "e4cd8c4a-4036-58c7-a920-53860be53e50",
@@ -1809,7 +1891,14 @@
         "price_reference": "57.750đ",
         "note": ""
       }
-    ]
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.0637808,
+    "lng": 105.8274327,
+    "locationSource": "Khách sạn Fraser Suites, 51 Đ. Xuân Diệu, Street, Tây Hồ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
   },
   {
     "id": "991a8e9e-c281-5639-bb69-a424280f45af",
@@ -1859,7 +1948,8 @@
         "price_reference": "40.000đ",
         "note": ""
       }
-    ]
+    ],
+    "locationMatch": "UNRESOLVED"
   },
   {
     "id": "fda5193b-ef81-50ac-87ac-06921b27950c",
@@ -1987,7 +2077,15 @@
         "price_reference": "20.000đ",
         "note": ""
       }
-    ]
+    ],
+    "locationMatch": "VENUE",
+    "lat": 21.0452629,
+    "lng": 105.7957519,
+    "locationSource": "DanBam Đến là đón - Ăn là mê, 101C B1 Tô Hiệu, phường Nghĩa Tân Hà Nội Hanoi City, Khu tập thể Nghĩa Tân, Nghĩa Đô, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00",
+    "goongId": "d0Opi8Ph4x10ul8Wih3xzGPMZS27RpaOapXNLLd69I9gcZMxv0eFaFpHzgqLwrQzd2Iseox7pz5vkE9JoEa4vG2TbR6z5HZKVbqpcSIp6uIpvkE8cvIKaHG24RzeKivHK"
   },
   {
     "id": "168a1a31-a7bb-57be-862e-983d1eedae2e",
@@ -2133,7 +2231,8 @@
         "price_reference": "20.000đ",
         "note": ""
       }
-    ]
+    ],
+    "locationMatch": "UNRESOLVED"
   },
   {
     "id": "e6906592-dd2a-52b9-a88f-c9d35c72035b",
@@ -2345,7 +2444,8 @@
         "price_reference": "48.000đ",
         "note": "Chưa bao gồm trân châu đường đen"
       }
-    ]
+    ],
+    "locationMatch": "UNRESOLVED"
   },
   {
     "id": "fcd291a0-6a14-512d-a72b-cbd5de9cc8c6",
@@ -2383,7 +2483,14 @@
         "price_reference": "25.000đ",
         "note": ""
       }
-    ]
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 20.996952,
+    "lng": 105.813926,
+    "locationSource": "2 Ng. 41 Đ. Khương Đình, Khương Đình, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
   },
   {
     "id": "39f015d8-98a9-53b7-a1e2-91c8d2a8164b",
@@ -2517,7 +2624,14 @@
         "price_reference": "12.000đ",
         "note": ""
       }
-    ]
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 20.98675963900007,
+    "lng": 105.79231674200008,
+    "locationSource": "35 Ngõ 67 Phùng Khoang, Đại Mỗ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
   },
   {
     "id": "6b228417-420c-5fbf-8581-a4c88fe07aab",
@@ -2717,7 +2831,14 @@
         "price_reference": "18.000đ",
         "note": ""
       }
-    ]
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.0873759,
+    "lng": 105.8149261,
+    "locationSource": "39a An Dương Vương, Phú Thượng, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
   },
   {
     "id": "80964328-96c7-5242-9882-52326afa022a",
@@ -2821,6 +2942,13 @@
         "price_reference": "55.000đ",
         "note": "bao gồm: Bánh đa trắng, Cá chiên giòn, Lòng nhồi thịt bò cá, chả mực, dạ dày cá basa, tôm, bề bề"
       }
-    ]
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 20.980816967906303,
+    "lng": 105.84505256568988,
+    "locationSource": "609 Trương Định, 609 Trương Định, Hoàng Mai, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
   }
 ]
