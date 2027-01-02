@@ -70,7 +70,7 @@ Discovery and external-contact records share a source-backed data model with
 
 Issue #118 owns the unified search, resolution, Detail and draft hand-off behavior, tested with its own fixtures. These related items remain separate:
 
-- Issue #119 owns catalog photos, seed content, evidence for curated-to-Goong identities and any change that permits same-origin `/catalog/` image paths. It is unfinished. Until it lands, records without an accepted photo show the neutral placeholder, and a curated record without a confirmed identity may appear beside its Goong suggestion.
+- Issue #119 owns catalog photos, seed content, evidence for curated-to-Goong identities and any change that permits same-origin `/catalog/` image paths. Use the matching local JPEG and indicative menu only for eligible rows with matching UUID and provider ID. Preserve approximate prices and ranges as reference text. Address-only coordinates do not confirm a Goong venue identity.
 - Issue #100 evidence remains pending. PR #125 was closed without merge, so this story does not rely on its code or results.
 - Issues #92 (reviews), #121 (global language) and #126 (Trip) are open. Recheck the affected scenarios after they merge.
 

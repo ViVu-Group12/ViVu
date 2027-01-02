@@ -340,7 +340,12 @@
                 },
                 "priceVnd": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "nullable": true
+                },
+                "priceReference": {
+                  "type": "string",
+                  "description": "Original indicative price text for curated menus when there is no exact numeric price."
                 }
               }
             },
@@ -355,10 +360,17 @@
             "type": "array",
             "items": {
               "type": "string",
-              "format": "uri",
-              "pattern": "^https://"
+              "oneOf": [
+                {
+                  "format": "uri",
+                  "pattern": "^https://"
+                },
+                {
+                  "pattern": "^/catalog/[a-z0-9]+(-[a-z0-9]+)*[.]jpg$"
+                }
+              ]
             },
-            "description": "Optional HTTPS photo links. Do not fetch remote images from the API."
+            "description": "Approved HTTPS Provider photos or same-origin curated restaurant JPEGs. No embedded image data."
           },
           "address": {
             "type": "string",

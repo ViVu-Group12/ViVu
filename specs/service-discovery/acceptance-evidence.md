@@ -127,3 +127,24 @@ place IDs was performed. Only confirmed identities qualify, including eligible
 `LINK_GOONG` records. The curated lookup remains empty until mappings are reviewed.
 Destinations integration under #100 remains unverified. US009-AC04 through AC08
 and full shared US019 transitions retain their earlier status.
+
+### Issue #118 with the local issue #119 dataset
+
+On 2 January 2027 the compiled API was tested in a separate runtime directory
+with the restaurant manifest from `5c30136` and the PostgreSQL database seeded
+twice by issue #119. The branches were kept separate. This check supersedes
+the earlier empty curated lookup for this dataset only.
+
+Source build SHA-256: `1bb8f12d35d864b7d514d7639f2ca878b1dfd6013c724909e06080c4b9cacf2d`
+
+All 17 eligible Hanoi records matched the source UUID, coordinates, name and
+photo path. An unaccented search for the first dish of each restaurant returned
+that restaurant. Detail exposed 363 menu entries in total. The six confirmed
+Goong IDs resolved to the corresponding catalog UUIDs. The three unlocated
+records returned neither a search result nor a detail. This used previously
+checked Goong IDs and made no further provider requests.
+
+The standalone #118 branch runs without the optional #119 manifest and images.
+Deploy the catalog data and assets together for these results. The Destinations
+flow in #100 remains unverified pending integration of PR #130. Photo usage
+permission remains a separate publication check.

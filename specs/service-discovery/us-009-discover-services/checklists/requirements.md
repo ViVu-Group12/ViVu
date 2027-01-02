@@ -19,4 +19,4 @@ Execution status: Partial. See [local acceptance evidence](../../acceptance-evid
 - [x] US009-AC15 and US009-AC16 define the complete shared Detail view, live reviews only by catalog UUID, and explicit unknown states for Goong-only places.
 - [x] US009-AC17 keeps map selection synchronized and requires user confirmation before any Trip change.
 - [x] The [contract](../../contracts/openapi.json) and [data model](../../data-model.md) agree on resolution outcomes, limits and public fields.
-- [x] Issue #119 photos and mapping evidence, and issue #100 evidence, are reported as pending rather than passed.
+- [x] The isolated issue #119 dataset check is recorded separately from the pending issue #100 integration and photo publication approval.

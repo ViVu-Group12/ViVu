@@ -58,3 +58,13 @@ Resolution is transient and read-only. The server resolves up to five validated 
 | Add to Trip | Unsaved draft with name and coordinates | Unsaved draft with name and coordinates |
 
 Opening, selecting or drafting a Goong-only place does not persist a DiscoveryRecord or identity. The current public photo rule accepts HTTPS Provider photos only. Issue #119 must define and validate any same-origin `/catalog/` image path separately.
+
+### Hanoi restaurant data from issue #119
+
+An eligible restaurant must match both the UUID and provider ID in the local
+restaurant dataset. Only a checked venue identity can resolve a Goong suggestion.
+Address-only positions can locate the catalog record on the map. Unresolved
+locations stay outside discovery. A current approved Provider override takes
+precedence. Curated menu rows preserve approximate prices and ranges in
+`priceReference` with a null `priceVnd`. Only exact whole VND amounts become
+numeric prices. No menu entry establishes allergy safety.

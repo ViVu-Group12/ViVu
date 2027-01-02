@@ -42,7 +42,7 @@ Use the [map autocomplete contract](../../trip-itinerary-management/contracts/op
 
 ### Boundaries
 
-Fixtures in issue #118 may contain synthetic confirmed identities but must not add unverified Goong IDs to the curated seed. Issue #119 supplies real photos and mapping evidence. Until its image contract lands, accept only HTTPS Provider photos and otherwise show the placeholder. Do not import code from other open branches or closed PR #125.
+Fixtures in issue #118 may contain synthetic confirmed identities but must not add unverified Goong IDs to the curated seed. Issue #119 supplies real photos and mapping evidence. Accept HTTPS Provider photos and the strict same-origin catalog JPEG paths defined in the contract. If the optional Hanoi dataset is absent, keep standard discovery available. Verify menu search and reviewed identity resolution against the seeded dataset separately. Do not import code from other open branches or closed PR #125.
 
 ### Verification
 
