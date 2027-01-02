@@ -18,8 +18,8 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US009](../../service-discovery/us-009-discover-services/spec.md) | Discover source-backed travel records | US009-AC01–US009-AC08 | 8 | Partial; baseline AC01–AC03 and shared Explore controls Local Pass; Provider AC04–AC08 pending |
 | [US013](../../collaborative-planning/us-013-invite-trip-members/spec.md) | Invite Travelers to my Trip | US013-AC01–US013-AC05 | 5 | Local/CI Pass (AC01–AC04 API + Vitest UI; AC05 Vitest UI + Playwright E2E; AC01–AC04 browser E2E pending) |
 | [US014](../../collaborative-planning/us-014-manage-member-permissions/spec.md) | Enforce member permissions | US014-AC01–US014-AC05 | 5 | Local Pass on PostgreSQL 16 (AC05 verified via synthetic FK pending US015–US016); browser E2E pending |
-| [US015](../../budget-expense-management/us-015-record-shared-expenses/spec.md) | Record budget and shared expenses | US015-AC01–US015-AC04 | 4 | Local Pass on PostgreSQL 18 (API, Vitest UI, and Playwright E2E) |
-| [US016](../../budget-expense-management/us-016-view-shares-balances/spec.md) | See accurate shares and balances | US016-AC01–US016-AC05 | 5 | Local Pass on PostgreSQL 18 (API, Vitest UI, and Playwright E2E) |
+| [US015](../../budget-expense-management/us-015-record-shared-expenses/spec.md) | Record budget and shared expenses | US015-AC01–US015-AC08 | 8 | Local pass for #116 on PostgreSQL 18, Vitest and targeted Playwright tests |
+| [US016](../../budget-expense-management/us-016-view-shares-balances/spec.md) | See accurate shares and balances | US016-AC01–US016-AC05 | 5 | Local pass for #116 on PostgreSQL 18, Vitest and targeted Playwright tests |
 | [US017](../../review-rating/us-017-submit-review/spec.md) | Submit a review | US017-AC01–US017-AC10 | 10 | Not Run |
 | [US018](../../review-rating/us-018-view-place-ratings/spec.md) | View place reviews and ratings | US018-AC01–US018-AC09 | 9 | See [review evidence](../../review-rating/acceptance-evidence.md) |
 | [US019](../../discovery-and-external-contact/us-019-natural-language-discovery/spec.md) | Search using natural language | US019-AC01–US019-AC09 | 9 | Partial; authenticated API/UI and shared Explore controls Local Pass with mocked providers; live LLM/Places unverified |
@@ -32,7 +32,7 @@ The linked spec.md files own the exact Given/When/Then scenarios; this is the ex
 | [US026](../../admin-moderation/us-026-approve-moderate-listings/spec.md) | Approve and moderate service listings | US026-AC01–US026-AC06 | 6 | Local unit/UI Pass; CI PostgreSQL integration pending (see [admin-moderation evidence](../../admin-moderation/acceptance-evidence.md)) |
 | [US027](../../admin-moderation/us-027-moderate-reviews/spec.md) | Moderate reviews and refresh public feedback | US027-AC01–US027-AC06 | 6 | Not Run |
 
-There are 180 active scenarios across 24 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
+There are 184 active scenarios across 24 active stories. Withdrawn US008/US010–US012 and old booking-gated review cases are excluded from release acceptance.
 
 ## Reproducible Fixtures and Oracles
 
