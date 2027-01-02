@@ -218,3 +218,49 @@ test('US009/US020 signed-in Explore filters, UTC source date, unknown states, an
 
   expect(apiWrites).toEqual([]);
 });
+
+test('US009-AC18 serves all curated JPEGs and renders the same restaurant on card and Detail', async ({
+  page,
+}) => {
+  const venues = requireCjs('./apps/api/scripts/hanoi-restaurants.json');
+  const [venue] = venues;
+  const pool = new Pool({ connectionString: database });
+  try {
+    await importRecords(pool, [venue]);
+  } finally {
+    await pool.end();
+  }
+  await page.route('https://tiles.goong.io/**', (route) =>
+    route.fulfill({ json: { version: 8, sources: {}, layers: [] } }),
+  );
+  await signIn(page);
+  await page.goto('/');
+  await page.evaluate(
+    async (urls: string[]) => {
+      await Promise.all(
+        urls.map(async (url) => {
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+        }),
+      );
+    },
+    venues.map((v: { photoUrls: string[] }) => v.photoUrls[0]),
+  );
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand places panel', exact: true }).click();
+  await page.getByRole('button', { name: 'Filters & place details', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Explore filters' });
+  await panel.getByLabel('Region').selectOption(venue.region);
+  const image = panel.locator('img[src="' + venue.photoUrls[0] + '"]');
+  await expect(image).toBeVisible();
+  await panel.getByRole('button', { name: 'Details for ' + venue.name, exact: true }).click();
+  await expect(panel.locator('.explore-detail img')).toHaveAttribute('src', venue.photoUrls[0]);
+  await expect
+    .poll(() =>
+      panel
+        .locator('.explore-detail img')
+        .evaluate((img) => (img as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(0);
+});

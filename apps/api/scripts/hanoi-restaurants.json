@@ -1,0 +1,2916 @@
+[
+  {
+    "id": "81e11451-ce3d-5882-9292-a37fb3f89bfa",
+    "providerId": "curated:hanoi-meat-plus-ho-tay",
+    "name": "Meat Plus Hồ Tây",
+    "address": "73 P. Trích Sài, Tây Hồ, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/meat-plus-ho-tay.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Thịt nướng",
+        "name": "Dẻ sườn Hoàng Đế",
+        "price_reference": "~405.000đ",
+        "note": "Phần thịt nằm sâu trong dẻ sườn bò"
+      },
+      {
+        "category": "Thịt nướng",
+        "name": "Dẻ sườn bò Mỹ LA Gal Bi",
+        "price_reference": "~405.000đ",
+        "note": "Sườn hoa số 6 – 8"
+      },
+      {
+        "category": "Thịt nướng",
+        "name": "Lõi vai bò Mỹ ướp",
+        "price_reference": "~675.000đ",
+        "note": "Ướp gia vị kiểu Hàn"
+      },
+      {
+        "category": "Thịt nướng",
+        "name": "Các phần thịt bò Mỹ khác",
+        "price_reference": "~335.000đ – 675.000đ",
+        "note": "Đi kèm rau & món phụ miễn phí"
+      },
+      {
+        "category": "Món ăn kèm / Canh / Mì",
+        "name": "Canh sườn bò Hoàng Đế",
+        "price_reference": "~200.000đ",
+        "note": "Hầm từ sườn bò Mỹ"
+      },
+      {
+        "category": "Món ăn kèm / Canh / Mì",
+        "name": "Canh xương khoai tây",
+        "price_reference": "~180.000đ",
+        "note": "Thực đơn bữa trưa đặc biệt"
+      },
+      {
+        "category": "Món ăn kèm / Canh / Mì",
+        "name": "Bánh xèo đậu xanh",
+        "price_reference": "~180.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn kèm / Canh / Mì",
+        "name": "Canh gầu bò đậu tương",
+        "price_reference": "~99.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn kèm / Canh / Mì",
+        "name": "Ramen gầu bò cay",
+        "price_reference": "~99.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn kèm / Canh / Mì",
+        "name": "Nấm nướng",
+        "price_reference": "~80.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn kèm / Canh / Mì",
+        "name": "Cơm nắm hạt kê",
+        "price_reference": "~49.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn kèm / Canh / Mì",
+        "name": "Cơm trắng",
+        "price_reference": "~20.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ uống",
+        "name": "Bia & nước ngọt",
+        "price_reference": "~30.000đ – 50.000đ",
+        "note": "Bia chai/tươi, Coca, Sprite, Pepsi..."
+      },
+      {
+        "category": "Đồ uống",
+        "name": "Rượu Hàn Quốc",
+        "price_reference": "~100.000đ – 340.000đ",
+        "note": "Soju, Makgeolli, rượu Phúc Bồn Tử, Vodka Men"
+      }
+    ],
+    "locationMatch": "VENUE",
+    "lat": 21.0461909,
+    "lng": 105.8146524,
+    "locationSource": "Meat Plus Hồ Tây, 73 P. Trích Sài, Tây Hồ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00",
+    "goongId": "iHxmfJhFsY9Xq1pEtUpt-4u3WiiBdWaGUJ5SZYEcj595mHcSsniDg0qebQqAdovsLKfAEbdKqodRsBT6ZVk6p5VWAPimyTbXDY6dRRZh3h-5inUIRhxGXh2C1SjqHEPzH"
+  },
+  {
+    "id": "321c02ef-0ce3-51a1-8455-c772ba2902d5",
+    "providerId": "curated:hanoi-nha-hang-tung-sing-lau-bo-ba-toa",
+    "name": "Nhà Hàng Tùng Sing - Lẩu Bò Ba Toa",
+    "address": "2A Đ. Văn Cao, Tây Hồ, Hà Nội 10000, Việt Nam",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/nha-hang-tung-sing-lau-bo-ba-toa.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Rau (Rau xào theo mùa)",
+        "name": "Rau muống xào tỏi / luộc",
+        "price_reference": "85.000đ",
+        "note": ""
+      },
+      {
+        "category": "Rau (Rau xào theo mùa)",
+        "name": "Bắp cải xào hành khô / luộc",
+        "price_reference": "85.000đ",
+        "note": ""
+      },
+      {
+        "category": "Rau (Rau xào theo mùa)",
+        "name": "Bắp cải xào tóp mỡ",
+        "price_reference": "95.000đ",
+        "note": ""
+      },
+      {
+        "category": "Rau (Rau xào theo mùa)",
+        "name": "Giá xào lòng mề",
+        "price_reference": "95.000đ",
+        "note": ""
+      },
+      {
+        "category": "Rau (Rau xào theo mùa)",
+        "name": "Ngọn su su xào tỏi / bò tươi",
+        "price_reference": "115.000đ / 180.000đ",
+        "note": ""
+      },
+      {
+        "category": "Rau (Rau xào theo mùa)",
+        "name": "Đỗ đũa xào lòng mề / tràng trứng",
+        "price_reference": "145.000đ",
+        "note": ""
+      },
+      {
+        "category": "Rau (Rau xào theo mùa)",
+        "name": "Rau cải xào tỏi / luộc",
+        "price_reference": "85.000đ",
+        "note": ""
+      },
+      {
+        "category": "Gà",
+        "name": "Chân gà quái thú Đông Tảo lắc Thái",
+        "price_reference": "245.000đ",
+        "note": ""
+      },
+      {
+        "category": "Gà",
+        "name": "Chân gà rút xương chiên mắm",
+        "price_reference": "170.000đ",
+        "note": ""
+      },
+      {
+        "category": "Gà",
+        "name": "Gà ri chiên mắm (1/2 con)",
+        "price_reference": "250.000đ",
+        "note": ""
+      },
+      {
+        "category": "Gà",
+        "name": "Gà ri rang muối (1/2 con)",
+        "price_reference": "250.000đ",
+        "note": ""
+      },
+      {
+        "category": "Gà",
+        "name": "Gà đồi hầm ngũ vị cung đình",
+        "price_reference": "200.000đ",
+        "note": ""
+      },
+      {
+        "category": "Canh",
+        "name": "Canh ngao tơi",
+        "price_reference": "110.000đ",
+        "note": ""
+      },
+      {
+        "category": "Canh",
+        "name": "Canh cải thịt bằm",
+        "price_reference": "110.000đ",
+        "note": ""
+      },
+      {
+        "category": "Canh",
+        "name": "Canh cua đồng",
+        "price_reference": "95.000đ",
+        "note": ""
+      },
+      {
+        "category": "Canh",
+        "name": "Cà muối",
+        "price_reference": "25.000đ",
+        "note": ""
+      },
+      {
+        "category": "Canh",
+        "name": "Canh thịt nấu chua",
+        "price_reference": "110.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món phụ",
+        "name": "Đậu phụ rán giòn",
+        "price_reference": "60.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món phụ",
+        "name": "Đậu phụ tẩm hành / sốt cà chua",
+        "price_reference": "90.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món phụ",
+        "name": "Salad lườn ngỗng",
+        "price_reference": "235.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món phụ",
+        "name": "Ngô Mỹ chiên",
+        "price_reference": "65.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món phụ",
+        "name": "Khoai tây chiên",
+        "price_reference": "65.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món phụ",
+        "name": "Nộm rau tiến vua bò tươi",
+        "price_reference": "175.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món phụ",
+        "name": "Nộm bò cà pháo",
+        "price_reference": "145.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món phụ",
+        "name": "Dưa chua xào tóp mỡ",
+        "price_reference": "110.000đ",
+        "note": ""
+      },
+      {
+        "category": "Mâm cơm truyền thống",
+        "name": "Thịt ba chỉ rang mắm tép",
+        "price_reference": "155.000đ",
+        "note": ""
+      },
+      {
+        "category": "Mâm cơm truyền thống",
+        "name": "Thịt kho tàu truyền thống",
+        "price_reference": "150.000đ",
+        "note": ""
+      },
+      {
+        "category": "Mâm cơm truyền thống",
+        "name": "Bò kho tiêu đen",
+        "price_reference": "180.000đ",
+        "note": ""
+      },
+      {
+        "category": "Mâm cơm truyền thống",
+        "name": "Thịt ba chỉ rang cháy cạnh",
+        "price_reference": "125.000đ",
+        "note": ""
+      },
+      {
+        "category": "Mâm cơm truyền thống",
+        "name": "Bò xào măng tươi",
+        "price_reference": "170.000đ",
+        "note": ""
+      },
+      {
+        "category": "Mâm cơm truyền thống",
+        "name": "Bò xào rau tiến vua",
+        "price_reference": "185.000đ",
+        "note": ""
+      },
+      {
+        "category": "Mâm cơm truyền thống",
+        "name": "Bò xào cải",
+        "price_reference": "150.000đ",
+        "note": ""
+      },
+      {
+        "category": "Mâm cơm truyền thống",
+        "name": "Trâu / Ba chỉ heo gác bếp",
+        "price_reference": "170.000đ",
+        "note": ""
+      },
+      {
+        "category": "Mâm cơm truyền thống",
+        "name": "Gà ri rang gừng / chiên mắm / rang muối",
+        "price_reference": "250.000đ",
+        "note": ""
+      },
+      {
+        "category": "Mâm cơm truyền thống",
+        "name": "Chả lá lốt",
+        "price_reference": "110.000đ",
+        "note": ""
+      },
+      {
+        "category": "Mâm cơm truyền thống",
+        "name": "Tôm / Tép rang khế (theo mùa)",
+        "price_reference": "140.000đ",
+        "note": ""
+      },
+      {
+        "category": "Mâm cơm truyền thống",
+        "name": "Sườn xào chua ngọt",
+        "price_reference": "170.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Lẩu bò Ba Toa",
+        "price_reference": "500.000đ – 999.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Lẩu gà ri mướp hương",
+        "price_reference": "350.000đ – 700.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Lẩu riêu cua bắp bò sườn sụn",
+        "price_reference": "600.000đ",
+        "note": ""
+      },
+      {
+        "category": "Ngan",
+        "name": "Ngan lọc xương cháy tỏi",
+        "price_reference": "195.000đ",
+        "note": ""
+      },
+      {
+        "category": "Ngan",
+        "name": "Ngan xào húng",
+        "price_reference": "185.000đ",
+        "note": ""
+      }
+    ],
+    "locationMatch": "VENUE",
+    "lat": 21.0443042,
+    "lng": 105.8169155,
+    "locationSource": "Nhà Hàng Tùng Sing - Lẩu Bò Ba Toa, 2A Đ. Văn Cao, Tây Hồ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00",
+    "goongId": "aUxdg5jDvcuUkmQIdXhrzbvMZMy4a_hhXCZ3k47zrpWlizFIOoGSHz27PUiu-R7XPaZJFSLtoi8lpqiEsukGXiV2rRk-2QYf8b6tRSYt7i-JukU4dvR2bMmy5RouLHPA2"
+  },
+  {
+    "id": "8767f4ea-12fc-5eb5-9fd6-6c8785e9b0c7",
+    "providerId": "curated:hanoi-nollowa-chicken",
+    "name": "Nollowa Chicken",
+    "address": "152 Đ. Thụy Khuê, Tây Hồ, Hà Nội, Việt Nam",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/nollowa-chicken.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Best Chicken",
+        "name": "Gà rán",
+        "price_reference": "160.000đ (nửa suất) / 300.000đ (một suất)",
+        "note": "Chọn có xương, không xương hoặc đùi"
+      },
+      {
+        "category": "Best Chicken",
+        "name": "Gà sốt",
+        "price_reference": "170.000đ (nửa suất) / 320.000đ (một suất)",
+        "note": "Chọn có xương, không xương hoặc đùi"
+      },
+      {
+        "category": "Best Chicken",
+        "name": "Gà lắc bột phô mai",
+        "price_reference": "170.000đ (nửa suất) / 320.000đ (một suất)",
+        "note": "Chọn có xương, không xương hoặc đùi"
+      },
+      {
+        "category": "Best Chicken",
+        "name": "Set gà rán (Half and Half)",
+        "price_reference": "320.000đ",
+        "note": "Một suất, chọn 2 trong 3 vị (gà rán, gà sốt, gà lắc phô mai)"
+      },
+      {
+        "category": "Best Chicken",
+        "name": "Set gà viên 3 loại",
+        "price_reference": "380.000đ",
+        "note": "Một suất gà không xương 3 vị"
+      },
+      {
+        "category": "Best Chicken",
+        "name": "Gà viên sốt kem hành",
+        "price_reference": "170.000đ (nửa suất) / 320.000đ (một suất)",
+        "note": "Không xương"
+      },
+      {
+        "category": "Best Chicken",
+        "name": "Gà viên sốt Sriracha",
+        "price_reference": "170.000đ (nửa suất) / 320.000đ (một suất)",
+        "note": "Không xương"
+      },
+      {
+        "category": "Crispy Chicken",
+        "name": "Gà chiên giòn",
+        "price_reference": "160.000đ (nửa suất) / 300.000đ (một suất)",
+        "note": "Chọn có xương, không xương hoặc cánh"
+      },
+      {
+        "category": "Crispy Chicken",
+        "name": "Gà chiên giòn sốt",
+        "price_reference": "170.000đ (nửa suất) / 320.000đ (một suất)",
+        "note": "Chọn có xương, không xương hoặc cánh"
+      },
+      {
+        "category": "Crispy Chicken",
+        "name": "Gà chiên giòn sốt xì dầu",
+        "price_reference": "170.000đ (nửa suất) / 320.000đ (một suất)",
+        "note": "Chọn có xương, không xương hoặc cánh"
+      },
+      {
+        "category": "Crispy Chicken",
+        "name": "Gà chiên giòn lắc phô mai",
+        "price_reference": "170.000đ (nửa suất) / 320.000đ (một suất)",
+        "note": "Chọn có xương, không xương hoặc cánh"
+      },
+      {
+        "category": "Crispy Chicken",
+        "name": "Set gà giòn 2 loại",
+        "price_reference": "320.000đ",
+        "note": "Một suất, chọn 2 trong 4 vị gà giòn"
+      },
+      {
+        "category": "Crispy Chicken",
+        "name": "Set gà viên giòn 3 loại",
+        "price_reference": "380.000đ",
+        "note": "Một suất, không xương, chọn 3 trong 4 vị"
+      },
+      {
+        "category": "Crispy Chicken",
+        "name": "Gà viên mật ong",
+        "price_reference": "190.000đ (nửa suất) / 360.000đ (một suất)",
+        "note": "Chọn không xương hoặc cánh"
+      },
+      {
+        "category": "Crispy Chicken",
+        "name": "Gà viên cay",
+        "price_reference": "190.000đ (nửa suất) / 360.000đ (một suất)",
+        "note": "Chọn không xương hoặc cánh"
+      },
+      {
+        "category": "BBQ Chicken",
+        "name": "Volcano Chicken (Gà nướng cay)",
+        "price_reference": "230.000đ",
+        "note": "Không xương, thêm phô mai 30.000đ"
+      },
+      {
+        "category": "BBQ Chicken",
+        "name": "Wang Galbi Chicken (Gà nướng Wang-Galbi)",
+        "price_reference": "230.000đ",
+        "note": "Không xương, thêm phô mai 30.000đ"
+      },
+      {
+        "category": "BBQ Chicken Set",
+        "name": "BBQ Chicken Set #1",
+        "price_reference": "370.000đ",
+        "note": "Gà nướng cay/Wang-Galbi + mì đen lạnh sợi nhỏ + 2 Coca"
+      },
+      {
+        "category": "BBQ Chicken Set",
+        "name": "BBQ Chicken Set #2",
+        "price_reference": "570.000đ",
+        "note": "Gà nướng cay/Wang-Galbi + gà rán không xương nửa suất + mì tương đen/mì hải sản cay + 4 Coca"
+      },
+      {
+        "category": "Combo",
+        "name": "Pasta Combo",
+        "price_reference": "370.000đ",
+        "note": "Cho 2-3 người: 1 Pasta (Rose/Tomato) + nửa con gà (rán/sốt/phô mai) + khoai tây chiên + 2 Coca"
+      },
+      {
+        "category": "Combo",
+        "name": "Super Combo (Set ăn gia đình)",
+        "price_reference": "690.000đ",
+        "note": "Cho 6-8 người: 1 suất gà (chọn 2 vị) + 4 cánh, 1 đùi gà (cay/mật ong) + bánh gạo Rose + khoai tây chiên + 4 Coca"
+      },
+      {
+        "category": "Combo",
+        "name": "Combo #5",
+        "price_reference": "310.000đ",
+        "note": "Gà nửa suất + mì tương đen/mì hải sản cay + 2 Coca"
+      },
+      {
+        "category": "Combo",
+        "name": "Combo #6",
+        "price_reference": "560.000đ",
+        "note": "Set gà rán + mì tương đen/mì hải sản cay + phô mai viên + 2 Coca"
+      },
+      {
+        "category": "Korean Food (Món ăn HQ)",
+        "name": "Bánh gạo xào miến cay (Tteok-bokki)",
+        "price_reference": "140.000đ",
+        "note": ""
+      },
+      {
+        "category": "Korean Food (Món ăn HQ)",
+        "name": "Bánh gạo nhân phô mai cay",
+        "price_reference": "160.000đ",
+        "note": ""
+      },
+      {
+        "category": "Korean Food (Món ăn HQ)",
+        "name": "Bánh gạo Rose",
+        "price_reference": "160.000đ",
+        "note": ""
+      },
+      {
+        "category": "Korean Food (Món ăn HQ)",
+        "name": "Rose Pasta",
+        "price_reference": "160.000đ",
+        "note": ""
+      },
+      {
+        "category": "Korean Food (Món ăn HQ)",
+        "name": "Bánh gạo Jja Jang",
+        "price_reference": "140.000đ",
+        "note": ""
+      },
+      {
+        "category": "Korean Food (Món ăn HQ)",
+        "name": "Bánh gạo xào mì cay (Rabokki)",
+        "price_reference": "140.000đ",
+        "note": ""
+      },
+      {
+        "category": "Korean Food (Món ăn HQ)",
+        "name": "Lẩu Tteok-bokki",
+        "price_reference": "300.000đ",
+        "note": "Cho 2-3 người"
+      },
+      {
+        "category": "Noodle (Mì)",
+        "name": "Mì Ý Rose",
+        "price_reference": "160.000đ",
+        "note": ""
+      },
+      {
+        "category": "Noodle (Mì)",
+        "name": "Mì Ý Tomato",
+        "price_reference": "160.000đ",
+        "note": ""
+      },
+      {
+        "category": "Noodle (Mì)",
+        "name": "Mì tương đen",
+        "price_reference": "160.000đ",
+        "note": "(Trang Meal ghi 150.000đ)"
+      },
+      {
+        "category": "Noodle (Mì)",
+        "name": "Mì hải sản cay",
+        "price_reference": "160.000đ",
+        "note": "(Trang Meal ghi 150.000đ)"
+      },
+      {
+        "category": "Noodle (Mì)",
+        "name": "Mì lạnh sợi nhỏ",
+        "price_reference": "150.000đ",
+        "note": ""
+      },
+      {
+        "category": "Noodle (Mì)",
+        "name": "Mì xào hải sản",
+        "price_reference": "160.000đ",
+        "note": "(Trang Meal ghi 150.000đ)"
+      },
+      {
+        "category": "Meal (Món canh)",
+        "name": "Canh thịt bò",
+        "price_reference": "130.000đ",
+        "note": ""
+      },
+      {
+        "category": "Meal (Món canh)",
+        "name": "Canh đậu hũ non",
+        "price_reference": "130.000đ",
+        "note": ""
+      },
+      {
+        "category": "Meal (Món canh)",
+        "name": "Canh kim chi thịt lợn",
+        "price_reference": "140.000đ",
+        "note": ""
+      },
+      {
+        "category": "Meal (Món canh)",
+        "name": "Canh kim chi xúc xích",
+        "price_reference": "140.000đ",
+        "note": ""
+      },
+      {
+        "category": "Meal (Món canh)",
+        "name": "Canh xương hầm khoai tây",
+        "price_reference": "160.000đ",
+        "note": ""
+      },
+      {
+        "category": "Side Dish (Món nhậu)",
+        "name": "Thịt lợn tẩm gia vị",
+        "price_reference": "280.000đ",
+        "note": ""
+      },
+      {
+        "category": "Side Dish (Món nhậu)",
+        "name": "Trứng cuộn phô mai",
+        "price_reference": "100.000đ",
+        "note": ""
+      },
+      {
+        "category": "Side Dish (Món nhậu)",
+        "name": "Bánh kim chi",
+        "price_reference": "150.000đ",
+        "note": ""
+      },
+      {
+        "category": "Side Dish (Món nhậu)",
+        "name": "Bánh hải sản",
+        "price_reference": "150.000đ",
+        "note": ""
+      },
+      {
+        "category": "Hot Pot (Món lẩu)",
+        "name": "Canh chả cá",
+        "price_reference": "250.000đ",
+        "note": ""
+      },
+      {
+        "category": "Hot Pot (Món lẩu)",
+        "name": "Lẩu kim chi xúc xích",
+        "price_reference": "350.000đ",
+        "note": ""
+      },
+      {
+        "category": "Hot Pot (Món lẩu)",
+        "name": "Lẩu kim chi thịt lợn",
+        "price_reference": "350.000đ",
+        "note": ""
+      },
+      {
+        "category": "Hot Pot (Món lẩu)",
+        "name": "Lẩu Bulgogi",
+        "price_reference": "350.000đ",
+        "note": ""
+      }
+    ],
+    "locationMatch": "VENUE",
+    "lat": 21.0431133,
+    "lng": 105.8232901,
+    "locationSource": "Nollowa Chicken, 152 Đường Thụy Khuê, Tây Hồ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00",
+    "goongId": "qZfIgLRvCHh42vkUwqHj7wHa2TR64HpjqWmJBTI95qtGWWUXPuFUN2GHPcJShaYTQXpJ8BqEcqvdqqHBNjkSmymmocxS9MbJEbKheSojXiOFqkk0evm2YRR66iDWIH_NF"
+  },
+  {
+    "id": "42f0798b-7044-5aa9-a461-1d781891df08",
+    "providerId": "curated:hanoi-buffet-lau-nuong-139k-night-bbq-605-vu-tong-phan",
+    "name": "Buffet Lẩu Nướng 139k Night BBQ - 605 Vũ Tông Phan",
+    "address": "605 Vũ Tông Phan, Thanh Xuân, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/buffet-lau-nuong-139k-night-bbq-605-vu-tong-phan.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Khai vị",
+        "name": "Kimpab chiên",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Khai vị",
+        "name": "Khoai lang kén",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Khai vị",
+        "name": "Lạp xưởng lắc bột ớt",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Khai vị",
+        "name": "Bánh mỳ bơ mật ong",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Khai vị",
+        "name": "Gà chiên sốt",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Khai vị",
+        "name": "Bánh bột lọc",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Khai vị",
+        "name": "Khoai tây chiên",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Khai vị",
+        "name": "Nem chua rán",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Khai vị",
+        "name": "Bánh gà",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Lõi vai bò tảng",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Dẻ sườn bò",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Bắp bò",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Sườn heo",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Nạc vai heo",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Ba chỉ heo",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Má heo",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Sụn non heo",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Nầm heo",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Má đùi gà",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Chân gà rút xương",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Cánh gà",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Trứng gà non",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Lòng heo",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Lưỡi heo",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Gan heo",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Tim heo",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Bò cuộn nấm",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Heo cuộn nấm",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Thịt ngỗng",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Xúc xích",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Tôm hình",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Chả mực",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Viên trứng cá",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Viên hồ lô",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Buffet Nướng 139K",
+        "name": "Chạo sả",
+        "price_reference": "139.000đ (trọn gói buffet)",
+        "note": ""
+      },
+      {
+        "category": "Thêm buffet hải sản 39K",
+        "name": "Tôm càng xanh",
+        "price_reference": "+39.000đ",
+        "note": "Gói buffet hải sản bổ sung"
+      },
+      {
+        "category": "Thêm buffet hải sản 39K",
+        "name": "Mực cắt vòng",
+        "price_reference": "+39.000đ",
+        "note": "Gói buffet hải sản bổ sung"
+      },
+      {
+        "category": "Thêm buffet hải sản 39K",
+        "name": "Mực ống",
+        "price_reference": "+39.000đ",
+        "note": "Gói buffet hải sản bổ sung"
+      },
+      {
+        "category": "Thêm buffet hải sản 39K",
+        "name": "Bạch tuộc sữa",
+        "price_reference": "+39.000đ",
+        "note": "Gói buffet hải sản bổ sung"
+      },
+      {
+        "category": "Thêm buffet hải sản 39K",
+        "name": "Mực nang nút",
+        "price_reference": "+39.000đ",
+        "note": "Gói buffet hải sản bổ sung"
+      },
+      {
+        "category": "Thêm buffet hải sản 39K",
+        "name": "Râu tuộc đại dương",
+        "price_reference": "+39.000đ",
+        "note": "Gói buffet hải sản bổ sung"
+      }
+    ],
+    "locationMatch": "VENUE",
+    "lat": 20.9835226,
+    "lng": 105.8158996,
+    "locationSource": "Buffet Lẩu Nướng 139k Night BBQ - 605 Vũ Tông Phan, 605 P. Vũ Tông Phan, Khương Đình, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00",
+    "goongId": "Tz_fh-PnZZ5fJdxmrWql3hyHKTXKZUufhKoFBfLFpkHodq3d5q8K2e1uWQXyfVbmbA4JBSa9UhOchumMBkGeQsiCCb3z6Rbr-WrhOfZhomPEOgl1Vrg6umFWqf3KID5jY"
+  },
+  {
+    "id": "928815c4-0e01-5bbe-9f63-d87ac14cea99",
+    "providerId": "curated:hanoi-kuroi-sushi-nguyen-huy-tuong",
+    "name": "Kuroi Sushi - Nguyễn Huy Tưởng",
+    "address": "Nhà A2, Ng. 102 Đ. Nguyễn Huy Tưởng, Thanh Xuân, Hà Nội, Việt Nam",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/kuroi-sushi-nguyen-huy-tuong.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Súp & Salad",
+        "name": "Súp miso",
+        "price_reference": "18.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Súp & Salad",
+        "name": "Salad cá hồi tôm & quả bơ",
+        "price_reference": "80.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Súp & Salad",
+        "name": "Salad da cá hồi chiên",
+        "price_reference": "60.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Sashimi & Trứng cua",
+        "name": "Trứng cua",
+        "price_reference": "66.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Sashimi & Trứng cua",
+        "name": "Sashimi tổng hợp 2",
+        "price_reference": "489.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Set",
+        "name": "SET KR02",
+        "price_reference": "130.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Set",
+        "name": "SET KR10 (Có nướng)",
+        "price_reference": "220.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Món chiên & Ăn kèm",
+        "name": "Lá rong biển (6 lá)",
+        "price_reference": "6.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Món chiên & Ăn kèm",
+        "name": "Gà chiên (Kara age)",
+        "price_reference": "70.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Món chiên & Ăn kèm",
+        "name": "Gà chiên xù (Chikin katsu)",
+        "price_reference": "65.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Món chiên & Ăn kèm",
+        "name": "Thịt lợn chiên xù (Tonkatsu)",
+        "price_reference": "60.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Sushi & Maki",
+        "name": "Maki lươn cuốn phủ quả bơ",
+        "price_reference": "65.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Sushi & Maki",
+        "name": "Gunkan tôm (2 miếng)",
+        "price_reference": "34.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Sushi & Maki",
+        "name": "Gunkan tôm và quả bơ (2 miếng)",
+        "price_reference": "34.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      },
+      {
+        "category": "Mì",
+        "name": "Mỳ lạnh soba",
+        "price_reference": "68.000đ",
+        "note": "Tham khảo từ hóa đơn"
+      }
+    ],
+    "locationMatch": "VENUE",
+    "lat": 20.9978442,
+    "lng": 105.8060418,
+    "locationSource": "Kuroi Sushi Nguyễn Huy Tưởng, Nhà A2, Ng. 102 Đ. Nguyễn Huy Tưởng, Thanh Xuân, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00",
+    "goongId": "hJOiqWSUZkNFjFFXpV-2znKkXlMti3TLnKZ7pCjvO5nXfi0JWWaKc7nW3qhoAMnbjaqVND9OqdP1qklFVimu6_2nTQSuSSZjrcLRCVpRkfv2UjlECogJxlHOmWSmUA-_U"
+  },
+  {
+    "id": "90b9a218-a8bd-51dc-ad2e-ce76baccf638",
+    "providerId": "curated:hanoi-pizza-ngon-24h-an-duong",
+    "name": "Pizza Ngon 24h - An Dương",
+    "address": "Hẻm 11 Ngõ 76 Ngách 86 An Dương, Tây Hồ, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/pizza-ngon-24h-an-duong.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món ăn",
+        "name": "PIZZA Thập Cẩm -Mixed",
+        "price_reference": "280.000đ",
+        "note": "Bò bằm, thịt nguội, xúc xích, ớt chuông, sốt nền, phô mai, Ngô ngọt"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Pizza Gà BBQ- Chicken BBQ",
+        "price_reference": "250.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "PIZZA Bò Bằm -Minced Beef",
+        "price_reference": "260.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Pizza Hải Sản - Sea Food",
+        "price_reference": "280.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Pizza HAWAI",
+        "price_reference": "260.000đ",
+        "note": "Thịt nguội, xúc xích, sốt nền, ớt chuông, phô mai….."
+      },
+      {
+        "category": "Món ăn",
+        "name": "Pizza Xúc Xích - Sausage",
+        "price_reference": "260.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA SIZE M -22Cm",
+        "name": "Pizza Thập Cẩm - Mixed",
+        "price_reference": "180.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA SIZE M -22Cm",
+        "name": "Pizza Bò Băm- Minced beef",
+        "price_reference": "180.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA SIZE M -22Cm",
+        "name": "Pizza Hải Sản -Seafood",
+        "price_reference": "199.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA SIZE M -22Cm",
+        "name": "Pizza gà BBQ - Chicken BBQ",
+        "price_reference": "180.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA SIZE M -22Cm",
+        "name": "Pizza Xúc Xích -Sausage",
+        "price_reference": "169.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA SIZE M -22Cm",
+        "name": "Pizza Hawail",
+        "price_reference": "180.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA SIZE S -17cm",
+        "name": "Pizza thập Cẩm -Mixed",
+        "price_reference": "129.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA SIZE S -17cm",
+        "name": "Pizza Bò Bằm -Minced beef",
+        "price_reference": "119.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA SIZE S -17cm",
+        "name": "Pizza Hải Sản -Seafood",
+        "price_reference": "120.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA SIZE S -17cm",
+        "name": "Pizza Xúc Xích -Sausage",
+        "price_reference": "129.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA SIZE S -17cm",
+        "name": "Pizza Gà Bbq",
+        "price_reference": "119.000đ",
+        "note": "Phô mai thượng hạng, gà bbq, ớt chuông,ngô ngọt…"
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Cocacola",
+        "price_reference": "20.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Nước Cam",
+        "price_reference": "20.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Nước suối",
+        "price_reference": "10.000đ",
+        "note": "Nước suối"
+      }
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.0560977,
+    "lng": 105.8432427,
+    "locationSource": "11 Ngõ 76 Ngách 86 An Dương, Hồng Hà, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
+  },
+  {
+    "id": "0c8756b4-d2c0-5651-8e4a-1cde49ce5f18",
+    "providerId": "curated:hanoi-bun-dau-bun-cha-thu-thuy-ho-tung-mau",
+    "name": "Bún Đậu - Bún Chả Thu Thủy - Hồ Tùng Mậu",
+    "address": "28 Ngõ 66 Hồ Tùng Mậu, P. Dịch Vọng Hậu, Cầu Giấy, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/bun-dau-bun-cha-thu-thuy-ho-tung-mau.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món ăn",
+        "name": "Bún đậu mẹt thường",
+        "price_reference": "45.000đ",
+        "note": "Bún trắng, đậu rán , thịt chân giò , nem hải sản và mắm tốm"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún đậu thịt chân giò",
+        "price_reference": "39.000đ",
+        "note": "Bún trắng, đậu rán, thịt chân giò, mắm tôm"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún đậu mẹt đầy đủ",
+        "price_reference": "55.000đ",
+        "note": "Bún trắng , đậu rán, thịt chân giò, nem hải sản,dồi sụn , chả cốm ,xúc xích và mắm tôm"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún đậu mẹt chả cốm",
+        "price_reference": "39.000đ",
+        "note": "Bún trắng, đậu rán ,chả cốm, rau xanh và nước chấm"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún đậu",
+        "price_reference": "26.000đ",
+        "note": "Bun trắng , đậu rán, rau xanh và nước chấm"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún đậu chay",
+        "price_reference": "26.000đ",
+        "note": "Bún trắng, đậu rán, nem chay rau xanh và nước chấm"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún đậu mẹt dồi sụn",
+        "price_reference": "39.000đ",
+        "note": "Bún trắng, đậu rán, dồi sụn rau xanh và nước chấm"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bun đậu nem chua rán",
+        "price_reference": "39.000đ",
+        "note": "Bún trắng, đậu rán, nem chua rán ,rau xanh và nước chấm"
+      },
+      {
+        "category": "BÚN CHẢ HÀ NỘi",
+        "name": "Bún chả truyền thống + trà tắc",
+        "price_reference": "62.000đ",
+        "note": "Bún , thịt nướng, nước chấm, rau xanh và 1 ly trà tắc"
+      },
+      {
+        "category": "BÚN CHẢ HÀ NỘi",
+        "name": "Bún chả truyền thống",
+        "price_reference": "55.000đ",
+        "note": "Bún trắng, thịt nướng,  nước chấm và rau xanh"
+      }
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.0385446,
+    "lng": 105.7775725,
+    "locationSource": "28 Ng. 66 Đ. Hồ Tùng Mậu, Phú Diễn, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
+  },
+  {
+    "id": "f887aa5a-4db8-590b-a761-9fa58e559895",
+    "providerId": "curated:hanoi-bo-gia-pizza-thanh-nien",
+    "name": "Bố Già Pizza - Thanh Niên",
+    "address": "Số 9 Thanh Niên, P. Quán Thánh, Ba Đình, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/bo-gia-pizza-thanh-nien.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món ăn",
+        "name": "Pizza Gối Mực Sốt Bố Già (S)",
+        "price_reference": "109.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Pizza Gối Tôm Nhiệt Đới Sốt Kem (S)",
+        "price_reference": "109.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Pizza Gối Hải Sản Sốt Kem Phô Mai (S)",
+        "price_reference": "109.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA GỐI SIZE M",
+        "name": "Pizza Gối Hawaii (Jambon thơm) (M)",
+        "price_reference": "149.000đ",
+        "note": "loại phô mai, sốt cà chua tươi, thịt hun khói, thơm"
+      },
+      {
+        "category": "PIZZA GỐI SIZE M",
+        "name": "Pizza Gối Xúc xích (M)",
+        "price_reference": "149.000đ",
+        "note": "2 loại phô mai, sốt cà chua tươi, xúc xích"
+      },
+      {
+        "category": "PIZZA GỐI SIZE M",
+        "name": "Pizza Gối Lườn Ngỗng Hun Khói (M)",
+        "price_reference": "159.000đ",
+        "note": "2 loại phô mai , sốt cà chua , lươǹ ngông̃ hun khói"
+      },
+      {
+        "category": "PIZZA GỐI SIZE M",
+        "name": "Pizza Gối Trứng Cút Thịt Hun Khói (M)",
+        "price_reference": "159.000đ",
+        "note": "2 loại phô mai , sốt cà chua , trứng cút , thịt hun khói"
+      },
+      {
+        "category": "PIZZA GỐI SIZE M",
+        "name": "Pizza Gối Kem Phomai Tươi (M)",
+        "price_reference": "159.000đ",
+        "note": "2 loại phô mai, sốt cà chua tươi, kem phomai tươi."
+      },
+      {
+        "category": "PIZZA GỐI SIZE M",
+        "name": "Pizza Gối Bò (M)",
+        "price_reference": "159.000đ",
+        "note": "2 loại phô mai, sốt cà chua tươi, bò bằm."
+      },
+      {
+        "category": "PIZZA GỐI SIZE M",
+        "name": "Pizza Gối Hải Sản (M)",
+        "price_reference": "169.000đ",
+        "note": "loại phô mai, sốt cà chua tươi, tôm, mực , thanh cua"
+      },
+      {
+        "category": "PIZZA GỐI SIZE M",
+        "name": "Pizza Gối Rau (M)",
+        "price_reference": "139.000đ",
+        "note": ""
+      },
+      {
+        "category": "PIZZA GỐI SIZE M",
+        "name": "Pizza Gối Bố Già Đặc Biệt (M)",
+        "price_reference": "179.000đ",
+        "note": "loại phô mai, sốt cà chua, hải sản, bò bằm, xúc xích, bắp"
+      },
+      {
+        "category": "CROISSANT",
+        "name": "Croissant Lớn",
+        "price_reference": "25.000đ",
+        "note": ""
+      },
+      {
+        "category": "TRÀ LÊN MEN TỰ NHIÊN",
+        "name": "Trà Kombucha Vải",
+        "price_reference": "22.000đ",
+        "note": ""
+      },
+      {
+        "category": "TRÀ LÊN MEN TỰ NHIÊN",
+        "name": "Trà Kombucha",
+        "price_reference": "20.000đ",
+        "note": ""
+      },
+      {
+        "category": "TRÀ LÊN MEN TỰ NHIÊN",
+        "name": "Trà Kombucha Đào",
+        "price_reference": "22.000đ",
+        "note": ""
+      },
+      {
+        "category": "TRÀ LÊN MEN TỰ NHIÊN",
+        "name": "Trà Kombucha Dâu",
+        "price_reference": "22.000đ",
+        "note": ""
+      },
+      {
+        "category": "TRÀ LÊN MEN TỰ NHIÊN",
+        "name": "Trà Kombucha Hạt Chia",
+        "price_reference": "22.000đ",
+        "note": ""
+      },
+      {
+        "category": "BÁNH QUY",
+        "name": "Bánh quy lưỡi mèo",
+        "price_reference": "100.000đ",
+        "note": "250g / 1 hộp"
+      }
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.050604836000048,
+    "lng": 105.83922117600008,
+    "locationSource": "9 Thanh Niên, Tây Hồ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
+  },
+  {
+    "id": "571b9326-fd8d-597a-91d3-282f82f5278e",
+    "providerId": "curated:hanoi-lam-rau-quan-pho-trau-com-rang-to-hieu",
+    "name": "Lâm Râu Quán - Phở Trâu & Cơm Rang - Tô Hiệu",
+    "address": "6 Tô Hiệu, P. Nghĩa Tân, Cầu Giấy, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/lam-rau-quan-pho-trau-com-rang-to-hieu.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món ăn",
+        "name": "Phở Trâu Tái",
+        "price_reference": "45.000đ",
+        "note": "Đã bao gồm tiền hộp"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Quẩy (4chiếc)",
+        "price_reference": "10.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Phở Trâu Tái Chín",
+        "price_reference": "45.000đ",
+        "note": "Đã bao gồm tiền hộp"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Đặc biệt",
+        "price_reference": "80.000đ",
+        "note": "Đã bao gồm tiền hộp"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Phở Trâu Tái Lăn",
+        "price_reference": "45.000đ",
+        "note": "Đã bao gồm tiền hộp"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Phở Trâu Tái Nạm",
+        "price_reference": "45.000đ",
+        "note": "Đã bao gồm tiền hộp"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Cơm Rang",
+        "price_reference": "45.000đ",
+        "note": "Cơm Rang Cải Trâu Cơm Rang Cải Trâu Đã bao gồm tiền hộp"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Cơm Rang Thập Cẩm",
+        "price_reference": "40.000đ",
+        "note": "Đã bao gồm tiền hộp"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Mì Xào",
+        "price_reference": "50.000đ",
+        "note": "Đã bao gồm tiền hộp"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Phở Xào",
+        "price_reference": "50.000đ",
+        "note": "Đã bao gồm tiền hộp"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Trứng Ốp La",
+        "price_reference": "10.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Cơm Rang Dưa Trâu",
+        "price_reference": "45.000đ",
+        "note": "Đã bao gồm tiền hộp"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Cơm Rang Trứng",
+        "price_reference": "35.000đ",
+        "note": "Đã bao gồm tiền hộp"
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Trà Chanh",
+        "price_reference": "13.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Trà Tắc",
+        "price_reference": "13.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Coca-cola",
+        "price_reference": "15.000đ",
+        "note": ""
+      }
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.0455771,
+    "lng": 105.7965391,
+    "locationSource": "6 P. Tô Hiệu, Khu tập thể Nghĩa Tân, Nghĩa Đô, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
+  },
+  {
+    "id": "0debc1c4-9c66-590b-8709-6ea94abc478a",
+    "providerId": "curated:hanoi-ga-tuoi-kenzi-com-ga-ga-ran-luong-the-vinh",
+    "name": "Gà Tươi Kenzi - Cơm Gà & Gà Rán - Lương Thế Vinh",
+    "address": "163 Lương Thế Vinh, P. Trung Văn, Nam Từ Liêm, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/ga-tuoi-kenzi-com-ga-ga-ran-luong-the-vinh.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món ăn",
+        "name": "Cơm bò kho củ quả",
+        "price_reference": "51.000đ",
+        "note": "( Cơm trắng + bò kho củ quả+ rau ăn kèm giá bao gồm 5000đ hộp)"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Cơm ba chỉ kho tàu",
+        "price_reference": "45.000đ",
+        "note": ""
+      },
+      {
+        "category": "CƠM SƯỜN",
+        "name": "Cơm sườn chua ngọt",
+        "price_reference": "51.000đ",
+        "note": "( Cơm sườn + rau ăn kèm giá bao gồm 5000đ hộp)"
+      },
+      {
+        "category": "CƠM SƯỜN",
+        "name": "Cơm sườn chua Ngọt",
+        "price_reference": "51.000đ",
+        "note": "( Cơm trắng + sườn + rau ăn kèm Giá bao gồm 5000đ hộp)"
+      },
+      {
+        "category": "CƠM CÁ",
+        "name": "Cơm cá lục dim mắm",
+        "price_reference": "51.000đ",
+        "note": ""
+      },
+      {
+        "category": "CƠM CÁ",
+        "name": "Cơm Cá Kho",
+        "price_reference": "51.000đ",
+        "note": "( Cơm Trắng + Cá kho + Rau ăn kèm giá bao gồm 5000đ hộp)"
+      },
+      {
+        "category": "ĂN VẶT",
+        "name": "Đùi gà rán",
+        "price_reference": "34.000đ",
+        "note": "(Đùi gà, cánh, má đùi giá bao gồm 3000 hộp)"
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Trà Chanh",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Trà Đào",
+        "price_reference": "30.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Coca Cola",
+        "price_reference": "12.000đ",
+        "note": ""
+      },
+      {
+        "category": "CƠM GÀ",
+        "name": "Cơm gà xối mỡ",
+        "price_reference": "62.000đ",
+        "note": "(Cơm trắng + gà + rau ăn kèm) giá đã bao gồm 5000đ tiền hộp)"
+      },
+      {
+        "category": "CƠM GÀ",
+        "name": "Cơm Đùi Gà sốt KENZIN",
+        "price_reference": "51.000đ",
+        "note": "(Cơm Trắng + Sốt + Rau ăn kèm)"
+      },
+      {
+        "category": "CƠM GÀ",
+        "name": "Cơm tỏi gà rán",
+        "price_reference": "51.000đ",
+        "note": "( Cơm trắng + gà rán + rau ăn kèm giá bao gồm 5000đ hộp"
+      },
+      {
+        "category": "CƠM GÀ",
+        "name": "Cơm má đùi gà rán",
+        "price_reference": "51.000đ",
+        "note": "( Cơm trắng + má đùi rán + rau ăn kèm giá bao gồm 5000đ hộp)"
+      },
+      {
+        "category": "CƠM GÀ",
+        "name": "Cơm cánh gà rán",
+        "price_reference": "51.000đ",
+        "note": "( Cơm trắng + Cánh gà rán + rau ăn kèm giá bao gồm 5000đ hộp)"
+      }
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 20.9906292,
+    "lng": 105.796446,
+    "locationSource": "163 Lương Thế Vinh, Đại Mỗ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
+  },
+  {
+    "id": "d59f476c-be26-5e6c-b537-4498a4e8ec07",
+    "providerId": "curated:hanoi-quan-co-hoa-bun-rieu-top-mo-suon-sun-dac-san-lau-cua-dong-thanh-cong",
+    "name": "Quán Cô Hòa - Bún Riêu Tóp Mỡ Sườn Sụn & Đặc Sản Lẩu Cua Đồng - Thành Công",
+    "address": "112 A5 Thành Công, P. Nam Đồng, Đống Đa, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": [
+      "/catalog/quan-co-hoa-bun-rieu-top-mo-suon-sun-dac-san-lau-cua-dong-thanh-cong.jpg"
+    ],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món ăn",
+        "name": "Bún riêu bề bề + bò + trứng",
+        "price_reference": "55.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún riêu bề bề + trứng vịt lộn",
+        "price_reference": "45.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Sườn Sụn",
+        "price_reference": "10.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún riêu bề bề + mọc",
+        "price_reference": "45.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún riêu sụn + giò",
+        "price_reference": "45.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún riêu bề bề + bò + giò",
+        "price_reference": "55.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún riêu sụn + trứng",
+        "price_reference": "45.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Lẩu Riêu cua Sườn Sụn Bắp Bò-nồi nhỏ",
+        "price_reference": "350.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Lẩu Riêu Cua Sườn Sụn Bắp Bò-Nồi To",
+        "price_reference": "550.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Rau Lẩu",
+        "price_reference": "40.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Bắp Bò",
+        "price_reference": "100.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Bún",
+        "price_reference": "20.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Sườn Sụn",
+        "price_reference": "100.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Giò",
+        "price_reference": "100.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Mọc Ốc",
+        "price_reference": "100.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Cánh Gà Chiên Mắm",
+        "price_reference": "150.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Lẩu Riêu Cua Ga-Nồi To",
+        "price_reference": "650.000đ",
+        "note": ""
+      },
+      {
+        "category": "Lẩu",
+        "name": "Lẩu Riêu cua Gà-nồi Nhỏ",
+        "price_reference": "450.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ uống",
+        "name": "Bò Húc",
+        "price_reference": "20.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ uống",
+        "name": "Coca",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ uống",
+        "name": "Nước Cam",
+        "price_reference": "18.000đ",
+        "note": ""
+      }
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.02122398100005,
+    "lng": 105.81372154700006,
+    "locationSource": "112 Nhà A5 Khu tập thể Bắc Thành Công, Giảng Võ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
+  },
+  {
+    "id": "e4cd8c4a-4036-58c7-a920-53860be53e50",
+    "providerId": "curated:hanoi-truffles-restaurant-fraser-suites-hanoi",
+    "name": "Truffles Restaurant - Fraser Suites Hanoi",
+    "address": "Fraser Suites Hanoi Hotel, 51 Xuân Diệu, P. Quảng An, Tây Hồ, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/truffles-restaurant-fraser-suites-hanoi.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món ăn",
+        "name": "Iced  Jasmine Green Tea",
+        "price_reference": "45.360đ",
+        "note": "Iced Jasmine Green Tea"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Hot Lipton Tea",
+        "price_reference": "45.360đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Lavie Mineral Water",
+        "price_reference": "28.350đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Hot Cappuccino",
+        "price_reference": "79.380đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Iced Cappuccino",
+        "price_reference": "79.380đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Hot Latte",
+        "price_reference": "79.380đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Coke Light",
+        "price_reference": "39.690đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Soda",
+        "price_reference": "39.690đ",
+        "note": ""
+      },
+      {
+        "category": "Alcoholic Menu",
+        "name": "Saigon Beer",
+        "price_reference": "57.750đ",
+        "note": ""
+      },
+      {
+        "category": "Alcoholic Menu",
+        "name": "Heineken Beer",
+        "price_reference": "69.300đ",
+        "note": ""
+      },
+      {
+        "category": "Alcoholic Menu",
+        "name": "Tiger Beer",
+        "price_reference": "69.300đ",
+        "note": ""
+      },
+      {
+        "category": "Alcoholic Menu",
+        "name": "Hanoi Beer",
+        "price_reference": "57.750đ",
+        "note": ""
+      }
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.0637808,
+    "lng": 105.8274327,
+    "locationSource": "Khách sạn Fraser Suites, 51 Đ. Xuân Diệu, Street, Tây Hồ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
+  },
+  {
+    "id": "991a8e9e-c281-5639-bb69-a424280f45af",
+    "providerId": "curated:hanoi-banh-canh-duong-dang-cho-bong-do",
+    "name": "Bánh Canh Dương Đăng - Chợ Bông Đỏ",
+    "address": "Kiốt 15 Chợ Bông Đỏ, P. La Khê, Hà Đông, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/banh-canh-duong-dang-cho-bong-do.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món ăn",
+        "name": "Bánh canh thập Cẩm",
+        "price_reference": "40.000đ",
+        "note": "Sợi bánh tươi.sườn,thịt băm giò tai và trứng"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bánh mì gọi thêm",
+        "price_reference": "5.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bánh giò",
+        "price_reference": "20.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún thập Cẩm",
+        "price_reference": "40.000đ",
+        "note": "Sợi bún tươi.giò tai,thịt,sườn,mọc,trứng"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún sườn mọc",
+        "price_reference": "40.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Miến sườn mọc",
+        "price_reference": "40.000đ",
+        "note": ""
+      }
+    ],
+    "locationMatch": "UNRESOLVED"
+  },
+  {
+    "id": "fda5193b-ef81-50ac-87ac-06921b27950c",
+    "providerId": "curated:hanoi-danbam-am-thuc-han-quoc-to-hieu",
+    "name": "DanBam - Ẩm Thực Hàn Quốc - Tô Hiệu",
+    "address": "101C B1 Tô Hiệu, P. Nghĩa Tân, Cầu Giấy, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/danbam-am-thuc-han-quoc-to-hieu.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Cà phê",
+        "name": "Cafe đen",
+        "price_reference": "20.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cà phê",
+        "name": "Cafe đen",
+        "price_reference": "20.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cà phê",
+        "name": "Cafe nâu",
+        "price_reference": "25.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cà phê",
+        "name": "Bạc xỉu",
+        "price_reference": "30.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cà phê",
+        "name": "Bạc xỉu cốt dừa",
+        "price_reference": "35.000đ",
+        "note": ""
+      },
+      {
+        "category": "Trà",
+        "name": "Trà đào",
+        "price_reference": "30.000đ",
+        "note": ""
+      },
+      {
+        "category": "Trà",
+        "name": "Trà vải",
+        "price_reference": "30.000đ",
+        "note": ""
+      },
+      {
+        "category": "Trà",
+        "name": "Trà đào cam xả",
+        "price_reference": "35.000đ",
+        "note": ""
+      },
+      {
+        "category": "Trà",
+        "name": "Trà nhiệt đới",
+        "price_reference": "35.000đ",
+        "note": ""
+      },
+      {
+        "category": "Trà",
+        "name": "Trà thanh yên đào  xả",
+        "price_reference": "40.000đ",
+        "note": "Trà thanh yên đào xả"
+      },
+      {
+        "category": "Trà",
+        "name": "Trà hoa hồng vải",
+        "price_reference": "40.000đ",
+        "note": ""
+      },
+      {
+        "category": "Trà",
+        "name": "Trà  hoa hồng vải",
+        "price_reference": "40.000đ",
+        "note": "Trà hoa hồng vải"
+      },
+      {
+        "category": "Sinh tố",
+        "name": "Sinh tố bơ",
+        "price_reference": "40.000đ",
+        "note": ""
+      },
+      {
+        "category": "Sinh tố",
+        "name": "Sinh tố xoài",
+        "price_reference": "40.000đ",
+        "note": ""
+      },
+      {
+        "category": "Sinh tố",
+        "name": "Sinh tố mãng cầu",
+        "price_reference": "45.000đ",
+        "note": ""
+      },
+      {
+        "category": "Combo",
+        "name": "Couple Set",
+        "price_reference": "120.000đ",
+        "note": ""
+      },
+      {
+        "category": "Combo",
+        "name": "Mini Set",
+        "price_reference": "50.000đ",
+        "note": ""
+      },
+      {
+        "category": "Combo",
+        "name": "Family Set",
+        "price_reference": "250.000đ",
+        "note": "Kimbap, miến trộn Hàn Quốc, gà viên"
+      },
+      {
+        "category": "Đồ uống khác",
+        "name": "Coca",
+        "price_reference": "20.000đ",
+        "note": ""
+      }
+    ],
+    "locationMatch": "VENUE",
+    "lat": 21.0452629,
+    "lng": 105.7957519,
+    "locationSource": "DanBam Đến là đón - Ăn là mê, 101C B1 Tô Hiệu, phường Nghĩa Tân Hà Nội Hanoi City, Khu tập thể Nghĩa Tân, Nghĩa Đô, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00",
+    "goongId": "d0Opi8Ph4x10ul8Wih3xzGPMZS27RpaOapXNLLd69I9gcZMxv0eFaFpHzgqLwrQzd2Iseox7pz5vkE9JoEa4vG2TbR6z5HZKVbqpcSIp6uIpvkE8cvIKaHG24RzeKivHK"
+  },
+  {
+    "id": "168a1a31-a7bb-57be-862e-983d1eedae2e",
+    "providerId": "curated:hanoi-che-ngon-99-com-vong",
+    "name": "Chè Ngon 99 - Cốm Vòng",
+    "address": "14 Ngõ 66/18/10 Cốm Vòng, P. Dịch Vọng, Cầu Giấy, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/che-ngon-99-com-vong.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món ăn",
+        "name": "Chè dừa dầm",
+        "price_reference": "28.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè Bưởi",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè Khoai Dẻo Truyền Thống",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè thái mít",
+        "price_reference": "20.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè Đậu Đen",
+        "price_reference": "15.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè Sương Sa Hột Lựu",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè thái caramen",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè Thái Sữa Dừa",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè Thái Khoai Dẻo",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè  chuối",
+        "price_reference": "18.000đ",
+        "note": "Chè chuối"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè Thái Caramen",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè Thập Cẩm",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè khoai lang",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè ngô",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè Sương Sáo Hột É",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè Khoai Dẻo Sương Sáo",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè Thái Đậu Đỏ",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Chè  thái  ngô",
+        "price_reference": "18.000đ",
+        "note": "Chè thái ngô"
+      },
+      {
+        "category": "MÓN KHÁC",
+        "name": "Sữa Chua Mít",
+        "price_reference": "20.000đ",
+        "note": ""
+      },
+      {
+        "category": "MÓN KHÁC",
+        "name": "Sữa Chua Đánh Đá",
+        "price_reference": "15.000đ",
+        "note": ""
+      },
+      {
+        "category": "MÓN KHÁC",
+        "name": "Sữa Chua Hoa Quả",
+        "price_reference": "25.000đ",
+        "note": ""
+      },
+      {
+        "category": "MÓN KHÁC",
+        "name": "Tàu Hũ Trân Châu Đường Đen",
+        "price_reference": "20.000đ",
+        "note": ""
+      }
+    ],
+    "locationMatch": "UNRESOLVED"
+  },
+  {
+    "id": "e6906592-dd2a-52b9-a88f-c9d35c72035b",
+    "providerId": "curated:hanoi-tra-sua-polla-tea-khuat-duy-tien",
+    "name": "TRÀ SỮA POLLA TEA – Khuất Duy Tiến",
+    "address": "TT i1 Ngõ 13 Khuất Duy Tiến, TDP 29 Thanh Xuân Bắc, P. Thanh Xuân Bắc, Thanh Xuân, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/tra-sua-polla-tea-khuat-duy-tien.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món ăn",
+        "name": "MATCHA KEM DỪA NƯỚNG TRÂN CHÂU ĐƯỜNG ĐEN",
+        "price_reference": "58.000đ",
+        "note": "Áp ngay mã khuyến mãi để nhận ưu đãi khủng và đừng vote 5 sao ủng hộ quán nhé . Nếu bạn không uống được ngọt thì chọn 50% đường sẽ ngon hơn nha"
+      },
+      {
+        "category": "Món ăn",
+        "name": "DÂU SỮA KEM DỪA NƯỚNG TRÂN CHÂU ĐƯỜNG ĐEN",
+        "price_reference": "58.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Món ăn",
+        "name": "SOCOLA KEM DỪA NƯỚNG TRÂN CHÂU ĐƯỜNG ĐEn",
+        "price_reference": "58.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "YAKULT",
+        "name": "Yakult Việt Quất",
+        "price_reference": "45.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "YAKULT",
+        "name": "Yakult Đào",
+        "price_reference": "45.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "YAKULT",
+        "name": "Yakult Chanh Leo",
+        "price_reference": "45.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "YAKULT",
+        "name": "Yakult Truyền Thống Polla",
+        "price_reference": "45.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "YAKULT",
+        "name": "Yakult Xoài",
+        "price_reference": "45.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "YAKULT",
+        "name": "Yakult Dâu",
+        "price_reference": "45.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "Sữa Tươi Kem Cheese Trân Châu Đường Đen Polla Tea",
+        "price_reference": "56.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "TRÀ SỮA HƯƠNG NHÀI",
+        "price_reference": "48.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "Sữa Tươi Trân Châu Đường Đen Polla Tea",
+        "price_reference": "52.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "TRÀ SỮA BẠC HÀ",
+        "price_reference": "48.000đ",
+        "note": "Chưa bao gồm trân châu đường đen"
+      },
+      {
+        "category": "Menu",
+        "name": "TRÀ SỮA Ô LONG",
+        "price_reference": "48.000đ",
+        "note": "Chưa bao gồm trân châu đường đen"
+      },
+      {
+        "category": "Menu",
+        "name": "Trà Hoa Quả Nhiệt Đới Polla",
+        "price_reference": "58.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "Smoothie Dâu Kem Cheese",
+        "price_reference": "60.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "Trà Đào",
+        "price_reference": "50.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "Hồng Trà Kem Cheese",
+        "price_reference": "44.000đ",
+        "note": "Chưa bao gồm topping"
+      },
+      {
+        "category": "Menu",
+        "name": "Socola Mix Trân Châu Đường Đen",
+        "price_reference": "56.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "MATCHA ĐẬU ĐỎ",
+        "price_reference": "52.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "TRÀ SỮA ĐẬU ĐỎ",
+        "price_reference": "52.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "Trà Sữa Trân Châu Polla Tea",
+        "price_reference": "47.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "Hồng Trà Sữa Polla Tea",
+        "price_reference": "43.000đ",
+        "note": "Chưa bao gồm trân châu đường đen"
+      },
+      {
+        "category": "Menu",
+        "name": "TRÀ SỮA KHOAi MÔN",
+        "price_reference": "48.000đ",
+        "note": "Chưa bao gồm trân châu đường đen , topping"
+      },
+      {
+        "category": "Menu",
+        "name": "Smoothie Xoài Tươi Kem Cheese",
+        "price_reference": "60.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "TRÀ SỮA CHOCOLATE",
+        "price_reference": "48.000đ",
+        "note": "Chưa bao gồm trân châu đường đen , topping..."
+      },
+      {
+        "category": "Menu",
+        "name": "Trà Ô Long Kem Cheese",
+        "price_reference": "44.000đ",
+        "note": "Chưa bao gồm Topping"
+      },
+      {
+        "category": "Menu",
+        "name": "Sữa Tươi Cốt Dừa Trân Châu Đường Đen",
+        "price_reference": "56.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "Trà Xoài",
+        "price_reference": "50.000đ",
+        "note": "Áp ngay mã giảm khuyến mãi để nhận ưu đãi khủng và đừng quên vote 5 sao ủng hộ quán nhé"
+      },
+      {
+        "category": "Menu",
+        "name": "TRÀ SỮA DÂU",
+        "price_reference": "48.000đ",
+        "note": "Chưa bao gồm trân châu đường đen"
+      },
+      {
+        "category": "Menu",
+        "name": "TRÀ SỮA ĐÀO",
+        "price_reference": "48.000đ",
+        "note": "Chưa bao gồm trân châu đường đen , topping ..."
+      },
+      {
+        "category": "Menu",
+        "name": "Sữa Tươi Khoai Môn Trân Châu Đường Đen",
+        "price_reference": "56.000đ",
+        "note": ""
+      },
+      {
+        "category": "Menu",
+        "name": "TRÀ SỮA XOÀI",
+        "price_reference": "48.000đ",
+        "note": "Chưa bao gồm trân châu đường đen"
+      }
+    ],
+    "locationMatch": "UNRESOLVED"
+  },
+  {
+    "id": "fcd291a0-6a14-512d-a72b-cbd5de9cc8c6",
+    "providerId": "curated:hanoi-com-rang-10-cam-khuong-dinh",
+    "name": "Cơm Rang 10 Cẩm - Khương Đình",
+    "address": "2 Ng. 41 Đ. Khương Đình, P. Thượng Đình, Thanh Xuân, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/com-rang-10-cam-khuong-dinh.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món ăn",
+        "name": "Trứng Ốp La",
+        "price_reference": "8.000đ",
+        "note": "Trứng ốp la 2 mặt"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Xúc Xích Chiên",
+        "price_reference": "12.000đ",
+        "note": "Xúc xích chiên 1 cái, kèm tương ớt"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Đùi Gà Sốt",
+        "price_reference": "30.000đ",
+        "note": "Đùi gà có nước sốt 1 cái"
+      },
+      {
+        "category": "Món ăn",
+        "name": "Cơm Thêm 1 Xuất Để Riêng",
+        "price_reference": "25.000đ",
+        "note": ""
+      }
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 20.996952,
+    "lng": 105.813926,
+    "locationSource": "2 Ng. 41 Đ. Khương Đình, Khương Đình, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
+  },
+  {
+    "id": "39f015d8-98a9-53b7-a1e2-91c8d2a8164b",
+    "providerId": "curated:hanoi-banh-mi-b-phung-khoang",
+    "name": "Bánh Mì B+ - Phùng Khoang",
+    "address": "35 Ngõ 67 Phùng Khoang, P. Trung Văn, Nam Từ Liêm, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/banh-mi-b-phung-khoang.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "MENU BÁNH MÌ",
+        "name": "Bánh mì xá xíu",
+        "price_reference": "40.000đ",
+        "note": "Pate, sốt tươi, xá xíu, salat củ cải vs cà rốt, rau mùi, dưa chuột, sốt ơts"
+      },
+      {
+        "category": "MENU BÁNH MÌ",
+        "name": "Bánh mì Dăm bông",
+        "price_reference": "40.000đ",
+        "note": "Pate, sốt tươi, dăm bông, salat cà rốt vs củ cải, rau mùi, dưa chuột, sốt ơts"
+      },
+      {
+        "category": "MENU BÁNH MÌ",
+        "name": "Bánh Mì L - Tình Yêu",
+        "price_reference": "40.000đ",
+        "note": "Pate+Sốt đặc biệt+Dăm Bông + Thịt xá xíu+ Chân giò muối + rau dưa đồ chua+ơts"
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Sprite",
+        "price_reference": "20.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Trà ô long (450ml)",
+        "price_reference": "16.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Trà C2",
+        "price_reference": "16.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Chanh Leo nguyên chất",
+        "price_reference": "30.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Bò húc",
+        "price_reference": "24.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Sữa đậu nành",
+        "price_reference": "14.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Nước suối(510ml)",
+        "price_reference": "10.000đ",
+        "note": "510ml"
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Fanta Lon",
+        "price_reference": "20.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Nutriboost",
+        "price_reference": "24.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Soda",
+        "price_reference": "15.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Bia Hà Nội",
+        "price_reference": "24.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "Bia 333",
+        "price_reference": "25.000đ",
+        "note": ""
+      },
+      {
+        "category": "MENU",
+        "name": "Bánh Mỳ  Ls- Tình yêu nhỏ",
+        "price_reference": "23.000đ",
+        "note": "Bánh Mỳ Ls- Tình yêu nhỏ Bánh B+ gồm: Pate - sốt đặc biệt - xá xíu - xúc xích tỏi xông khói - giò cuộn - dăm bông giò tai -đồ chua - rau dưa"
+      },
+      {
+        "category": "MENU",
+        "name": "Bánh Mỳ C - Cô Đơn",
+        "price_reference": "18.000đ",
+        "note": "Pate ngon + Sốt Đặc Biệt + đồ chua"
+      },
+      {
+        "category": "MENU",
+        "name": "Pate 500gr",
+        "price_reference": "70.000đ",
+        "note": "Pate B+ top 8 quán Pate ngon nhất Hà Nội giảm 30% còn 140k/1kg. Hộp 5 lạng giá 70k"
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "TRÀ QUẤT",
+        "price_reference": "12.000đ",
+        "note": ""
+      },
+      {
+        "category": "ĐỒ UỐNG",
+        "name": "TRÀ CHANH",
+        "price_reference": "12.000đ",
+        "note": ""
+      }
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 20.98675963900007,
+    "lng": 105.79231674200008,
+    "locationSource": "35 Ngõ 67 Phùng Khoang, Đại Mỗ, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
+  },
+  {
+    "id": "6b228417-420c-5fbf-8581-a4c88fe07aab",
+    "providerId": "curated:hanoi-com-tho-acay-an-duong-vuong",
+    "name": "Cơm Thố ACay - An Dương Vương",
+    "address": "39A An Dương Vương, P. Phú Thượng, Tây Hồ, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/com-tho-acay-an-duong-vuong.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món chính",
+        "name": "Cơm Thố Xá Xíu Truyền Kỳ",
+        "price_reference": "59.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món chính",
+        "name": "Cơm Thố Gà Chiên Mắm Tỏi",
+        "price_reference": "59.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món chính",
+        "name": "Cơm Thố Bò Xào Tiêu Đen",
+        "price_reference": "79.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món chính",
+        "name": "Cơm Thố Sườn Cay",
+        "price_reference": "69.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món chính",
+        "name": "Cơm Thố Xá Xíu (Nhỏ)",
+        "price_reference": "59.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cơm thố 2 vị",
+        "name": "Cơm Thố Bò Sườn",
+        "price_reference": "89.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cơm thố 2 vị",
+        "name": "Cơm Thố Bò Xíu",
+        "price_reference": "79.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cơm thố 2 vị",
+        "name": "Cơm Thố Bò Gà",
+        "price_reference": "79.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cơm thố 2 vị",
+        "name": "Cơm Thố Sườn Đặc Biệt",
+        "price_reference": "79.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cơm thố 2 vị",
+        "name": "Cơm Thố Gà Xíu",
+        "price_reference": "69.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cơm thố 2 vị",
+        "name": "Cơm Thố Sườn Xíu",
+        "price_reference": "69.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cơm thố 3 vị",
+        "name": "Cơm Thố Sườn Xíu Gà",
+        "price_reference": "79.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cơm thố 3 vị",
+        "name": "Cơm Thố Sườn Bò Xíu",
+        "price_reference": "89.000đ",
+        "note": ""
+      },
+      {
+        "category": "Cơm thố 3 vị",
+        "name": "Cơm Thố Sườn Bò Gà",
+        "price_reference": "89.000đ",
+        "note": ""
+      },
+      {
+        "category": "Combo đầy đủ 1 người kèm nước",
+        "name": "Combo Cơm Thố Xá Xíu Truyền Kỳ + Nước Tùy Chọn",
+        "price_reference": "69.000đ",
+        "note": ""
+      },
+      {
+        "category": "Combo đầy đủ 1 người kèm nước",
+        "name": "Combo Cơm Thố Sườn Cay + Nước Tùy Chọn",
+        "price_reference": "79.000đ",
+        "note": ""
+      },
+      {
+        "category": "Combo đầy đủ 1 người kèm nước",
+        "name": "Combo Cơm Thố Sườn Đặc Biệt + Nước Tùy Chọn",
+        "price_reference": "89.000đ",
+        "note": ""
+      },
+      {
+        "category": "Combo đầy đủ 1 người kèm nước",
+        "name": "Combo Cơm Thố Bò Xíu + Nước Tùy Chọn",
+        "price_reference": "89.000đ",
+        "note": ""
+      },
+      {
+        "category": "Combo đầy đủ 1 người kèm nước",
+        "name": "Combo Cơm Thố Bò Sườn + Nước Tùy Chọn",
+        "price_reference": "99.000đ",
+        "note": ""
+      },
+      {
+        "category": "Gọi thêm",
+        "name": "Cơm thêm",
+        "price_reference": "15.000đ",
+        "note": ""
+      },
+      {
+        "category": "Gọi thêm",
+        "name": "Gà chiên mắm tỏi",
+        "price_reference": "29.000đ",
+        "note": ""
+      },
+      {
+        "category": "Gọi thêm",
+        "name": "Dưa cải muối",
+        "price_reference": "12.000đ",
+        "note": ""
+      },
+      {
+        "category": "Gọi thêm",
+        "name": "Trứng ốp",
+        "price_reference": "12.000đ",
+        "note": ""
+      },
+      {
+        "category": "Gọi thêm",
+        "name": "Sườn Kay",
+        "price_reference": "39.000đ",
+        "note": ""
+      },
+      {
+        "category": "Gọi thêm",
+        "name": "Xá xíu",
+        "price_reference": "29.000đ",
+        "note": ""
+      },
+      {
+        "category": "Gọi thêm",
+        "name": "Salad cup",
+        "price_reference": "15.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ uống",
+        "name": "Trà bí đao",
+        "price_reference": "15.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ uống",
+        "name": "Fanta",
+        "price_reference": "12.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ uống",
+        "name": "Sprite",
+        "price_reference": "12.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ uống",
+        "name": "Coca Cola",
+        "price_reference": "18.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ uống",
+        "name": "Pepsi",
+        "price_reference": "18.000đ",
+        "note": ""
+      }
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 21.0873759,
+    "lng": 105.8149261,
+    "locationSource": "39a An Dương Vương, Phú Thượng, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
+  },
+  {
+    "id": "80964328-96c7-5242-9882-52326afa022a",
+    "providerId": "curated:hanoi-nha-hang-gia-han",
+    "name": "Nhà Hàng Gia Hân",
+    "address": "609 Trương Định, P. Thịnh Liệt, Hoàng Mai, Hà Nội",
+    "region": "Hà Nội",
+    "kind": "RESTAURANT",
+    "photoUrls": ["/catalog/nha-hang-gia-han.jpg"],
+    "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
+    "menu": [
+      {
+        "category": "Món ăn",
+        "name": "Bánh đa trắng suất đặc biệt + coca lon",
+        "price_reference": "70.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bánh đa trắng xuất thường + coca lon",
+        "price_reference": "55.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bún cá cay hải phòng suất đặc biệt + coca lon",
+        "price_reference": "65.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bánh đa đỏ suất thường + cocalon",
+        "price_reference": "55.000đ",
+        "note": ""
+      },
+      {
+        "category": "Món ăn",
+        "name": "Bánh đa đỏ suất đặc biệt  + coca lon",
+        "price_reference": "70.000đ",
+        "note": "Bánh đa đỏ suất đặc biệt + coca lon"
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Dừa Dầm Hải Phòng",
+        "price_reference": "30.000đ",
+        "note": "Dừa dầm đặc sản hải phòng , món ăn yêu thích của thực khách trong 2 năm qua"
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Cam ép lon",
+        "price_reference": "15.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Nước lọc dasani",
+        "price_reference": "10.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Coca lon",
+        "price_reference": "15.000đ",
+        "note": ""
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Bún, Bánh Đa Suất Đặc Biệt",
+        "price_reference": "55.000đ",
+        "note": "Bún Cá Cay Hải Phòng Suất Đặc Biệt Bún Cá Cay Hải Phòng Suất Đặc Biệt bao gồm :Bún, cá chiên giòn, lòng nhồi thịt bò cá, chả mực, tôm, bề bề, dạ dày cá basa"
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Bún Cá Cay Suất Thường",
+        "price_reference": "40.000đ",
+        "note": "bao gồm: Bún , Cá chiên giòn, Lòng nhồi thịt bò cá, chả cá thu gia truyền"
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Bánh đa đỏ Cá Suất Đặc Biệt",
+        "price_reference": "55.000đ",
+        "note": "bao gồm: Bánh đa đỏ, Cá chiên giòn, Lòng nhồi thịt bò cá, chả mực, dạ dày cá basa, tôm, bề bề"
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Bánh Đa Đỏ Cá Suất Thường",
+        "price_reference": "40.000đ",
+        "note": "bao gồm: Bánh đa đỏ, Cá chiên giòn, Lòng nhồi thịt bò cá, chả cá Thu gia truyền"
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Bánh Đa Trắng Cá Suất Thường",
+        "price_reference": "40.000đ",
+        "note": "bao gồm: Bánh đa trắng , Cá chiên giòn, Lòng nhồi thịt bò cá, chả cá thu gia truyền"
+      },
+      {
+        "category": "Đồ Uống",
+        "name": "Bánh đa Trắng Cá Suất Đặc Biệt",
+        "price_reference": "55.000đ",
+        "note": "bao gồm: Bánh đa trắng, Cá chiên giòn, Lòng nhồi thịt bò cá, chả mực, dạ dày cá basa, tôm, bề bề"
+      }
+    ],
+    "locationMatch": "ADDRESS",
+    "lat": 20.980816967906303,
+    "lng": 105.84505256568988,
+    "locationSource": "609 Trương Định, 609 Trương Định, Hoàng Mai, Hà Nội",
+    "categories": [],
+    "indicativePrice": null,
+    "fetchedAt": "2027-01-02T00:00:00+07:00"
+  }
+]
