@@ -216,7 +216,7 @@ describe('Trip Chooser and activeTripId synchronization', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Destinations' }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Details' })[0]);
 
-    const addButton = screen.getByRole('button', { name: '+ Add to Day 1 Itinerary' });
+    const addButton = screen.getByRole('button', { name: '+ Add to Itinerary' });
     fireEvent.click(addButton);
 
     const dialog = screen.getByRole('dialog');
@@ -507,7 +507,7 @@ describe('Trip Chooser and activeTripId synchronization', () => {
     await screen.findByRole('heading', { name: tripA.title });
     fireEvent.click(screen.getByRole('button', { name: 'Destinations' }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Details' })[0]);
-    fireEvent.click(screen.getByRole('button', { name: '+ Add to Day 1 Itinerary' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Add to Itinerary' }));
 
     fireEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: '+ Plan New Trip' }),

@@ -796,4 +796,114 @@ describe('Figma traveler button interactions', () => {
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('preserves selected Itinerary day per trip on Add to Trip, isolates trips, and falls back when a day is removed', async () => {
+    const secondTrip = {
+      ...trip,
+      id: '33333333-3333-4333-8333-333333333333',
+      title: 'Hoi An getaway',
+      destination: 'Hoi An',
+    };
+    let trip1Shortened = false;
+    const requests = vi.fn(async (input: unknown, _options?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith(`/trips/${trip.id}/itinerary`)) {
+        const days = trip1Shortened
+          ? [{ id: 't1-day-1', date: '2099-12-01', itineraryVersion: 0, activities: [] }]
+          : [
+              { id: 't1-day-1', date: '2099-12-01', itineraryVersion: 0, activities: [] },
+              { id: 't1-day-2', date: '2099-12-02', itineraryVersion: 0, activities: [] },
+            ];
+        return new Response(JSON.stringify({ ...trip, role: 'OWNER', days }), { status: 200 });
+      }
+      if (url.endsWith(`/trips/${secondTrip.id}/itinerary`)) {
+        return new Response(
+          JSON.stringify({
+            ...secondTrip,
+            role: 'OWNER',
+            days: [
+              { id: 't2-day-1', date: '2099-12-01', itineraryVersion: 0, activities: [] },
+              { id: 't2-day-2', date: '2099-12-02', itineraryVersion: 0, activities: [] },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('/v1/discovery/records')) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'c33a0000-0000-4000-8000-000000000002',
+                kind: 'DESTINATION',
+                name: 'Marble Mountains',
+                region: 'Da Nang',
+                address: '81 Huyen Tran Cong Chua, Da Nang',
+                lat: 16.0033,
+                lng: 108.2634,
+                indicativePrice: '40000',
+                rating: null,
+                updatedAt: null,
+                websiteUrl: null,
+                phone: null,
+                evidence: [],
+              },
+            ],
+            total: 1,
+            page: 1,
+            pageSize: 20,
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('/v1/discovery/regions')) {
+        return new Response(JSON.stringify({ items: ['Da Nang'] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ items: [trip, secondTrip] }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', requests);
+
+    setup();
+    await screen.findByRole('heading', { name: 'Da Nang escape' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open Map' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
+    await screen.findByRole('heading', { name: 'A day full of possibilities' });
+
+    // Switch to Day 2 on Trip 1.
+    const day2Button = screen.getByRole('button', { name: /Day 2/ });
+    fireEvent.click(day2Button);
+    expect(day2Button).toHaveAttribute('aria-current', 'date');
+
+    // Return to Recommended and click Add to Trip on a place card -> draft opens on Day 2 (no write yet).
+    fireEvent.click(screen.getByRole('tab', { name: 'Recommended' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add to Trip' })[0]);
+
+    expect((await screen.findByLabelText('Activity name')) as HTMLInputElement).not.toHaveValue('');
+    expect(screen.getByRole('button', { name: /Day 2/ })).toHaveAttribute('aria-current', 'date');
+    expect(
+      requests.mock.calls.every(([, options]) => !options?.method || options.method === 'GET'),
+    ).toBe(true);
+
+    // Discard draft, return to My Trips, open Trip 2 -> Trip 2 starts on its own Day 1.
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Travel Planner' }));
+    await screen.findByRole('heading', { name: 'Hoi An getaway' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open Map' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
+    await screen.findByRole('heading', { name: 'A day full of possibilities' });
+    expect(screen.getByRole('button', { name: /Day 1/ })).toHaveAttribute('aria-current', 'date');
+
+    // Shorten Trip 1 so Day 2 no longer exists -> reopening Trip 1 safely falls back to Day 1.
+    trip1Shortened = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Travel Planner' }));
+    await screen.findByRole('heading', { name: 'Da Nang escape' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open Map' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
+    await screen.findByRole('heading', { name: 'A day full of possibilities' });
+    expect(screen.getByRole('button', { name: /Day 1/ })).toHaveAttribute('aria-current', 'date');
+  });
 });

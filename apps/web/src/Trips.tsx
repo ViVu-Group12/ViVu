@@ -74,6 +74,12 @@ function TripsContent({
         : { ...current, [tripId]: summary },
     );
   }, []);
+  const [selectedDays, setSelectedDays] = useState<Record<string, string>>({});
+  const rememberSelectedDay = useCallback((tripId: string, dayId: string) => {
+    setSelectedDays((current) =>
+      current[tripId] === dayId ? current : { ...current, [tripId]: dayId },
+    );
+  }, []);
   const [page, setPage] = useState<TravelerPage>(() => pageFromHash(location.hash));
   const [query, setQuery] = useState('');
   const [catalogSearch, setCatalogSearch] = useState('');
@@ -318,6 +324,11 @@ function TripsContent({
         delete next[trip.id];
         return next;
       });
+      setSelectedDays((current) => {
+        const next = { ...current };
+        delete next[trip.id];
+        return next;
+      });
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -518,6 +529,8 @@ function TripsContent({
           : undefined)
       }
       onSummaryChange={rememberSummary}
+      initialDayId={selectedDays[selectedTrip]}
+      onDayChange={rememberSelectedDay}
       suggestedId={activitySuggestion?.id}
       suggestedTitle={activitySuggestion?.title}
       suggestedPoint={activitySuggestion?.point}
