@@ -69,6 +69,8 @@ describe('Figma traveler button interactions', () => {
     setup();
     fireEvent.click(await screen.findByRole('button', { name: 'Open Map' }));
     fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
+    expect(screen.getByRole('button', { name: 'Open Trip Assistant' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
     fireEvent.change(screen.getByLabelText('Natural-language search'), {
       target: { value: 'Find museums for the evening' },
     });
@@ -84,6 +86,9 @@ describe('Figma traveler button interactions', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
     await screen.findByRole('heading', { name: 'A day full of possibilities' });
     expect(document.querySelector('.trip-map-heading')!.textContent).toBe(tripHeading);
+    expect(screen.getByLabelText('Natural-language search')).toHaveValue(
+      'Find museums for the evening',
+    );
     expect(
       screen.queryByRole('combobox', { name: 'Search Vietnam places' }),
     ).not.toBeInTheDocument();
@@ -92,9 +97,11 @@ describe('Figma traveler button interactions', () => {
     expect(screen.queryByRole('button', { name: '+ Add Activity' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back to day plan' }));
     expect(screen.getByRole('button', { name: '+ Add Activity' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close Trip Assistant' }));
     expect(screen.getByRole('button', { name: 'Open Trip Assistant' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Recommended' }));
     expect(screen.getByRole('main', { name: 'Explore map' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Trip Assistant' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
     expect(screen.getByRole('heading', { name: trip.title })).toBeInTheDocument();
     expect(location.hash).toBe(`#explore/${trip.id}`);

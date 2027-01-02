@@ -16,6 +16,7 @@ import groupIcon from '../assets/explore/group.svg';
 import './itinerary.css';
 import { VietnamMapSlot as VietnamMap } from '../map/PersistentVietnamMap';
 import { TripAssistant } from '../trips/TripAssistant';
+import { Discovery as NaturalDiscovery } from '../discovery/Discovery';
 import { TripMapHeader } from '../trips/TripMapHeader';
 import type { TripMapSummary } from '../trips/TripMapHeader';
 import { TripExpensesPanel } from '../expenses/TripExpensesPanel';
@@ -44,23 +45,33 @@ export function Itinerary({
   onBack,
   onExpired,
   renderHeader,
+  suggestedId,
   suggestedTitle,
   suggestedPoint,
   onNavigationGuard,
   onRecommended,
   initialSummary,
   onSummaryChange,
+  hideAssistant = false,
+  assistantOpen = false,
+  onCloseAssistant,
+  onSuggestionApplied,
 }: {
   tripId: string;
   onBack: () => void;
   onExpired: () => void;
   renderHeader?: (onBack: () => boolean) => ReactNode;
+  suggestedId?: number;
   suggestedTitle?: string;
   suggestedPoint?: PlacePoint;
   onNavigationGuard?: (tripId: string, canLeave: (() => boolean) | null) => void;
   onRecommended?: () => void;
   initialSummary?: TripMapSummary;
   onSummaryChange?: (tripId: string, summary: TripMapSummary) => void;
+  hideAssistant?: boolean;
+  assistantOpen?: boolean;
+  onCloseAssistant?: () => void;
+  onSuggestionApplied?: () => void;
 }) {
   const [groupOpen, setGroupOpen] = useState(false);
   const [data, setData] = useState<ItineraryData | null>(null),
@@ -88,6 +99,13 @@ export function Itinerary({
     setShowExpenses(false);
     setGroupOpen(false);
   }, [tripId]);
+  useEffect(() => {
+    if (!assistantOpen) return;
+    if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+      setShowExpenses(false);
+      setGroupOpen(false);
+    }
+  }, [assistantOpen]);
   const titleInput = useRef<HTMLInputElement>(null),
     savingRef = useRef(false),
     activeDayRef = useRef(''),
@@ -160,14 +178,20 @@ export function Itinerary({
     return invalidate;
   }, [load, invalidate]);
   const draftKey = draft?.id ?? (draft ? 'new' : null);
-  const suggested = useRef(false);
+  const lastSuggestionKey = useRef<string | number | null>(null);
   useEffect(() => {
-    if (suggested.current || !suggestedTitle || !data || !day) return;
-    suggested.current = true;
+    const key = suggestedId ?? (suggestedTitle ? `legacy:${suggestedTitle}` : null);
+    if (key === null || lastSuggestionKey.current === key || !suggestedTitle || !data || !day)
+      return;
+    lastSuggestionKey.current = key;
     if (!canEdit) {
       setNotice('This trip is read-only. Choose an editable trip to add activities.');
       return;
     }
+    if (savingRef.current || suggesting || stale) return;
+    if (draft && !window.confirm('Discard the unsaved activity and use this place?')) return;
+    suggestGeneration.current++;
+    setFindingPlace(false);
     setDraft({
       title: suggestedTitle,
       point: suggestedPoint,
@@ -176,7 +200,27 @@ export function Itinerary({
       note: '',
       expectedVersion: day.itineraryVersion,
     });
-  }, [suggestedTitle, suggestedPoint, data, day, canEdit]);
+    setShowExpenses(false);
+    setGroupOpen(false);
+    setOrderPreview(null);
+    setOrderError('');
+    setSelected(null);
+    setError('');
+    setOverlap('');
+    setNotice('');
+    onSuggestionApplied?.();
+  }, [
+    onSuggestionApplied,
+    suggestedId,
+    suggestedTitle,
+    suggestedPoint,
+    data,
+    day,
+    canEdit,
+    draft,
+    suggesting,
+    stale,
+  ]);
   useEffect(() => {
     if (draftKey !== null) titleInput.current?.focus();
   }, [draftKey]);
@@ -819,6 +863,7 @@ export function Itinerary({
                 setGroupOpen(false);
                 setOrderPreview(null);
                 setOrderError('');
+                if (!showExpenses) onCloseAssistant?.();
                 setShowExpenses((prev) => !prev);
               }}
             >
@@ -833,6 +878,7 @@ export function Itinerary({
                 setSelected(null);
                 setOrderPreview(null);
                 setOrderError('');
+                if (!groupOpen) onCloseAssistant?.();
                 setGroupOpen((open) => !open);
               }}
               disabled={!data || saving || suggesting}
@@ -1022,10 +1068,37 @@ export function Itinerary({
             onClose={() => setGroupOpen(false)}
           />
         )}
-        <TripAssistant
-          initiallyOpen={false}
-          context={day ? `Ask about Day ${data!.days.indexOf(day) + 1}` : 'Your trip'}
-        />
+        {!hideAssistant && (
+          <TripAssistant
+            initiallyOpen={false}
+            context={day ? `Ask about Day ${data!.days.indexOf(day) + 1}` : 'Your trip'}
+          >
+            <NaturalDiscovery
+              compactFilters
+              anchor={data?.destination ?? ''}
+              onExpired={onExpired}
+              placeActionLabel="Add to itinerary"
+              onSelectPlace={(place) => {
+                if (!canEdit) {
+                  setNotice('This trip is read-only. Choose an editable trip to add activities.');
+                  return;
+                }
+                if (!day || saving || suggesting || stale) return;
+                if (draft && !window.confirm('Discard the unsaved activity and use this place?'))
+                  return;
+                setFindingPlace(false);
+                openForm(undefined, place.name, place.point);
+              }}
+              onOpenRecommended={
+                onRecommended
+                  ? () => {
+                      if (canLeave()) onRecommended();
+                    }
+                  : undefined
+              }
+            />
+          </TripAssistant>
+        )}
       </main>
     </>
   );
