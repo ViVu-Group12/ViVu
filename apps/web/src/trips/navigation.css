@@ -385,13 +385,6 @@
   height: 100%;
   object-fit: cover;
 }
-.home-feature-card > button:first-of-type {
-  position: absolute;
-  right: 12px;
-  top: 12px;
-  background: transparent;
-  padding: 0;
-}
 .home-feature-card .home-feature-title {
   position: absolute;
   bottom: 0;
