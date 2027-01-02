@@ -1,3 +1,16 @@
+# Issue #97 — Group & Expenses integration with #116
+
+On 2 January 2027, the local integration combined `fix/97-manage-group-workspace` at `8767f51` with `main` at `4ae6675`. The Windows worktree and its test copy both returned SHA-256 `aae5e8e5e04cab3b040586131451ca1a6ecc11dddfa2bebd9f33e75f959b3737` from `python tools/identify_build.py`. The API and browser suites used separate databases on an isolated PostgreSQL 18.6 server.
+
+- `npm test -w @vivu/web -- Navigation.spec.tsx TripExpensesPanel.spec.tsx Collaboration.spec.tsx` passed all 35 tests. The participant response identifies the signed-in payer through `currentMemberId`. Switching trips cleared the expense description and invitation email.
+- `npm run test:e2e -- tests/browser/expenses.spec.ts` passed both Chromium tests. The saved Trip card opened `#group/<tripId>` through **Manage Group**. Members and expenses appeared side by side. Reloading kept the workspace and saved budget.
+- US015-AC01 and AC04–AC07 — The Viewer recorded a payment with a fixed payer and could not change the budget. After promotion, the Editor cancelled deletion without sending a request, then deleted only Shared seafood. Viewer lunch remained until the Owner confirmed its deletion. Neither role could edit another payer’s entry.
+- US015-AC03 and US016-AC05 — Editing the dinner to 100000 VND showed 50000 VND over budget and 50000 VND still to contribute. Clearing the limit removed the over-budget warning. Deleting the expense cleared the list.
+
+`npm run verify` passed documentation validation, lint, typechecking, 385 API tests and 159 web tests. `npm run test:e2e` passed 42 tests with no failures and skipped two pending discovery tests.
+
+The earlier reports below describe the interfaces and permissions tested on those builds.
+
 # Issue #116 — Trip expense permissions
 
 Local run on 1 January 2027, Windows, Node 24.22.1 and PostgreSQL 18.6. Branch `feat/116-member-expense-permissions` with review fixes based on `2e7bd4e`.

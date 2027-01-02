@@ -207,7 +207,9 @@ describe('US005 explicit Goong place selection', () => {
     expect(timeline).toContainElement(screen.getByText('Morning market'));
     expect(timeline).not.toContainElement(screen.getByRole('tab', { name: 'Itinerary' }));
     expect(timeline).not.toContainElement(screen.getByRole('button', { name: '+ Add Activity' }));
-    expect(timeline).not.toContainElement(screen.getByRole('button', { name: 'Expenses' }));
-    expect(timeline).not.toContainElement(screen.getByRole('button', { name: 'Group' }));
+    expect(screen.queryByRole('button', { name: 'Expenses' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Group' })).not.toBeInTheDocument();
+    expect(container.querySelector('.collab-drawer')).toBeNull();
+    expect(container.querySelector('.expenses-panel')).toBeNull();
   });
 });
