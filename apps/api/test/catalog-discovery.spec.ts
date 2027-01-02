@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import 'reflect-metadata';
 import { beforeAll, afterAll, beforeEach, describe, it, expect, jest } from '@jest/globals';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -33,6 +34,27 @@ const requireCjs = createRequire(import.meta.url);
 const { createImporter } = requireCjs('../scripts/discovery-source.cjs');
 const { normalizePlace, importRecords } = createImporter(discoveryValidation);
 const catalogPlaces = requireCjs('../scripts/catalog-places.json');
+
+it('US009-AC18 ships 20 distinct catalog JPEGs without inline or temporary images', () => {
+  const venues: { id: string; providerId: string; photoUrls: string[] }[] = requireCjs(
+    '../scripts/hanoi-restaurants.json',
+  );
+  expect(venues).toHaveLength(20);
+  expect(new Set(venues.map((v) => v.providerId)).size).toBe(20);
+  expect(new Set(venues.map((v) => v.id)).size).toBe(20);
+  expect(new Set(venues.flatMap((v) => v.photoUrls)).size).toBe(20);
+  expect(JSON.stringify(venues)).not.toMatch(/data:image|googleusercontent|\/9j\//i);
+  for (const venue of venues) {
+    expect(isUuid(venue.id)).toBe(true);
+    expect(venue.photoUrls).toHaveLength(1);
+    const [path] = venue.photoUrls;
+    expect(path).toMatch(/^\/catalog\/[a-z0-9]+(?:-[a-z0-9]+)*\.jpg$/);
+    const jpeg = readFileSync(new URL('../../web/public' + path, import.meta.url));
+    expect(jpeg.length).toBeLessThanOrEqual(102400);
+    expect(jpeg.readUInt16BE(0)).toBe(0xffd8);
+    expect(jpeg.readUInt16BE(jpeg.length - 2)).toBe(0xffd9);
+  }
+});
 
 const feature = (id: string, extra = {}) => ({
   geometry: { type: 'Point', coordinates: [105.85, 21.03] },
@@ -558,6 +580,24 @@ databaseDescribe('Source-backed discovery HTTP (PostgreSQL)', () => {
       website: 'https://example.com/',
       phone: '+842412345678',
     });
+  });
+
+  it('US009-AC18 binds curated photos to the eligible UUID and provider identity', async () => {
+    const [venue] = requireCjs('../scripts/hanoi-restaurants.json');
+    const service = new CatalogDiscoveryService(new Database(fixture.pool));
+    const sample = { ...catalogPlaces[0], ...venue, categories: [], indicativePrice: null };
+    await importRecords(fixture.pool, [sample]);
+    expect((await service.detail(venue.id)).photoUrls).toEqual(venue.photoUrls);
+    expect((await service.list({ q: venue.name })).items).toContainEqual(
+      expect.objectContaining({ id: venue.id, photoUrls: venue.photoUrls }),
+    );
+    await fixture.pool.query(
+      "update discovery_records set provider_id='curated:other' where id=$1",
+      [venue.id],
+    );
+    expect((await service.detail(venue.id)).photoUrls).toBeUndefined();
+    await fixture.pool.query('update discovery_records set eligible=false where id=$1', [venue.id]);
+    await expect(service.detail(venue.id)).rejects.toThrow('Place not found');
   });
 
   it('seeds and replays catalog-places.json idempotently with UUID primary keys', async () => {
