@@ -28,7 +28,7 @@ These constraints are requirements, not an executed migration or test result.
 
 ### Normalized search text
 
-Derive search text from the effective public record: name, address, region, English and Vietnamese place type labels, and eligible restaurant menu item names. Normalize the query and text with the same case, diacritic and `đ`-to-`d` folding. Do not include private Provider fields, draft or withdrawn content, ingredient assumptions or Goong fields that are not in the catalog. If text is stored, update it with the publication change or recheck current eligibility before matching.
+Derive search text from the effective public record: name, address, region, categories, English and Vietnamese place type labels, and eligible restaurant menu item names. Normalize the query and text with the same case, diacritic and `đ`-to-`d` folding. Do not include private Provider fields, draft or withdrawn content, ingredient assumptions or Goong fields that are not in the catalog. If text is stored, update it with the publication change or recheck current eligibility before matching.
 
 ### Confirmed Goong identities
 
@@ -44,7 +44,7 @@ If an eligible base record and a Provider-only record share the same confirmed G
 
 ### Resolution result
 
-Resolution is transient and read-only. Its input is at most five Goong place IDs plus the active filters. It checks all eligible records independently of list pagination. The public result distinguishes an eligible canonical record, an eligible record excluded by the active filters, no eligible record, and an identity withheld because eligible records conflict. Withdrawn, hidden or unapproved content returns the no-eligible-record outcome without a reason. An operational failure is an error, not an unmapped result.
+Resolution is transient and read-only. The server resolves up to five validated Goong place IDs against all eligible records independently of list pagination. It attaches the public catalog record to a matching suggestion and withholds conflicting suggestions. The web client applies current region, kind, price and allergen filters to the public record and suppresses mismatches. Withdrawn, hidden or unapproved content returns the no-eligible-record outcome without a reason. An operational failure is an error, not an unmapped result.
 
 ### Place views and references
 

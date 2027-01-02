@@ -22,19 +22,19 @@ Verify US009-AC07 and US009-AC08 with linked and unlinked catalog fixtures. Asse
 
 ## Unified Explore search (issue #118)
 
-Implement US009-AC09 through US009-AC17. Application results are Not Run.
+US009-AC09 through US009-AC17 passed [local fixture checks](../acceptance-evidence.md). Live Goong and the new issue #119 dataset remain unverified.
 
 ### Server
 
-1. Build normalized search text from the effective public record: name, address, region, place type labels and eligible restaurant menu item names. Fold case, Vietnamese diacritics and `đ` identically for the query and the stored or computed text. Apply matching and filters before totals and pagination. Withdrawn Provider content must stop matching immediately.
-2. Resolve a bounded batch of at most five Goong place IDs against confirmed identities in the [data model](../data-model.md). Search every eligible record regardless of page, apply the same filter predicate as the list, and return only the outcomes in the [story](spec.md). Do not disclose ineligible mappings.
-3. Require a valid session and request limits on resolution. Validate the IDs, their number and the filters. Resolution is read-only and never creates a catalog record from Goong input.
+1. Build normalized search text from the effective public record: name, address, region, categories, place type labels and eligible restaurant menu item names. Fold case, Vietnamese diacritics and `đ` identically for the query and the stored or computed text. Apply matching and filters before totals and pagination. Withdrawn Provider content must stop matching immediately.
+2. Resolve a bounded batch of at most five Goong place IDs against confirmed identities in the [data model](../data-model.md). Search all eligible records regardless of page and attach only the effective public record defined in the [story](spec.md). Do not disclose ineligible mappings.
+3. Require a valid session and request limits on resolution. Validate upstream IDs and their number. Validate manual discovery filters on the catalog endpoint. Resolution is read-only and never creates a catalog record from Goong input.
 
 Use the [map autocomplete contract](../../trip-itinerary-management/contracts/openapi.json) with explore=true. Resolve eligible identities in the API and apply current filters to the returned public records in Explore.
 
 ### Web
 
-1. Replace the Map search stage and the Explore-only language toggle with one search field using the global language. Changing language must not clear or resubmit the search.
+1. Use one active search field in compact and expanded Explore, sharing the query, manual filters and global language. Remove the Map search button and the Explore-only language toggle. Changing language must not clear or resubmit the search.
 2. Request the catalog page and Goong suggestions in parallel. Render catalog results immediately, then add resolved suggestions. Cancel or ignore responses from superseded queries, filters and sessions.
 3. Combine cards by catalog UUID. Keep catalog pagination independent of suggestions and removed copies.
 4. Use one Detail component for catalog and Goong places. Load live reviews only for a catalog UUID. Show explicit unknown states for a Goong-only place.

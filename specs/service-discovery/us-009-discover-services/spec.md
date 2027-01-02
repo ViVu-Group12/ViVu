@@ -2,7 +2,7 @@
 
 Feature: [Service Discovery](../README.md)
 Story ID: US009
-Status: Active scope; application acceptance Partial. Baseline US009-AC01–AC03 and shared Explore controls verified locally; approved Provider requirements (US009-AC04–AC08) remain pending. Unified Explore search (US009-AC09–AC17, issue #118) is Not Run.
+Status: Active scope; application acceptance Partial. Baseline US009-AC01–AC03 and shared Explore controls verified locally; approved Provider requirements (US009-AC04–AC08) remain pending. Unified Explore search (US009-AC09–AC17, issue #118) passed local fixture checks.
 Delivery: estimates and revised sprint allocation pending
 
 ## User Story and Acceptance Scenarios
@@ -27,14 +27,14 @@ As a signed-in Traveler, I want to browse, filter and compare destinations, regi
 - **US009-AC08:** Given an eligible Goong place and a Provider listing with an unconfirmed link or withdrawn publication eligibility, when I browse or open the place, then show the Goong fields under the existing ID without exposing any ineligible Provider values or breaking historical Activity or review references.
 
 - **US009-AC09:** Given Explore is open in either global language, when I search or change the global language, then I use exactly one place search field with no separate Map search switch or Explore-only language toggle, all Explore labels and states follow the global language, and my query, filters, results and selected place are retained.
-- **US009-AC10:** Given eligible records with Vietnamese names, addresses, regions, place types and restaurant menu items, when I search for any of them with or without diacritics and in any letter case, including d for đ, then matching records are returned with consistent totals and pages, and draft, hidden or otherwise ineligible menu text never produces a match.
+- **US009-AC10:** Given eligible records with Vietnamese names, addresses, regions, place types, categories and restaurant menu items, when I search for any of them with or without diacritics and in any letter case, including d for đ, then matching records are returned with consistent totals and pages, and draft, hidden or otherwise ineligible menu text never produces a match.
 - **US009-AC11:** Given a query that Goong place search accepts, when I submit it, then catalog results appear without waiting for Goong, at most five Goong suggestions supplement them in a separate labeled group, and those suggestions do not change the catalog total, page count or page order.
 - **US009-AC12:** Given a Goong suggestion whose stable place ID is confirmed for an eligible catalog record on any result page, when suggestions are resolved and I load further pages, then I see one card for that place under its catalog UUID with no second copy on a later page, while a suggestion matching only by name, address or distance remains separate.
 - **US009-AC13:** Given active region, kind, price or allergen filters, when Goong suggestions are resolved, then a place known to the catalog that fails a filter is suppressed, an unmapped place appears only in a group marked as not checked against those filters, and a place mapped only to ineligible content is indistinguishable from an unmapped place.
 - **US009-AC14:** Given Goong search, catalog resolution or the catalog request fails or returns after a newer search, when results are displayed, then the other available source stays usable with a retry for the failed part, unresolved Goong suggestions are withheld rather than treated as unmapped, and the outdated response changes nothing.
 - **US009-AC15:** Given an eligible catalog record, when I open its card or map pin, then one Detail view shows the same toolbar, photo or neutral placeholder, facts, ingredient and cross-contact safety, menu where applicable, contact, source and live reviews read by catalog UUID, with every missing value shown as unknown.
 - **US009-AC16:** Given a Goong place without a catalog record, when I open it, then the same Detail layout shows its Goong name, address and source, marks price, menu, contact, ingredients and cross-contact as unknown, states that ViVu reviews are unavailable for this place, and sends no review request or invented catalog UUID.
-- **US009-AC17:** Given a catalog or Goong place with valid coordinates, when I select it on the map or choose Add to Trip, then the matching card, pin and Detail stay in sync and an unsaved Activity draft opens with its name and coordinates, with no catalog record created and no Trip change until I confirm the draft.
+- **US009-AC17:** Given a catalog or Goong place with valid coordinates, when I select it on the map, then the matching card, pin and Detail stay in sync. Choosing Add to Trip opens an unsaved Activity draft with its name and coordinates for an active Trip, or the Trip form when no Trip is active. Neither action creates a catalog record or changes a Trip without confirmation.
 
 ## Unified Explore search rules (issue #118)
 
@@ -50,7 +50,7 @@ As a signed-in Traveler, I want to browse, filter and compare destinations, regi
 | Conflicting eligible records for one confirmed ID | That suggestion withheld; other suggestions and catalog results remain |
 | Resolution failed | Goong group withheld with a retry; catalog results remain |
 
-The catalog total counts eligible matching records only. A canonical card resolved from Goong keeps its position when the same UUID arrives on a later page. Removing that copy does not alter the next page request. A page containing only copies must not stop further loading.
+The catalog total counts eligible matching records only. Keep the first occurrence of each UUID. Compact Explore appends pages, while expanded Explore shows supplemental matches on the first page and omits their copies on later pages. Removing that copy does not alter the next page request. A page containing only copies must not stop further loading.
 
 **Unknown information.** Goong does not establish price, menu, contact, rating, ingredient, allergen or cross-contact facts. While an allergen exclusion is active, the unchecked group must not imply that its places satisfy it. "No ViVu reviews available for this place" differs from an eligible catalog record with zero reviews. Regional or generic images must not be presented as photos of the establishment. Demo examples remain labeled as demo data and are never mixed into live totals or resolution.
 
@@ -77,10 +77,10 @@ Issue #118 owns the unified search, resolution, Detail and draft hand-off behavi
 ## Success Criteria
 
 Record the actual outcome of each US009 scenario. US009-AC01–AC03 and shared
-Explore controls have passed local verification. US009-AC04–AC08 remain pending
-and US009-AC09–AC17 are Not Run, so application acceptance remains Partial.
-Earlier local results predate issue #118 and do not verify its changed search,
-Detail or map behavior. No estimate has been approved.
+Explore controls have passed local verification. US009-AC04–AC08 remain pending.
+See [local acceptance evidence](../acceptance-evidence.md) for US009-AC09–AC17
+and the limits of the fixture checks. Overall acceptance remains Partial.
+No estimate has been approved.
 
 Catalog source, ownership, freshness policy and any rating display redesign
 remain open decisions.

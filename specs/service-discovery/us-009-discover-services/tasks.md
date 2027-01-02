@@ -2,7 +2,7 @@
 
 Acceptance evidence: [Local US009 results](../acceptance-evidence.md)
 
-Status: Partial against the approved scope. T006/T007 have local baseline coverage; full approved Provider eligibility/precedence and shared US019 transitions remain pending. T008 remains incomplete. T011–T017 for issue #118 are Not Run. Task IDs are preserved; unchecked items do not mean the recorded baseline checks were not run.
+Status: Partial against the approved scope. T006/T007 have local baseline coverage; full approved Provider eligibility/precedence and shared US019 transitions remain pending. T008 remains incomplete. T011–T017 for issue #118 are implemented and have [local verification evidence](../acceptance-evidence.md). The story checklist remains open until every US009 scenario has a passing outcome, as required by the documentation validator.
 
 ## Prerequisites
 
