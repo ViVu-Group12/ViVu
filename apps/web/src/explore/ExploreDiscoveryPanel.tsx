@@ -20,7 +20,31 @@ import {
 } from './sharedDiscoveryState';
 import './explore-panel.css';
 
+function CatalogPhoto({ urls, detail = false }: { urls?: readonly string[]; detail?: boolean }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const src = urls?.find(
+    (url) =>
+      (/^\/catalog\/[a-z0-9]+(?:-[a-z0-9]+)*\.jpg$/.test(url) || /^https:\/\/[^/\s]+/.test(url)) &&
+      !failed.includes(url),
+  );
+  const className = detail ? 'explore-detail-photo' : 'explore-card-thumb';
+  return src ? (
+    <img
+      className={className}
+      alt=""
+      loading="lazy"
+      src={src}
+      onError={() => setFailed((old) => [...old, src])}
+    />
+  ) : (
+    <div aria-hidden="true" className={className + ' explore-card-thumb--empty'}>
+      ⌖
+    </div>
+  );
+}
+
 export type CatalogPlace = {
+  photoUrls?: readonly string[];
   id: string;
   kind: keyof typeof kinds;
   name: string;
@@ -662,21 +686,7 @@ export function ExploreDiscoveryPanel({
                   <ul className="explore-card-list">
                     {records.map((place) => (
                       <li className="explore-card" key={place.id}>
-                        {regionalPhotos.has(place.region) ? (
-                          <img
-                            className="explore-card-thumb"
-                            src={regionalPhotos.get(place.region)}
-                            alt=""
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div
-                            aria-hidden="true"
-                            className="explore-card-thumb explore-card-thumb--empty"
-                          >
-                            ⌖
-                          </div>
-                        )}
+                        <CatalogPhoto urls={place.photoUrls} />
                         <div className="explore-card-body">
                           <div className="explore-card-top">
                             <span className="explore-kind-badge">{kindLabel(place)}</span>
@@ -866,6 +876,7 @@ function CatalogDetails({
       )}
       {place && (
         <>
+          <CatalogPhoto key={place.id} urls={place.photoUrls} detail />
           <p className="explore-detail-meta">
             {place.region} · {place.address}
           </p>

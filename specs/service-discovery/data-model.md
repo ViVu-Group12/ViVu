@@ -21,3 +21,7 @@ US023 links one stable listing to a DiscoveryRecord. Provider-origin public elig
 ## Goong match confirmation
 
 When a Provider supplies an address, find possible Goong places and ask the Provider to confirm the establishment. Use the name, address and map position for confirmation. The address alone cannot authorize replacement. A confirmed stable Goong place ID links the approved listing to the existing place. Prefer supplied approved Provider fields and retain Goong fallback and the original record identity. If all matches are rejected or a successful lookup finds none, publish a separate record after approval. See US023-AC07 through US023-AC09 in the [listing story](../provider-management/us-023-manage-owned-service-listings/spec.md).
+
+## Self-collected restaurant photos (issue #119)
+
+A curated restaurant has a stable UUID and provider ID, source address, original menu and one corresponding same-origin JPEG under `/catalog/<slug>.jpg`. A slug contains lowercase ASCII letters, digits and single internal hyphens. Only imported eligible records can expose photos. Keep unverified locations out of the seed until coordinates are confirmed. Provider uploads retain HTTPS validation. Raw price references are not verified numeric prices or allergen evidence.

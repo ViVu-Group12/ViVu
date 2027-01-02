@@ -16,6 +16,7 @@ afterEach(() => {
 const placeId = 'c33a0000-0000-4000-8000-000000000099';
 const place = {
   id: placeId,
+  photoUrls: ['data:image/jpeg;base64,test', '/catalog/../private.jpg', '/catalog/cafe-ha-noi.jpg'],
   name: 'Café Hà Nội',
   region: 'Hà Nội',
   kind: 'RESTAURANT',
@@ -62,9 +63,17 @@ it('requests structured filters and fetches detail, then restores the result and
     ).toBe(true),
   );
   const button = await screen.findByRole('button', { name: 'Details for Café Hà Nội' });
+  expect(button.closest('li')?.querySelector('img')).toHaveAttribute(
+    'src',
+    '/catalog/cafe-ha-noi.jpg',
+  );
   fireEvent.click(button);
   const heading = await screen.findByRole('heading', { name: 'Café Hà Nội' });
   expect(heading).toHaveFocus();
+  const hero = document.querySelector('img.explore-detail-photo')!;
+  expect(hero).toHaveAttribute('src', '/catalog/cafe-ha-noi.jpg');
+  fireEvent.error(hero);
+  expect(document.querySelector('.explore-detail-photo.explore-card-thumb--empty')).toBeTruthy();
   const websiteLink = screen.getByRole('link', { name: 'Open website' });
   expect(websiteLink).toHaveAttribute('href', 'https://example.com/');
   expect(websiteLink).toHaveAttribute('target', '_blank');

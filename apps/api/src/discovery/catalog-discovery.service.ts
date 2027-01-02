@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Database } from '../database.js';
 import { fold, isUuid, safePhone, safeWebsite, toIsoTimestamp } from './discovery-validation.js';
@@ -8,6 +9,20 @@ import {
   type Kind,
   type PlaceType,
 } from './types.js';
+
+type CuratedRestaurant = { id: string; providerId: string; photoUrls: string[] };
+const restaurants: CuratedRestaurant[] = JSON.parse(
+  readFileSync(new URL('../../scripts/hanoi-restaurants.json', import.meta.url), 'utf8'),
+);
+const curatedPhotos = new Map(
+  restaurants.map(({ id, providerId, photoUrls }) => [
+    providerId,
+    {
+      id,
+      photos: photoUrls.filter((url) => /^\/catalog\/[a-z0-9]+(?:-[a-z0-9]+)*\.jpg$/.test(url)),
+    },
+  ]),
+);
 
 type Row = {
   id: string;
@@ -113,6 +128,7 @@ function record(row: Row) {
       });
     }
   }
+  const curated = row.kind === 'RESTAURANT' ? curatedPhotos.get(row.provider_id) : undefined;
   const cleanPhotos =
     row.provider_override && Array.isArray(row.photo_urls)
       ? row.photo_urls
@@ -140,6 +156,7 @@ function record(row: Row) {
     evidence,
     websiteUrl: safeWebsite(row.website_url),
     phone: safePhone(row.phone),
+    ...(curated?.id === row.id ? { photoUrls: curated.photos } : {}),
     ...(row.provider_override
       ? {
           photoUrls: cleanPhotos,
