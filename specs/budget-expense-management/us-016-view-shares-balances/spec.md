@@ -2,8 +2,8 @@
 
 Feature: [Budget and Expense Management](../README.md)
 Story ID: US016
-Status: Active scope; local API and UI acceptance passed on `feat/54-trip-budgets-expenses`. See [evidence](../acceptance-evidence.md).
-Delivery: Local implementation verified on `feat/54-trip-budgets-expenses`
+Status: Active scope. Revised expense permissions passed local API, UI and targeted browser checks.
+Delivery: [#116](https://github.com/ViVu-Group12/ViVu/issues/116). See [local results](../acceptance-evidence.md).
 
 ## User Story and Acceptance Scenarios
 
@@ -18,9 +18,9 @@ As an active Trip member, I want to see exact expense shares and balances, so th
 
 - **US016-AC01:** Given 100000 VND split across three ascending member IDs, when shares are allocated, then they are 33334, 33333 and 33333.
 - **US016-AC02:** Given 2 VND shared among three ordered members, when shares are allocated, then they are 1, 1 and 0.
-- **US016-AC03:** Given all Trip expenses, when I view balances, then paid minus allocated is shown and group balances sum to zero.
+- **US016-AC03:** Given all Trip expenses and active Owner, Editor or Viewer membership, when I view balances, then paid minus allocated is shown and group balances sum to zero.
 - **US016-AC04:** Given a membership change after Expense creation, when I view history, then stored historical shares have not been recalculated.
-- **US016-AC05:** Given an Expense edit or deletion, when the Owner saves it, then shares and totals update atomically.
+- **US016-AC05:** Given an Expense edit or deletion, when an authorized member under [US015](../us-015-record-shared-expenses/spec.md) saves it, then shares and totals update atomically.
 
 ## Business Context and Requirements
 
