@@ -27,6 +27,8 @@ type Props = {
   onChange: (draft: TripDraft) => void;
   onSubmit: (event: FormEvent) => void;
   onCancel: () => void;
+  onOpenGroup?: () => void;
+  onOpenAssistant: () => void;
   user?: User;
   trips?: PlannerTrip[];
 };
@@ -41,6 +43,8 @@ export function CreateTripForm({
   fieldErrors,
   onChange,
   onSubmit,
+  onOpenGroup,
+  onOpenAssistant,
   user,
   trips = [],
 }: Props) {
@@ -154,10 +158,21 @@ export function CreateTripForm({
               <div>
                 <h2>2. Invite Members</h2>
                 <small>
-                  {editing ? 'After saving, ' : 'After creating your trip, '}choose Open Map in My
-                  Trips, expand the places panel, then select Itinerary and open Group.
+                  {editing
+                    ? 'Manage members, 6-character invitation codes, permissions, and shared VND expenses in Group & Expenses.'
+                    : 'After creating your trip, choose Manage Group on your trip card to invite members by code and track VND expenses.'}
                 </small>
               </div>
+              {editing && onOpenGroup && (
+                <button
+                  type="button"
+                  className="planner-outline group-manage-shortcut"
+                  onClick={onOpenGroup}
+                  disabled={saving || busy}
+                >
+                  Manage Group &amp; Expenses
+                </button>
+              )}
             </div>
             <div className="group-member-grid">
               <div className="group-member">
@@ -194,12 +209,7 @@ export function CreateTripForm({
             >
               My Plans ({trips.length})
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={false}
-              onClick={() => showFeature('assistant')}
-            >
+            <button type="button" role="tab" aria-selected={false} onClick={onOpenAssistant}>
               Trip Assistant
             </button>
             <button

@@ -9,5 +9,5 @@ Implement only [this story](spec.md) under FR19, FR22. Priority P1; delivery: Sp
 - API contract: [OpenAPI contract](../contracts/openapi.json).
 
 ## Verification Target
-Save amount/payer/participants, invalid sets, over-budget and Viewer writes.
+Verify the US015 permission table, server-derived payer, participant validation, delete confirmation, budget version checks and over-budget behavior.
 Run all US015-AC scenarios and track tasks in [tasks.md](tasks.md).

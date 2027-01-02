@@ -47,7 +47,7 @@ export class ExpensesService {
     if (requireOwner && !(membership.role === 'OWNER' && trip.ownerId === userId)) {
       throw new ForbiddenException({
         code: 'OWNER_ONLY_FINANCIAL_WRITE',
-        message: 'Only the Trip Owner can manage budgets and expenses.',
+        message: 'Only the Trip Owner can manage the budget.',
       });
     }
     return { trip, membership };
@@ -139,7 +139,7 @@ export class ExpensesService {
   async listParticipants(userId: string, tripId: string) {
     return this.db.ormTransaction(async (tx) => {
       await tx.execute(sql`set transaction isolation level repeatable read read only`);
-      await this.authorize(tx, userId, tripId, false, false);
+      const { membership } = await this.authorize(tx, userId, tripId, false, false);
       const rows = await tx
         .select({
           memberId: tripMembers.id,
@@ -151,7 +151,7 @@ export class ExpensesService {
         .innerJoin(users, eq(users.id, tripMembers.userId))
         .where(eq(tripMembers.tripId, tripId))
         .orderBy(asc(tripMembers.id));
-      return { items: rows };
+      return { currentMemberId: membership.id, items: rows };
     });
   }
 
@@ -227,14 +227,14 @@ export class ExpensesService {
     const computedShares = splitEqualVnd(amount, uniqueParticipants);
 
     return this.db.ormTransaction(async (tx) => {
-      await this.authorize(tx, userId, tripId, true, true);
-      await this.lockTripMembersAndValidate(tx, tripId, input.payerMemberId, uniqueParticipants);
+      const { membership } = await this.authorize(tx, userId, tripId, false, true);
+      await this.lockTripMembersAndValidate(tx, tripId, membership.id, uniqueParticipants);
 
       const [created] = await tx
         .insert(expenses)
         .values({
           tripId,
-          payerMemberId: input.payerMemberId,
+          payerMemberId: membership.id,
           amountVnd: amount,
           description,
           incurredOn,
@@ -265,6 +265,16 @@ export class ExpensesService {
     });
   }
 
+  private async lockExpense(tx: OrmTransaction, tripId: string, expenseId: string) {
+    const [expense] = await tx
+      .select({ payerMemberId: expenses.payerMemberId })
+      .from(expenses)
+      .where(and(eq(expenses.id, expenseId), eq(expenses.tripId, tripId)))
+      .for('update');
+    if (!expense) throw new NotFoundException('Expense not found');
+    return expense;
+  }
+
   async updateExpense(userId: string, tripId: string, expenseId: string, input: ExpenseWriteDto) {
     const amount = parsePositiveVnd(input.amount, 'amount');
     const description = typeof input.description === 'string' ? input.description.trim() : '';
@@ -279,13 +289,11 @@ export class ExpensesService {
     const computedShares = splitEqualVnd(amount, uniqueParticipants);
 
     return this.db.ormTransaction(async (tx) => {
-      await this.authorize(tx, userId, tripId, true, true);
-      const [existing] = await tx
-        .select({ id: expenses.id, payerMemberId: expenses.payerMemberId })
-        .from(expenses)
-        .where(and(eq(expenses.id, expenseId), eq(expenses.tripId, tripId)))
-        .for('update');
-      if (!existing) throw new NotFoundException('Expense not found');
+      const { membership } = await this.authorize(tx, userId, tripId, false, true);
+      const existing = await this.lockExpense(tx, tripId, expenseId);
+      if (existing.payerMemberId !== membership.id) {
+        throw new ForbiddenException('Only the payer can edit this expense.');
+      }
 
       const existingShares = await tx
         .select({ memberId: expenseShares.memberId })
@@ -299,7 +307,7 @@ export class ExpensesService {
       await this.lockTripMembersAndValidate(
         tx,
         tripId,
-        input.payerMemberId,
+        membership.id,
         uniqueParticipants,
         preservedMemberIds,
       );
@@ -307,7 +315,6 @@ export class ExpensesService {
       const [updated] = await tx
         .update(expenses)
         .set({
-          payerMemberId: input.payerMemberId,
           amountVnd: amount,
           description,
           incurredOn,
@@ -345,12 +352,13 @@ export class ExpensesService {
 
   async deleteExpense(userId: string, tripId: string, expenseId: string) {
     await this.db.ormTransaction(async (tx) => {
-      await this.authorize(tx, userId, tripId, true, true);
-      const deleted = await tx
-        .delete(expenses)
-        .where(and(eq(expenses.id, expenseId), eq(expenses.tripId, tripId)))
-        .returning({ id: expenses.id });
-      if (!deleted.length) throw new NotFoundException('Expense not found');
+      const { trip, membership } = await this.authorize(tx, userId, tripId, false, true);
+      const expense = await this.lockExpense(tx, tripId, expenseId);
+      const isOwner = membership.role === 'OWNER' && trip.ownerId === userId;
+      if (expense.payerMemberId !== membership.id && !isOwner && membership.role !== 'EDITOR') {
+        throw new ForbiddenException('Only the payer, Owner or an Editor can delete this expense.');
+      }
+      await tx.delete(expenses).where(and(eq(expenses.id, expenseId), eq(expenses.tripId, tripId)));
     });
   }
 

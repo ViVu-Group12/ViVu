@@ -7,13 +7,13 @@ import calendar from '../assets/planner/calendar.svg';
 import globe from '../assets/planner/globe.svg';
 import chevron from '../assets/planner/chevron.svg';
 import { tripDuration } from './presentation';
-import { useFeatureNotice } from './futureFeature';
 import type { TravelerPage } from './navigation';
 
 export function PlannerHeader({
   user,
   trip,
   onPlanner,
+  onGroup,
   onLogout,
   signingOut = false,
   onNavigate,
@@ -23,12 +23,12 @@ export function PlannerHeader({
   trip?: PlannerTrip;
   onPlanner: () => void;
   onOpen: (trip: PlannerTrip) => void;
+  onGroup?: (trip: PlannerTrip) => void;
   onLogout?: () => void;
   signingOut?: boolean;
   onNavigate?: (page: TravelerPage) => void;
   activePage?: TravelerPage;
 }) {
-  const showFeature = useFeatureNotice();
   const { language, toggleLanguage } = useI18n();
   const languageAction = language === 'en' ? 'Switch to Tiếng Việt' : 'Switch to English';
   const navigate = (page: TravelerPage) => {
@@ -66,7 +66,10 @@ export function PlannerHeader({
           <span>ViVu</span>
         </button>
         <span className="planner-header-divider" />
-        <button className="planner-active-trip" onClick={() => showFeature('group')}>
+        <button
+          className="planner-active-trip"
+          onClick={() => (trip && onGroup ? onGroup(trip) : onPlanner())}
+        >
           <img src={calendar} alt="" />
           <span>{trip ? `${trip.title} · ${tripDuration(trip)} Days` : 'Your travel plans'}</span>
         </button>

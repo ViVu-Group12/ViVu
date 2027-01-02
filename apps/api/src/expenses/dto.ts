@@ -36,9 +36,6 @@ export class ExpenseWriteDto {
   @MaxLength(500)
   description!: string;
 
-  @IsUUID('all')
-  payerMemberId!: string;
-
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(200)

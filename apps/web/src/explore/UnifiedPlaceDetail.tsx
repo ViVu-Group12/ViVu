@@ -16,6 +16,7 @@ type Props = {
   onBack: () => void;
   onAddPlace?: (place: { name: string; lat: number; lng: number }) => void;
   /** Confirmed Goong place ID of a catalog record. A Goong place already carries its own. */
+  onExpired?: () => void;
   goongId?: string;
 };
 
@@ -54,6 +55,7 @@ export function UnifiedPlaceDetail({
   heading,
   onBack,
   onAddPlace,
+  onExpired,
   goongId,
 }: Props) {
   const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
@@ -324,7 +326,7 @@ export function UnifiedPlaceDetail({
       </div>
 
       {catalog ? (
-        <CatalogReviews recordId={catalog.id} recordName={catalog.name} />
+        <CatalogReviews onExpired={onExpired} recordId={catalog.id} recordName={catalog.name} />
       ) : (
         <div className="explore-detail-section">
           <h3>{tx('Public Reviews & Summary', 'Đánh giá công khai và tóm tắt')}</h3>
