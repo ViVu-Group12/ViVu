@@ -30,3 +30,5 @@ Local image checks passed in the [acceptance evidence](../acceptance-evidence.md
 
 - [ ] T018 [US009] Recover and compress all 20 restaurant photos and retain source attribution in the cleaned dataset (US009-AC18).
 - [ ] T019 [US009] Verify local catalog photo paths, record eligibility and Explore rendering (US009-AC18).
+
+- [ ] T020 [US009] Check the 17 location-backed records, exclude three unresolved locations and verify the seed is idempotent (US009-AC18).

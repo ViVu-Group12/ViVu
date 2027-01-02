@@ -54,3 +54,5 @@ The manual Explore controls and active results list are shared with [US019](../.
 ## Self-collected restaurant photos (issue #119)
 
 - **US009-AC18:** Given an eligible self-collected restaurant, when a Traveler opens its Explore card and Detail, then both show the corresponding local JPEG or a neutral fallback. Neither view uses embedded data, temporary image links or a different venue's photo.
+
+The cleaned dataset retains all 20 source photos. Seed only the 17 restaurants with a checked venue or address location. A building or street address does not establish a Goong venue identity.

@@ -112,3 +112,21 @@ Source build SHA-256: `9dcfb4bcd18faa3556b83f4bd46f1f851bce1969c5249202a15a17f73
 - `npm run test:e2e -- tests/browser/discovery-catalog.spec.ts` (Exit0) passed all three tests with a test-only location.
 - [Issue #58](https://github.com/ViVu-Group12/ViVu/issues/58) supplied [the source dataset](https://github.com/user-attachments/files/36173953/danh_sach_quan_an.json). Rows 1–3 and 5 contained data URLs, rows 6–20 contained raw JPEG data, and row 4 was recovered from its temporary URL. The cleaned manifest retains 424 menu entries. Each photo was decoded, oriented and encoded as JPEG without EXIF. The largest is 101,125 bytes.
 - The attachment documents provenance. Usage permission still requires confirmation before publishing photos. A local fixture does not certify real coordinates or identity matches.
+
+### Location-backed seed verification for issue #119
+
+On 2 January 2027, Goong autocomplete and detail returned the same venue ID
+for source rows 1 through 5 and 14. These six names and street addresses were
+checked against the attachment during the local implementation review.
+The other eleven located records use an address or building position only.
+Their address IDs are deliberately omitted. Rows 13, 15 and 16 have no
+verified position and are excluded from the seed while retaining all photos.
+
+Source build SHA-256: `feb18b01abc853ff91a5bd7a916ea715f98644f7ad10a72481c6462694199e4a`
+
+Two runs of `npm run catalog:seed -w @vivu/api` on a fresh migrated database
+each reported 23 records. The database contained 23 distinct UUIDs.
+The compiled list and detail services returned the expected 17 Hanoi UUIDs,
+names, coordinates and photo paths. All three excluded UUIDs returned no detail.
+The three discovery-catalog browser tests passed again using the first venue's
+actual location. The final `npm run verify` (Exit0) passed 405 API tests and 203 web tests. This supersedes the test-only coordinates in the prior check.

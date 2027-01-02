@@ -23,3 +23,5 @@ Verify US009-AC07 and US009-AC08 with linked and unlinked catalog fixtures. Asse
 ## Self-collected restaurant photos (issue #119)
 
 Normalize the 19 embedded photos and the temporary Night BBQ image from the issue #58 attachment. Verify image bytes, orientation and dimensions, remove metadata and store JPEGs under the web public catalog directory. Keep the cleaned menu and stable identities separate from unverified map coordinates. Serve curated paths only for their corresponding public records. Verify all files, importer behavior and the Explore card and detail fallback.
+
+Replay the catalog seed twice and check stable IDs and photos for 17 locations. Keep rows 13, 15 and 16 out of discovery. Verify that only six confirmed venue matches carry a Goong ID.
