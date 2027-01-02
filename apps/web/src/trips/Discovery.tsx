@@ -1,4 +1,5 @@
 import { VietnamMapSlot as VietnamMap } from '../map/PersistentVietnamMap';
+import { useI18n } from '../i18n/useI18n';
 import { TripAssistant } from './TripAssistant';
 import { Discovery as NaturalDiscovery } from '../discovery/Discovery';
 import { TripMapHeader } from './TripMapHeader';
@@ -7,7 +8,7 @@ import ratingStar from '../assets/traveler/ce309.svg';
 import collapseArrow from '../assets/itinerary/IconCollapseArrow.svg';
 import { useCallback, useRef, useState } from 'react';
 import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
-import type { CatalogPlace } from '../explore/ExploreDiscoveryPanel';
+import type { CatalogPlace } from '../explore/catalogPlace';
 import type { DemoPlace } from '../explore/demoPlaces';
 import {
   emptySharedFilters,
@@ -152,22 +153,32 @@ export function Explore({
   const [mode, setMode] = useState<'collapsed' | 'search' | 'catalog'>('collapsed');
   const expanded = mode === 'catalog';
   const [goongDetails, setGoongDetails] = useState<SelectedPlace | null>(null);
+  const [center, setCenter] = useState<{ lat: number; lng: number }>();
+  const [externalPin, setExternalPin] = useState<SelectedPlace>();
+  const [mapped, setMapped] = useState<{ place: CatalogPlace; goongId?: string }>();
   const [fromSearch, setFromSearch] = useState(false);
+  const { pick } = useI18n();
   const toggleLabel =
     mode === 'collapsed'
-      ? 'Expand places panel'
+      ? pick('Expand places panel', 'Mở bảng địa điểm')
       : expanded
-        ? 'Collapse places panel'
-        : 'Filters & place details';
-  const nextMode = mode === 'collapsed' ? 'search' : expanded ? 'collapsed' : 'catalog';
+        ? pick('Collapse places panel', 'Thu gọn bảng địa điểm')
+        : pick('Filters & place details', 'Bộ lọc và chi tiết địa điểm');
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [catalogOpened, setCatalogOpened] = useState(false);
   const [places, setPlaces] = useState<CatalogPlace[]>([]);
   const [sharedFilters, setSharedFilters] = useState<SharedDiscoveryFilters>(() => ({
     ...emptySharedFilters(),
-    q: initialQuery,
+    q: initialQuery || (tripDestination === 'Vietnam' ? '' : tripDestination),
   }));
+
   const [activeSource, setActiveSource] = useState<'catalog' | 'ai'>('catalog');
+  const nextMode = expanded
+    ? 'collapsed'
+    : mode === 'collapsed' && activeSource !== 'ai'
+      ? 'search'
+      : 'catalog';
   const [aiResult, setAiResult] = useState<SearchResult | null>(null);
   const [aiFailedMessage, setAiFailedMessage] = useState('');
   const stateRevisionRef = useRef(0);
@@ -175,7 +186,8 @@ export function Explore({
     stateRevisionRef.current += 1;
     return stateRevisionRef.current;
   }, []);
-  function openSearchDetails(place: SelectedPlace | DemoPlace) {
+  function openSearchDetails(place: SelectedPlace | DemoPlace | CatalogPlace) {
+    setMapped(undefined);
     setFromSearch(true);
     setCatalogOpened(true);
     setMode('catalog');
@@ -184,6 +196,7 @@ export function Explore({
   }
 
   function backToSearch() {
+    setMapped(undefined);
     setSelectedId(null);
     setGoongDetails(null);
     setFromSearch(false);
@@ -202,6 +215,11 @@ export function Explore({
       onItinerary={onItinerary}
     />
   );
+  const external = goongDetails ?? externalPin;
+  const highlighted = external ? { ...external, id: 'external:' + external.id } : mapped?.place;
+  const pins = highlighted
+    ? [highlighted, ...places.filter((pin) => pin.id !== highlighted.id)]
+    : places;
   const naturalFilters = toNaturalFilters(sharedFilters);
   return (
     <main className="discovery-map" aria-label="Explore map">
@@ -213,12 +231,48 @@ export function Explore({
         leftPadding={expanded ? 840 : mode === 'search' ? 448 : 0}
         showSearch={mode === 'search'}
         hideSidebar={mode !== 'search'}
+        exploreFilters={sharedFilters}
+        keepSearch={fromSearch && activeSource === 'catalog'}
+        onClearFilters={() => {
+          bumpRevision();
+          setSharedFilters(emptySharedFilters());
+          setActiveSource('catalog');
+          setAiFailedMessage('');
+        }}
+        onCenterChange={setCenter}
+        onExploreQuery={(q, kind) => {
+          bumpRevision();
+
+          setActiveSource('catalog');
+          setAiFailedMessage('');
+          setSharedFilters((previous) => ({
+            ...previous,
+            q,
+            kinds:
+              previous.kinds.length > 1
+                ? !kind
+                  ? previous.kinds
+                  : previous.kinds.includes(kind)
+                    ? previous.kinds.filter((value) => value !== kind)
+                    : [...previous.kinds, kind]
+                : kind
+                  ? [kind]
+                  : [],
+            terms: q.trim() ? [q.trim()] : [],
+          }));
+        }}
+        onCatalogDetails={(place, goongId) => {
+          openSearchDetails(place);
+          setMapped({ place, goongId });
+        }}
         onPlaceDetails={openSearchDetails}
         onDemoDetails={openSearchDetails}
         onAddDemoPlace={onAddPlace}
-        discoveryPins={expanded ? places : undefined}
-        selectedPinId={expanded ? selectedId : null}
+        discoveryPins={expanded ? pins : undefined}
+        selectedPinId={expanded ? (highlighted?.id ?? selectedId) : null}
         onSelectPin={(id) => {
+          if (highlighted?.id === id) return;
+          setMapped(undefined);
           setGoongDetails(null);
           setFromSearch(false);
           setSelectedId(id);
@@ -230,6 +284,7 @@ export function Explore({
       {catalogOpened && (
         <ExploreDiscoveryPanel
           hidden={!expanded}
+          detailOnly={fromSearch}
           header={header}
           initialQuery={initialQuery}
           selectedId={selectedId}
@@ -237,6 +292,9 @@ export function Explore({
             if (id === null && fromSearch) backToSearch();
             else setSelectedId(id);
           }}
+          center={center}
+          onGoongPin={setExternalPin}
+          goongId={mapped?.goongId}
           goongPlace={goongDetails}
           onAddPlace={onAddPlace}
           onPlaces={setPlaces}
@@ -244,6 +302,7 @@ export function Explore({
           sharedFilters={sharedFilters}
           onSharedFiltersChange={(next) => {
             bumpRevision();
+
             setSharedFilters(next);
             setAiFailedMessage('');
             setActiveSource('catalog');
@@ -262,7 +321,8 @@ export function Explore({
         title={toggleLabel}
         onClick={() => {
           setGoongDetails(null);
-          if (fromSearch) setSelectedId(null);
+          setMapped(undefined);
+          setSelectedId(null);
           setFromSearch(false);
           if (nextMode === 'catalog') setCatalogOpened(true);
           setMode(nextMode);
@@ -284,6 +344,10 @@ export function Explore({
             }
           }}
           onAiResult={(result, meta) => {
+            if (mode === 'search' && (meta.failed || result)) {
+              setCatalogOpened(true);
+              setMode('catalog');
+            }
             setSharedFilters(fromNaturalFilters(meta.filters));
             if (meta.failed) {
               setAiFailedMessage(meta.errorMessage || 'Discovery request failed.');

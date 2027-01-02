@@ -437,6 +437,7 @@ function TripsContent({
         />
       ) : page === 'explore' ? (
         <Explore
+          key={activeTrip?.id ?? 'explore'}
           onDetails={details}
           onExplore={explore}
           onItinerary={showItinerary}
