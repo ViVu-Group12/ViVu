@@ -14,7 +14,7 @@ query retention and revised sprint estimates remain open.
    No reservation confirmation, status tracking, inventory, checkout or payment is created.
 4. Authorized review evidence → deduplicate/version → aspect-level summary → validate source claims
    → overview/pros/cons/notable details with coverage; retain original access on failure.
-5. Owner-entered expenses → exact equal allocations → reconciled balances; no contact-triggered expense.
+5. Payer-entered expenses → exact equal allocations → reconciled balances; no contact-triggered expense.
 
 ## Development and Verification
 

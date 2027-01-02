@@ -1,6 +1,6 @@
 # Tasks for US015 Record budget and shared expenses
 
-Local API, UI, and browser E2E verification passed for issue #54 on `feat/54-trip-budgets-expenses`.
+Local API, UI, and browser E2E verification passed for issue #116 on `feat/116-member-expense-permissions`.
 See [acceptance evidence](../acceptance-evidence.md).
 
 ## Prerequisites
@@ -9,6 +9,8 @@ See [acceptance evidence](../acceptance-evidence.md).
 - Review [plan.md](plan.md), [shared data](../data-model.md) and [contract](../contracts/openapi.json).
 
 ## Story Tasks
+
+The checks below passed locally for [#116](https://github.com/ViVu-Group12/ViVu/issues/116). The #54 results apply to the original permissions.
 
 - [x] T009 [US015] Implement server behavior and resource authorization for FR19, FR22.
 - [x] T010 [US015] Implement UI loading, empty, success and error paths for record budget and shared expenses.

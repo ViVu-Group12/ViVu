@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ViVu Budget and Expense Management",
-    "version": "0.1.0",
-    "description": "Active API contract for Trip budgets, shared expenses, deterministic integer-VND splits, and exact member balances under /api/v1."
+    "version": "0.2.0",
+    "description": "Trip budgets, shared expenses, integer-VND shares and balances under /api/v1. Use current active Trip membership for authorization. System roles grant no extra rights. Version 0.2.0 removes payerMemberId from create and edit requests. Clients must omit this field."
   },
   "servers": [
     {
@@ -190,7 +190,8 @@
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
-                    "items"
+                    "items",
+                    "currentMemberId"
                   ],
                   "properties": {
                     "items": {
@@ -198,6 +199,11 @@
                       "items": {
                         "$ref": "#/components/schemas/TripParticipant"
                       }
+                    },
+                    "currentMemberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Active membership of the authenticated caller in this Trip. Identifies the fixed payer in the expense form."
                     }
                   }
                 }
@@ -343,7 +349,7 @@
       },
       "post": {
         "summary": "Create Expense with shares",
-        "description": "Trip Owner only. Atomically validates active same-Trip payer/participants and commits the expense with deterministic integer-VND equal shares (BR19–BR24, BR30).",
+        "description": "Active Trip Owners, Editors and Viewers can record their own payments. Derive the payer from the authenticated Trip membership, validate active same-Trip participants and commit the expense and deterministic equal integer-VND shares atomically (BR19–BR24, BR30).",
         "operationId": "003_collaboration_expenses_post_trips_tripId_expenses",
         "responses": {
           "201": {
@@ -357,7 +363,7 @@
             }
           },
           "400": {
-            "description": "Invalid input or non-active/cross-Trip member; no partial mutation.",
+            "description": "Invalid input, including any supplied payerMemberId, an empty or duplicate participant list, a cross-Trip participant or a newly added inactive participant. No partial mutation.",
             "content": {
               "application/json": {
                 "schema": {
@@ -377,7 +383,7 @@
             }
           },
           "403": {
-            "description": "Role or operation not permitted (OWNER_ONLY_FINANCIAL_WRITE) or CSRF failure.",
+            "description": "CSRF check failed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -423,7 +429,7 @@
     "/trips/{tripId}/expenses/{expenseId}": {
       "patch": {
         "summary": "Update Expense and shares",
-        "description": "Trip Owner only. Atomically updates the expense and recomputes exact integer-VND shares; preserves already-referenced inactive members on that expense while rejecting newly added inactive members (BR19–BR24, BR30).",
+        "description": "Only the active member matching the stored payerMemberId may edit this expense, regardless of Trip role. The payer is immutable. Preserve already-referenced inactive participants and reject newly added inactive members. Update the expense and recompute shares atomically (BR19–BR24, BR30).",
         "operationId": "003_collaboration_expenses_patch_trips_tripId_expenses_expenseId",
         "responses": {
           "200": {
@@ -437,7 +443,7 @@
             }
           },
           "400": {
-            "description": "Invalid input or unauthorized/newly added inactive member; no partial mutation.",
+            "description": "Invalid input, including any supplied payerMemberId, an empty or duplicate participant list, a cross-Trip participant or a newly added inactive participant. No partial mutation.",
             "content": {
               "application/json": {
                 "schema": {
@@ -457,7 +463,7 @@
             }
           },
           "403": {
-            "description": "Role or operation not permitted (OWNER_ONLY_FINANCIAL_WRITE) or CSRF failure.",
+            "description": "The active caller is not the stored payer, or the CSRF check failed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -467,7 +473,7 @@
             }
           },
           "404": {
-            "description": "Missing resource or hidden by resource access policy.",
+            "description": "Trip or expense missing, expense outside this Trip, or no active membership in this Trip.",
             "content": {
               "application/json": {
                 "schema": {
@@ -510,7 +516,7 @@
       },
       "delete": {
         "summary": "Delete Expense and shares",
-        "description": "Trip Owner only. Atomically removes the expense and its dependent shares (BR19–BR24, BR30).",
+        "description": "Any active member can delete an expense they paid. Only active Trip Owners and Editors may delete another member’s expense. The UI must confirm that action before sending DELETE. Remove the expense and dependent shares atomically (BR19–BR24, BR30).",
         "operationId": "003_collaboration_expenses_delete_trips_tripId_expenses_expenseId",
         "responses": {
           "204": {
@@ -537,7 +543,7 @@
             }
           },
           "403": {
-            "description": "Role or operation not permitted (OWNER_ONLY_FINANCIAL_WRITE) or CSRF failure.",
+            "description": "A Viewer cannot delete another member’s expense, or the CSRF check failed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -547,7 +553,7 @@
             }
           },
           "404": {
-            "description": "Missing resource or hidden by resource access policy.",
+            "description": "Trip or expense missing, expense outside this Trip, or no active membership in this Trip.",
             "content": {
               "application/json": {
                 "schema": {
@@ -851,7 +857,9 @@
           },
           "payerMemberId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "readOnly": true,
+            "description": "Immutable Trip membership ID of the payer. Determines ownership for edits and deletion, including historical entries."
           },
           "amount": {
             "type": "string",
@@ -913,10 +921,6 @@
             "maxLength": 500,
             "pattern": "\\S"
           },
-          "payerMemberId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "participantMemberIds": {
             "type": "array",
             "minItems": 1,
@@ -935,7 +939,6 @@
         "required": [
           "amount",
           "description",
-          "payerMemberId",
           "participantMemberIds",
           "incurredOn"
         ]
