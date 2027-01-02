@@ -6,9 +6,7 @@
     "address": "73 P. Trích Sài, Tây Hồ, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/meat-plus-ho-tay.jpg"
-    ],
+    "photoUrls": ["/catalog/meat-plus-ho-tay.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -112,9 +110,7 @@
     "address": "2A Đ. Văn Cao, Tây Hồ, Hà Nội 10000, Việt Nam",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/nha-hang-tung-sing-lau-bo-ba-toa.jpg"
-    ],
+    "photoUrls": ["/catalog/nha-hang-tung-sing-lau-bo-ba-toa.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -386,9 +382,7 @@
     "address": "152 Đ. Thụy Khuê, Tây Hồ, Hà Nội, Việt Nam",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/nollowa-chicken.jpg"
-    ],
+    "photoUrls": ["/catalog/nollowa-chicken.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -702,9 +696,7 @@
     "address": "605 Vũ Tông Phan, Thanh Xuân, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/buffet-lau-nuong-139k-night-bbq-605-vu-tong-phan.jpg"
-    ],
+    "photoUrls": ["/catalog/buffet-lau-nuong-139k-night-bbq-605-vu-tong-phan.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -970,9 +962,7 @@
     "address": "Nhà A2, Ng. 102 Đ. Nguyễn Huy Tưởng, Thanh Xuân, Hà Nội, Việt Nam",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/kuroi-sushi-nguyen-huy-tuong.jpg"
-    ],
+    "photoUrls": ["/catalog/kuroi-sushi-nguyen-huy-tuong.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -1082,9 +1072,7 @@
     "address": "Hẻm 11 Ngõ 76 Ngách 86 An Dương, Tây Hồ, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/pizza-ngon-24h-an-duong.jpg"
-    ],
+    "photoUrls": ["/catalog/pizza-ngon-24h-an-duong.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -1223,9 +1211,7 @@
     "address": "28 Ngõ 66 Hồ Tùng Mậu, P. Dịch Vọng Hậu, Cầu Giấy, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/bun-dau-bun-cha-thu-thuy-ho-tung-mau.jpg"
-    ],
+    "photoUrls": ["/catalog/bun-dau-bun-cha-thu-thuy-ho-tung-mau.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -1304,9 +1290,7 @@
     "address": "Số 9 Thanh Niên, P. Quán Thánh, Ba Đình, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/bo-gia-pizza-thanh-nien.jpg"
-    ],
+    "photoUrls": ["/catalog/bo-gia-pizza-thanh-nien.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -1439,9 +1423,7 @@
     "address": "6 Tô Hiệu, P. Nghĩa Tân, Cầu Giấy, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/lam-rau-quan-pho-trau-com-rang-to-hieu.jpg"
-    ],
+    "photoUrls": ["/catalog/lam-rau-quan-pho-trau-com-rang-to-hieu.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -1556,9 +1538,7 @@
     "address": "163 Lương Thế Vinh, P. Trung Văn, Nam Từ Liêm, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/ga-tuoi-kenzi-com-ga-ga-ran-luong-the-vinh.jpg"
-    ],
+    "photoUrls": ["/catalog/ga-tuoi-kenzi-com-ga-ga-ran-luong-the-vinh.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -1814,9 +1794,7 @@
     "address": "Fraser Suites Hanoi Hotel, 51 Xuân Diệu, P. Quảng An, Tây Hồ, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/truffles-restaurant-fraser-suites-hanoi.jpg"
-    ],
+    "photoUrls": ["/catalog/truffles-restaurant-fraser-suites-hanoi.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -1907,9 +1885,7 @@
     "address": "Kiốt 15 Chợ Bông Đỏ, P. La Khê, Hà Đông, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/banh-canh-duong-dang-cho-bong-do.jpg"
-    ],
+    "photoUrls": ["/catalog/banh-canh-duong-dang-cho-bong-do.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -1958,9 +1934,7 @@
     "address": "101C B1 Tô Hiệu, P. Nghĩa Tân, Cầu Giấy, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/danbam-am-thuc-han-quoc-to-hieu.jpg"
-    ],
+    "photoUrls": ["/catalog/danbam-am-thuc-han-quoc-to-hieu.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -2094,9 +2068,7 @@
     "address": "14 Ngõ 66/18/10 Cốm Vòng, P. Dịch Vọng, Cầu Giấy, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/che-ngon-99-com-vong.jpg"
-    ],
+    "photoUrls": ["/catalog/che-ngon-99-com-vong.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -2241,9 +2213,7 @@
     "address": "TT i1 Ngõ 13 Khuất Duy Tiến, TDP 29 Thanh Xuân Bắc, P. Thanh Xuân Bắc, Thanh Xuân, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/tra-sua-polla-tea-khuat-duy-tien.jpg"
-    ],
+    "photoUrls": ["/catalog/tra-sua-polla-tea-khuat-duy-tien.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -2454,9 +2424,7 @@
     "address": "2 Ng. 41 Đ. Khương Đình, P. Thượng Đình, Thanh Xuân, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/com-rang-10-cam-khuong-dinh.jpg"
-    ],
+    "photoUrls": ["/catalog/com-rang-10-cam-khuong-dinh.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -2499,9 +2467,7 @@
     "address": "35 Ngõ 67 Phùng Khoang, P. Trung Văn, Nam Từ Liêm, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/banh-mi-b-phung-khoang.jpg"
-    ],
+    "photoUrls": ["/catalog/banh-mi-b-phung-khoang.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -2640,9 +2606,7 @@
     "address": "39A An Dương Vương, P. Phú Thượng, Tây Hồ, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/com-tho-acay-an-duong-vuong.jpg"
-    ],
+    "photoUrls": ["/catalog/com-tho-acay-an-duong-vuong.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
@@ -2847,9 +2811,7 @@
     "address": "609 Trương Định, P. Thịnh Liệt, Hoàng Mai, Hà Nội",
     "region": "Hà Nội",
     "kind": "RESTAURANT",
-    "photoUrls": [
-      "/catalog/nha-hang-gia-han.jpg"
-    ],
+    "photoUrls": ["/catalog/nha-hang-gia-han.jpg"],
     "sourceUrl": "https://github.com/ViVu-Group12/ViVu/issues/58",
     "menu": [
       {
