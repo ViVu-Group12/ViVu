@@ -10,6 +10,7 @@ import {
 } from './presentation';
 import { JoinTripByCode } from '../collaboration/JoinTripByCode';
 import type { TripMemberRecord } from '../collaboration/api';
+import { useI18n } from '../i18n/useI18n';
 
 export function MyTrips({
   trips,
@@ -44,17 +45,43 @@ export function MyTrips({
   onJoined?: (member: TripMemberRecord) => Promise<void> | void;
   onExpired?: () => void;
 }) {
+  const { language, pick } = useI18n();
   const [tab, setTab] = useState<'upcoming' | 'completed'>('upcoming');
   const [joinOpen, setJoinOpen] = useState(false);
   const upcoming = trips.filter((t) => tripStatus(t) !== 'Completed'),
     completed = trips.filter((t) => tripStatus(t) === 'Completed');
   const list = tab === 'completed' ? completed : upcoming;
+  const localizeStatus = (status: string) =>
+    status === 'Active Trip'
+      ? pick('Active Trip', 'Đang diễn ra')
+      : status === 'Completed'
+        ? pick('Completed', 'Đã hoàn thành')
+        : pick('Upcoming', 'Sắp tới');
+  const localizeRole = (role: string) =>
+    role === 'OWNER'
+      ? pick('Owner', 'Chủ nhóm')
+      : role === 'EDITOR'
+        ? pick('Editor', 'Biên tập')
+        : role === 'VIEWER'
+          ? pick('Viewer', 'Chỉ xem')
+          : pick('Member', 'Thành viên');
+  const localizeBudget = (value: string | null | undefined) => {
+    const formatted = formatTripBudget(value);
+    if (formatted === 'Not set') return pick('Not set', 'Chưa đặt');
+    if (formatted === 'Unavailable') return pick('Unavailable', 'Không khả dụng');
+    return formatted;
+  };
   return (
-    <main className="planner-page my-trips-page">
+    <main className="planner-page my-trips-page" lang={language}>
       <div className="planner-page-heading">
         <div>
-          <h1>My Trips</h1>
-          <p>Manage your upcoming itineraries, shared group budgets and saved stops.</p>
+          <h1>{pick('My Trips', 'Chuyến đi của tôi')}</h1>
+          <p>
+            {pick(
+              'Manage your upcoming itineraries, shared group budgets and saved stops.',
+              'Quản lý lịch trình sắp tới, ngân sách nhóm và các điểm dừng đã lưu.',
+            )}
+          </p>
         </div>
         <div className="planner-heading-actions">
           <button
@@ -64,10 +91,10 @@ export function MyTrips({
             onClick={() => setJoinOpen((open) => !open)}
             disabled={saving}
           >
-            Join with Code
+            {pick('Join with Code', 'Tham gia bằng mã')}
           </button>
           <button className="planner-primary" onClick={onNew} disabled={saving}>
-            + Plan New Trip
+            {pick('+ Plan New Trip', '+ Tạo chuyến đi mới')}
           </button>
         </div>
       </div>
@@ -81,25 +108,37 @@ export function MyTrips({
         />
       )}
       <div className="planner-tabs-stats">
-        <div className="planner-tabs" role="tablist" aria-label="Trip lists">
+        <div
+          className="planner-tabs"
+          role="tablist"
+          aria-label={pick('Trip lists', 'Danh sách chuyến đi')}
+        >
           <button role="tab" aria-selected={tab === 'upcoming'} onClick={() => setTab('upcoming')}>
-            Upcoming ({upcoming.length})
+            {pick(`Upcoming (${upcoming.length})`, `Sắp tới (${upcoming.length})`)}
           </button>
           <button
             role="tab"
             aria-selected={tab === 'completed'}
             onClick={() => setTab('completed')}
           >
-            Completed ({completed.length})
+            {pick(`Completed (${completed.length})`, `Đã hoàn thành (${completed.length})`)}
           </button>
         </div>
         <div className="planner-stats">
           <span>
-            {user?.displayName ?? 'Traveler'} · {user?.role === 'ADMIN' ? 'Admin' : 'Traveler'}
+            {user?.displayName ?? pick('Traveler', 'Du khách')} ·{' '}
+            {user?.role === 'ADMIN' ? pick('Admin', 'Quản trị viên') : pick('Traveler', 'Du khách')}
           </span>
           <small>
-            {trips.length} Trips · Total budget:{' '}
-            {busy ? 'Loading…' : error ? 'Unavailable' : formatTripBudget(totalTripBudget(trips))}
+            {pick(
+              `${trips.length} Trips · Total budget:`,
+              `${trips.length} Chuyến đi · Tổng ngân sách:`,
+            )}{' '}
+            {busy
+              ? pick('Loading…', 'Đang tải…')
+              : error
+                ? pick('Unavailable', 'Không khả dụng')
+                : localizeBudget(totalTripBudget(trips))}
           </small>
         </div>
       </div>
@@ -107,7 +146,7 @@ export function MyTrips({
         <div className="planner-error" role="alert">
           {error}
           <button onClick={onRefresh} disabled={busy}>
-            Try again
+            {pick('Try again', 'Thử lại')}
           </button>
         </div>
       )}
@@ -117,7 +156,11 @@ export function MyTrips({
         </p>
       )}
       {busy ? (
-        <div className="planner-trip-grid" role="status" aria-label="Loading trips">
+        <div
+          className="planner-trip-grid"
+          role="status"
+          aria-label={pick('Loading trips', 'Đang tải chuyến đi')}
+        >
           {[0, 1, 2].map((i) => (
             <div key={i} className="planner-loading-card" />
           ))}
@@ -138,17 +181,21 @@ export function MyTrips({
                   <span
                     className={`planner-trip-status ${status === 'Active Trip' ? 'is-active' : status === 'Completed' ? 'is-completed' : ''}`}
                   >
-                    {status}
+                    {localizeStatus(status)}
                   </span>
                   {owner && (
                     <details className="planner-trip-menu">
-                      <summary aria-label={`Actions for ${trip.title}`}>⋯</summary>
+                      <summary
+                        aria-label={pick(`Actions for ${trip.title}`, `Thao tác cho ${trip.title}`)}
+                      >
+                        ⋯
+                      </summary>
                       <div>
                         <button onClick={() => onEdit(trip)} disabled={saving}>
-                          Edit
+                          {pick('Edit', 'Sửa')}
                         </button>
                         <button onClick={() => onDelete(trip)} disabled={saving}>
-                          Delete
+                          {pick('Delete', 'Xóa')}
                         </button>
                       </div>
                     </details>
@@ -163,18 +210,23 @@ export function MyTrips({
                     <div>
                       <span>
                         {trip.memberCount ?? '—'}{' '}
-                        {trip.memberCount === 1 ? 'Traveler' : 'Travelers'} ·{' '}
+                        {trip.memberCount === 1
+                          ? pick('Traveler', 'Du khách')
+                          : pick('Travelers', 'Du khách')}{' '}
+                        ·{' '}
                         {trip.role
-                          ? trip.role[0] + trip.role.slice(1).toLowerCase()
+                          ? localizeRole(trip.role)
                           : owner
-                            ? 'Owner'
-                            : 'Member'}
+                            ? pick('Owner', 'Chủ nhóm')
+                            : pick('Member', 'Thành viên')}
                       </span>
-                      <small>{trip.activityCount ?? '—'} stops planned</small>
+                      <small>
+                        {trip.activityCount ?? '—'} {pick('stops planned', 'điểm dừng đã lên lịch')}
+                      </small>
                     </div>
                     <div>
-                      <small>Group Budget</small>
-                      <strong>{formatTripBudget(trip.budget)}</strong>
+                      <small>{pick('Group Budget', 'Ngân sách nhóm')}</small>
+                      <strong>{localizeBudget(trip.budget)}</strong>
                     </div>
                   </div>
                   <div className="planner-trip-buttons">
@@ -183,14 +235,14 @@ export function MyTrips({
                       onClick={() => onOpen(trip)}
                       disabled={saving}
                     >
-                      Open Map
+                      {pick('Open Map', 'Mở bản đồ')}
                     </button>
                     <button
                       className="planner-secondary"
                       onClick={() => onManageGroup(trip)}
                       disabled={saving}
                     >
-                      Manage Group
+                      {pick('Manage Group', 'Quản lý nhóm')}
                     </button>
                   </div>
                 </div>
@@ -201,15 +253,23 @@ export function MyTrips({
       ) : (
         <div className="planner-empty">
           <h2>
-            {tab === 'completed' ? 'No completed trips yet' : 'Your next adventure starts here'}
+            {tab === 'completed'
+              ? pick('No completed trips yet', 'Chưa có chuyến đi hoàn thành')
+              : pick('Your next adventure starts here', 'Hành trình tiếp theo bắt đầu tại đây')}
           </h2>
           <p>
             {tab === 'completed'
-              ? 'Your past trips will appear here.'
-              : 'Plan a new trip to start building your itinerary.'}
+              ? pick(
+                  'Your past trips will appear here.',
+                  'Các chuyến đi trước đây của bạn sẽ hiển thị tại đây.',
+                )
+              : pick(
+                  'Plan a new trip to start building your itinerary.',
+                  'Tạo chuyến đi mới để bắt đầu xây dựng lịch trình.',
+                )}
           </p>
           <button className="planner-primary" onClick={onNew}>
-            Start planning
+            {pick('Start planning', 'Bắt đầu lập kế hoạch')}
           </button>
         </div>
       )}
