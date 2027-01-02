@@ -102,12 +102,14 @@ export function DiscoveryReviewsSection({
       if (controller.signal.aborted) return;
       setReviewPage(page);
       setReviewsLoaded(true);
-    } catch {
-      if (!controller.signal.aborted) setLoadError(true);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (error instanceof ApiFailure && error.status === 401 && onExpired) return onExpired();
+      setLoadError(true);
     } finally {
       if (!controller.signal.aborted) setLoadingReviews(false);
     }
-  }, [recordId]);
+  }, [recordId, onExpired]);
 
   useEffect(() => {
     if (!useLiveApi) return;

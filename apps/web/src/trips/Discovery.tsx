@@ -5,17 +5,13 @@ import { TripMapHeader } from './TripMapHeader';
 import type { SelectedPlace } from '../map/VietnamMap';
 import ratingStar from '../assets/traveler/ce309.svg';
 import collapseArrow from '../assets/itinerary/IconCollapseArrow.svg';
-import { useCallback, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ExploreDiscoveryPanel } from '../explore/ExploreDiscoveryPanel';
 import type { CatalogPlace } from '../explore/ExploreDiscoveryPanel';
 import type { DemoPlace } from '../explore/demoPlaces';
-import {
-  emptySharedFilters,
-  fromNaturalFilters,
-  toNaturalFilters,
-  type SharedDiscoveryFilters,
-} from '../explore/sharedDiscoveryState';
-import type { SearchResult } from '../../../api/src/discovery/types';
+import { useDiscoverySession } from '../explore/useDiscoverySession';
+import { CatalogReviews } from '../reviews/CatalogReviews';
+import { useCatalogData, UUID_RE } from '../explore/useCatalogData';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
@@ -32,6 +28,7 @@ type Props = {
   tripTimezone?: string;
   activityCount?: number;
   initialQuery?: string;
+  openCatalog?: boolean;
   queryContext?: string;
   onSelectPlace?: (place: SelectedPlace) => void;
   onAddPlace?: (
@@ -154,7 +151,9 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
     </main>
   );
 }
+
 export function Explore({
+  onExpired,
   onItinerary,
   tripTitle = 'Explore Vietnam',
   tripDestination = 'Vietnam',
@@ -162,16 +161,24 @@ export function Explore({
   tripTimezone,
   activityCount,
   initialQuery = '',
+  openCatalog = false,
   queryContext,
   onSelectPlace,
   onAddPlace,
   discoveryAnchor = '',
   onUseDiscoveryArea,
+  hideAssistant = false,
+  discoverySession,
 }: Props & {
+  onExpired?: () => void;
   discoveryAnchor?: string;
   onUseDiscoveryArea?: (area: string) => void;
+  hideAssistant?: boolean;
+  discoverySession?: ReturnType<typeof useDiscoverySession>;
 }) {
-  const [mode, setMode] = useState<'collapsed' | 'search' | 'catalog'>('collapsed');
+  const [mode, setMode] = useState<'collapsed' | 'search' | 'catalog'>(
+    openCatalog ? 'catalog' : 'collapsed',
+  );
   const expanded = mode === 'catalog';
   const [goongDetails, setGoongDetails] = useState<SelectedPlace | null>(null);
   const [fromSearch, setFromSearch] = useState(false);
@@ -183,20 +190,18 @@ export function Explore({
         : 'Filters & place details';
   const nextMode = mode === 'collapsed' ? 'search' : expanded ? 'collapsed' : 'catalog';
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [catalogOpened, setCatalogOpened] = useState(false);
+  const [catalogOpened, setCatalogOpened] = useState(openCatalog);
   const [places, setPlaces] = useState<CatalogPlace[]>([]);
-  const [sharedFilters, setSharedFilters] = useState<SharedDiscoveryFilters>(() => ({
-    ...emptySharedFilters(),
-    q: initialQuery,
-  }));
-  const [activeSource, setActiveSource] = useState<'catalog' | 'ai'>('catalog');
-  const [aiResult, setAiResult] = useState<SearchResult | null>(null);
-  const [aiFailedMessage, setAiFailedMessage] = useState('');
-  const stateRevisionRef = useRef(0);
-  const bumpRevision = useCallback(() => {
-    stateRevisionRef.current += 1;
-    return stateRevisionRef.current;
-  }, []);
+  const localSession = useDiscoverySession(queryContext ?? 'explore', initialQuery);
+  const session = discoverySession ?? localSession;
+  useEffect(() => {
+    if (!session.openList) return;
+    setGoongDetails(null);
+    setFromSearch(false);
+    setCatalogOpened(true);
+    setMode('catalog');
+    setSelectedId(null);
+  }, [session.openList]);
   function openSearchDetails(place: SelectedPlace | DemoPlace) {
     setFromSearch(true);
     setCatalogOpened(true);
@@ -224,7 +229,7 @@ export function Explore({
       onItinerary={onItinerary}
     />
   );
-  const naturalFilters = toNaturalFilters(sharedFilters);
+
   return (
     <main className="discovery-map" aria-label="Explore map">
       <VietnamMap
@@ -251,6 +256,7 @@ export function Explore({
       />
       {catalogOpened && (
         <ExploreDiscoveryPanel
+          onExpired={onExpired}
           hidden={!expanded}
           header={header}
           initialQuery={initialQuery}
@@ -263,16 +269,8 @@ export function Explore({
           onAddPlace={onAddPlace}
           onPlaces={setPlaces}
           onClose={backToSearch}
-          sharedFilters={sharedFilters}
-          onSharedFiltersChange={(next) => {
-            bumpRevision();
-            setSharedFilters(next);
-            setAiFailedMessage('');
-            setActiveSource('catalog');
-          }}
-          activeSource={activeSource}
-          aiResult={aiResult}
-          aiFailedMessage={aiFailedMessage}
+          {...session.panel}
+          searchRevision={session.openList}
           onUseArea={onUseDiscoveryArea}
         />
       )}
@@ -292,62 +290,105 @@ export function Explore({
       >
         <img src={collapseArrow} alt="" />
       </button>
-      <TripAssistant context={tripDays ? `${tripTitle} · ${tripDays} Days` : tripTitle}>
-        <NaturalDiscovery
-          key={discoveryAnchor}
-          anchor={discoveryAnchor}
-          initialQuestion={initialQuery}
-          onUseArea={(area) => onUseDiscoveryArea?.(area)}
-          sharedFilters={naturalFilters}
-          onSharedFiltersChange={(next, options) => {
-            setSharedFilters(fromNaturalFilters(next));
-            if (!options?.fromAi) {
-              setAiFailedMessage('');
-            }
-          }}
-          onAiResult={(result, meta) => {
-            setSharedFilters(fromNaturalFilters(meta.filters));
-            if (meta.failed) {
-              setAiFailedMessage(meta.errorMessage || 'Discovery request failed.');
-              setAiResult(result);
-              setActiveSource('ai');
-            } else if (result) {
-              setAiFailedMessage('');
-              setAiResult(result);
-              setActiveSource('ai');
-            } else {
-              setAiFailedMessage('');
-              setAiResult(null);
-              setActiveSource('catalog');
-            }
-          }}
-          stateRevisionRef={stateRevisionRef}
-          onBumpRevision={bumpRevision}
-        />
-      </TripAssistant>
+      {!hideAssistant && (
+        <TripAssistant
+          initiallyOpen={false}
+          context={tripDays ? `${tripTitle} · ${tripDays} Days` : tripTitle}
+        >
+          <NaturalDiscovery
+            key={discoveryAnchor}
+            compactFilters
+            anchor={discoveryAnchor}
+            initialQuestion={initialQuery}
+            onUseArea={(area) => onUseDiscoveryArea?.(area)}
+            onExpired={onExpired}
+            {...session.assistant}
+          />
+        </TripAssistant>
+      )}
     </main>
   );
 }
+function DestinationReviews({
+  onExpired,
+  catalog,
+  onExplore,
+}: {
+  onExpired?: () => void;
+  catalog: DesignPlace['catalog'];
+  onExplore: (query: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const params = new URLSearchParams({
+    q: catalog.name,
+    region: catalog.region,
+    kind: 'DESTINATION',
+  });
+  const [result, retry] = useCatalogData<{ items: CatalogPlace[]; total: number }>(
+    open ? '/v1/discovery/records?' + params : null,
+    onExpired,
+  );
+  if (!open) {
+    return (
+      <button className="planner-outline" onClick={() => setOpen(true)}>
+        View Reviews
+      </button>
+    );
+  }
+  if (result.state === 'error') {
+    return (
+      <div role="alert">
+        Could not load the destination. <button onClick={retry}>Try again</button>
+      </div>
+    );
+  }
+  if (result.state !== 'ready') return <p role="status">Finding the destination…</p>;
+
+  const { items, total } = result.data;
+  const matches = items.filter(
+    (item) =>
+      item.name === catalog.name && item.region === catalog.region && item.kind === 'DESTINATION',
+  );
+  if (total !== items.length || matches.length !== 1 || !UUID_RE.test(matches[0].id)) {
+    return (
+      <>
+        <p>
+          We couldn’t match this destination to a single listing. Choose a place in Explore to see
+          its reviews.
+        </p>
+        <button className="planner-outline" onClick={() => onExplore(catalog.name)}>
+          Search Explore
+        </button>
+      </>
+    );
+  }
+  return (
+    <CatalogReviews onExpired={onExpired} recordId={matches[0].id} recordName={matches[0].name} />
+  );
+}
+
 export function PlaceDetail({
+  onExpired,
   place,
   onExplore,
   onAdd,
   onDetails,
 }: {
+  onExpired?: () => void;
   place: DesignPlace;
   onDetails: (place: DesignPlace) => void;
-  onExplore: () => void;
+  onExplore: (query?: string) => void;
   onAdd: (place: DesignPlace) => void;
 }) {
   const showFeature = useFeatureNotice();
   return (
     <main className="planner-page place-detail-page">
       <div className="place-detail-toolbar">
-        <button className="planner-back" onClick={onExplore}>
+        <button className="planner-back" onClick={() => onExplore()}>
           ← Back to Explore Map · Da Nang, Vietnam
         </button>
         <div>
-          <button className="planner-secondary" onClick={() => showFeature('reviews')}>
+          <button className="planner-secondary" onClick={() => showFeature('reports')}>
             Report Issue / Bug
           </button>
           <button className="planner-secondary" onClick={() => showFeature('saved')}>
@@ -363,9 +404,6 @@ export function PlaceDetail({
               <h1>{place.subtitle}</h1>
               <p>Vietnam · {place.category}</p>
             </div>
-            <span>
-              <img src={ratingStar} alt="" /> {place.rating} · Example rating
-            </span>
           </section>
           <section className="planner-surface">
             <h2>About this destination</h2>
@@ -386,10 +424,12 @@ export function PlaceDetail({
           </section>
           <section className="planner-surface">
             <h2>Traveler Reviews</h2>
-            <p>Reviews and review summaries are being worked on for Sprint 3.</p>
-            <button className="planner-outline" onClick={() => showFeature('reviews')}>
-              View Reviews
-            </button>
+            <DestinationReviews
+              onExpired={onExpired}
+              key={place.id}
+              catalog={place.catalog}
+              onExplore={onExplore}
+            />
           </section>
           <DesignPreview />
         </div>

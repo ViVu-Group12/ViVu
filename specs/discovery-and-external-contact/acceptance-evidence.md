@@ -1,5 +1,12 @@
 # US019 acceptance evidence
 
+## Issue #83 local regression checks, 2027-01-01
+
+Windows, Node.js 22.22.3, working tree based on `45a6305`. The [assistant tests](../../apps/web/test/TripAssistant.spec.tsx) and [shared discovery tests](../../apps/web/test/explore-shared-discovery.spec.tsx) used mocked HTTP responses. Three checks failed before the changes. All 18 tests in these two suites passed after the changes.
+
+- **US019-AC14** — Decline the existing milk exclusion in independent chat, fail a follow-up request, then retry. The chat showed an alert and retained the draft. The retried request omitted milk and the separate Explore filter stayed selected.
+- **US019-AC15** — Switch sections while a reply is pending and a follow-up is being drafted. The panel minimized. Reopening showed the reply and unsent text. Switching between Recommended and Itinerary preserved visibility. These checks cover tab-scoped state and do not establish live provider behavior.
+
 The 2026-11-28 Windows smoke run used Node.js 22.22.3 and the pre-integration
 US019 working tree. Manual museum search and live OpenAI interpretation each
 returned HTTP 200 with one starter-catalog record. A public-knowledge request

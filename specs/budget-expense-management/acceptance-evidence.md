@@ -1,3 +1,30 @@
+# Issue #116 — Trip expense permissions
+
+Local run on 1 January 2027, Windows, Node 24.22.1 and PostgreSQL 18.6. Branch `feat/116-member-expense-permissions` with review fixes based on `2e7bd4e`.
+Source build SHA-256 from `python tools/identify_build.py` was `d38f6471744c343f361cdf28c280e16d17b156aedee4182c5eec3ca8e31d2c63`.
+
+Verification ran outside the Vite-blocked `.local` directory in a copy with the same build fingerprint as the worktree. The API and browser suites used separate databases in a temporary PostgreSQL cluster. The #54 report below describes the previous Owner-only rules.
+
+- `npm run verify` passed documentation validation, lint, typechecking, all 385 API tests and all 150 web tests. The panel tests checked Edit and Delete visibility for each role on both own and other members’ payments. Cancelling sent no DELETE requests.
+- `npm run test:e2e -- tests/browser/expenses.spec.ts` passed both Chromium tests in the Itinerary Expenses drawer. The Viewer could record a payment with a read-only payer field. The Owner could delete another member’s payment and had no Edit button for it.
+- `npm run test:e2e` passed 42 Chromium tests with zero failures. Two pending discovery tests were skipped.
+
+| Criterion | Observed result |
+| --- | --- |
+| US015-AC01 | Pass. API tests created payments for all three roles and returned the caller's member ID. The browser recorded a Viewer payment. |
+| US015-AC02 | Pass. API tests rejected supplied payers, invalid participants and invalid amounts without partial inserts. |
+| US015-AC03 | Pass. Browser and API tests saved spending above the budget and displayed the excess. |
+| US015-AC04 | Pass. Owner set and cleared the budget. Editor and Viewer updates returned 403 without changing it. |
+| US015-AC05 | Pass. Each payer updated their own expense. Non-payer edits returned 403, including for the Owner. After each rejected edit (400 or 403), PostgreSQL expense and share rows and the reported total were unchanged. |
+| US015-AC06 | Pass. All roles deleted their own entries. Owner and Editor deleted other payments. After demotion, DELETE returned 403 and left expense rows, shares and total spending unchanged. |
+| US015-AC07 | Pass. The Editor cancelled without sending DELETE, then confirmed exactly one DELETE for Shared seafood. Viewer lunch remained visible until the Owner confirmed its deletion. |
+| US015-AC08 | Pass. PostgreSQL tests covered invalid sessions, inactive members, outsiders, foreign expenses and role changes. |
+| US016-AC01 | Pass. API split 100000 into 33334, 33333 and 33333. |
+| US016-AC02 | Pass. API split 2 into 1, 1 and 0. |
+| US016-AC03 | Pass. Active members could read balances. API tests checked paid minus allocated and zero group net across pages. |
+| US016-AC04 | Pass. Deactivation preserved historical shares. Edits retained existing inactive participants and rejected new inactive ones. |
+| US016-AC05 | Pass. Authorized edits and deletions updated expenses, shares, total spending and balances. |
+
 # Issue #54 — US015 & US016 local acceptance evidence
 
 Date: 25 December 2026 (Asia/Saigon). Branch: `feat/54-trip-budgets-expenses` (integrated with `origin/main` `6e2c978`).
