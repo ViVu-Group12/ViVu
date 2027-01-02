@@ -309,7 +309,7 @@ export function useGoongSearch(
       return null;
     }
   };
-  const selectResolved = useCallback((place: SelectedPlace) => {
+  const selectResolved = useCallback((place: SelectedPlace | null) => {
     detailRequest.current?.abort();
     setSelected(place);
     setStatus('');

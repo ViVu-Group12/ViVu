@@ -269,6 +269,7 @@ export function Explore({
         }}
         onPlaceDetails={openSearchDetails}
         onDemoDetails={openSearchDetails}
+        onAddCatalogPlace={onAddPlace}
         onAddDemoPlace={onAddPlace}
         discoveryPins={expanded ? pins : undefined}
         selectedPinId={expanded ? (highlighted?.id ?? selectedId) : null}

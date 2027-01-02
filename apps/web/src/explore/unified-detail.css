@@ -118,3 +118,40 @@
     gap: 2px;
   }
 }
+
+.unified-detail .explore-detail-toolbar :is(.explore-back-btn, .explore-add-trip) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.unified-detail .explore-add-trip {
+  background: #053b30;
+  color: white;
+  border: 1px solid #053b30;
+}
+.unified-detail .explore-add-trip:hover:not(:disabled) {
+  background: #087e78;
+}
+/* A single Details button covers its whole card. Cards with several actions have no cover. */
+.explore-card {
+  position: relative;
+}
+:is(.explore-card-footer, .explore-card-body) > .explore-details-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+.explore-card:has(:is(.explore-card-footer, .explore-card-body) > .explore-details-btn):is(
+    :hover,
+    :focus-within
+  ) {
+  border-color: #087e78;
+}

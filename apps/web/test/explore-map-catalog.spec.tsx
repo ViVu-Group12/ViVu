@@ -158,6 +158,29 @@ afterEach(() => {
 });
 
 describe('Compact Explore catalog search (US009, issue #118)', () => {
+  it('focuses the catalog pin without opening Detail or creating a draft', async () => {
+    stubApi({ catalog: catalogItems([record(1)]) });
+    const onCatalogDetails = vi.fn(),
+      onAddCatalogPlace = vi.fn();
+    render(
+      <VietnamMap
+        resultCards
+        initialQuery="pho"
+        onCatalogDetails={onCatalogDetails}
+        onAddCatalogPlace={onAddCatalogPlace}
+      />,
+    );
+    loadMap();
+    const catalog = within(await group('ViVu catalog'));
+    fireEvent.click(catalog.getByRole('button', { name: 'Show Catalog 1 on map' }));
+    expect(sdk.flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [105.85, 21.001] }));
+    expect(onCatalogDetails).not.toHaveBeenCalled();
+    expect(onAddCatalogPlace).not.toHaveBeenCalled();
+    fireEvent.click(catalog.getByRole('button', { name: 'Add to Trip' }));
+    expect(onAddCatalogPlace).toHaveBeenCalledWith({ name: 'Catalog 1', lat: 21.001, lng: 105.85 });
+    expect(onCatalogDetails).not.toHaveBeenCalled();
+  });
+
   it('shows catalog cards without map tiles or Goong', async () => {
     vi.stubEnv('VITE_GOONG_MAPTILES_KEY', '');
     const calls = stubApi({ catalog: catalogItems([record(1)]) });

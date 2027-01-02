@@ -34,6 +34,7 @@ Do not mark work complete without the project Definition of Done.
 - [ ] T016 [US009] Synchronize cards, pins and Detail, and open an unsaved Activity draft for catalog and Goong places (US009-AC17).
 - [ ] T017 [US009] Run the issue #118 verification in [plan.md](plan.md) and record the build, environment and actual outcome of US009-AC09 through US009-AC17.
 
+- [ ] T022 [US009] Verify compact card and keyboard map selection, separate Detail and draft actions, and responsive control sizes (US009-AC17).
 - [ ] T021 [US009] Verify curated menu search, confirmed Goong IDs and local photos from issue #119 against the seeded UUIDs (US009-AC10, US009-AC12, US009-AC15).
 
 Issue #100 evidence remains pending outside these tasks. Do not mark them complete through issue #118 fixtures. Recheck reviews, language and Trip behavior after issues #92, #121 and #126 merge.

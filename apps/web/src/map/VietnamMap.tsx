@@ -107,11 +107,11 @@ function CatalogPhoto({ urls, missingLabel }: { urls?: string[]; missingLabel: s
   );
 }
 
-function popup(
-  place: SelectedPlace,
+function popup<T extends SelectedPlace | CatalogPlace>(
+  place: T,
   linkLabel: string,
   detailLabel: string,
-  onDetails?: (place: SelectedPlace) => void,
+  onDetails?: (place: T) => void,
 ) {
   const content = document.createElement('div'),
     title = document.createElement('strong');
@@ -123,7 +123,8 @@ function popup(
   link.href = `https://maps.goong.io/?pid=${encodeURIComponent(place.id)}`;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  content.append(title, address, link);
+  content.append(title, address);
+  if ('source' in place) content.append(link);
   if (onDetails) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -132,7 +133,10 @@ function popup(
     button.addEventListener('click', () => onDetails(place));
     content.append(button);
   }
-  return new maplibregl.Popup({ offset: 24 }).setDOMContent(content);
+  // A catalog popup is rebuilt with its marker, so opening it must not take focus from the card.
+  return new maplibregl.Popup({ offset: 24, focusAfterOpen: 'source' in place }).setDOMContent(
+    content,
+  );
 }
 
 export type DiscoveryMapPin = {
@@ -160,6 +164,7 @@ export function VietnamMap({
   onClearFilters,
   exploreFilters,
   onCatalogDetails,
+  onAddCatalogPlace,
   onExploreQuery,
   onCenterChange,
   onDemoDetails,
@@ -188,6 +193,7 @@ export function VietnamMap({
   keepSearch?: boolean;
   onClearFilters?: () => void;
   exploreFilters?: SharedDiscoveryFilters;
+  onAddCatalogPlace?: (place: { name: string; lat: number; lng: number }) => void;
   onCatalogDetails?: (place: CatalogPlace, goongId?: string) => void;
   /** Called only when the user edits the query or category. */
   onExploreQuery?: (query: string, kind?: CatalogPlace['kind']) => void;
@@ -249,8 +255,24 @@ export function VietnamMap({
   useEffect(() => {
     if (!categoryFiltersEnabled && category !== 'all') changeCategory('all');
   }, [categoryFiltersEnabled, category, changeCategory]);
+  const [catalogFocus, setCatalogFocus] = useState<{ place: CatalogPlace }>();
+  const focused =
+    showSearch && search.places.some(({ place }) => place === catalogFocus?.place)
+      ? catalogFocus
+      : undefined;
+  function focusCatalog(place: CatalogPlace, goongId?: string) {
+    const instance = map.current;
+    if (!instance || !ready || !hasPoint(place)) {
+      onCatalogDetails?.(place, goongId);
+      return;
+    }
+    setSelectedPlace(null);
+    setCatalogFocus({ place });
+    instance.flyTo({ center: [place.lng, place.lat], zoom: 16, padding: instance.getPadding() });
+  }
   const selectResolved = useCallback(
     (place: SelectedPlace) => {
+      setCatalogFocus(undefined);
       setSelectedPlace(place);
       const instance = map.current;
       if (instance) {
@@ -485,7 +507,8 @@ export function VietnamMap({
       .filter(({ place }) => hasPoint(place))
       .map(({ place, goongId }) => {
         const element = document.createElement('button');
-        element.className = 'vietnam-poi-marker';
+        element.className =
+          focused?.place === place ? 'vietnam-place-marker' : 'vietnam-poi-marker';
         element.type = 'button';
         element.textContent = '●';
         element.setAttribute(
@@ -493,12 +516,23 @@ export function VietnamMap({
           tx(`Map pin ${place.name}`, `Ghim bản đồ ${place.name}`),
         );
         element.addEventListener('click', () => catalogDetails.current?.(place, goongId));
-        return new maplibregl.Marker({ element }).setLngLat([place.lng, place.lat]).addTo(instance);
+        const pin = new maplibregl.Marker({ element })
+          .setLngLat([place.lng, place.lat])
+          .addTo(instance);
+        if (focused?.place === place) {
+          pin.setPopup(
+            popup(place, '', tx('Details', 'Chi tiết'), () =>
+              catalogDetails.current?.(place, goongId),
+            ),
+          );
+          pin.togglePopup();
+        }
+        return pin;
       });
     return () => {
       markers.forEach((item) => item.remove());
     };
-  }, [ready, discoveryPins, explore, search.places, showSearch, tx]);
+  }, [ready, discoveryPins, explore, search.places, showSearch, tx, focused]);
   useEffect(() => {
     if (!ready || !map.current || discoveryPins || !showSearch) return;
     const instance = map.current;
@@ -581,6 +615,8 @@ export function VietnamMap({
         </span>
       )}
       <button
+        type="button"
+        className={resultCards ? 'place-map-action' : undefined}
         aria-label={tx(`Show ${place.name} on map`, `Hiện ${place.name} trên bản đồ`)}
         onClick={() => selectResolved(place)}
       >
@@ -795,15 +831,31 @@ export function VietnamMap({
                         <h2 style={sourceHeadingStyle}>{tx('ViVu catalog', 'Danh mục ViVu')}</h2>
                         <ul style={sourceListStyle}>
                           {places.map(({ place, goongId }) => (
-                            <li key={place.id}>
+                            <li
+                              key={place.id}
+                              className={focused?.place === place ? 'is-selected' : undefined}
+                            >
                               <CatalogPhoto
                                 urls={place.photoUrls}
                                 missingLabel={tx('Photo unavailable', 'Chưa có ảnh')}
                               />
-                              <div className="goong-demo-place-copy">
+                              <button
+                                type="button"
+                                className="place-map-action"
+                                aria-label={
+                                  ready && hasPoint(place)
+                                    ? tx(
+                                        `Show ${place.name} on map`,
+                                        `Hiện ${place.name} trên bản đồ`,
+                                      )
+                                    : place.name
+                                }
+                                onClick={() => focusCatalog(place, goongId)}
+                              >
                                 <strong>{place.name}</strong>
                                 <small>
-                                  {[place.region, place.address].filter(Boolean).join(' · ') ||
+                                  {place.address ||
+                                    place.region ||
                                     tx('Address unknown', 'Chưa rõ địa chỉ')}
                                 </small>
                                 <small className="goong-category">
@@ -813,7 +865,7 @@ export function VietnamMap({
                                   )}{' '}
                                   · ViVu
                                 </small>
-                              </div>
+                              </button>
                               <div className="goong-place-actions">
                                 <button
                                   type="button"
@@ -823,6 +875,21 @@ export function VietnamMap({
                                 >
                                   {details}
                                 </button>
+                                {onAddCatalogPlace && hasPoint(place) && (
+                                  <button
+                                    type="button"
+                                    className="goong-add-place"
+                                    onClick={() =>
+                                      onAddCatalogPlace({
+                                        name: place.name,
+                                        lat: place.lat,
+                                        lng: place.lng,
+                                      })
+                                    }
+                                  >
+                                    {add}
+                                  </button>
+                                )}
                               </div>
                             </li>
                           ))}

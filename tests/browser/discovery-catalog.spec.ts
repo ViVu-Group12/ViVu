@@ -291,3 +291,86 @@ for (const source of ['catalog', 'Goong'] as const) {
     await expect(page.locator('.itinerary-select')).toHaveCount(0);
   });
 }
+
+for (const width of [1440, 390]) {
+  test(`US009-AC17 compact cards focus their pin and keep each button separate at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('https://tiles.goong.io/assets/goong_map_web.json?*', (route) =>
+      route.fulfill({
+        json: {
+          version: 8,
+          sources: {},
+          layers: [{ id: 'base', type: 'background', paint: { 'background-color': '#eef3ed' } }],
+        },
+      }),
+    );
+    await page.route('**/api/v1/maps/places?*', (route) =>
+      route.fulfill({ json: { items: [], source: 'Goong' } }),
+    );
+    await signIn(page);
+    expect(
+      (
+        await page.request.post('/api/trips', {
+          headers,
+          data: {
+            title: 'Compact cards',
+            destination: 'Da Nang',
+            startDate: '2099-12-01',
+            endDate: '2099-12-03',
+            timezone: 'Asia/Ho_Chi_Minh',
+          },
+        })
+      ).status(),
+    ).toBe(201);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+    await page.getByRole('button', { name: 'Expand places panel' }).click();
+    await expect(page.getByLabel('Interactive Vietnam map')).toHaveAttribute('aria-busy', 'false');
+    await page.getByRole('searchbox', { name: 'Search Vietnam places' }).fill('bao tang');
+    const name = 'Bảo tàng Mỹ thuật Đà Nẵng';
+    const other = 'Bảo tàng Điêu khắc Chăm Đà Nẵng';
+    const card = (title: string) =>
+      page
+        .getByRole('region', { name: 'ViVu catalog' })
+        .getByRole('listitem')
+        .filter({ hasText: title });
+    const selected = page.locator('button.vietnam-place-marker');
+    const popup = page.locator('.maplibregl-popup');
+
+    // The title button covers the card, so click the real point without an overlay check.
+    await card(name).locator('.goong-place-photo').click({ force: true });
+    await expect(card(name)).toHaveClass('is-selected');
+    await expect(selected).toHaveAccessibleName('Map pin ' + name);
+    await expect(popup).toContainText(name);
+    await expect(page.locator('.unified-detail')).toHaveCount(0);
+
+    await card(other).getByText(other, { exact: true }).click({ force: true });
+    await expect(card(name)).not.toHaveClass('is-selected');
+    await expect(selected).toHaveAccessibleName('Map pin ' + other);
+
+    const show = card(name).getByRole('button', { name: `Show ${name} on map` });
+    await show.focus();
+    await page.keyboard.press('Enter');
+    await expect(selected).toHaveAccessibleName('Map pin ' + name);
+    await expect(show).toBeFocused();
+
+    const details = card(name).getByRole('button', { name: 'Details for ' + name });
+    const add = card(name).getByRole('button', { name: 'Add to Trip', exact: true });
+    const [detailsBox, addBox] = [await details.boundingBox(), await add.boundingBox()];
+    expect(detailsBox!.height).toBe(addBox!.height);
+    expect(detailsBox!.y).toBe(addBox!.y);
+    const marker = await selected.boundingBox();
+    expect(marker!.width).toBeCloseTo(marker!.height, 0);
+
+    await details.click();
+    const detail = page.locator('.unified-detail');
+    await expect(detail.getByRole('heading', { name, exact: true })).toBeVisible();
+    await detail.getByRole('button', { name: 'Back to results', exact: true }).click();
+    await expect(card(name)).toHaveClass('is-selected');
+    await add.click();
+    await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue(name);
+    await expect(page.locator('.itinerary-select')).toHaveCount(0);
+  });
+}

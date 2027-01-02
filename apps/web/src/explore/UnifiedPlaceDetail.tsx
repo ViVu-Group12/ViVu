@@ -114,7 +114,7 @@ export function UnifiedPlaceDetail({
           </span>
           {onAddPlace && (
             <button
-              className="planner-primary"
+              className="explore-add-trip"
               type="button"
               disabled={!hasPoint}
               onClick={() => onAddPlace({ name: place.name, lat: place.lat, lng: place.lng })}
@@ -154,7 +154,10 @@ export function UnifiedPlaceDetail({
           {place.name}
         </h2>
         <p className="explore-detail-meta">
-          {[catalog?.region, place.address || tx('Address unknown', 'Chưa rõ địa chỉ')]
+          {[
+            catalog?.region && !place.address?.includes(catalog.region) ? catalog.region : null,
+            place.address || tx('Address unknown', 'Chưa rõ địa chỉ'),
+          ]
             .filter(Boolean)
             .join(' · ')}
         </p>
