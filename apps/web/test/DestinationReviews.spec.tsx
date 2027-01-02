@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { PlaceDetail } from '../src/trips/Discovery';
 import { designPlaces } from '../src/trips/destinations';
@@ -92,13 +92,24 @@ it.each([
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-it('cancels the lookup and resets the panel when opening a nearby place', () => {
-  const request = vi.fn(() => new Promise<Response>(() => {}));
+it('cancels the lookup, ignores a late 401 and resets the panel when opening a nearby place', async () => {
+  const expired = vi.fn();
+  let finish!: (response: Response) => void;
+  const pending = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  const request = vi.fn(() => pending);
   vi.stubGlobal('fetch', request);
-  const view = render(details());
+  const view = render(details(hoiAn, vi.fn(), expired));
   openReviews();
   const signal = vi.mocked(fetch).mock.calls[0][1]?.signal;
-  view.rerender(details(designPlaces[0]));
+  view.rerender(details(designPlaces[0], vi.fn(), expired));
   expect(signal?.aborted).toBe(true);
+  await act(async () => {
+    finish(Response.json({}, { status: 401 }));
+    await pending;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(expired).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'View Reviews' })).toBeVisible();
 });
