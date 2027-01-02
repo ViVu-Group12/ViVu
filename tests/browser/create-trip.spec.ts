@@ -375,6 +375,21 @@ test('My Trips includes saved trips beyond the first API page', async ({ page })
 test('Figma navigation opens live catalog destinations, details, profile and future-feature messages', async ({
   page,
 }) => {
+  type SeedPlace = {
+    name: string;
+    region: string;
+    websiteUrl?: string | null;
+    phone?: string | null;
+  };
+  const seedPlaces = catalogPlaces as SeedPlace[];
+  const filteredRegion =
+    [...new Set(seedPlaces.map((p) => p.region))].find(
+      (region) => seedPlaces.filter((p) => p.region === region).length === 1,
+    ) ?? seedPlaces[0].region;
+  const filteredPlaces = seedPlaces.filter((p) => p.region === filteredRegion);
+  const contactPlace =
+    seedPlaces.find((p) => Boolean(p.websiteUrl) && Boolean(p.phone)) ?? seedPlaces[0];
+
   const database = process.env.BROWSER_DATABASE_URL || localEnv.BROWSER_DATABASE_URL;
   const pool = new Pool({ connectionString: database });
   try {
@@ -386,26 +401,41 @@ test('Figma navigation opens live catalog destinations, details, profile and fut
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('button', { name: 'Destinations', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
-  await expect(page.locator('.destination-card')).toHaveCount(6);
+  await expect(page.locator('.destination-card')).toHaveCount(seedPlaces.length);
   await page.screenshot({ path: 'test-results/buttons-destinations.png', fullPage: true });
-  await page.getByRole('button', { name: 'Hội An', exact: true }).click();
-  await expect(page.locator('.destination-card')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Details', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Phố cổ Hội An', exact: true })).toBeVisible();
-  await expect(page.getByText('No verified website available.')).toBeVisible();
+  await page.getByRole('button', { name: filteredRegion, exact: true }).click();
+  await expect(page.locator('.destination-card')).toHaveCount(filteredPlaces.length);
+  await page
+    .locator('.destination-card', { hasText: filteredPlaces[0].name })
+    .getByRole('button', { name: 'Details', exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: filteredPlaces[0].name, exact: true }),
+  ).toBeVisible();
+  if (!filteredPlaces[0].websiteUrl) {
+    await expect(page.getByText('No verified website available.')).toBeVisible();
+  }
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
-  await page.getByRole('button', { name: 'All Regions', exact: true }).click();
-  await page.getByRole('button', { name: 'Details', exact: true }).first().click();
+  await expect(page.locator('.destination-card')).toHaveCount(seedPlaces.length);
+  await page
+    .locator('.destination-card', { hasText: contactPlace.name })
+    .getByRole('button', { name: 'Details', exact: true })
+    .click();
+  await expect(page.getByRole('heading', { name: contactPlace.name, exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Report Issue / Bug' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Visit Website ↗' })).toHaveAttribute(
-    'href',
-    'http://chammuseum.vn/en',
-  );
-  await expect(page.getByRole('link', { name: /Call Venue/ })).toHaveAttribute(
-    'href',
-    'tel:+842363572935',
-  );
+  if (contactPlace.websiteUrl) {
+    await expect(page.getByRole('link', { name: 'Visit Website ↗' })).toHaveAttribute(
+      'href',
+      contactPlace.websiteUrl,
+    );
+  }
+  if (contactPlace.phone) {
+    await expect(page.getByRole('link', { name: /Call Venue/ })).toHaveAttribute(
+      'href',
+      `tel:${contactPlace.phone.replace(/[\s().-]+/g, '')}`,
+    );
+  }
   await expect(page.getByRole('heading', { name: 'AI review summary' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/buttons-place-detail.png', fullPage: true });
@@ -436,6 +466,8 @@ test('Figma navigation opens live catalog destinations, details, profile and fut
   await page.getByRole('button', { name: 'Got it' }).click();
   await page.getByRole('button', { name: 'ViVu', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Discover the world, your way.' })).toBeVisible();
+  await expect(page.locator('article.home-feature-card')).toHaveCount(3);
+  await expect(page.getByText(/Design example/i)).toHaveCount(0);
   await page.screenshot({ path: 'test-results/buttons-home.png', fullPage: true });
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
