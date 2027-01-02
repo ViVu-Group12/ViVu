@@ -767,4 +767,33 @@ describe('Figma traveler button interactions', () => {
       style.remove();
     }
   });
+
+  it('omits unbacked Saved Places placeholder controls across Home, MyTrips, Map Header, PlaceDetail, and Profile', async () => {
+    setup();
+    await screen.findByRole('heading', { name: 'Da Nang escape' });
+
+    // MyTrips: no Saved Places tab or empty state.
+    expect(screen.queryByRole('tab', { name: 'Saved Places' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Keep your favorite places close')).not.toBeInTheDocument();
+
+    // Home: no heart Save buttons on Featured Destination cards.
+    fireEvent.click(screen.getByRole('button', { name: 'ViVu' }));
+    expect(screen.getByRole('heading', { name: /Discover the world/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Save / })).not.toBeInTheDocument();
+
+    // PlaceDetail: no ♡ Save toolbar button.
+    fireEvent.click(screen.getByRole('button', { name: /Explore more/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Details' })[0]);
+    expect(screen.queryByRole('button', { name: /Save/i })).not.toBeInTheDocument();
+
+    // Explore / TripMapHeader: no Saved tab.
+    fireEvent.click(screen.getByRole('button', { name: /Back to Explore Map/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
+    expect(screen.queryByRole('tab', { name: 'Saved' })).not.toBeInTheDocument();
+
+    // Profile: no static — Saved counter.
+    fireEvent.click(screen.getByRole('button', { name: 'Profile & settings' }));
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });

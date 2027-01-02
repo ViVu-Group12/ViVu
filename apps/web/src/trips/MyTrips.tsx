@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { User } from '../api';
 import type { PlannerTrip } from './types';
 import { tripCover, tripDates, tripStatus } from './presentation';
-import { useFeatureNotice } from './futureFeature';
 import { JoinTripByCode } from '../collaboration/JoinTripByCode';
 import type { TripMemberRecord } from '../collaboration/api';
 
@@ -39,8 +38,7 @@ export function MyTrips({
   onJoined?: (member: TripMemberRecord) => Promise<void> | void;
   onExpired?: () => void;
 }) {
-  const showFeature = useFeatureNotice();
-  const [tab, setTab] = useState<'upcoming' | 'completed' | 'saved'>('upcoming');
+  const [tab, setTab] = useState<'upcoming' | 'completed'>('upcoming');
   const [joinOpen, setJoinOpen] = useState(false);
   const upcoming = trips.filter((t) => tripStatus(t) !== 'Completed'),
     completed = trips.filter((t) => tripStatus(t) === 'Completed');
@@ -88,9 +86,6 @@ export function MyTrips({
           >
             Completed ({completed.length})
           </button>
-          <button role="tab" aria-selected={tab === 'saved'} onClick={() => showFeature('saved')}>
-            Saved Places
-          </button>
         </div>
         <div className="planner-stats">
           <span>
@@ -117,11 +112,6 @@ export function MyTrips({
           {[0, 1, 2].map((i) => (
             <div key={i} className="planner-loading-card" />
           ))}
-        </div>
-      ) : tab === 'saved' ? (
-        <div className="planner-empty">
-          <h2>Keep your favorite places close</h2>
-          <p>Saved places will be available with discovery.</p>
         </div>
       ) : list.length ? (
         <div className="planner-trip-grid">

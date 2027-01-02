@@ -178,7 +178,7 @@ export function AccountCard({
                   ? 'Your email is verified. Choose your name and password to finish.'
                   : signup
                     ? 'Register your ViVu traveler account to discover places & plan trips.'
-                    : 'Sign in to access your saved places and group trips.'}
+                    : 'Sign in to access your itineraries and group trips.'}
             </p>
           </header>
           {mode !== 'verify' && (
