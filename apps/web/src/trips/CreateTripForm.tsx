@@ -27,6 +27,7 @@ type Props = {
   onChange: (draft: TripDraft) => void;
   onSubmit: (event: FormEvent) => void;
   onCancel: () => void;
+  onOpenAssistant: () => void;
   user?: User;
   trips?: PlannerTrip[];
 };
@@ -41,6 +42,7 @@ export function CreateTripForm({
   fieldErrors,
   onChange,
   onSubmit,
+  onOpenAssistant,
   user,
   trips = [],
 }: Props) {
@@ -194,12 +196,7 @@ export function CreateTripForm({
             >
               My Plans ({trips.length})
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={false}
-              onClick={() => showFeature('assistant')}
-            >
+            <button type="button" role="tab" aria-selected={false} onClick={onOpenAssistant}>
               Trip Assistant
             </button>
             <button

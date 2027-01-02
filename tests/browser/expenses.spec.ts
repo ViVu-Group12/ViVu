@@ -125,7 +125,7 @@ test('US015 & US016 Owner sets/clears budget, records/edits/deletes shared expen
   await panel.getByRole('button', { name: 'Add expense', exact: true }).click();
   await expect(panel.getByText('Expense recorded.')).toBeVisible();
   await expect(panel.getByText('Over budget by 50.001 VND')).toBeVisible();
-  await expect(panel.getByText('Group net: 0 VND')).toBeVisible();
+  await expect(panel.getByText(/Still to contribute: 50\.00[01] VND/)).toBeVisible();
   await expect(panel.getByText('Cao lau dinner', { exact: true })).toBeVisible();
 
   // Edit the expense and verify updated description & balances
@@ -136,7 +136,7 @@ test('US015 & US016 Owner sets/clears budget, records/edits/deletes shared expen
   await expect(panel.getByText('Expense updated.')).toBeVisible();
   await expect(panel.getByText('Hoi An lantern dinner', { exact: true })).toBeVisible();
   await expect(panel.getByText('Over budget by 50.000 VND')).toBeVisible();
-  await expect(panel.getByText('Group net: 0 VND')).toBeVisible();
+  await expect(panel.getByText('Still to contribute: 50.000 VND')).toBeVisible();
 
   // Clear budget back to null and verify over-budget banner clears
   await panel.getByRole('button', { name: 'Clear budget', exact: true }).click();
@@ -158,24 +158,21 @@ test('US015 & US016 Owner sets/clears budget, records/edits/deletes shared expen
   await expect(panel.getByText('No expenses recorded yet.')).toBeVisible();
 });
 
-test('US015-AC04 Viewer sees shared expenses read-only and cannot write through UI or API', async ({
+test('US015-AC04..07 Viewer records payments and Editor and Owner confirm targeted deletions', async ({
   page,
+  browser,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const viewer = await registerAndLogin(page, 'Expense Viewer');
 
-  const ownerId = randomUUID();
+  const ownerPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const { id: ownerId } = await registerAndLogin(ownerPage, 'Shared Owner');
   const tripId = randomUUID();
-  const mOwner = '10000000-0000-4000-8000-000000000101';
-  const mViewer = '20000000-0000-4000-8000-000000000102';
+  const mOwner = randomUUID();
+  const mViewer = randomUUID();
   const expenseId = randomUUID();
   const pool = browserPool();
   try {
-    await pool.query('insert into users(id, email, display_name) values($1, $2, $3)', [
-      ownerId,
-      `${ownerId}@example.com`,
-      'Shared Owner',
-    ]);
     await pool.query(
       "insert into trips(id, owner_id, title, destination, start_date, end_date, timezone, budget_vnd) values($1, $2, 'Shared Budget Trip', 'Da Nang', '2099-12-01', '2099-12-02', 'Asia/Ho_Chi_Minh', 200000)",
       [tripId, ownerId],
@@ -205,18 +202,16 @@ test('US015-AC04 Viewer sees shared expenses read-only and cannot write through 
 
   const panel = page.getByRole('complementary', { name: 'Trip budget and shared expenses' });
   await expect(panel).toBeVisible();
-  await expect(
-    panel.getByText('Only the Trip Owner can manage budgets and expenses.'),
-  ).toBeVisible();
+  await expect(panel.getByText('Only the Trip Owner can manage the budget.')).toBeVisible();
   await expect(panel.getByText('200.000 VND')).toBeVisible();
   await expect(panel.getByText('Shared seafood', { exact: true })).toBeVisible();
-  await expect(panel.getByText('Group net: 0 VND')).toBeVisible();
+  await expect(panel.getByText('Still to contribute: 50.000 VND')).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Save budget' })).toHaveCount(0);
-  await expect(panel.getByRole('button', { name: 'Add expense' })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Add expense' })).toBeEnabled();
   await expect(panel.getByRole('button', { name: 'Edit Shared seafood' })).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Delete Shared seafood' })).toHaveCount(0);
 
-  // Direct API write attempts are denied with 403 OWNER_ONLY_FINANCIAL_WRITE
+  // Budget changes and client-supplied payers are forbidden.
   const budgetPatch = await page.request.patch(`/api/v1/trips/${tripId}/budget`, {
     headers,
     data: { budget: '999999', expectedVersion: 0 },
@@ -234,6 +229,63 @@ test('US015-AC04 Viewer sees shared expenses read-only and cannot write through 
       incurredOn: '2099-12-01',
     },
   });
-  expect(expensePost.status()).toBe(403);
-  expect(await expensePost.json()).toMatchObject({ code: 'OWNER_ONLY_FINANCIAL_WRITE' });
+  expect(expensePost.status()).toBe(400);
+  await expect(panel.getByLabel('Paid by', { exact: true })).not.toBeEditable();
+  await panel.getByLabel('Description').fill('Viewer taxi');
+  await panel.getByLabel('Amount (VND)').fill('42000');
+  await panel.getByRole('button', { name: 'Add expense' }).click();
+  await expect(panel.getByRole('button', { name: 'Edit Viewer taxi' })).toBeVisible();
+  const remove = panel.getByRole('button', { name: 'Delete Viewer taxi' });
+  page.once('dialog', (d) => d.dismiss());
+  await remove.click();
+  await expect(remove).toBeVisible();
+  page.once('dialog', (d) => d.accept());
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+
+  await panel.getByLabel('Description').fill('Viewer lunch');
+  await panel.getByLabel('Amount (VND)').fill('30000');
+  await panel.getByRole('button', { name: 'Add expense' }).click();
+  await expect(panel.getByText('Viewer lunch', { exact: true })).toBeVisible();
+
+  const roles = browserPool();
+  try {
+    await roles.query("update trip_members set role='EDITOR' where trip_id=$1 and id=$2", [
+      tripId,
+      mViewer,
+    ]);
+  } finally {
+    await roles.end();
+  }
+  await page.reload();
+  await page.getByRole('button', { name: 'Expenses', exact: true }).click();
+  const deleteOther = panel.getByRole('button', { name: 'Delete Shared seafood' });
+  await expect(deleteOther).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Edit Shared seafood' })).toHaveCount(0);
+  const deleted: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'DELETE') deleted.push(new URL(request.url()).pathname);
+  });
+  page.once('dialog', (d) => d.dismiss());
+  await deleteOther.click();
+  expect(deleted).toEqual([]);
+  await expect(deleteOther).toBeVisible();
+  page.once('dialog', (d) => d.accept());
+  await deleteOther.click();
+  await expect(panel.getByText('Shared seafood', { exact: true })).toHaveCount(0);
+  await expect(panel.getByText('Viewer lunch', { exact: true })).toBeVisible();
+  expect(deleted).toEqual([`/api/v1/trips/${tripId}/expenses/${expenseId}`]);
+
+  await ownerPage.goto(`/#trip/${tripId}`);
+  await ownerPage.getByRole('button', { name: 'Expenses', exact: true }).click();
+  const ownerPanel = ownerPage.getByRole('complementary', {
+    name: 'Trip budget and shared expenses',
+  });
+  const deleteLunch = ownerPanel.getByRole('button', { name: 'Delete Viewer lunch' });
+  await expect(deleteLunch).toBeVisible();
+  await expect(ownerPanel.getByRole('button', { name: 'Edit Viewer lunch' })).toHaveCount(0);
+  ownerPage.once('dialog', (dialog) => dialog.accept());
+  await deleteLunch.click();
+  await expect(ownerPanel.getByText('No expenses recorded yet.')).toBeVisible();
+  await ownerPage.close();
 });

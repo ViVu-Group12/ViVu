@@ -81,6 +81,57 @@
   font-size: 24px;
   padding: 4px 8px;
 }
+.trip-chooser-dialog {
+  max-width: 480px;
+}
+.trip-chooser-dialog h2 {
+  margin-top: 4px;
+}
+.trip-chooser-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  display: grid;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.trip-shell .trip-chooser-option {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid #dce3e0;
+  border-radius: 10px;
+  background: #faf9f6;
+  color: #172027;
+  cursor: pointer;
+}
+.trip-shell .trip-chooser-option:hover,
+.trip-shell .trip-chooser-option:focus-visible {
+  border-color: #053b30;
+  background: #f0f6f3;
+  outline: 2px solid #053b3033;
+  outline-offset: 1px;
+}
+.trip-chooser-option strong {
+  font-size: 14px;
+  line-height: 20px;
+  color: #053b30;
+}
+.trip-chooser-option span {
+  font-size: 12px;
+  line-height: 18px;
+  color: #60716e;
+}
+.trip-chooser-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
 .design-preview {
   font-size: 11px !important;
   line-height: 18px !important;

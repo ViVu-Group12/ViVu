@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { allergyQuestion } from './allergy-question.js';
 import { catalog, specialtyNotes } from './catalog.js';
 import { CatalogDiscoveryService } from './catalog-discovery.service.js';
 import { DiscoveryProviders, mapsLink, matchesRegion } from './providers.js';
@@ -33,9 +34,14 @@ const viLabels: Record<Clarification, string> = {
 };
 
 const allergyWords = /\b(?:di ung|allerg(?:y|ies|ic|en))\b/;
+const privateInput = /[\\@]|https?:|www\.|(?:\d[ .()-]*){8}/i;
+const generalAdvice =
+  /\b(best time to visit|best season|what to pack|should i pack|packing|etiquette|local customs|mua nao dep|nen di mua nao|nen mang gi|phong tuc)\b/;
+const liveFacts =
+  /\b(open|opening|closed|closes?|hours?|weather|forecast|today|tomorrow|now|current|latest|prices?|tickets?|schedule|gio|mo cua|dong cua|gia|ve|hom nay|ngay mai|thoi tiet|hien tai)\b/;
 const allergyMarker = /(?<![\p{L}\p{N}])(?:dị ứng|di ung|allerg(?:y|ies|ic|en))(?![\p{L}\p{N}])/u;
 const allergenName =
-  /^(?:động vật có vỏ|dong vat co vo|hải sản|hai san|đậu phộng|dau phong|đậu nành|dau nanh|lúa mì|lua mi|tôm|tom|cua|cá|lạc|trứng|sữa|mè|vừng|shrimp|prawns?|crab|shellfish|seafood|peanuts?|eggs?|milk|fish|soy|wheat|sesame)(?![\p{L}\p{N}])/u;
+  /^(?:động vật có vỏ|dong vat co vo|hải sản|hai san|đậu phộng|dau phong|đậu nành|dau nanh|lúa mì|lua mi|tôm|tom|cua|cá|lạc|trứng|sữa|sua|mè|vừng|shrimp|prawns?|crab|shellfish|seafood|peanuts?|eggs?|milk|fish|soy|wheat|sesame)(?![\p{L}\p{N}])/u;
 
 function allergyClauses(query: string) {
   return query
@@ -73,6 +79,24 @@ function allergyClauses(query: string) {
       }
       return [{ allergens, unresolved }];
     });
+}
+
+// Complete category + area requests also work with unaccented Vietnamese.
+// Relative terms take precedence even when a provider misclassifies the turn.
+function independentRequest(query: string, interpretation: Interpretation) {
+  const text = normalize(query);
+  if (
+    interpretation.intent !== 'discover' ||
+    /\b(hon|gan|them|nhu cu|nhu tren|van giu|quanh day|o do|cheaper|near|nearer|closer|more|same|those|instead)\b/.test(
+      text,
+    )
+  )
+    return false;
+  const category =
+    /\b(ca phe|cafe|coffee shops?|cafes|khach san|hotels?|nha hang|restaurants?|quan an|bao tang|museums?)\b/;
+  return (
+    interpretation.newSearch === true || (category.test(text) && /\b(o|tai|in)\s+\w+/.test(text))
+  );
 }
 
 function result(
@@ -344,7 +368,24 @@ export class DiscoveryService {
         ([, value]) => value !== undefined && (!Array.isArray(value) || value.length > 0),
       ),
     );
-    const retained = { ...known };
+    const fresh =
+      request.mode === 'natural' &&
+      !!request.previousQuery &&
+      independentRequest(request.query ?? '', interpretation);
+    if (
+      fresh &&
+      protectedAllergens.length &&
+      !currentAllergies.length &&
+      interpretation.clarification !== 'allergen'
+    ) {
+      const vi =
+        /[à-ỹđ]/iu.test(request.query ?? '') ||
+        /\b(quan|tim|khach san|ca phe|nha hang|tai|o)\b/.test(normalize(request.query ?? ''));
+      return result('clarification', { ...known, excludedAllergens: protectedAllergens }, [
+        { type: 'question', field: 'allergen', text: allergyQuestion(protectedAllergens, vi) },
+      ]);
+    }
+    const retained: Filters = fresh ? {} : { ...known };
     for (const key of interpretation.clearFilters ?? []) delete retained[key];
     const filters: Filters = { ...retained, ...model };
     if (!filters.region && !interpretation.clearFilters?.includes('region'))
@@ -440,13 +481,15 @@ export class DiscoveryService {
       [...(await getSharedCatalog()), ...firstCandidates].some((record) =>
         assess(record, filters).some((item) => item.match === 'MATCH'),
       );
+    const webLookupWarning =
+      'Some public information could not be retrieved or used for place search.';
     if (
       topic &&
       !specialties &&
       interpretation.clarification !== 'place' &&
       (filters.region || filters.cuisineRegion || interpretation.intent === 'knowledge') &&
       !(interpretation.lookupWhen === 'if_empty' && matchBeforeLookup) &&
-      !/[\\@]|https?:|\b\d{8,}\b/i.test(topic) &&
+      !privateInput.test(topic) &&
       !allergyWords.test(normalize(topic))
     ) {
       try {
@@ -466,12 +509,37 @@ export class DiscoveryService {
           );
         }
       } catch {
-        warnings.push('Some public information could not be retrieved or used for place search.');
+        warnings.push(webLookupWarning);
       }
     }
     if (interpretation.clarification) return question(interpretation.clarification);
     if (interpretation.intent === 'knowledge') {
-      const found = blocks.some((block) => block.type === 'sources');
+      let found = blocks.some((block) => block.type === 'sources');
+      const rawQuery = request.query?.trim() ?? '';
+      const directContext = [rawQuery, topic, filters.region, request.anchor]
+        .filter(Boolean)
+        .join(' ');
+      const safeForDirectAnswer =
+        generalAdvice.test(normalize(rawQuery)) &&
+        !liveFacts.test(normalize(directContext)) &&
+        !privateInput.test(directContext) &&
+        !allergyWords.test(normalize(directContext)) &&
+        allergies.length === 0 &&
+        exclusions.length === 0;
+      if (!found && safeForDirectAnswer) {
+        try {
+          const text = await this.providers.answer(rawQuery, filters.region ?? request.anchor);
+          if (text) {
+            blocks.push({ type: 'answer', text });
+            found = true;
+            warnings.push(
+              'General travel guidance without a live verified source; confirm time-sensitive details like hours, weather, and prices locally.',
+            );
+          }
+        } catch {
+          // Fall through to the verified-source notice below.
+        }
+      }
       if (!found)
         blocks.push({
           type: 'notice',
