@@ -1,3 +1,4 @@
+import { isCatalogPhoto } from './catalogPlace';
 import { useLayoutEffect, useState } from 'react';
 import type { SelectedPlace } from '../map/goong';
 import { CatalogReviews } from '../reviews/CatalogReviews';
@@ -68,7 +69,7 @@ export function UnifiedPlaceDetail({
 
   const kind = catalog?.kind ?? goongKinds.get(goong?.category ?? '');
   const photo = catalog?.photoUrls?.find(
-    (url) => webUrl(url, ['https:']) && !failedPhotos.includes(url),
+    (url) => isCatalogPhoto(url) && !failedPhotos.includes(url),
   );
   const hasPoint =
     Number.isFinite(place.lat) &&
@@ -267,7 +268,9 @@ export function UnifiedPlaceDetail({
                 <li key={index}>
                   <span>{item.name}</span>
                   <strong>
-                    {formatVnd(item.priceVnd, language) ?? tx('Price unknown', 'Chưa rõ giá')}
+                    {formatVnd(item.priceVnd, language) ??
+                      item.priceReference ??
+                      tx('Price unknown', 'Chưa rõ giá')}
                   </strong>
                 </li>
               ))}

@@ -1,3 +1,4 @@
+import { isCatalogPhoto } from './catalogPlace';
 import type { CatalogPlace } from './catalogPlace';
 import placeholder from './place-placeholder.svg';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -605,7 +606,7 @@ export function ExploreDiscoveryPanel({
                       <li className="explore-card" key={place.id}>
                         <img
                           className="explore-card-thumb"
-                          src={place.photoUrls?.[0] ?? placeholder}
+                          src={place.photoUrls?.find(isCatalogPhoto) ?? placeholder}
                           onError={(event) => {
                             if (event.currentTarget.getAttribute('src') !== placeholder)
                               event.currentTarget.src = placeholder;

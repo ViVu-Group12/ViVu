@@ -160,10 +160,29 @@ it('tries the next photo after a failure, then shows the neutral placeholder', (
   expect(container.querySelector('.explore-photo-fallback')).toHaveTextContent('No photo yet');
 });
 
-it('does not load photos that are not HTTPS', () => {
+it('renders a local catalog JPEG and preserves indicative menu price text', () => {
+  show({
+    ...catalogPlace,
+    photoUrls: ['/catalog/meat-plus-ho-tay.jpg'],
+    menuItems: [{ name: 'Sample dish', priceVnd: null, priceReference: '~405.000đ' }],
+  });
+  expect(screen.getByRole('img', { name: 'Photo of Café Hà Nội' })).toHaveAttribute(
+    'src',
+    '/catalog/meat-plus-ho-tay.jpg',
+  );
+  expect(screen.getByText('~405.000đ')).toBeVisible();
+});
+
+it('rejects unsafe photo URLs and paths outside the catalog', () => {
   const { container } = show({
     ...catalogPlace,
-    photoUrls: ['http://images.example/a.jpg', '/catalog/a.jpg', 'javascript:alert(1)'],
+    photoUrls: [
+      'http://images.example/a.jpg',
+      '/catalog/../a.jpg',
+      '//example.com/a.jpg',
+      '/catalog/a.jpg?x',
+      'javascript:alert(1)',
+    ],
   });
   expect(container.querySelector('.explore-photo-fallback .explore-detail-photo')).toBeTruthy();
   expect(screen.getByText('No photo yet')).toBeVisible();

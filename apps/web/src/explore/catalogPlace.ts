@@ -11,7 +11,7 @@ export type CatalogPlace = {
   indicativePrice: string | null;
   rating: number | null;
   photoUrls?: string[];
-  menuItems?: { name: string; priceVnd: string | number }[];
+  menuItems?: { name: string; priceVnd: string | number | null; priceReference?: string }[];
   ingredientKnowledge?: string;
   crossContactKnowledge?: string;
   knownIngredients?: string[];
@@ -37,4 +37,14 @@ export function isCatalogPlace(value: unknown): value is CatalogPlace {
     Number.isFinite(row.lng) &&
     Array.isArray(row.evidence)
   );
+}
+
+export function isCatalogPhoto(value: string) {
+  if (/^\/catalog\/[a-z0-9]+(?:-[a-z0-9]+)*\.jpg$/.test(value)) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password;
+  } catch {
+    return false;
+  }
 }

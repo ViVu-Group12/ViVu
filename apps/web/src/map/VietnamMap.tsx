@@ -1,3 +1,4 @@
+import { isCatalogPhoto } from '../explore/catalogPlace';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RoutePin } from '../itinerary/useItineraryRoutes';
 import type { CSSProperties, ReactNode } from 'react';
@@ -84,7 +85,7 @@ function hasPoint({ lat, lng }: { lat: number; lng: number }) {
 
 function CatalogPhoto({ urls, missingLabel }: { urls?: string[]; missingLabel: string }) {
   const [failed, setFailed] = useState<string[]>([]);
-  const photo = urls?.find((url) => /^https:\/\//i.test(url) && !failed.includes(url));
+  const photo = urls?.find((url) => isCatalogPhoto(url) && !failed.includes(url));
   return (
     <span className="goong-place-photo">
       {photo ? (
