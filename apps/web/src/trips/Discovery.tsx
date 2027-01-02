@@ -15,6 +15,7 @@ import { useCatalogData, UUID_RE } from '../explore/useCatalogData';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
+import { useI18n } from '../i18n/useI18n';
 import searchIcon from '../assets/traveler/a585e.svg';
 type Props = {
   onDetails: (place: DesignPlace) => void;
@@ -43,26 +44,42 @@ export function DesignPreview() {
   );
 }
 export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props) {
+  const { language, pick } = useI18n();
   const [query, setQuery] = useState(initialQuery),
     [region, setRegion] = useState('All Regions');
+  const regionLabels: Record<string, string> = {
+    'All Regions': pick('All Regions', 'Tất cả khu vực'),
+    'Central Coast': pick('Central Coast', 'Duyên hải miền Trung'),
+    'Northern Bay': pick('Northern Bay', 'Vịnh Bắc Bộ'),
+    'Heritage Towns': pick('Heritage Towns', 'Phố cổ di sản'),
+    Highlands: pick('Highlands', 'Tây Nguyên & Vùng cao'),
+  };
   const list = designPlaces.filter(
     (p) =>
       (region === 'All Regions' || p.region === region) &&
       `${p.title} ${p.category} ${p.region}`.toLowerCase().includes(query.toLowerCase()),
   );
   return (
-    <main className="planner-page destinations-page">
+    <main className="planner-page destinations-page" lang={language}>
       <div className="planner-page-heading">
         <div>
-          <h1>Curated Vietnam Destinations</h1>
-          <p>Explore handpicked regions, landmarks and local hidden gems ready for your map.</p>
+          <h1>{pick('Curated Vietnam Destinations', 'Điểm đến chọn lọc tại Việt Nam')}</h1>
+          <p>
+            {pick(
+              'Explore handpicked regions, landmarks and local hidden gems ready for your map.',
+              'Khám phá các vùng miền, danh thắng và điểm đến đặc sắc sẵn sàng cho bản đồ của bạn.',
+            )}
+          </p>
         </div>
         <label className="destination-search">
           <img src={searchIcon} alt="" />
           <input
             type="search"
-            aria-label="Search destinations"
-            placeholder="Search cities, beaches, heritage…"
+            aria-label={pick('Search destinations', 'Tìm kiếm điểm đến')}
+            placeholder={pick(
+              'Search cities, beaches, heritage…',
+              'Tìm thành phố, bãi biển, di sản…',
+            )}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -77,11 +94,16 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
               aria-pressed={region === name}
               onClick={() => setRegion(name)}
             >
-              {name}
+              {regionLabels[name] ?? name}
             </button>
           ),
         )}
-        <span>Showing {list.length} curated destinations</span>
+        <span>
+          {pick(
+            `Showing ${list.length} curated destinations`,
+            `Hiển thị ${list.length} điểm đến chọn lọc`,
+          )}
+        </span>
       </div>
       <div className="destination-grid">
         {list.map((place) => (
@@ -101,10 +123,10 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
               <div>
                 <small>{place.price}</small>
                 <button className="planner-secondary" onClick={() => onDetails(place)}>
-                  Details
+                  {pick('Details', 'Chi tiết')}
                 </button>
                 <button className="planner-primary" onClick={onExplore}>
-                  Explore Map
+                  {pick('Explore Map', 'Khám phá bản đồ')}
                 </button>
               </div>
             </div>
@@ -113,7 +135,7 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
       </div>
       {!list.length && (
         <div className="planner-empty">
-          <h2>No destinations match</h2>
+          <h2>{pick('No destinations match', 'Không tìm thấy điểm đến phù hợp')}</h2>
           <button
             className="planner-outline"
             onClick={() => {
@@ -121,7 +143,7 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
               setRegion('All Regions');
             }}
           >
-            Clear filters
+            {pick('Clear filters', 'Xóa bộ lọc')}
           </button>
         </div>
       )}

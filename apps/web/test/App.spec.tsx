@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { I18nProvider } from '../src/i18n/I18nContext';
 describe('account application entry', () => {
   beforeEach(() => {
     vi.stubGlobal(
@@ -15,6 +16,9 @@ describe('account application entry', () => {
             }),
       ),
     );
+  });
+  afterEach(() => {
+    localStorage.removeItem('vivu.language');
   });
   it('shows login rather than private Trips without a session', async () => {
     history.replaceState(null, '', '/');
@@ -44,6 +48,33 @@ describe('account application entry', () => {
     } finally {
       history.replaceState(null, '', '/');
     }
+  });
+  it('syncs the AccountCard language toggle with shared I18nContext and translates auth UI copy', async () => {
+    history.replaceState(null, '', '/');
+    localStorage.setItem('vivu.language', 'vi');
+    const view = render(
+      <I18nProvider>
+        <App />
+      </I18nProvider>,
+    );
+    expect(await screen.findByRole('heading', { name: 'Chào mừng trở lại' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeInTheDocument();
+    const toggleToEn = screen.getByRole('button', { name: 'Switch to English' });
+    expect(toggleToEn).toHaveTextContent('VI');
+
+    fireEvent.click(toggleToEn);
+    expect(localStorage.getItem('vivu.language')).toBe('en');
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
+    const toggleToVi = screen.getByRole('button', { name: 'Switch to Tiếng Việt' });
+    expect(toggleToVi).toHaveTextContent('EN');
+
+    fireEvent.click(toggleToVi);
+    expect(localStorage.getItem('vivu.language')).toBe('vi');
+    expect(screen.getByRole('heading', { name: 'Chào mừng trở lại' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Switch to English' })).toHaveTextContent('VI');
+
+    view.unmount();
   });
 });
 

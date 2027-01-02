@@ -271,6 +271,27 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
 
+  it('lists exact budget limits only for active members and preserves zero on detail', async () => {
+    const read = (suffix = '') =>
+      fetch(base + '/api/trips' + suffix, {
+        headers: { Origin: 'http://127.0.0.1:5173', 'X-Vivu-Request': '1' },
+      });
+    expect(await (await read()).json()).toMatchObject({ items: [{ id: trip, budget: null }] });
+    expect((await call('/budget', 'PATCH', { budget: '0', expectedVersion: 0 })).status).toBe(200);
+    principal = viewer;
+    expect(await (await read('/' + trip)).json()).toMatchObject({ id: trip, budget: '0' });
+    await fixture.pool.query('update trips set budget_vnd=$1 where id=$2', [
+      '9007199254740993',
+      trip,
+    ]);
+    expect(await (await read()).json()).toMatchObject({
+      items: [{ id: trip, budget: '9007199254740993' }],
+    });
+    principal = outsider;
+    expect((await read('/' + trip)).status).toBe(404);
+    expect(await (await read()).json()).toMatchObject({ items: [{ id: otherTrip, budget: null }] });
+  });
+
   it('US015-AC01 & AC03: Owner updates/clears budget with expectedVersion locking, records shared expenses atomically, and persists over-budget spend', async () => {
     const initialBudget = await (await call('/budget')).json();
     expect(initialBudget).toEqual({ id: trip, budget: null, totalSpent: '0', version: 0 });
