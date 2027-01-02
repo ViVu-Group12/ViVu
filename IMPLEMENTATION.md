@@ -39,7 +39,9 @@ limits acceptance to ten attempts per account per minute. Active members can rea
 member list (`GET /api/v1/trips/:tripId/members`; emails are exposed only to the Trip Owner),
 and `GET /api/trips` returns each caller's `role` and active `memberCount`. Owners manage
 invitations, Editor/Viewer roles, and confirmed member deactivation from `TripCollaborationPanel`
-in the Itinerary Group drawer. Deactivation preserves `trip_members.id` for historical references
+on the standalone Group & Expenses page (`#group/<tripId>`). Open it with `Manage Group` on a
+saved Trip card, `Manage Group & Expenses` while editing, or the active Trip in the header.
+Deactivation preserves `trip_members.id` for historical references
 and revokes outstanding invitations for that email on the same Trip. See
 [collaborative-planning evidence](specs/collaborative-planning/acceptance-evidence.md).
 

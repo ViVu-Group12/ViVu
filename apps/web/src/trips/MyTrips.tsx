@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { User } from '../api';
 import type { PlannerTrip } from './types';
 import { tripCover, tripDates, tripStatus } from './presentation';
-import arrow from '../assets/planner/arrow-right.svg';
 import { useFeatureNotice } from './futureFeature';
 import { JoinTripByCode } from '../collaboration/JoinTripByCode';
 import type { TripMemberRecord } from '../collaboration/api';
@@ -21,6 +20,7 @@ export function MyTrips({
   onEdit,
   onDelete,
   onRefresh,
+  onManageGroup,
   onJoined,
   onExpired,
 }: {
@@ -36,6 +36,7 @@ export function MyTrips({
   onEdit: (trip: PlannerTrip) => void;
   onDelete: (trip: PlannerTrip) => void;
   onRefresh: () => void;
+  onManageGroup: (trip: PlannerTrip) => void;
   onJoined?: (member: TripMemberRecord) => Promise<void> | void;
   onExpired?: () => void;
 }) {
@@ -234,8 +235,12 @@ export function MyTrips({
                     >
                       {pick('Open Map', 'Mở bản đồ')}
                     </button>
-                    <button className="planner-secondary" onClick={() => showFeature('group')}>
-                      {pick('Group & VND', 'Nhóm & VND')}
+                    <button
+                      className="planner-secondary"
+                      onClick={() => onManageGroup(trip)}
+                      disabled={saving}
+                    >
+                      {pick('Manage Group', 'Quản lý nhóm')}
                     </button>
                   </div>
                 </div>
@@ -266,23 +271,6 @@ export function MyTrips({
           </button>
         </div>
       )}
-      <div className="planner-group-banner">
-        <div>
-          <strong>
-            {pick('Planning with friends or family?', 'Lên kế hoạch cùng bạn bè hoặc gia đình?')}
-          </strong>
-          <p>
-            {pick(
-              'Invite group members with a 6-character code to co-edit your map schedule and split expenses automatically in VND.',
-              'Mời thành viên bằng mã 6 ký tự để cùng chỉnh sửa lịch trình bản đồ và chia chi phí tự động bằng VND.',
-            )}
-          </p>
-        </div>
-        <button className="planner-primary" onClick={() => showFeature('group')}>
-          {pick('Manage Group', 'Quản lý nhóm')}
-          <img src={arrow} alt="" />
-        </button>
-      </div>
     </main>
   );
 }
