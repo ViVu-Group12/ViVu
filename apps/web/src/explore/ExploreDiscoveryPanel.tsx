@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { api } from '../api';
+import { useCatalogData, UUID_RE } from './useCatalogData';
 import type { SelectedPlace } from '../map/goong';
 import type { Kind, SearchResult } from '../../../api/src/discovery/types';
 import danang from '../assets/planner/danang.png';
@@ -65,41 +65,14 @@ const regionalPhotos = new Map([
   ['Hội An', hoian],
 ]);
 
-type Remote<T> = { state: 'loading' | 'error' } | { state: 'ready'; data: T };
-
-function useCatalogData<T>(path: string | null): [Remote<T>, () => void] {
-  const [retry, setRetry] = useState(0);
-  const [result, setResult] = useState<{ path: string; retry: number; response: Remote<T> } | null>(
-    null,
-  );
-  useEffect(() => {
-    if (!path) return;
-    const request = new AbortController();
-    void api<T>(path, { signal: request.signal })
-      .then((data) => {
-        if (!request.signal.aborted) setResult({ path, retry, response: { state: 'ready', data } });
-      })
-      .catch(() => {
-        if (!request.signal.aborted) setResult({ path, retry, response: { state: 'error' } });
-      });
-    return () => request.abort();
-  }, [path, retry]);
-  return [
-    path && result?.path === path && result.retry === retry
-      ? result.response
-      : { state: 'loading' },
-    () => setRetry((value) => value + 1),
-  ];
-}
-
 function toggle<T>(items: T[], item: T) {
   return items.includes(item) ? items.filter((value) => value !== item) : [...items, item];
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const emptyRecords: CatalogPlace[] = [];
 
 type Props = {
+  onExpired?: () => void;
   header: ReactNode;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -118,6 +91,7 @@ type Props = {
 };
 
 export function ExploreDiscoveryPanel({
+  onExpired,
   header,
   selectedId,
   onSelect,
@@ -164,6 +138,7 @@ export function ExploreDiscoveryPanel({
   const detailsButton = useRef<HTMLButtonElement | null>(null);
   const [regions, retryRegions] = useCatalogData<{ items: string[] }>(
     hidden ? null : endpoint + '/regions',
+    onExpired,
   );
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (query) params.set('q', query);
@@ -173,6 +148,7 @@ export function ExploreDiscoveryPanel({
   if (price) params.set('priceLimit', price);
   const [results, retryResults] = useCatalogData<{ items: CatalogPlace[]; total: number }>(
     hidden || activeSource !== 'catalog' ? null : endpoint + '/records?' + params,
+    onExpired,
   );
   const examples = useMemo(() => {
     if (activeSource !== 'catalog' || excluded.length || price || page !== 1) return [];
@@ -777,6 +753,7 @@ export function ExploreDiscoveryPanel({
         )}
         {selectedId && !selectedExample && (
           <CatalogDetails
+            onExpired={onExpired}
             key={selectedId}
             id={selectedId}
             onBack={() => onSelect(null)}
@@ -790,18 +767,23 @@ export function ExploreDiscoveryPanel({
 }
 
 function CatalogDetails({
+  onExpired,
   id,
   onBack,
   language,
   heading,
 }: {
+  onExpired?: () => void;
   id: string;
   onBack: () => void;
   language: number;
   heading: React.RefObject<HTMLHeadingElement>;
 }) {
   const tx = (en: string, vi: string) => (language ? vi : en);
-  const [result, retry] = useCatalogData<CatalogPlace>(endpoint + '/' + encodeURIComponent(id));
+  const [result, retry] = useCatalogData<CatalogPlace>(
+    endpoint + '/' + encodeURIComponent(id),
+    onExpired,
+  );
   const place = result.state === 'ready' ? result.data : null;
   useEffect(() => {
     heading.current?.focus();
@@ -870,7 +852,7 @@ function CatalogDetails({
             </p>
           </div>
           <PlaceContact language={language} website={place.websiteUrl} phone={place.phone} />
-          <CatalogReviews recordId={place.id} recordName={place.name} />
+          <CatalogReviews onExpired={onExpired} recordId={place.id} recordName={place.name} />
           <div className="explore-detail-section">
             <h3>{tx('Source', 'Nguồn')}</h3>
             {place.evidence.map((source) => (

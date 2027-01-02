@@ -266,9 +266,10 @@ describe('Figma traveler button interactions', () => {
         : Response.json({ items: [] }),
     );
     fireEvent.click(pill);
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('No longer a member');
-    fireEvent.click(within(alert).getByRole('button', { name: 'Back to My Trips' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('No longer a member'));
+    fireEvent.click(
+      within(screen.getByRole('alert')).getByRole('button', { name: 'Back to My Trips' }),
+    );
     expect(location.hash).toBe('');
     expect(await screen.findByRole('button', { name: '+ Plan New Trip' })).toBeVisible();
   });

@@ -16,3 +16,7 @@ Run all US018-AC scenarios, including negative permissions and failure paths. Re
 ## Sprint 3 Provider/Admin integration
 
 Implement US018-AC06 through US018-AC08 under BR43-BR45 and the [Admin contract](../../admin-moderation/contracts/openapi.json). Use the current publication/visibility predicate, invalidate affected derivatives in the same transaction and recheck versions before serving cached or in-flight output. Record cross-role denial, changed eligibility and rollback evidence; application results are Not Run.
+
+## Issue #89 (US018-AC09)
+
+Look up the destination by its local catalog name and region on demand. Reuse CatalogReviews for the returned UUID. Reset the lookup when switching destinations and offer retry on recoverable errors. Forward 401 responses to the session handler for the active destination, including review submission and summary requests. Exercise the shared catalog importer in the isolated browser database.

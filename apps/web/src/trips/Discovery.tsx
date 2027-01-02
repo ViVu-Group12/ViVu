@@ -16,6 +16,8 @@ import {
   type SharedDiscoveryFilters,
 } from '../explore/sharedDiscoveryState';
 import type { SearchResult } from '../../../api/src/discovery/types';
+import { CatalogReviews } from '../reviews/CatalogReviews';
+import { useCatalogData, UUID_RE } from '../explore/useCatalogData';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
 import { useFeatureNotice } from './futureFeature';
@@ -31,6 +33,7 @@ type Props = {
   tripTimezone?: string;
   activityCount?: number;
   initialQuery?: string;
+  openCatalog?: boolean;
   queryContext?: string;
   onSelectPlace?: (place: SelectedPlace) => void;
   onAddPlace?: (
@@ -133,6 +136,7 @@ export function Destinations({ onDetails, onExplore, initialQuery = '' }: Props)
   );
 }
 export function Explore({
+  onExpired,
   onItinerary,
   tripTitle = 'Explore Vietnam',
   tripDestination = 'Vietnam',
@@ -140,16 +144,20 @@ export function Explore({
   tripTimezone,
   activityCount,
   initialQuery = '',
+  openCatalog = false,
   queryContext,
   onSelectPlace,
   onAddPlace,
   discoveryAnchor = '',
   onUseDiscoveryArea,
 }: Props & {
+  onExpired?: () => void;
   discoveryAnchor?: string;
   onUseDiscoveryArea?: (area: string) => void;
 }) {
-  const [mode, setMode] = useState<'collapsed' | 'search' | 'catalog'>('collapsed');
+  const [mode, setMode] = useState<'collapsed' | 'search' | 'catalog'>(
+    openCatalog ? 'catalog' : 'collapsed',
+  );
   const expanded = mode === 'catalog';
   const [goongDetails, setGoongDetails] = useState<SelectedPlace | null>(null);
   const [fromSearch, setFromSearch] = useState(false);
@@ -161,7 +169,7 @@ export function Explore({
         : 'Filters & place details';
   const nextMode = mode === 'collapsed' ? 'search' : expanded ? 'collapsed' : 'catalog';
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [catalogOpened, setCatalogOpened] = useState(false);
+  const [catalogOpened, setCatalogOpened] = useState(openCatalog);
   const [places, setPlaces] = useState<CatalogPlace[]>([]);
   const [sharedFilters, setSharedFilters] = useState<SharedDiscoveryFilters>(() => ({
     ...emptySharedFilters(),
@@ -229,6 +237,7 @@ export function Explore({
       />
       {catalogOpened && (
         <ExploreDiscoveryPanel
+          onExpired={onExpired}
           hidden={!expanded}
           header={header}
           initialQuery={initialQuery}
@@ -306,26 +315,86 @@ export function Explore({
     </main>
   );
 }
+function DestinationReviews({
+  onExpired,
+  catalog,
+  onExplore,
+}: {
+  onExpired?: () => void;
+  catalog: DesignPlace['catalog'];
+  onExplore: (query: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const params = new URLSearchParams({
+    q: catalog.name,
+    region: catalog.region,
+    kind: 'DESTINATION',
+  });
+  const [result, retry] = useCatalogData<{ items: CatalogPlace[]; total: number }>(
+    open ? '/v1/discovery/records?' + params : null,
+    onExpired,
+  );
+  if (!open) {
+    return (
+      <button className="planner-outline" onClick={() => setOpen(true)}>
+        View Reviews
+      </button>
+    );
+  }
+  if (result.state === 'error') {
+    return (
+      <div role="alert">
+        Could not load the destination. <button onClick={retry}>Try again</button>
+      </div>
+    );
+  }
+  if (result.state !== 'ready') return <p role="status">Finding the destination…</p>;
+
+  const { items, total } = result.data;
+  const matches = items.filter(
+    (item) =>
+      item.name === catalog.name && item.region === catalog.region && item.kind === 'DESTINATION',
+  );
+  if (total !== items.length || matches.length !== 1 || !UUID_RE.test(matches[0].id)) {
+    return (
+      <>
+        <p>
+          We couldn’t match this destination to a single listing. Choose a place in Explore to see
+          its reviews.
+        </p>
+        <button className="planner-outline" onClick={() => onExplore(catalog.name)}>
+          Search Explore
+        </button>
+      </>
+    );
+  }
+  return (
+    <CatalogReviews onExpired={onExpired} recordId={matches[0].id} recordName={matches[0].name} />
+  );
+}
+
 export function PlaceDetail({
+  onExpired,
   place,
   onExplore,
   onAdd,
   onDetails,
 }: {
+  onExpired?: () => void;
   place: DesignPlace;
   onDetails: (place: DesignPlace) => void;
-  onExplore: () => void;
+  onExplore: (query?: string) => void;
   onAdd: (place: DesignPlace) => void;
 }) {
   const showFeature = useFeatureNotice();
   return (
     <main className="planner-page place-detail-page">
       <div className="place-detail-toolbar">
-        <button className="planner-back" onClick={onExplore}>
+        <button className="planner-back" onClick={() => onExplore()}>
           ← Back to Explore Map · Da Nang, Vietnam
         </button>
         <div>
-          <button className="planner-secondary" onClick={() => showFeature('reviews')}>
+          <button className="planner-secondary" onClick={() => showFeature('reports')}>
             Report Issue / Bug
           </button>
           <button className="planner-secondary" onClick={() => showFeature('saved')}>
@@ -341,9 +410,6 @@ export function PlaceDetail({
               <h1>{place.subtitle}</h1>
               <p>Vietnam · {place.category}</p>
             </div>
-            <span>
-              <img src={ratingStar} alt="" /> {place.rating} · Example rating
-            </span>
           </section>
           <section className="planner-surface">
             <h2>About this destination</h2>
@@ -364,10 +430,12 @@ export function PlaceDetail({
           </section>
           <section className="planner-surface">
             <h2>Traveler Reviews</h2>
-            <p>Reviews and review summaries are being worked on for Sprint 3.</p>
-            <button className="planner-outline" onClick={() => showFeature('reviews')}>
-              View Reviews
-            </button>
+            <DestinationReviews
+              onExpired={onExpired}
+              key={place.id}
+              catalog={place.catalog}
+              onExplore={onExplore}
+            />
           </section>
           <DesignPreview />
         </div>

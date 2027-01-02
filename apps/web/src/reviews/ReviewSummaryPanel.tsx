@@ -27,29 +27,18 @@ type ReviewSummary = {
 
 const polarities = { POSITIVE: 'Strength', NEGATIVE: 'Concern', MIXED: 'Mixed report' };
 
-export function ReviewSummaryPanel({
-  recordId,
-  originalsId,
-  onRead,
-}: {
+type SummaryProps = {
   recordId: string;
   originalsId: string;
   onRead?: (id?: string) => void;
-}) {
-  return (
-    <RecordSummary key={recordId} recordId={recordId} originalsId={originalsId} onRead={onRead} />
-  );
+  onExpired?: () => void;
+};
+
+export function ReviewSummaryPanel(props: SummaryProps) {
+  return <RecordSummary key={props.recordId} {...props} />;
 }
 
-function RecordSummary({
-  recordId,
-  originalsId,
-  onRead,
-}: {
-  recordId: string;
-  originalsId: string;
-  onRead?: (id?: string) => void;
-}) {
+function RecordSummary({ recordId, originalsId, onRead, onExpired }: SummaryProps) {
   const heading = useId();
   const controller = useRef<AbortController>();
   useEffect(() => () => controller.current?.abort(), []);
@@ -72,6 +61,7 @@ function RecordSummary({
       setStatus('loaded');
     } catch (error) {
       if (signal.aborted) return;
+      if (error instanceof ApiFailure && error.status === 401 && onExpired) return onExpired();
       setFailure(
         error instanceof ApiFailure && error.status === 429
           ? 'Too many requests. Try again in ' + (error.retryAfter ?? 60) + ' seconds.'
