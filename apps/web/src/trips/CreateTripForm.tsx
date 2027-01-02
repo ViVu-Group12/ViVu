@@ -3,10 +3,9 @@ import type { FormEvent } from 'react';
 import type { User } from '../api';
 import type { PlannerTrip } from './types';
 import { parseTripDate } from './dates';
-import { tripCover, tripDuration } from './presentation';
+import { formatTripBudget, tripCover, tripDuration } from './presentation';
 import './trips.css';
 import { useFeatureNotice } from './futureFeature';
-import down from '../assets/traveler/2a12d.svg';
 
 export type TripDraft = {
   title: string;
@@ -18,6 +17,7 @@ export type TripDraft = {
 type Props = {
   draft: TripDraft;
   editing: boolean;
+  budget?: string | null;
   onRefreshTrip?: () => void;
   latest?: TripDraft;
   busy: boolean;
@@ -35,6 +35,7 @@ type Props = {
 export function CreateTripForm({
   draft,
   editing,
+  budget,
   onRefreshTrip,
   latest,
   busy,
@@ -121,27 +122,21 @@ export function CreateTripForm({
                 </div>
                 <div className="planner-form-field">
                   <label htmlFor="group-currency">Group currency</label>
-                  <button
-                    type="button"
+                  <input
                     className="planner-form-select"
                     id="group-currency"
-                    onClick={() => showFeature('expenses')}
-                  >
-                    VND (₫)
-                    <img src={down} alt="" />
-                  </button>
+                    value="VND (₫)"
+                    readOnly
+                  />
                 </div>
                 <div className="planner-form-field">
                   <label htmlFor="group-split">Default split</label>
-                  <button
-                    type="button"
+                  <input
                     className="planner-form-select"
                     id="group-split"
-                    onClick={() => showFeature('expenses')}
-                  >
-                    Split equally
-                    <img src={down} alt="" />
-                  </button>
+                    value="Split equally"
+                    readOnly
+                  />
                 </div>
               </div>
               <details className="planner-timezone">
@@ -282,7 +277,11 @@ export function CreateTripForm({
           )}
           <div className="group-create-summary">
             <span>{editing ? 'Keep current members' : 'Summary: 1 member · 0 stops imported'}</span>
-            <strong>Budget not set</strong>
+            <strong>
+              {editing
+                ? 'Budget: ' + formatTripBudget(budget)
+                : 'Set a budget in Itinerary → Expenses after creation.'}
+            </strong>
           </div>
           {latest && (
             <div className="planner-notice" role="status">

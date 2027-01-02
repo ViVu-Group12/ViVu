@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Trips } from '../src/Trips';
 import { parseTripDate } from '../src/trips/dates';
@@ -110,6 +110,15 @@ describe('Exact Travel Planner navigation', () => {
     await openForm();
     expect(screen.getByRole('heading', { name: 'Create Travel Group' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '2. Invite Members' })).toBeInTheDocument();
+    for (const label of ['Group currency', 'Default split']) {
+      const field = screen.getByLabelText(label);
+      expect(field).toHaveAttribute('readonly');
+      fireEvent.click(field);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    }
+    expect(
+      screen.getByText('Set a budget in Itinerary → Expenses after creation.'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '3. Import Plan into Group' })).toBeInTheDocument();
   });
   it('rejects unsupported native date input years without crashing the preview', () => {
@@ -183,6 +192,47 @@ describe('US004-AC08 editing a versioned trip', () => {
   const save = () => screen.getByRole('button', { name: 'Save changes' });
   const name = () => screen.getByLabelText('Group name', { exact: true });
   beforeEach(() => sessionStorage.clear());
+
+  it('shows live VND budgets, exact cross-tab totals, zero vs unset limits, and refreshes the edit summary', async () => {
+    const records = [
+      { ...trip, budget: '9007199254740993' },
+      { ...trip, id: 'zero', title: 'Free', budget: '0' },
+      { ...trip, id: 'empty', title: 'No limit', budget: null },
+      {
+        ...trip,
+        id: 'past',
+        title: 'Old',
+        startDate: '2000-01-01',
+        endDate: '2000-01-02',
+        budget: '1',
+      },
+    ];
+    const requests = vi
+      .fn()
+      .mockResolvedValueOnce(response({ items: records }))
+      .mockResolvedValueOnce(response({ ...trip, budget: '23000' }));
+    vi.stubGlobal('fetch', requests);
+    render(<Trips user={user} onExpired={vi.fn()} />);
+    expect(await screen.findByText('9.007.199.254.740.993 VND')).toBeVisible();
+    expect(screen.getByText('0 VND')).toBeVisible();
+    expect(screen.getByText('Not set')).toBeVisible();
+    expect(screen.getByText(/Total budget: 9\.007\.199\.254\.740\.994 VND/)).toBeVisible();
+    expect(requests).toHaveBeenCalledTimes(1);
+    const actions = screen.getByLabelText('Actions for Coastal escape');
+    fireEvent.click(actions);
+    fireEvent.click(within(actions.closest('details')!).getByRole('button', { name: 'Edit' }));
+    expect(await screen.findByText('Budget: 23.000 VND')).toBeVisible();
+  });
+
+  it('shows Unavailable rather than Not set when a trip payload omits budget', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => response({ items: [trip] })),
+    );
+    render(<Trips user={user} onExpired={vi.fn()} />);
+    expect(await screen.findByText('Unavailable')).toBeVisible();
+    expect(screen.queryByText('Not set')).toBeNull();
+  });
 
   it('loads the latest version before editing and preserves a stale draft through a failed refresh', async () => {
     const current = { ...trip, title: 'Latest title', version: 1 };

@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import type { User } from '../api';
 import type { PlannerTrip } from './types';
-import { tripCover, tripDates, tripStatus } from './presentation';
+import {
+  formatTripBudget,
+  totalTripBudget,
+  tripCover,
+  tripDates,
+  tripStatus,
+} from './presentation';
 import { JoinTripByCode } from '../collaboration/JoinTripByCode';
 import type { TripMemberRecord } from '../collaboration/api';
 import { useI18n } from '../i18n/useI18n';
@@ -59,6 +65,12 @@ export function MyTrips({
         : role === 'VIEWER'
           ? pick('Viewer', 'Chỉ xem')
           : pick('Member', 'Thành viên');
+  const localizeBudget = (value: string | null | undefined) => {
+    const formatted = formatTripBudget(value);
+    if (formatted === 'Not set') return pick('Not set', 'Chưa đặt');
+    if (formatted === 'Unavailable') return pick('Unavailable', 'Không khả dụng');
+    return formatted;
+  };
   return (
     <main className="planner-page my-trips-page" lang={language}>
       <div className="planner-page-heading">
@@ -119,9 +131,14 @@ export function MyTrips({
           </span>
           <small>
             {pick(
-              `${trips.length} Trips · Budget not set`,
-              `${trips.length} Chuyến đi · Chưa đặt ngân sách`,
-            )}
+              `${trips.length} Trips · Total budget:`,
+              `${trips.length} Chuyến đi · Tổng ngân sách:`,
+            )}{' '}
+            {busy
+              ? pick('Loading…', 'Đang tải…')
+              : error
+                ? pick('Unavailable', 'Không khả dụng')
+                : localizeBudget(totalTripBudget(trips))}
           </small>
         </div>
       </div>
@@ -209,7 +226,7 @@ export function MyTrips({
                     </div>
                     <div>
                       <small>{pick('Group Budget', 'Ngân sách nhóm')}</small>
-                      <strong>{pick('Not set', 'Chưa đặt')}</strong>
+                      <strong>{localizeBudget(trip.budget)}</strong>
                     </div>
                   </div>
                   <div className="planner-trip-buttons">
