@@ -23,17 +23,28 @@ export function ProviderWorkspace({ user, onExpired, onRefreshUser }: Props) {
   );
   const syncedRoleRef = useRef(false);
   const profileSectionRef = useRef<HTMLDivElement>(null);
+  const userRoleRef = useRef(user?.role);
+  const onRefreshUserRef = useRef(onRefreshUser);
 
-  const handleProfileChange = useCallback(
-    (next: ProviderProfileRecord | null) => {
-      setProfile(next);
-      if (next?.status === 'APPROVED' && user?.role === 'TRAVELER' && !syncedRoleRef.current) {
-        syncedRoleRef.current = true;
-        void onRefreshUser?.();
-      }
-    },
-    [user?.role, onRefreshUser],
-  );
+  useEffect(() => {
+    userRoleRef.current = user?.role;
+  }, [user?.role]);
+
+  useEffect(() => {
+    onRefreshUserRef.current = onRefreshUser;
+  }, [onRefreshUser]);
+
+  const handleProfileChange = useCallback((next: ProviderProfileRecord | null) => {
+    setProfile(next);
+    if (
+      next?.status === 'APPROVED' &&
+      userRoleRef.current === 'TRAVELER' &&
+      !syncedRoleRef.current
+    ) {
+      syncedRoleRef.current = true;
+      void onRefreshUserRef.current?.();
+    }
+  }, []);
 
   // When opening directly on the listings tab (e.g. existing PROVIDER), still read profile status
   // once so the guided step header accurately shows verification status.

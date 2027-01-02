@@ -19,7 +19,6 @@ export function Profile({
   onLogout?: () => void;
   signingOut?: boolean;
   onEditName?: () => void;
-  onExpired?: () => void;
 }) {
   const { language, setLanguage, pick } = useI18n();
   const isAdmin = user?.role === 'ADMIN';

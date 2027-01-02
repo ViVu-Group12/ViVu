@@ -440,4 +440,41 @@ describe('ProviderServicesPanel (US023 & US024)', () => {
       ),
     ).toBe(true);
   });
+
+  it('notes that the draft was saved if Save & Resubmit fails during submission', async () => {
+    const confirmedRejected: ProviderServiceListing = {
+      ...baseListing,
+      goongMatchChoice: 'NEW_PLACE',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, options: RequestInit = {}) => {
+        const url = String(input);
+        const method = options.method || 'GET';
+        if (url === '/api/providers/profile') return Response.json(existingProfile);
+        if (url.startsWith('/api/providers/services?')) {
+          return Response.json({ items: [confirmedRejected], page: 1, total: 1 });
+        }
+        if (url === '/api/providers/services/svc-1' && method === 'PATCH') {
+          return Response.json({ ...confirmedRejected, status: 'DRAFT', version: 3 });
+        }
+        if (url === '/api/providers/services/svc-1/submission' && method === 'POST') {
+          return new Response(
+            JSON.stringify({ code: 'VALIDATION_ERROR', message: 'Add at least one menu item.' }),
+            { status: 400 },
+          );
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+
+    render(<ProviderServicesPanel />);
+    expect(await screen.findByText('Hoi An Kitchen')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fix & Resubmit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Resubmit' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Draft saved for "Hoi An Kitchen", but submission failed: Add at least one menu item.',
+    );
+  });
 });

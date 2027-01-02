@@ -114,12 +114,13 @@ it('supports single-click Save & Submit for Review and surfaces role sync when a
   expect(screen.getByText('Application under review')).toBeInTheDocument();
 
   // When an approved profile loads for a TRAVELER session, ProviderWorkspace calls onRefreshUser
+  // and updating user.role does NOT trigger a redundant GET /providers/profile
   const onRefreshUser = vi.fn();
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => Response.json({ ...saved, status: 'APPROVED', version: 3 })),
+  const approvedFetch = vi.fn(async () =>
+    Response.json({ ...saved, status: 'APPROVED', version: 3 }),
   );
-  render(
+  vi.stubGlobal('fetch', approvedFetch);
+  const { rerender } = render(
     <I18nProvider>
       <ProviderWorkspace
         user={{ id: 'u1', email: 't@example.com', displayName: 'Traveler', role: 'TRAVELER' }}
@@ -128,6 +129,15 @@ it('supports single-click Save & Submit for Review and surfaces role sync when a
     </I18nProvider>,
   );
   await waitFor(() => expect(onRefreshUser).toHaveBeenCalledTimes(1));
+  rerender(
+    <I18nProvider>
+      <ProviderWorkspace
+        user={{ id: 'u1', email: 't@example.com', displayName: 'Traveler', role: 'PROVIDER' }}
+        onRefreshUser={onRefreshUser}
+      />
+    </I18nProvider>,
+  );
+  expect(approvedFetch).toHaveBeenCalledTimes(1);
 });
 
 it('shows Provider Portal top-level tab only to PROVIDER users and offers Become a Provider entry for TRAVELER', async () => {

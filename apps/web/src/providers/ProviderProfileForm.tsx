@@ -125,6 +125,16 @@ export function ProviderProfileForm({
   const [notice, setNotice] = useState<Notice | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const businessNameRef = useRef<HTMLInputElement>(null);
+  const onProfileChangeRef = useRef(onProfileChange);
+  const onExpiredRef = useRef(onExpired);
+
+  useEffect(() => {
+    onProfileChangeRef.current = onProfileChange;
+  }, [onProfileChange]);
+
+  useEffect(() => {
+    onExpiredRef.current = onExpired;
+  }, [onExpired]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -134,7 +144,7 @@ export function ProviderProfileForm({
         setProfile(result);
         setFields(fieldsFrom(result));
         setLoaded(true);
-        onProfileChange?.(result);
+        onProfileChangeRef.current?.(result);
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -142,10 +152,10 @@ export function ProviderProfileForm({
           setProfile(null);
           setFields(emptyFields);
           setLoaded(true);
-          onProfileChange?.(null);
+          onProfileChangeRef.current?.(null);
         } else if (error instanceof ApiFailure && error.status === 401) {
           setNotice('expired');
-          onExpired?.();
+          onExpiredRef.current?.();
         } else {
           setNotice('loadError');
         }
@@ -154,7 +164,7 @@ export function ProviderProfileForm({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [loadVersion, onExpired, onProfileChange]);
+  }, [loadVersion]);
 
   const dirty = Object.entries(fieldsFrom(profile)).some(
     ([key, value]) => fields[key as keyof Fields] !== value,

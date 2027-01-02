@@ -301,7 +301,20 @@ export function ProviderServicesPanel({
         } catch (submitErr) {
           resetForm();
           await loadListings();
-          handleFailure(submitErr);
+          if (submitErr instanceof ApiFailure && submitErr.status === 401) {
+            handleUnauthorized();
+            return;
+          }
+          const detail =
+            submitErr instanceof Error
+              ? submitErr.message
+              : tx('Unable to submit listing.', 'Không thể gửi duyệt dịch vụ.');
+          setError(
+            tx(
+              `Draft saved for "${saved.name}", but submission failed: ${detail}`,
+              `Đã lưu bản nháp "${saved.name}", nhưng gửi duyệt thất bại: ${detail}`,
+            ),
+          );
           return;
         }
       } else {
