@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { User } from '../api';
 import type { PlannerTrip } from './types';
 import { tripCover, tripDates, tripStatus } from './presentation';
-import { useFeatureNotice } from './futureFeature';
 import { JoinTripByCode } from '../collaboration/JoinTripByCode';
 import type { TripMemberRecord } from '../collaboration/api';
 import { useI18n } from '../i18n/useI18n';
@@ -40,9 +39,8 @@ export function MyTrips({
   onJoined?: (member: TripMemberRecord) => Promise<void> | void;
   onExpired?: () => void;
 }) {
-  const showFeature = useFeatureNotice();
   const { language, pick } = useI18n();
-  const [tab, setTab] = useState<'upcoming' | 'completed' | 'saved'>('upcoming');
+  const [tab, setTab] = useState<'upcoming' | 'completed'>('upcoming');
   const [joinOpen, setJoinOpen] = useState(false);
   const upcoming = trips.filter((t) => tripStatus(t) !== 'Completed'),
     completed = trips.filter((t) => tripStatus(t) === 'Completed');
@@ -113,9 +111,6 @@ export function MyTrips({
           >
             {pick(`Completed (${completed.length})`, `Đã hoàn thành (${completed.length})`)}
           </button>
-          <button role="tab" aria-selected={tab === 'saved'} onClick={() => showFeature('saved')}>
-            {pick('Saved Places', 'Địa điểm đã lưu')}
-          </button>
         </div>
         <div className="planner-stats">
           <span>
@@ -152,16 +147,6 @@ export function MyTrips({
           {[0, 1, 2].map((i) => (
             <div key={i} className="planner-loading-card" />
           ))}
-        </div>
-      ) : tab === 'saved' ? (
-        <div className="planner-empty">
-          <h2>{pick('Keep your favorite places close', 'Lưu giữ các địa điểm yêu thích')}</h2>
-          <p>
-            {pick(
-              'Saved places will be available with discovery.',
-              'Địa điểm đã lưu sẽ có sẵn cùng tính năng khám phá.',
-            )}
-          </p>
         </div>
       ) : list.length ? (
         <div className="planner-trip-grid">

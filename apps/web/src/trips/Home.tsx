@@ -2,13 +2,11 @@ import ratingStar from '../assets/traveler/ce309.svg';
 import { useState } from 'react';
 import { designPlaces } from './destinations';
 import type { DesignPlace } from './destinations';
-import { useFeatureNotice } from './futureFeature';
 import { useI18n } from '../i18n/useI18n';
 import mascot from '../assets/traveler/c295f.svg';
 import sparkle from '../assets/traveler/47da7.svg';
 import searchIcon from '../assets/traveler/ef630.svg';
 import calendar from '../assets/traveler/4ec7e.svg';
-import heart from '../assets/traveler/9e03e.svg';
 export function TravelerHome({
   onSearch,
   onDetails,
@@ -20,7 +18,6 @@ export function TravelerHome({
 }) {
   const [query, setQuery] = useState(''),
     [date, setDate] = useState('');
-  const showFeature = useFeatureNotice();
   const { language, pick } = useI18n();
   return (
     <main className="traveler-home" lang={language}>
@@ -81,12 +78,6 @@ export function TravelerHome({
           {[designPlaces[2], designPlaces[1], designPlaces[0]].map((place) => (
             <article className="home-feature-card" key={place.id}>
               <img src={place.photo} alt="" />
-              <button
-                aria-label={pick(`Save ${place.subtitle}`, `Lưu ${place.subtitle}`)}
-                onClick={() => showFeature('saved')}
-              >
-                <img src={heart} alt="" />
-              </button>
               <button className="home-feature-title" onClick={() => onDetails(place)}>
                 {place.subtitle}
                 <small>

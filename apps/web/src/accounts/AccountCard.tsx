@@ -224,8 +224,8 @@ export function AccountCard({
                         'Đăng ký tài khoản du khách ViVu để khám phá địa điểm và lập kế hoạch chuyến đi.',
                       )
                     : pick(
-                        'Sign in to access your saved places and group trips.',
-                        'Đăng nhập để truy cập địa điểm đã lưu và chuyến đi nhóm của bạn.',
+                        'Sign in to access your itineraries and group trips.',
+                        'Đăng nhập để truy cập lịch trình và chuyến đi nhóm của bạn.',
                       )}
             </p>
           </header>

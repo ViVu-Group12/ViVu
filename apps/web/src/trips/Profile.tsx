@@ -66,10 +66,6 @@ export function Profile({
               <strong>—</strong>
               <small>{pick('Reviews', 'Đánh giá')}</small>
             </div>
-            <div>
-              <strong>—</strong>
-              <small>{pick('Saved', 'Đã lưu')}</small>
-            </div>
           </div>
           <button className="planner-primary" onClick={onTrips}>
             {pick(`View My Trips (${tripCount})`, `Xem chuyến đi của tôi (${tripCount})`)}

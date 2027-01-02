@@ -1,5 +1,3 @@
-import { useFeatureNotice } from './futureFeature';
-
 export type TripMapSummary = {
   title: string;
   destination: string;
@@ -21,7 +19,6 @@ export function TripMapHeader({
   onItinerary?: () => void;
   disabled?: boolean;
 }) {
-  const showFeature = useFeatureNotice();
   return (
     <header className="trip-map-header">
       <div className="trip-map-heading">
@@ -58,14 +55,6 @@ export function TripMapHeader({
         >
           Itinerary{' '}
           {summary.activityCount !== undefined && <b aria-hidden="true">{summary.activityCount}</b>}
-        </button>
-        <button
-          role="tab"
-          aria-selected={false}
-          onClick={() => showFeature('saved')}
-          disabled={disabled}
-        >
-          Saved
         </button>
       </div>
     </header>
