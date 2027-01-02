@@ -467,9 +467,10 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   ).toBeVisible();
   await page.screenshot({ path: 'test-results/buttons-profile.png', fullPage: true });
   await page.getByRole('button', { name: 'View My Trips (0)' }).click();
-  await page.getByRole('button', { name: 'Manage Group', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Group & expenses');
-  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Your next adventure starts here' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Manage Group', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'ViVu', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Discover the world, your way.' })).toBeVisible();
   await page.screenshot({ path: 'test-results/buttons-home.png', fullPage: true });
@@ -588,7 +589,7 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   await page.screenshot({ path: 'test-results/create-trip-desktop.png', fullPage: true });
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await expect(page.getByRole('status')).toContainText(
-    'Trip created. To invite members, choose Open Map, expand the places panel, then select Itinerary and open Group.',
+    'Trip created. Choose Manage Group on your trip card to invite members and track shared expenses.',
   );
   await expect(page.locator('.planner-trip-card h2')).toHaveText('A few days in Hoi An');
   await page.reload();
@@ -596,13 +597,27 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('A few days in Hoi An');
   await expect(
-    page.getByText(/After saving, choose Open Map in My Trips, expand the places panel/),
+    page.getByText(/Manage members, 6-character invitation codes, permissions/),
   ).toBeVisible();
   await expect(page.getByLabel('Invite email')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /invite/i })).toHaveCount(0);
   await page.getByLabel('Group name', { exact: true }).fill('Hoi An lantern escape');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.locator('.planner-trip-card h2')).toHaveText('Hoi An lantern escape');
+  // Direct shortcut from Edit Travel Group (with unsaved-draft protection)
+  await page.getByLabel('Actions for Hoi An lantern escape').click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByLabel('Group name', { exact: true }).fill('Unsaved rename');
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Manage Group & Expenses', exact: true }).click();
+  await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('Unsaved rename');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Manage Group & Expenses', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Hoi An lantern escape · Group & Expenses' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create Code' })).toBeVisible();
+  await expect(page.locator('.collab-drawer, .expenses-panel')).toHaveCount(0);
   await page.getByRole('button', { name: 'Open Map', exact: true }).click();
   await openExploreSearch(page);
   await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
@@ -610,7 +625,13 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   await expect(
     page.getByRole('heading', { name: 'Hoi An lantern escape', exact: true }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Group', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Expenses', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Group', exact: true })).toHaveCount(0);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Manage Group', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Hoi An lantern escape · Group & Expenses' }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create Code' })).toBeVisible();
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();

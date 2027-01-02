@@ -12,15 +12,12 @@ import type {
   TripDay,
 } from './types';
 import rail from '../assets/itinerary/DashedRail.svg';
-import groupIcon from '../assets/explore/group.svg';
 import './itinerary.css';
 import { VietnamMapSlot as VietnamMap } from '../map/PersistentVietnamMap';
 import { TripAssistant } from '../trips/TripAssistant';
 import { Discovery as NaturalDiscovery } from '../discovery/Discovery';
 import { TripMapHeader } from '../trips/TripMapHeader';
 import type { TripMapSummary } from '../trips/TripMapHeader';
-import { TripExpensesPanel } from '../expenses/TripExpensesPanel';
-import { TripCollaborationPanel } from '../collaboration/TripCollaborationPanel';
 
 type Draft = {
   point?: PlacePoint;
@@ -53,8 +50,6 @@ export function Itinerary({
   initialSummary,
   onSummaryChange,
   hideAssistant = false,
-  assistantOpen = false,
-  onCloseAssistant,
   onSuggestionApplied,
 }: {
   tripId: string;
@@ -69,11 +64,8 @@ export function Itinerary({
   initialSummary?: TripMapSummary;
   onSummaryChange?: (tripId: string, summary: TripMapSummary) => void;
   hideAssistant?: boolean;
-  assistantOpen?: boolean;
-  onCloseAssistant?: () => void;
   onSuggestionApplied?: () => void;
 }) {
-  const [groupOpen, setGroupOpen] = useState(false);
   const [data, setData] = useState<ItineraryData | null>(null),
     [dayId, setDayId] = useState('');
   const [selected, setSelected] = useState<string | null>(null),
@@ -94,18 +86,6 @@ export function Itinerary({
       result: OrderingPreview;
     } | null>(null);
   const [findingPlace, setFindingPlace] = useState(false);
-  const [showExpenses, setShowExpenses] = useState(false);
-  useEffect(() => {
-    setShowExpenses(false);
-    setGroupOpen(false);
-  }, [tripId]);
-  useEffect(() => {
-    if (!assistantOpen) return;
-    if (typeof window !== 'undefined' && window.innerWidth < 1280) {
-      setShowExpenses(false);
-      setGroupOpen(false);
-    }
-  }, [assistantOpen]);
   const titleInput = useRef<HTMLInputElement>(null),
     savingRef = useRef(false),
     activeDayRef = useRef(''),
@@ -200,8 +180,6 @@ export function Itinerary({
       note: '',
       expectedVersion: day.itineraryVersion,
     });
-    setShowExpenses(false);
-    setGroupOpen(false);
     setOrderPreview(null);
     setOrderError('');
     setSelected(null);
@@ -244,8 +222,6 @@ export function Itinerary({
       note: item?.note ?? '',
       expectedVersion: day.itineraryVersion,
     });
-    setShowExpenses(false);
-    setGroupOpen(false);
     setOrderPreview(null);
     setOrderError('');
     setSelected(item?.id ?? null);
@@ -368,8 +344,6 @@ export function Itinerary({
     setNotice('');
   }
   function toggleSelection(id: string) {
-    setShowExpenses(false);
-    setGroupOpen(false);
     setOrderError('');
     setOrderPreview(null);
     setSelectedIds((prev) =>
@@ -379,8 +353,6 @@ export function Itinerary({
   async function requestOrderPreview() {
     if (!day || !canEdit || stale || savingRef.current || suggesting || selectedIds.length < 2)
       return;
-    setShowExpenses(false);
-    setGroupOpen(false);
     const targetDayId = day.id;
     const orderedSelection = day.activities
       .filter((item) => selectedIds.includes(item.id))
@@ -770,8 +742,6 @@ export function Itinerary({
                     className="itinerary-select"
                     onClick={() => {
                       if (draft && draft.id !== item.id) return;
-                      setShowExpenses(false);
-                      setGroupOpen(false);
                       setSelected(item.id);
                     }}
                     aria-pressed={selected === item.id}
@@ -852,38 +822,6 @@ export function Itinerary({
               disabled={!canEdit || !day || loading || saving || suggesting || stale || !!draft}
             >
               + Add Activity
-            </button>
-            <button
-              type="button"
-              className="itinerary-group"
-              aria-pressed={showExpenses}
-              disabled={!data || saving || suggesting || !!draft}
-              onClick={() => {
-                setSelected(null);
-                setGroupOpen(false);
-                setOrderPreview(null);
-                setOrderError('');
-                if (!showExpenses) onCloseAssistant?.();
-                setShowExpenses((prev) => !prev);
-              }}
-            >
-              Expenses
-            </button>
-            <button
-              type="button"
-              className="itinerary-group"
-              aria-expanded={groupOpen}
-              onClick={() => {
-                setShowExpenses(false);
-                setSelected(null);
-                setOrderPreview(null);
-                setOrderError('');
-                if (!groupOpen) onCloseAssistant?.();
-                setGroupOpen((open) => !open);
-              }}
-              disabled={!data || saving || suggesting}
-            >
-              <img src={groupIcon} alt="" /> Group
             </button>
           </footer>
         </>
@@ -1043,31 +981,10 @@ export function Itinerary({
               </div>
             )}
           </aside>
-        ) : showExpenses && data ? (
-          <TripExpensesPanel
-            key={tripId}
-            tripId={tripId}
-            role={data.role}
-            defaultDate={day?.date ?? data.days[0]?.date ?? ''}
-            onExpired={onExpired}
-            onClose={() => setShowExpenses(false)}
-          />
         ) : null}
         <span className="itinerary-backdrop-label">
           Goong map · {data?.destination ?? 'Your journey'}
         </span>
-        {groupOpen && data && (
-          <TripCollaborationPanel
-            tripId={tripId}
-            tripTitle={data.title}
-            currentRole={data.role}
-            onExpired={onExpired}
-            onUpdated={async () => {
-              await load();
-            }}
-            onClose={() => setGroupOpen(false)}
-          />
-        )}
         {!hideAssistant && (
           <TripAssistant
             initiallyOpen={false}

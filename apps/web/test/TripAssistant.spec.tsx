@@ -445,7 +445,7 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     expect(await screen.findByText('Showing 1 search results')).toBeVisible();
   });
 
-  it('ignores form submission while busy, preserves allergen filters across reload, minimizes on Itinerary drawers, and handles 401 session expiry', async () => {
+  it('ignores form submission while busy, preserves allergen filters across reload, minimizes on group navigation, and handles 401 session expiry', async () => {
     let release!: () => void;
     const pending = new Promise<void>((resolve) => {
       release = resolve;
@@ -530,19 +530,18 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     const key = 'vivu.trip-assistant:' + user.id + ':' + trip.id;
     expect(JSON.parse(sessionStorage.getItem(key)!).filters.excludedAllergens).toEqual(['peanut']);
 
-    // Opening Expenses or Group in Itinerary minimizes the open Trip Assistant.
+    // Opening Group & Expenses from Itinerary minimizes the assistant without losing its draft.
     fireEvent.click(screen.getByRole('button', { name: 'Expand places panel' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Itinerary' }));
     await screen.findByRole('heading', { name: 'A day full of possibilities' });
     expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Expenses' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Da Nang escape · 3 Days' }));
+    expect(await screen.findByRole('main', { name: 'Group and expenses' })).toBeVisible();
     expect(screen.queryByRole('complementary', { name: 'Trip Assistant' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Open Trip Assistant' })).toBeInTheDocument();
-
-    // Opening Group also minimizes Trip Assistant.
     fireEvent.click(screen.getByRole('button', { name: 'Open Trip Assistant' }));
-    expect(screen.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Group' }));
+    expect(screen.getByLabelText('Natural-language search')).toHaveValue('Draft while loading');
+    fireEvent.click(screen.getByRole('button', { name: '← Back to Itinerary' }));
+    await screen.findByRole('heading', { name: 'A day full of possibilities' });
     expect(screen.queryByRole('complementary', { name: 'Trip Assistant' })).toBeNull();
 
     // 401 session expiry from discovery search calls onExpired without recording a stale chat error turn.

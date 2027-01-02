@@ -103,20 +103,31 @@ test('US015 & US016 Owner sets/clears budget, records/edits/deletes shared expen
   }
 
   await page.goto(`/#trip/${trip.id}`);
-  await expect(page.getByRole('button', { name: 'Expenses', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Expenses', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Expenses', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Group', exact: true })).toHaveCount(0);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Manage Group', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/#group/${trip.id}$`));
 
-  const panel = page.getByRole('complementary', { name: 'Trip budget and shared expenses' });
+  const groupPanel = page.getByRole('region', { name: 'Trip group and permissions' });
+  const panel = page.getByRole('region', { name: 'Trip budget and shared expenses' });
+  await expect(groupPanel).toBeVisible();
   await expect(panel).toBeVisible();
+  await expect(page.locator('.collab-drawer, .expenses-panel')).toHaveCount(0);
+  const [groupBox, expensesBox] = await Promise.all([
+    groupPanel.boundingBox(),
+    panel.boundingBox(),
+  ]);
+  expect(groupBox && expensesBox && groupBox.x + groupBox.width <= expensesBox.x).toBe(true);
   await expect(panel.getByText('Not set', { exact: true })).toBeVisible();
 
-  // Set trip budget to 50000 VND and confirm it survives a full page reload (itinerary BigInt serialization)
+  // Set trip budget to 50000 VND and confirm it survives a full page reload (Group & Expenses page)
   await panel.getByLabel('Trip budget (VND)').fill('50000');
   await panel.getByRole('button', { name: 'Save budget', exact: true }).click();
   await expect(panel.getByText('Trip budget updated.')).toBeVisible();
   await expect(panel.getByText('50.000 VND').first()).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: 'Expenses', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/#group/${trip.id}$`));
   await expect(panel.getByLabel('Trip budget (VND)')).toHaveValue('50000');
 
   // Record a 100001 VND expense split equally across both members (50001 + 50000)
@@ -144,12 +155,6 @@ test('US015 & US016 Owner sets/clears budget, records/edits/deletes shared expen
   await expect(panel.getByText('Not set', { exact: true })).toBeVisible();
   await expect(panel.getByText('No limit set', { exact: true })).toBeVisible();
   await expect(panel.getByText(/Over budget/)).toHaveCount(0);
-
-  // Coordinate drawers: opening Group closes Expenses cleanly without overlapping
-  await page.getByRole('button', { name: 'Group', exact: true }).click();
-  await expect(panel).toHaveCount(0);
-  await page.getByRole('button', { name: 'Expenses', exact: true }).click();
-  await expect(panel).toBeVisible();
 
   // Delete expense and verify history & spent total clear
   page.once('dialog', (dialog) => dialog.accept());
@@ -198,11 +203,17 @@ test('US015-AC04..07 Viewer records payments and Editor and Owner confirm target
   }
 
   await page.goto(`/#trip/${tripId}`);
-  await page.getByRole('button', { name: 'Expenses', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Group', exact: true })).toHaveCount(0);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Manage Group', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/#group/${tripId}$`));
 
-  const panel = page.getByRole('complementary', { name: 'Trip budget and shared expenses' });
+  const panel = page.getByRole('region', { name: 'Trip budget and shared expenses' });
   await expect(panel).toBeVisible();
-  await expect(panel.getByText('Only the Trip Owner can manage the budget.')).toBeVisible();
+  await expect(
+    page.getByRole('note').getByText(/Only the Trip Owner can manage the budget, invitations/),
+  ).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('record, edit and delete expenses you paid');
   await expect(panel.getByText('200.000 VND')).toBeVisible();
   await expect(panel.getByText('Shared seafood', { exact: true })).toBeVisible();
   await expect(panel.getByText('Still to contribute: 50.000 VND')).toBeVisible();
@@ -258,7 +269,8 @@ test('US015-AC04..07 Viewer records payments and Editor and Owner confirm target
     await roles.end();
   }
   await page.reload();
-  await page.getByRole('button', { name: 'Expenses', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/#group/${tripId}$`));
+  await expect(page.getByRole('note')).toContainText('edit the itinerary and delete other members');
   const deleteOther = panel.getByRole('button', { name: 'Delete Shared seafood' });
   await expect(deleteOther).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Edit Shared seafood' })).toHaveCount(0);
@@ -276,9 +288,10 @@ test('US015-AC04..07 Viewer records payments and Editor and Owner confirm target
   await expect(panel.getByText('Viewer lunch', { exact: true })).toBeVisible();
   expect(deleted).toEqual([`/api/v1/trips/${tripId}/expenses/${expenseId}`]);
 
-  await ownerPage.goto(`/#trip/${tripId}`);
-  await ownerPage.getByRole('button', { name: 'Expenses', exact: true }).click();
-  const ownerPanel = ownerPage.getByRole('complementary', {
+  await ownerPage.goto('/');
+  await ownerPage.getByRole('button', { name: 'Manage Group', exact: true }).click();
+  await expect(ownerPage).toHaveURL(new RegExp(`/#group/${tripId}$`));
+  const ownerPanel = ownerPage.getByRole('region', {
     name: 'Trip budget and shared expenses',
   });
   const deleteLunch = ownerPanel.getByRole('button', { name: 'Delete Viewer lunch' });
