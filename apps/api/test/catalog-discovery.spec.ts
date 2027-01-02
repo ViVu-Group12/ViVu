@@ -1,3 +1,4 @@
+import { indexRestaurants } from '../src/discovery/curated-restaurants.js';
 import { readFileSync } from 'node:fs';
 import 'reflect-metadata';
 import { beforeAll, afterAll, beforeEach, describe, it, expect, jest } from '@jest/globals';
@@ -34,6 +35,29 @@ const requireCjs = createRequire(import.meta.url);
 const { createImporter } = requireCjs('../scripts/discovery-source.cjs');
 const { normalizePlace, importRecords } = createImporter(discoveryValidation);
 const catalogPlaces = requireCjs('../scripts/catalog-places.json');
+
+it('US009 attaches curated menus by UUID and only resolves confirmed venue identities', () => {
+  const venue = {
+    id: 'venue',
+    providerId: 'curated:venue',
+    goongId: 'goong-id',
+    menu: [{ name: 'Dish' }],
+    photoUrls: [],
+  };
+  const index = indexRestaurants([
+    { ...venue, locationMatch: 'VENUE' },
+    { ...venue, id: 'address', locationMatch: 'ADDRESS' },
+    { ...venue, id: 'missing', locationMatch: 'UNRESOLVED' },
+  ]);
+  expect(index.identities).toEqual([
+    { id: venue.id, providerId: venue.providerId, goongId: venue.goongId },
+  ]);
+  const row = { id: 'address', provider_id: venue.providerId, kind: 'RESTAURANT' };
+  expect(index.find(row)?.menu).toEqual(venue.menu);
+  expect(index.find({ ...row, id: 'missing' })).toBeUndefined();
+  expect(index.find({ ...row, provider_id: 'curated:other' })).toBeUndefined();
+  expect(index.find({ ...row, provider_override: true })).toBeUndefined();
+});
 
 it('US009-AC18 ships 20 distinct catalog JPEGs without inline or temporary images', () => {
   const venues: { id: string; providerId: string; photoUrls: string[] }[] = requireCjs(
@@ -297,6 +321,27 @@ databaseDescribe('Source-backed discovery HTTP (PostgreSQL)', () => {
 
   const get = (path: string, cookie: string | null = sessionCookie) =>
     fetch(`${base}/api/v1/discovery${path}`, cookie ? { headers: { Cookie: cookie } } : undefined);
+
+  it('US009 resolves beyond the first page without guessing curated slugs or exposing withdrawn records', async () => {
+    const service = app.get(CatalogDiscoveryService);
+    const { rows } = await fixture.pool.query(
+      "update discovery_records set provider_id='goong:last',categories=array['Đặc biệt'] where provider_id='openstreetmap:4' returning id",
+    );
+    const page = await service.list({ q: '  dac   BIET ' });
+    expect(page.items.map((item) => item.id)).toEqual([rows[0].id]);
+    expect((await service.list({ pageSize: '1' })).items[0].id).not.toBe(rows[0].id);
+    expect((await service.resolveGoong(['last'])).get('last')).toMatchObject({ id: rows[0].id });
+    await fixture.pool.query(
+      "update discovery_records set provider_id='curated:last' where id=$1",
+      [rows[0].id],
+    );
+    expect((await service.resolveGoong(['last', 'unavailable-place'])).size).toBe(0);
+    await fixture.pool.query(
+      "update discovery_records set provider_id='goong:last', eligible=false where id=$1",
+      [rows[0].id],
+    );
+    expect((await service.resolveGoong(['last'])).size).toBe(0);
+  });
 
   it('rejects missing, invalid, expired and revoked sessions on all catalog endpoints', async () => {
     const validId = normalizePlace(feature('0'), 'Hà Nội', '2026-11-26T00:00:00Z').id;

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { CatalogDiscoveryService } from '../src/discovery/catalog-discovery.service.js';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, jest } from '@jest/globals';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
@@ -25,6 +26,16 @@ beforeAll(async () => {
     controllers: [MapsController],
     providers: [
       MapsService,
+      {
+        provide: CatalogDiscoveryService,
+        useValue: {
+          resolveGoong: async (ids: string[]) =>
+            new Map([
+              [ids[0], { id: 'catalog-id' }],
+              [ids[1], null],
+            ]),
+        },
+      },
       SessionGuard,
       MapsRequestGuard,
       {
@@ -68,6 +79,27 @@ beforeEach(() => {
   blockedBucket = undefined;
 });
 
+it('US009 resolves Explore suggestions and withholds identity conflicts', async () => {
+  process.env.GOONG_API_KEY = 'http-test-secret';
+  jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        status: 'OK',
+        predictions: ['matched', 'conflict', 'other'].map((place_id) => ({
+          place_id,
+          description: 'Same name',
+        })),
+      }),
+    ),
+  );
+  const response = await localFetch(
+    origin + '/api/v1/maps/places?q=cafe&lat=21&lng=105&explore=true',
+    { headers: sessionHeaders },
+  );
+  const { items } = await response.json();
+  expect(items).toMatchObject([{ id: 'matched', catalog: { id: 'catalog-id' } }, { id: 'other' }]);
+  expect(items[1]).not.toHaveProperty('catalog');
+});
 it('requires a session before making any paid Goong request', async () => {
   const upstream = jest.spyOn(globalThis, 'fetch');
   for (const path of ['/api/v1/maps/places?q=cafe&lat=21&lng=105', '/api/v1/maps/places/id']) {

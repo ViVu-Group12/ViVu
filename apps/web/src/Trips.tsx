@@ -482,7 +482,11 @@ function TripsContent({
   const assistantScope = selectedTrip ?? (activeTripId || 'explore');
   const assistantStorageKey = assistantChatKey(user?.id, assistantScope);
   const filterScopeKey = assistantStorageKey ?? `anon:${assistantScope}`;
-  const discovery = useDiscoverySession(filterScopeKey);
+  const destination = activeSummary?.destination ?? activeTrip?.destination;
+  const discovery = useDiscoverySession(
+    filterScopeKey,
+    destination === 'Vietnam' ? '' : destination,
+  );
   const onSuggestionApplied = useCallback(() => {
     if (window.innerWidth < 1280) setAssistantOpen(false);
   }, []);
@@ -599,6 +603,7 @@ function TripsContent({
         />
       ) : page === 'explore' ? (
         <Explore
+          key={activeTrip?.id ?? 'explore'}
           hideAssistant
           onExpired={onExpired}
           onDetails={details}

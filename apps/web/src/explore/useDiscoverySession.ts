@@ -16,6 +16,7 @@ type Session = {
   key: string;
   current: Search;
   linked?: boolean;
+  edited?: boolean;
   openList: number;
 };
 
@@ -29,9 +30,13 @@ export function useDiscoverySession(key: string, initialQuery = '') {
   const bump = useCallback(() => ++revision.current, []);
   useEffect(() => {
     bump();
-    setSession((old) => (old.key === key ? old : initial(key)));
-  }, [key, bump]);
-  const { current, linked, openList } = session.key === key ? session : initial(key);
+    setSession((old) =>
+      old.key === key && (old.edited || old.linked || old.current.filters.q || !initialQuery)
+        ? old
+        : initial(key, initialQuery),
+    );
+  }, [key, bump, initialQuery]);
+  const { current, linked, openList } = session.key === key ? session : initial(key, initialQuery);
   const { filters, result, error } = current;
   const activeSource: 'ai' | 'catalog' = result || error ? 'ai' : 'catalog';
 
@@ -47,7 +52,7 @@ export function useDiscoverySession(key: string, initialQuery = '') {
 
   function edit(filters: SharedDiscoveryFilters) {
     if (linked) bump();
-    setSession((old) => ({ ...old, current: { filters } }));
+    setSession((old) => ({ ...old, edited: true, current: { filters } }));
   }
 
   function followUp(
@@ -79,7 +84,7 @@ export function useDiscoverySession(key: string, initialQuery = '') {
     openList,
     startSearch(q: string) {
       bump();
-      setSession(initial(key, q));
+      setSession({ ...initial(key, q), edited: true });
     },
     assistant: {
       sharedFilters: linked ? toNaturalFilters(filters) : undefined,

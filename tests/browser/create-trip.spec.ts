@@ -221,6 +221,21 @@ async function goongFixture(page: import('@playwright/test').Page) {
 }
 
 test('Figma A2 and A3 show live cards and a persisted three-stop timeline', async ({ page }) => {
+  // Use a real catalog UUID even when this test runs alone on an empty browser database.
+  const requireCjs = createRequire(resolve(process.cwd(), 'package.json'));
+  const { importRecords } = requireCjs('./apps/api/scripts/discovery-source.cjs');
+  const records = requireCjs('./apps/api/scripts/catalog-places.json');
+  const pool = new Pool({ connectionString: process.env.BROWSER_DATABASE_URL });
+  try {
+    await importRecords(
+      pool,
+      records.filter((row: { name: string }) => row.name === 'Phố cổ Hội An'),
+    );
+  } finally {
+    await pool.end();
+  }
+  const catalog = page.getByRole('region', { name: 'ViVu catalog' });
+  const goong = page.getByRole('region', { name: 'Goong suggestions' });
   let tileStyles = 0;
   page.on('request', (request) => {
     if (request.url().includes('tiles.goong.io/assets/goong_map_web.json')) tileStyles++;
@@ -232,7 +247,8 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   await page.getByRole('button', { name: 'Open Map', exact: true }).click();
   await openExploreSearch(page);
   await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
-  await expect(page.locator('.vietnam-poi-results li:not(.goong-demo-place)')).toHaveCount(1);
+  await expect(goong.getByRole('listitem')).toHaveCount(1);
+  await expect(catalog.getByRole('button', { name: 'Details for Phố cổ Hội An' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open Trip Assistant' })).toBeVisible();
   await page.screenshot({ path: 'test-results/figma-a2-live-desktop.png', fullPage: true });
   const originalCanvas = await page.locator('.maplibregl-canvas').elementHandle();
@@ -276,7 +292,8 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   await expect(page.getByRole('searchbox', { name: 'Search Vietnam places' })).toHaveValue(
     'Hoi An, Vietnam',
   );
-  await expect(page.locator('.vietnam-poi-results li:not(.goong-demo-place)')).toHaveCount(1);
+  await expect(goong.getByRole('listitem')).toHaveCount(1);
+  await expect(catalog.getByRole('button', { name: 'Details for Phố cổ Hội An' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Itinerary', exact: true }).locator('b')).toHaveText(
     '3',
   );

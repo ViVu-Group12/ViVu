@@ -96,6 +96,59 @@ Source build SHA-256: `8089b91ef2015ca5cf6ff029585815e7913f8bd53041473cbc1da8fae
 
 Updated status note: [PR #71](https://github.com/VuxLaan156/ViVu/pull/71) is now merged in `main`. Baseline US009-AC01–AC03 and shared US019/Explore controls pass locally with mocked providers/tiles; Provider publication/moderation/Goong match confirmation (`US009-AC04–AC08`), live OpenAI/Google Places calls, real device `tel:` handler invocation, and large-catalog SQL pagination remain pending/unverified.
 
+## Unified Explore search, issue #118
+
+Local verification on 2 January 2027 used Windows, Node.js 22.22.3 and PostgreSQL 18.6.
+Branch `feat/118-unified-explore-search` started at `61d32cd`. API changes landed in
+`88a743b` and the last application change was `20e1cc9`. The browser tests are
+included in the build fingerprint from `python tools/identify_build.py`.
+
+Source build SHA-256: `085e1c1bee9ce1cfa4f0061e6f77c41204946ed021ea84f1a8e081519cc193aa`
+
+- `npm run verify` (Exit0) covered documentation, lint, type checking, 386 API tests and 182 web tests.
+- `npm run test:e2e` (Exit0) passed 44 tests on a fresh browser database. The two existing pending cases in `discovery-requirements.spec.ts` were skipped. Reusing the database can cause US015-AC04 to collide with its own fixed member IDs.
+- The web build passed with a warning about chunks larger than 500 kB.
+
+| Scenario | Local outcome | Evidence |
+| --- | --- | --- |
+| US009-AC09 | Pass | Web explore-catalog and explore-map-catalog tests retain the active search on global language changes without repeating requests. |
+| US009-AC10 | Pass | API catalog-discovery and admin-approval tests exercise Vietnamese folding, public fields, pagination and menu visibility in PostgreSQL. |
+| US009-AC11 | Pass | Web Explore tests keep the catalog usable without Goong and preserve catalog pagination when suggestions arrive. |
+| US009-AC12 | Pass | API catalog-discovery and maps-http tests check later pages, withdrawn identities and conflicts. Web tests deduplicate by catalog UUID. |
+| US009-AC13 | Pass | Web Explore tests apply active constraints to known matches and distinguish unchecked suggestions. API tests withhold ineligible mappings. |
+| US009-AC14 | Pass | Web Explore tests cover late responses, failed resolution, independent source failures and retries. |
+| US009-AC15 | Pass | Web unified-detail tests check catalog review UUIDs, contacts, menu prices, photo fallback and incomplete safety information. |
+| US009-AC16 | Pass | Web unified-detail tests check the same layout with unknown facts and no review request for Goong-only places. |
+| US009-AC17 | Pass | Browser discovery-catalog exercises both sources through map selection and an unsaved draft. Browser create-trip checks both groups across tab changes. |
+
+The browser tests use imported catalog records and mocked Goong responses. Identity
+tests use controlled fixtures. No live Goong call or review of new #119 photos and
+place IDs was performed. Only confirmed identities qualify, including eligible
+`LINK_GOONG` records. The curated lookup remains empty until mappings are reviewed.
+Destinations integration under #100 remains unverified. US009-AC04 through AC08
+and full shared US019 transitions retain their earlier status.
+
+### Issue #118 with the local issue #119 dataset
+
+On 2 January 2027 the compiled API was tested in a separate runtime directory
+with the restaurant manifest from `5c30136` and the PostgreSQL database seeded
+twice by issue #119. The branches were kept separate. This check supersedes
+the earlier empty curated lookup for this dataset only.
+
+Source build SHA-256: `1bb8f12d35d864b7d514d7639f2ca878b1dfd6013c724909e06080c4b9cacf2d`
+
+All 17 eligible Hanoi records matched the source UUID, coordinates, name and
+photo path. An unaccented search for the first dish of each restaurant returned
+that restaurant. Detail exposed 363 menu entries in total. The six confirmed
+Goong IDs resolved to the corresponding catalog UUIDs. The three unlocated
+records returned neither a search result nor a detail. This used previously
+checked Goong IDs and made no further provider requests.
+
+The standalone #118 branch runs without the optional #119 manifest and images.
+Deploy the catalog data and assets together for these results. The Destinations
+flow in #100 remains unverified pending integration of PR #130. Photo usage
+permission remains a separate publication check.
+
 ## Self-collected restaurant photos (issue #119)
 
 Local check on 2 January 2027 on Windows with Node 22.22.3, PostgreSQL 18 and Chromium.
@@ -130,3 +183,17 @@ The compiled list and detail services returned the expected 17 Hanoi UUIDs,
 names, coordinates and photo paths. All three excluded UUIDs returned no detail.
 The three discovery-catalog browser tests passed again using the first venue's
 actual location. The final `npm run verify` (Exit0) passed 405 API tests and 203 web tests. This supersedes the test-only coordinates in the prior check.
+
+### Integrated check of issues #118 and #119
+
+On 2 January 2027 the issue #118 branch was merged with `main` after PR #131 and tested on
+Windows with Node.js 22.22.3, PostgreSQL 18 and Chromium.
+
+Source build SHA-256: `3e1bd56210a55dd528b8dcdaf45715e05aedb424501b8796b07be91766ca38e8`
+
+- API: all 409 tests passed in two halves (`--shard=1/2` and `--shard=2/2`) with a database and no skipped tests. They include the 20 JPEG checks and the repeated seed of 17 restaurants for US009-AC18.
+- Web: all 249 tests passed. The US009-AC18 fallback assertion now targets the shared Detail placeholder from US009-AC15.
+- Browser: 49 tests passed with mocked Goong responses. The two pending cases in `discovery-requirements.spec.ts` were skipped.
+- Documentation validation, lint, type checks and formatting passed.
+
+Live Goong suggestions, the Destinations flow in #100 and photo usage permission remain pending.

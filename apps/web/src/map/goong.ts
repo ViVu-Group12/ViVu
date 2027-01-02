@@ -1,4 +1,11 @@
-export type PlaceSuggestion = { id: string; name: string; address: string; category: string };
+import { isCatalogPlace, type CatalogPlace } from '../explore/catalogPlace';
+export type PlaceSuggestion = {
+  catalog?: CatalogPlace;
+  id: string;
+  name: string;
+  address: string;
+  category: string;
+};
 export type SelectedPlace = PlaceSuggestion & { lat: number; lng: number; source: 'Goong' };
 export const categories = [
   ['attractions', 'Destination', 'DESTINATION'],
@@ -18,7 +25,8 @@ function suggestion(value: unknown): value is PlaceSuggestion {
     typeof row.name === 'string' &&
     row.name.length > 0 &&
     typeof row.address === 'string' &&
-    typeof row.category === 'string'
+    typeof row.category === 'string' &&
+    (row.catalog === undefined || isCatalogPlace(row.catalog))
   );
 }
 async function request(path: string, signal: AbortSignal) {
@@ -42,6 +50,7 @@ export async function searchPlaces(
   category: PlaceCategory,
   center: { lat: number; lng: number },
   signal: AbortSignal,
+  explore = false,
 ): Promise<PlaceSuggestion[]> {
   const params = new URLSearchParams({
     q: query.trim(),
@@ -49,6 +58,7 @@ export async function searchPlaces(
     lat: String(center.lat),
     lng: String(center.lng),
   });
+  if (explore) params.set('explore', 'true');
   const data = await request(`?${params}`, signal);
   if (!Array.isArray(data?.items))
     throw new Error('Place search is unavailable. Please try again.');

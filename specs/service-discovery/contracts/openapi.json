@@ -24,7 +24,7 @@
               "type": "string",
               "maxLength": 200
             },
-            "description": "Accent-insensitive literal search over name, address and region."
+            "description": "Case, whitespace and Vietnamese accent insensitive search over effective public name, address, region, categories, localized kind and current approved menu names. Pagination excludes Goong supplements."
           },
           {
             "name": "kind",
@@ -340,7 +340,12 @@
                 },
                 "priceVnd": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "nullable": true
+                },
+                "priceReference": {
+                  "type": "string",
+                  "description": "Original indicative price text for curated menus when there is no exact numeric price."
                 }
               }
             },

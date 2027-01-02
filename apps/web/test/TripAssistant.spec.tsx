@@ -526,7 +526,7 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     fireEvent.click(await screen.findByRole('button', { name: 'Open Trip Assistant' }));
     const reloadedChat = within(screen.getByRole('complementary', { name: 'Trip Assistant' }));
     expect(reloadedChat.queryByText('Editable filters')).toBeNull();
-    expect(reloadedChat.getByText(/Excluded allergens: peanut/)).toBeVisible();
+    expect(reloadedChat.getByText(/Excluded allergens: Peanut allergy/)).toBeVisible();
     const key = 'vivu.trip-assistant:' + user.id + ':' + trip.id;
     expect(JSON.parse(sessionStorage.getItem(key)!).filters.excludedAllergens).toEqual(['peanut']);
 

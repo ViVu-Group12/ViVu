@@ -1035,7 +1035,7 @@
       "get": {
         "summary": "Search live Goong places for an explicit itinerary draft",
         "operationId": "us005_search_goong_places",
-        "description": "Requires a valid session. Shared fixed-minute budgets: 20 searches/account and 60 searches/IP. Account and trusted socket IP are server-derived. At most five predictions are returned; selection and lookup never mutate a trip. Category UI is disabled in this branch and does not implement US009 catalog/manual filters. Unknown query parameters are rejected.",
+        "description": "Requires a valid session. Shared fixed-minute budgets: 20 searches/account and 60 searches/IP. Account and trusted socket IP are server-derived. At most five predictions are returned; selection and lookup never mutate a trip. With explore=true the server resolves eligible confirmed identities across all catalog pages. Omit conflicting suggestions. Unmatched and withdrawn mappings are indistinguishable. Consumers apply active US009 filters to resolved records and label unchecked suggestions separately. Resolution failure fails this request independently of manual discovery. Unknown query parameters are rejected.",
         "security": [
           {
             "sessionCookie": []
@@ -1045,6 +1045,11 @@
           }
         ],
         "parameters": [
+          {
+            "name": "explore",
+            "in": "query",
+            "schema": { "type": "boolean", "default": false }
+          },
           {
             "name": "q",
             "in": "query",
@@ -1987,6 +1992,19 @@
           "category"
         ],
         "properties": {
+          "catalog": {
+            "description": "Effective public DiscoveryRecord (service-discovery contract), only for an eligible confirmed Goong match in Explore. Use its UUID for map, details and reviews.",
+            "type": "object",
+            "required": ["id", "name", "kind", "region", "lat", "lng"],
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string" },
+              "kind": { "type": "string" },
+              "region": { "type": "string" },
+              "lat": { "type": "number" },
+              "lng": { "type": "number" }
+            }
+          },
           "id": {
             "type": "string",
             "minLength": 1,
