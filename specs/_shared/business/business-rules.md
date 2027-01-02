@@ -9,9 +9,9 @@ rules are explicitly distinguished from active behavior.
 - BR02–BR04: authenticated resource access, normalized unique email and controlled role assignment;
   public registration assigns Traveler server-side and accepts no Admin/Provider role request.
 - BR05–BR08: one active Owner per Trip, valid dates/times, overlap confirmation and no silent data loss.
-- BR19–BR20: Owner invites; Editor edits itinerary; Viewer cannot write; email-bound single-use invites.
-- BR21–BR24: budgets and equal integer-VND shares; Owner financial writes; deterministic remainder;
-  stored shares sum to expense and member balances sum to zero including historic participants.
+- BR19–BR20: Owner invites; Editor edits itinerary; Viewer cannot edit the itinerary or manage members; email-bound single-use invites.
+- BR21–BR24: Only the Trip Owner manages the budget. Active Owners, Editors and Viewers can view expenses and balances, record their own payments, select participants and edit or delete their own expenses. Only Owners and Editors can delete another payer's expense, with UI confirmation. Nobody can edit another payer's expense. See [US015](../../budget-expense-management/us-015-record-shared-expenses/spec.md).
+  Split integer VND equally with deterministic remainder allocation. Stored shares sum to the expense and balances sum to zero including historical participants.
 - BR30 revised: retention remains an explicit decision; Trip deletion is Owner-confirmed and scoped.
 - BR31–BR32: user chooses Activities; exact-selection read-only order preview; explicit current-version
   application only; failure/rejection leaves manual planning intact.

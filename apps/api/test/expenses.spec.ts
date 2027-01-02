@@ -111,7 +111,6 @@ databaseDescribe('US015 and US016 real SessionGuard 401 enforcement', () => {
     const expensePayload = {
       amount: '5000',
       description: 'Tea',
-      payerMemberId: memberId,
       participantMemberIds: [memberId],
       incurredOn: '2026-12-01',
     };
@@ -323,7 +322,6 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
     const createdRes = await call('/expenses', 'POST', {
       amount: '100000',
       description: '  Cao lau dinner  ',
-      payerMemberId: mEditor,
       participantMemberIds: [mViewer, mOwner, mEditor],
       incurredOn: '2026-12-01',
     });
@@ -331,7 +329,7 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
     const created = await createdRes.json();
     expect(created).toMatchObject({
       tripId: trip,
-      payerMemberId: mEditor,
+      payerMemberId: mOwner,
       amount: '100000',
       description: 'Cao lau dinner',
       incurredOn: '2026-12-01',
@@ -407,70 +405,60 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
       {
         amount: '1000',
         description: 'Cross-trip participant',
-        payerMemberId: mOwner,
         participantMemberIds: [mOwner, mOther],
         incurredOn: '2026-12-01',
       },
       {
         amount: '1000',
         description: 'Empty participants',
-        payerMemberId: mOwner,
         participantMemberIds: [],
         incurredOn: '2026-12-01',
       },
       {
         amount: '1000',
         description: 'Duplicate participants',
-        payerMemberId: mOwner,
         participantMemberIds: [mOwner, mOwner],
         incurredOn: '2026-12-01',
       },
       {
         amount: '1000',
         description: 'Too many participants',
-        payerMemberId: mOwner,
         participantMemberIds: tooManyParticipants,
         incurredOn: '2026-12-01',
       },
       {
         amount: '0',
         description: 'Zero VND',
-        payerMemberId: mOwner,
         participantMemberIds: [mOwner],
         incurredOn: '2026-12-01',
       },
       {
         amount: '100.5',
         description: 'Decimal VND',
-        payerMemberId: mOwner,
         participantMemberIds: [mOwner],
         incurredOn: '2026-12-01',
       },
       {
         amount: '9223372036854775808',
         description: 'Over BIGINT max',
-        payerMemberId: mOwner,
         participantMemberIds: [mOwner],
         incurredOn: '2026-12-01',
       },
       {
         amount: '1000',
         description: 'Bad date',
-        payerMemberId: mOwner,
         participantMemberIds: [mOwner],
         incurredOn: '2026-02-30',
       },
       {
         amount: '1000',
         description: '   ',
-        payerMemberId: mOwner,
         participantMemberIds: [mOwner],
         incurredOn: '2026-12-01',
       },
       {
         amount: '1000',
         description: 'a'.repeat(501),
-        payerMemberId: mOwner,
         participantMemberIds: [mOwner],
         incurredOn: '2026-12-01',
       },
@@ -496,7 +484,6 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
         await call('/expenses/not-a-uuid', 'PATCH', {
           amount: '1000',
           description: 'Malformed id',
-          payerMemberId: mOwner,
           participantMemberIds: [mOwner],
           incurredOn: '2026-12-01',
         })
@@ -518,7 +505,6 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
     const valid = {
       amount: '1000',
       description: 'x'.repeat(500),
-      payerMemberId: mOwner,
       participantMemberIds: [mOwner],
       incurredOn: '2026-12-01',
     };
@@ -567,11 +553,10 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
     });
   });
 
-  it('US015-AC04: denies Editor and Viewer financial writes (403 OWNER_ONLY_FINANCIAL_WRITE) with zero mutation, denies outsiders (404), and enforces CSRF', async () => {
+  it('US015-AC04: protects budgets and other members’ edits, denies outsiders (404), and enforces CSRF', async () => {
     const valid = {
       amount: '50000',
       description: 'Hotel',
-      payerMemberId: mOwner,
       participantMemberIds: [mOwner, mEditor],
       incurredOn: '2026-12-01',
     };
@@ -583,20 +568,10 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
       expect(patchBudget.status).toBe(403);
       expect(await patchBudget.json()).toMatchObject({ code: 'OWNER_ONLY_FINANCIAL_WRITE' });
 
-      const postExp = await call('/expenses', 'POST', valid);
-      expect(postExp.status).toBe(403);
-      expect(await postExp.json()).toMatchObject({ code: 'OWNER_ONLY_FINANCIAL_WRITE' });
-
-      const patchExp = await call(`/expenses/${seed.id}`, 'PATCH', {
-        ...valid,
-        description: 'Tampered',
-      });
-      expect(patchExp.status).toBe(403);
-      expect(await patchExp.json()).toMatchObject({ code: 'OWNER_ONLY_FINANCIAL_WRITE' });
-
-      const delExp = await call(`/expenses/${seed.id}`, 'DELETE');
-      expect(delExp.status).toBe(403);
-      expect(await delExp.json()).toMatchObject({ code: 'OWNER_ONLY_FINANCIAL_WRITE' });
+      expect((await call(`/expenses/${seed.id}`, 'PATCH', valid)).status).toBe(403);
+      if (nonOwner === viewer) {
+        expect((await call(`/expenses/${seed.id}`, 'DELETE')).status).toBe(403);
+      }
 
       // Read access remains allowed for active Editor & Viewer
       expect((await call('/budget')).status).toBe(200);
@@ -643,6 +618,76 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
     ).toBe(403);
   });
 
+  it('US015-AC05..08: binds every payment to its payer and rechecks delete rights', async () => {
+    async function storedState() {
+      const expenses = await fixture.pool.query(
+        'select * from expenses where trip_id = $1 order by id',
+        [trip],
+      );
+      const shares = await fixture.pool.query(
+        'select * from expense_shares where trip_id = $1 order by expense_id, member_id',
+        [trip],
+      );
+      const budget = await call('/budget');
+      expect(budget.status).toBe(200);
+      return {
+        expenses: expenses.rows,
+        shares: shares.rows,
+        totalSpent: (await budget.json()).totalSpent,
+      };
+    }
+
+    const input = {
+      amount: '900',
+      description: 'Taxi',
+      participantMemberIds: [mOwner, mViewer],
+      incurredOn: '2026-12-01',
+    };
+    for (const [user, memberId] of [
+      [owner, mOwner],
+      [editor, mEditor],
+      [viewer, mViewer],
+    ]) {
+      principal = user;
+      expect((await (await call('/participants')).json()).currentMemberId).toBe(memberId);
+      expect((await call('/expenses', 'POST', { ...input, payerMemberId: mEditor })).status).toBe(
+        400,
+      );
+      const result = await call('/expenses', 'POST', input);
+      expect(result.status).toBe(201);
+      const expense = await result.json();
+      expect(expense.payerMemberId).toBe(memberId);
+      const path = `/expenses/${expense.id}`;
+      const created = await storedState();
+      expect(
+        (await call(path, 'PATCH', { ...input, amount: '1500', payerMemberId: mViewer })).status,
+      ).toBe(400);
+      expect(await storedState()).toEqual(created);
+      expect((await call(path, 'PATCH', { ...input, amount: '1200' })).status).toBe(200);
+      const edited = await storedState();
+      for (const other of [owner, editor, viewer].filter((id) => id !== user)) {
+        principal = other;
+        expect((await call(path, 'PATCH', input)).status).toBe(403);
+        expect(await storedState()).toEqual(edited);
+      }
+      principal = user;
+      expect((await call(path, 'DELETE')).status).toBe(204);
+    }
+    principal = viewer;
+    const first = await (await call('/expenses', 'POST', input)).json();
+    const second = await (await call('/expenses', 'POST', input)).json();
+    principal = owner;
+    expect((await call(`/expenses/${first.id}`, 'DELETE')).status).toBe(204);
+    principal = editor;
+    await fixture.pool.query("update trip_members set role='VIEWER' where id=$1", [mEditor]);
+    const beforeDelete = await storedState();
+    expect((await call(`/expenses/${second.id}`, 'DELETE')).status).toBe(403);
+    expect(await storedState()).toEqual(beforeDelete);
+    await fixture.pool.query("update trip_members set role='EDITOR' where id=$1", [mEditor]);
+    expect((await call(`/expenses/${second.id}`, 'DELETE')).status).toBe(204);
+    expect((await (await call('/budget')).json()).totalSpent).toBe('0');
+  });
+
   it('US016-AC01..AC05: computes exact BigInt balances with server groupNet across pages, preserves deactivated historical members on edit, and updates/deletes atomically', async () => {
     // Also add a departed member who never participated in any expense
     const departedUser = randomUUID();
@@ -661,26 +706,25 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
       await call('/expenses', 'POST', {
         amount: '100000',
         description: 'Dinner 1',
-        payerMemberId: mOwner,
         participantMemberIds: [mOwner, mEditor, mViewer],
         incurredOn: '2026-12-01',
       })
     ).json();
+    principal = viewer;
     const e2 = await (
       await call('/expenses', 'POST', {
         amount: '2',
         description: 'Mint candy',
-        payerMemberId: mViewer,
         participantMemberIds: [mOwner, mEditor, mViewer],
         incurredOn: '2026-12-02',
       })
     ).json();
+    principal = owner;
     // Also test > Number.MAX_SAFE_INTEGER precision
     const e3 = await (
       await call('/expenses', 'POST', {
         amount: '9007199254740995',
         description: 'Charter deposit',
-        payerMemberId: mOwner,
         participantMemberIds: [mOwner, mEditor],
         incurredOn: '2026-12-02',
       })
@@ -708,40 +752,30 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
         await call('/expenses', 'POST', {
           amount: '1000',
           description: 'Rejected after leave',
-          payerMemberId: mOwner,
           participantMemberIds: [mOwner, mViewer],
           incurredOn: '2026-12-02',
         })
       ).status,
     ).toBe(400);
 
-    // Editing historical e2 MAY preserve already-referenced inactive payer & participant (mViewer)
-    const editedHistorical = await call(`/expenses/${e2.id}`, 'PATCH', {
-      amount: '2',
-      description: 'Mint candy (fixed typo)',
-      payerMemberId: mViewer,
+    const historical = {
+      amount: '100000',
+      description: 'Dinner updated',
       participantMemberIds: [mOwner, mEditor, mViewer],
-      incurredOn: '2026-12-02',
-    });
+      incurredOn: '2026-12-01',
+    };
+    principal = viewer;
+    expect((await call(`/expenses/${e2.id}`, 'PATCH', historical)).status).toBe(404);
+    expect((await call(`/expenses/${e2.id}`, 'DELETE')).status).toBe(404);
+    expect((await call('/expenses', 'POST', historical)).status).toBe(404);
+    principal = owner;
+    expect((await call(`/expenses/${e2.id}`, 'PATCH', historical)).status).toBe(403);
+    const editedHistorical = await call(`/expenses/${e1.id}`, 'PATCH', historical);
     expect(editedHistorical.status).toBe(200);
-    expect(await editedHistorical.json()).toMatchObject({
-      id: e2.id,
-      payerMemberId: mViewer,
-      description: 'Mint candy (fixed typo)',
-      shares: [
-        { memberId: mOwner, amount: '1' },
-        { memberId: mEditor, amount: '1' },
-        { memberId: mViewer, amount: '0' },
-      ],
-    });
-
-    // Editing historical e2 REJECTS adding an inactive member NOT already on e2 (mDeparted)
-    const addInactiveRes = await call(`/expenses/${e2.id}`, 'PATCH', {
-      amount: '2',
-      description: 'Trying to add inactive member',
-      payerMemberId: mViewer,
+    expect((await editedHistorical.json()).shares).toEqual(e1.shares);
+    const addInactiveRes = await call(`/expenses/${e1.id}`, 'PATCH', {
+      ...historical,
       participantMemberIds: [mOwner, mEditor, mViewer, mDeparted],
-      incurredOn: '2026-12-02',
     });
     expect(addInactiveRes.status).toBe(400);
     expect(await addInactiveRes.json()).toMatchObject({ code: 'INVALID_EXPENSE_PARTICIPANTS' });
@@ -779,7 +813,6 @@ databaseDescribe('US015 and US016 trip budgets, expenses, and VND balances', () 
     const edited = await call(`/expenses/${e3.id}`, 'PATCH', {
       amount: '60000',
       description: 'Updated deposit',
-      payerMemberId: mOwner,
       participantMemberIds: [mOwner, mEditor],
       incurredOn: '2026-12-03',
     });

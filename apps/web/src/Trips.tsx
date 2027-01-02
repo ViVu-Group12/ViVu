@@ -12,11 +12,16 @@ import { tripDuration } from './trips/presentation';
 import type { User } from './api';
 import { PlannerHeader } from './trips/PlannerHeader';
 import { MyTrips } from './trips/MyTrips';
+import { TripChooserDialog } from './trips/TripChooserDialog';
 import type { PlannerTrip } from './trips/types';
 import { FeatureProvider } from './trips/FeatureNotice';
 import { pageFromHash } from './trips/navigation';
 import type { TravelerPage } from './trips/navigation';
 import { Destinations, Explore, PlaceDetail } from './trips/Discovery';
+import { TripAssistant } from './trips/TripAssistant';
+import { Discovery as NaturalDiscovery } from './discovery/Discovery';
+import { assistantChatKey } from './discovery/chatStorage';
+import { useDiscoverySession } from './explore/useDiscoverySession';
 import { TravelerHome } from './trips/Home';
 import { Profile } from './trips/Profile';
 import { designPlaces } from './trips/destinations';
@@ -29,6 +34,9 @@ import './trips/navigation.css';
 import './trips/explore-figma.css';
 
 type Trip = PlannerTrip;
+type PendingTripAction =
+  | { type: 'itinerary' }
+  | { type: 'addPlace'; place: Pick<DesignPlace, 'title' | 'subtitle'>; point?: PlacePoint };
 function tripDetails({ title, destination, startDate, endDate, timezone }: Trip): Draft {
   return { title, destination, startDate, endDate, timezone };
 }
@@ -65,10 +73,12 @@ function TripsContent({
   }, []);
   const [page, setPage] = useState<TravelerPage>(() => pageFromHash(location.hash));
   const [query, setQuery] = useState('');
+  const [catalogSearch, setCatalogSearch] = useState('');
   const [place, setPlace] = useState<DesignPlace>(
     () => designPlaces.find((p) => p.id === location.hash.split('/')[1]) ?? designPlaces[0],
   );
   const [activitySuggestion, setActivitySuggestion] = useState<{
+    id: number;
     title: string;
     point?: PlacePoint;
   }>();
@@ -76,9 +86,16 @@ function TripsContent({
     () => /^#(?:trip|explore)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? '',
   );
   const [creating, setCreating] = useState(false);
+  const [pendingTripAction, setPendingTripAction] = useState<PendingTripAction | null>(null);
   const [selectedTrip, setSelectedTrip] = useState<string | null>(
     () => /^#trip\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null,
   );
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const assistantSection = selectedTrip ? 'explore' : page;
+  useEffect(() => {
+    setAssistantOpen(false);
+  }, [assistantSection]);
+  const suggestionSeqRef = useRef(0);
   const navigationGuard = useRef<{ tripId: string; canLeave: () => boolean } | null>(null);
   const registerNavigationGuard = useCallback(
     (tripId: string, canLeave: (() => boolean) | null) => {
@@ -96,6 +113,7 @@ function TripsContent({
         return;
       }
       setActivitySuggestion(undefined);
+      setPendingTripAction(null);
       setSelectedTrip(nextTrip);
       const nextActive = /^#(?:trip|explore)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
       if (nextActive) setActiveTripId(nextActive);
@@ -130,7 +148,7 @@ function TripsContent({
     [notice, setNotice] = useState('');
   const [editStatus, setEditStatus] = useState<'current' | 'stale' | 'review'>('current');
   const mutationPending = useRef(false);
-  const activeTrip = trips.find((trip) => trip.id === activeTripId) ?? trips[0];
+  const activeTrip = trips.find((trip) => trip.id === activeTripId);
   const activeSummary = activeTrip ? mapSummaries[activeTrip.id] : undefined;
   const load = useCallback(async () => {
     setBusy(true);
@@ -275,6 +293,12 @@ function TripsContent({
         method: 'DELETE',
         headers: { 'X-Confirm-Delete': trip.id },
       });
+      setActiveTripId((current) => (current === trip.id ? '' : current));
+      setMapSummaries((current) => {
+        const next = { ...current };
+        delete next[trip.id];
+        return next;
+      });
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -285,12 +309,15 @@ function TripsContent({
   };
   const navigate = (next: TravelerPage, path = next as string) => {
     if (mutationPending.current) return;
+    setCatalogSearch('');
+    setPendingTripAction(null);
     setPage(next);
     setSelectedTrip(null);
     history.pushState(null, '', next === 'trips' ? location.pathname : `#${path}`);
     setError('');
   };
   const newTrip = () => {
+    setPendingTripAction(null);
     setDraft(readTripDraft(user?.id)?.draft ?? empty);
     setEditing(null);
     setEditStatus('current');
@@ -302,6 +329,15 @@ function TripsContent({
   };
   const useDiscoveryArea = (destination: string) => {
     if (mutationPending.current) return;
+    const activeGuard = navigationGuard.current;
+    if (
+      selectedTrip &&
+      activeGuard &&
+      activeGuard.tripId === selectedTrip &&
+      !activeGuard.canLeave()
+    )
+      return;
+    setAssistantOpen(false);
     newTrip();
     setDraft((current) => ({ ...current, destination }));
   };
@@ -309,85 +345,65 @@ function TripsContent({
     setPlace(next);
     navigate('place', `place/${next.id}`);
   };
-  const addPlace = (next: Pick<DesignPlace, 'title' | 'subtitle'>, point?: PlacePoint) => {
-    if (!activeTrip) {
-      newTrip();
-      setDraft({ ...empty, destination: next.title });
+  const applyTripAction = (trip: Trip, action: PendingTripAction) => {
+    setPendingTripAction(null);
+    setActiveTripId(trip.id);
+    setCreating(false);
+    if (action.type === 'addPlace') {
+      suggestionSeqRef.current += 1;
+      setActivitySuggestion({
+        id: suggestionSeqRef.current,
+        title: action.place.subtitle,
+        point: action.point,
+      });
+    } else {
+      setActivitySuggestion(undefined);
+    }
+    history.pushState(null, '', `#trip/${trip.id}`);
+    setSelectedTrip(trip.id);
+  };
+  const resolveTripAction = (action: PendingTripAction) => {
+    if (activeTrip) {
+      applyTripAction(activeTrip, action);
       return;
     }
-    setCreating(false);
-    setActivitySuggestion({ title: next.subtitle, point });
-    history.pushState(null, '', `#trip/${activeTrip.id}`);
-    setSelectedTrip(activeTrip.id);
+    if (trips.length === 1) {
+      applyTripAction(trips[0], action);
+      return;
+    }
+    if (trips.length === 0) {
+      newTrip();
+      if (action.type === 'addPlace') {
+        setDraft((current) => ({ ...current, destination: action.place.title }));
+      }
+      return;
+    }
+    setPendingTripAction(action);
+  };
+  const addPlace = (next: Pick<DesignPlace, 'title' | 'subtitle'>, point?: PlacePoint) => {
+    resolveTripAction({ type: 'addPlace', place: next, point });
   };
   const explore = () => navigate('explore');
   const showItinerary = () => {
-    if (!activeTrip) {
-      newTrip();
-      return;
+    resolveTripAction({ type: 'itinerary' });
+  };
+  const planNewFromChooser = () => {
+    const action = pendingTripAction;
+    newTrip();
+    if (action?.type === 'addPlace') {
+      setDraft((current) => ({ ...current, destination: action.place.title }));
     }
+  };
+  const openRecommendedFromItinerary = () => {
+    if (!selectedTrip) return;
+    const activeGuard = navigationGuard.current;
+    if (activeGuard && activeGuard.tripId === selectedTrip && !activeGuard.canLeave()) return;
     setActivitySuggestion(undefined);
-    history.pushState(null, '', `#trip/${activeTrip.id}`);
-    setSelectedTrip(activeTrip.id);
+    setActiveTripId(selectedTrip);
+    navigate('explore', `explore/${selectedTrip}`);
+    return true;
   };
   const selectedMetadata = trips.find((trip) => trip.id === selectedTrip);
-  if (selectedTrip)
-    return (
-      <Itinerary
-        key={selectedTrip}
-        tripId={selectedTrip}
-        initialSummary={
-          mapSummaries[selectedTrip] ??
-          (selectedMetadata
-            ? {
-                title: selectedMetadata.title,
-                destination: selectedMetadata.destination,
-                dayCount: tripDuration(selectedMetadata),
-                timezone: selectedMetadata.timezone,
-                activityCount: selectedMetadata.activityCount,
-              }
-            : undefined)
-        }
-        onSummaryChange={rememberSummary}
-        suggestedTitle={activitySuggestion?.title}
-        suggestedPoint={activitySuggestion?.point}
-        onNavigationGuard={registerNavigationGuard}
-        onRecommended={() => {
-          setActivitySuggestion(undefined);
-          setActiveTripId(selectedTrip);
-          navigate('explore', `explore/${selectedTrip}`);
-        }}
-        onExpired={onExpired}
-        renderHeader={(back) => (
-          <>
-            <PlannerHeader
-              user={user}
-              trip={trips.find((trip) => trip.id === selectedTrip)}
-              onPlanner={back}
-              activePage="explore"
-              onNavigate={(next) => {
-                if (back() !== false) navigate(next);
-              }}
-              onOpen={() => {}}
-              onLogout={onLogout}
-              signingOut={signingOut}
-            />
-            {accountError && (
-              <p role="alert" className="planner-error">
-                {accountError}
-              </p>
-            )}
-          </>
-        )}
-        onBack={() => {
-          history.pushState(null, '', location.pathname);
-          setSelectedTrip(null);
-          setPage('trips');
-          setCreating(false);
-          setActivitySuggestion(undefined);
-        }}
-      />
-    );
   const back = () => {
     if (saving || mutationPending.current) return;
     navigate('trips');
@@ -400,10 +416,93 @@ function TripsContent({
   };
   const open = (trip: Trip) => {
     setActivitySuggestion(undefined);
+    setPendingTripAction(null);
     setActiveTripId(trip.id);
     navigate('explore', `explore/${trip.id}`);
   };
-  return (
+  const selectedSummary = selectedTrip ? mapSummaries[selectedTrip] : undefined;
+  const assistantScope = selectedTrip ?? (activeTripId || 'explore');
+  const assistantStorageKey = assistantChatKey(user?.id, assistantScope);
+  const filterScopeKey = assistantStorageKey ?? `anon:${assistantScope}`;
+  const discovery = useDiscoverySession(filterScopeKey);
+  const closeAssistant = useCallback(() => setAssistantOpen(false), []);
+  const onSuggestionApplied = useCallback(() => {
+    if (window.innerWidth < 1280) setAssistantOpen(false);
+  }, []);
+  const assistantAnchor = selectedTrip
+    ? (selectedSummary?.destination ?? selectedMetadata?.destination ?? '')
+    : activeTrip?.id === activeTripId
+      ? (activeSummary?.destination ?? activeTrip?.destination ?? '')
+      : '';
+  const assistantContext = selectedTrip
+    ? `${selectedSummary?.title ?? selectedMetadata?.title ?? 'Your trip'} · Itinerary`
+    : (() => {
+        const title = activeSummary?.title ?? activeTrip?.title ?? 'Explore Vietnam';
+        const days = activeSummary?.dayCount ?? (activeTrip ? tripDuration(activeTrip) : undefined);
+        return days ? `${title} · ${days} Days` : title;
+      })();
+
+  const content = selectedTrip ? (
+    <Itinerary
+      key={selectedTrip}
+      tripId={selectedTrip}
+      hideAssistant
+      assistantOpen={assistantOpen}
+      onCloseAssistant={closeAssistant}
+      onSuggestionApplied={onSuggestionApplied}
+      initialSummary={
+        mapSummaries[selectedTrip] ??
+        (selectedMetadata
+          ? {
+              title: selectedMetadata.title,
+              destination: selectedMetadata.destination,
+              dayCount: tripDuration(selectedMetadata),
+              timezone: selectedMetadata.timezone,
+              activityCount: selectedMetadata.activityCount,
+            }
+          : undefined)
+      }
+      onSummaryChange={rememberSummary}
+      suggestedId={activitySuggestion?.id}
+      suggestedTitle={activitySuggestion?.title}
+      suggestedPoint={activitySuggestion?.point}
+      onNavigationGuard={registerNavigationGuard}
+      onRecommended={() => {
+        setActivitySuggestion(undefined);
+        setActiveTripId(selectedTrip);
+        navigate('explore', `explore/${selectedTrip}`);
+      }}
+      onExpired={onExpired}
+      renderHeader={(onItineraryBack) => (
+        <>
+          <PlannerHeader
+            user={user}
+            trip={trips.find((trip) => trip.id === selectedTrip)}
+            onPlanner={onItineraryBack}
+            activePage="explore"
+            onNavigate={(next) => {
+              if (onItineraryBack() !== false) navigate(next);
+            }}
+            onOpen={() => {}}
+            onLogout={onLogout}
+            signingOut={signingOut}
+          />
+          {accountError && (
+            <p role="alert" className="planner-error">
+              {accountError}
+            </p>
+          )}
+        </>
+      )}
+      onBack={() => {
+        history.pushState(null, '', location.pathname);
+        setSelectedTrip(null);
+        setPage('trips');
+        setCreating(false);
+        setActivitySuggestion(undefined);
+      }}
+    />
+  ) : (
     <>
       <PlannerHeader
         user={user}
@@ -424,6 +523,7 @@ function TripsContent({
         <TravelerHome
           onSearch={(value) => {
             setQuery(value);
+            discovery.startSearch(value);
             explore();
           }}
           onDetails={details}
@@ -439,6 +539,8 @@ function TripsContent({
         />
       ) : page === 'explore' ? (
         <Explore
+          hideAssistant
+          onExpired={onExpired}
           onDetails={details}
           onExplore={explore}
           onItinerary={showItinerary}
@@ -453,18 +555,32 @@ function TripsContent({
           }
           tripDestination={activeSummary?.destination ?? activeTrip?.destination}
           tripDays={activeSummary?.dayCount ?? (activeTrip ? tripDuration(activeTrip) : undefined)}
-          initialQuery={query}
+          initialQuery={catalogSearch || query}
+          openCatalog={!!catalogSearch}
           onAddPlace={(next) =>
             addPlace(
               { title: next.name, subtitle: next.name },
               next.lat != null && next.lng != null ? { lat: next.lat, lng: next.lng } : undefined,
             )
           }
-          discoveryAnchor={activeTrip?.id === activeTripId ? activeTrip?.destination : undefined}
+          discoveryAnchor={activeTrip?.destination}
           onUseDiscoveryArea={useDiscoveryArea}
+          discoverySession={discovery}
         />
       ) : page === 'place' ? (
-        <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />
+        <PlaceDetail
+          onExpired={onExpired}
+          place={place}
+          onExplore={(search) => {
+            explore();
+            if (search) {
+              discovery.startSearch(search);
+              setCatalogSearch(search);
+            }
+          }}
+          onAdd={addPlace}
+          onDetails={details}
+        />
       ) : page === 'admin' ? (
         <AdminWorkspace
           isAdmin={user?.role === 'ADMIN'}
@@ -548,6 +664,7 @@ function TripsContent({
               if (editStatus !== 'stale') setError('');
               setNotice('');
             }}
+            onOpenAssistant={() => setAssistantOpen(true)}
             onSubmit={(event) => void submit(event)}
             onCancel={back}
           />
@@ -555,7 +672,7 @@ function TripsContent({
       ) : (
         <MyTrips
           user={user}
-          activeTripId={activeTripId || selectedTrip}
+          activeTripId={activeTripId}
           trips={trips.map((trip) =>
             trip.role || !joinedRoles[trip.id] ? trip : { ...trip, role: joinedRoles[trip.id] },
           )}
@@ -575,6 +692,64 @@ function TripsContent({
           onExpired={onExpired}
         />
       )}
+      {pendingTripAction && (
+        <TripChooserDialog
+          trips={trips}
+          title={
+            pendingTripAction.type === 'addPlace' ? 'Choose a trip for this stop' : 'Choose a trip'
+          }
+          description={
+            pendingTripAction.type === 'addPlace'
+              ? `Select which trip should include “${pendingTripAction.place.subtitle}”.`
+              : 'Select which trip itinerary to open.'
+          }
+          onSelect={(trip) => applyTripAction(trip, pendingTripAction)}
+          onPlanNew={planNewFromChooser}
+          onCancel={() => setPendingTripAction(null)}
+        />
+      )}
+    </>
+  );
+
+  return (
+    <>
+      {content}
+      <TripAssistant
+        open={assistantOpen}
+        onOpenChange={setAssistantOpen}
+        context={assistantContext}
+      >
+        <NaturalDiscovery
+          key={assistantStorageKey ?? assistantScope}
+          storageKey={assistantStorageKey}
+          compactFilters
+          anchor={assistantAnchor}
+          initialQuestion={query}
+          onUseArea={creating && page === 'trips' && !selectedTrip ? undefined : useDiscoveryArea}
+          onExpired={onExpired}
+          {...discovery.assistant}
+          placeActionLabel="Add to itinerary"
+          onSelectPlace={
+            selectedTrip
+              ? (selectedPlace) => {
+                  suggestionSeqRef.current += 1;
+                  setActivitySuggestion({
+                    id: suggestionSeqRef.current,
+                    title: selectedPlace.name,
+                    point: selectedPlace.point,
+                  });
+                }
+              : undefined
+          }
+          onOpenRecommended={(reply) => {
+            if (selectedTrip) {
+              if (!openRecommendedFromItinerary()) return;
+            } else if (page !== 'explore') explore();
+            discovery.assistant.onOpenRecommended(reply);
+            if (window.innerWidth < 1280) setAssistantOpen(false);
+          }}
+        />
+      </TripAssistant>
     </>
   );
 }

@@ -143,19 +143,19 @@
   color: var(--it-muted, #54635f);
 }
 
-.expenses-net--pos {
-  color: #067647;
-  font-weight: 600;
-}
-
-.expenses-net--neg {
-  color: #b42318;
-  font-weight: 600;
-}
-
-.expenses-net--zero {
+.expenses-contribution {
   color: var(--it-muted, #54635f);
-  font-weight: 600;
+  font-size: 13px;
+  margin-left: auto;
+  text-align: right;
+}
+
+.expenses-contribution strong {
+  display: block;
+  color: #053b30;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .expenses-participants {
