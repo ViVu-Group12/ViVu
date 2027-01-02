@@ -69,6 +69,7 @@ function TripsContent({
   }, []);
   const [page, setPage] = useState<TravelerPage>(() => pageFromHash(location.hash));
   const [query, setQuery] = useState('');
+  const [catalogSearch, setCatalogSearch] = useState('');
   const [place, setPlace] = useState<DesignPlace>(
     () => designPlaces.find((p) => p.id === location.hash.split('/')[1]) ?? designPlaces[0],
   );
@@ -294,6 +295,7 @@ function TripsContent({
   };
   const navigate = (next: TravelerPage, path = next as string) => {
     if (mutationPending.current) return;
+    setCatalogSearch('');
     setPendingTripAction(null);
     setPage(next);
     setSelectedTrip(null);
@@ -475,6 +477,7 @@ function TripsContent({
         />
       ) : page === 'explore' ? (
         <Explore
+          onExpired={onExpired}
           onDetails={details}
           onExplore={explore}
           onItinerary={showItinerary}
@@ -489,7 +492,8 @@ function TripsContent({
           }
           tripDestination={activeSummary?.destination ?? activeTrip?.destination}
           tripDays={activeSummary?.dayCount ?? (activeTrip ? tripDuration(activeTrip) : undefined)}
-          initialQuery={query}
+          initialQuery={catalogSearch || query}
+          openCatalog={!!catalogSearch}
           onAddPlace={(next) =>
             addPlace(
               { title: next.name, subtitle: next.name },
@@ -500,7 +504,16 @@ function TripsContent({
           onUseDiscoveryArea={useDiscoveryArea}
         />
       ) : page === 'place' ? (
-        <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />
+        <PlaceDetail
+          onExpired={onExpired}
+          place={place}
+          onExplore={(search) => {
+            explore();
+            if (search) setCatalogSearch(search);
+          }}
+          onAdd={addPlace}
+          onDetails={details}
+        />
       ) : page === 'admin' ? (
         <AdminWorkspace
           isAdmin={user?.role === 'ADMIN'}

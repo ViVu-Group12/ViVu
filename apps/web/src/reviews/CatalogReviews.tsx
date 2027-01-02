@@ -2,17 +2,17 @@ import { useId, useState } from 'react';
 import { DiscoveryReviewsSection } from '../sprint3/reviews/DiscoveryReviewsSection';
 import { ReviewSummaryPanel } from './ReviewSummaryPanel';
 
-export function CatalogReviews({
-  recordId,
-  recordName = 'this place',
-}: {
+type Props = {
   recordId: string;
   recordName?: string;
-}) {
-  return <RecordReviews key={recordId} recordId={recordId} recordName={recordName} />;
+  onExpired?: () => void;
+};
+
+export function CatalogReviews(props: Props) {
+  return <RecordReviews key={props.recordId} {...props} />;
 }
 
-function RecordReviews({ recordId, recordName }: { recordId: string; recordName: string }) {
+function RecordReviews({ recordId, recordName = 'this place', onExpired }: Props) {
   const originalsId = useId();
   const [target, setTarget] = useState<{ id?: string }>();
   const [summaryVersion, setSummaryVersion] = useState(0);
@@ -21,11 +21,13 @@ function RecordReviews({ recordId, recordName }: { recordId: string; recordName:
       <ReviewSummaryPanel
         key={summaryVersion}
         recordId={recordId}
+        onExpired={onExpired}
         originalsId={originalsId}
         onRead={(id) => setTarget({ id })}
       />
       <DiscoveryReviewsSection
         recordId={recordId}
+        onExpired={onExpired}
         recordName={recordName}
         useLiveApi
         listId={originalsId}
