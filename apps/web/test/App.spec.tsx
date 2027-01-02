@@ -127,6 +127,10 @@ it('keeps a rejected name editable and cancels without changing the profile', as
   );
 });
 it('returns to sign-in when the session expires while saving a name', async () => {
+  sessionStorage.setItem(
+    `vivu.trip-assistant:${user.id}:explore`,
+    JSON.stringify({ turns: [], question: 'Secret draft', allergenReview: false }),
+  );
   signedInFetch(
     async () =>
       new Response(JSON.stringify({ code: 'AUTH_REQUIRED', message: 'Sign in required.' }), {
@@ -138,6 +142,7 @@ it('returns to sign-in when the session expires while saving a name', async () =
   fireEvent.submit(screen.getByRole('form', { name: 'Edit display name' }));
   expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   expect(screen.getByText('Your session expired. Please sign in again.')).toBeInTheDocument();
+  expect(sessionStorage.getItem(`vivu.trip-assistant:${user.id}:explore`)).toBeNull();
 });
 
 it('dismisses the name editor with Escape without saving changes', async () => {
@@ -151,4 +156,18 @@ it('dismisses the name editor with Escape without saving changes', async () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Traveler');
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === 'PATCH')).toHaveLength(0);
+});
+
+it('clears only the signed-out account’s assistant chats', async () => {
+  signedInFetch(vi.fn());
+  const own = 'vivu.trip-assistant:user-1:trip';
+  const other = 'vivu.trip-assistant:user-10:trip';
+  sessionStorage.setItem(own, 'saved');
+  sessionStorage.setItem(other, 'saved');
+  render(<App />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  await waitFor(() => expect(sessionStorage.getItem(own)).toBeNull());
+  expect(sessionStorage.getItem(other)).toBe('saved');
+  sessionStorage.removeItem(other);
 });

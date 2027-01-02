@@ -58,10 +58,6 @@ export function Profile({
               <strong>—</strong>
               <small>Reviews</small>
             </div>
-            <div>
-              <strong>—</strong>
-              <small>Saved</small>
-            </div>
           </div>
           <button className="planner-primary" onClick={onTrips}>
             View My Trips ({tripCount})

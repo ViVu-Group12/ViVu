@@ -33,6 +33,7 @@ it('US002-AC11 offers only supported preferences and shares language across visi
   const view = profile();
   expect(screen.getByText('VND (₫)')).toBeVisible();
   expect(screen.queryByRole('button', { name: /VND|USD|Save Preferences/ })).toBeNull();
+  expect(screen.queryByText('Saved')).toBeNull();
   expect(screen.queryByLabelText('Home city')).toBeNull();
   expect(screen.queryByRole('switch')).toBeNull();
   expect(screen.queryByText(/Sprint 3/)).toBeNull();

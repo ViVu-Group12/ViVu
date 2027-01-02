@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID, createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { Pool } from 'pg';
 
@@ -76,16 +77,32 @@ async function fill(page: import('@playwright/test').Page) {
   await page.getByLabel('End date', { exact: true }).fill('2099-12-03');
 }
 
+// Supply a deterministic interpretation while exercising real catalog retrieval.
+async function museumSearch(page: import('@playwright/test').Page) {
+  await page.route('**/api/discovery/search', async (route) => {
+    expect(route.request().postDataJSON().mode).toBe('natural');
+    await route.continue({
+      postData: JSON.stringify({
+        mode: 'manual',
+        confirmedFilters: { region: 'Đà Nẵng', placeTypes: ['museum'] },
+      }),
+    });
+  });
+  const assistant = page.getByRole('complementary', { name: 'Trip Assistant' });
+  await expect(assistant.getByText('Editable filters')).toHaveCount(0);
+  await assistant.getByLabel('Natural-language search').fill('A museum in Đà Nẵng');
+  await assistant.getByRole('button', { name: 'Ask' }).click();
+}
+
 test('US019 Explore searches the catalog and opens an unsaved Trip form', async ({ page }) => {
   await goongFixture(page);
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Trip Assistant' }).click();
   const assistant = page.getByRole('complementary', { name: 'Trip Assistant' });
-  await assistant.getByLabel('Search area').fill('Đà Nẵng');
-  await assistant.getByLabel('Exact place types').selectOption('museum');
   const responsePromise = page.waitForResponse((response) =>
     response.url().endsWith('/api/discovery/search'),
   );
-  await assistant.getByRole('button', { name: 'Search with these filters' }).click();
+  await museumSearch(page);
   expect((await responsePromise).status()).toBe(200);
   await assistant.getByRole('button', { name: 'Select on map' }).click();
   const result = assistant.getByRole('complementary', { name: 'Map selection' });
@@ -216,7 +233,7 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   await openExploreSearch(page);
   await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
   await expect(page.locator('.vietnam-poi-results li:not(.goong-demo-place)')).toHaveCount(1);
-  await expect(page.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open Trip Assistant' })).toBeVisible();
   await page.screenshot({ path: 'test-results/figma-a2-live-desktop.png', fullPage: true });
   const originalCanvas = await page.locator('.maplibregl-canvas').elementHandle();
   const originalHeading = (await page.locator('.trip-map-heading').textContent())!;
@@ -265,10 +282,17 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   );
   await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
   await page.getByRole('button', { name: 'Open Trip Assistant' }).click();
-  await expect(page.getByRole('complementary', { name: 'Trip Assistant' })).toContainText(
-    'AI not connected yet',
+  const unifiedAssistant = page.getByRole('complementary', { name: 'Trip Assistant' });
+  await expect(unifiedAssistant).toBeVisible();
+  await expect(unifiedAssistant).not.toContainText('AI not connected yet');
+  await unifiedAssistant.getByLabel('Natural-language search').fill('Best time to visit Hoi An?');
+  await page.getByRole('tab', { name: 'Recommended', exact: true }).click();
+  await expect(unifiedAssistant).toBeVisible();
+  await expect(unifiedAssistant.getByLabel('Natural-language search')).toHaveValue(
+    'Best time to visit Hoi An?',
   );
-  await page.getByRole('button', { name: 'Close Trip Assistant' }).click();
+  await unifiedAssistant.getByRole('button', { name: 'Close Trip Assistant' }).click();
+  await expect(page.getByRole('button', { name: 'Open Trip Assistant' })).toBeVisible();
 });
 
 test('Goong search uses the real MapLibre worker, marker and safe popup', async ({ page }) => {
@@ -365,6 +389,48 @@ test('My Trips includes saved trips beyond the first API page', async ({ page })
   await expect(page.getByRole('heading', { name: 'Demo trip 21', exact: true })).toBeVisible();
 });
 
+test('US018-AC09 opens seeded Hoi An reviews and handles expiry on submission', async ({
+  page,
+}) => {
+  const requireCjs = createRequire(resolve('package.json'));
+  const { importRecords } = requireCjs('./apps/api/scripts/discovery-source.cjs');
+  const catalog = requireCjs('./apps/api/scripts/catalog-places.json');
+  const hoiAn = catalog.find(
+    (place: { providerId: string }) => place.providerId === 'curated:hoi-an-old-town',
+  );
+  expect(hoiAn).toBeDefined();
+  const pool = new Pool({ connectionString: process.env.BROWSER_DATABASE_URL });
+  try {
+    await importRecords(pool, [hoiAn]);
+  } finally {
+    await pool.end();
+  }
+  await page.getByRole('button', { name: 'Destinations', exact: true }).click();
+  await page
+    .locator('.destination-card')
+    .filter({ hasText: 'Hoi An Ancient Town' })
+    .getByRole('button', { name: 'Details' })
+    .click();
+  const reviewsPath = '/api/discovery/' + hoiAn.id + '/reviews';
+  const loaded = page.waitForResponse((response) => response.url().endsWith(reviewsPath));
+  await page.getByRole('button', { name: 'View Reviews', exact: true }).click();
+  expect((await loaded).status()).toBe(200);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText(/No public reviews yet \(0 reviews\)/)).toBeVisible();
+  await page.getByRole('button', { name: '+ Write a review (optional)' }).click();
+  await expect(page.getByLabel('Your experience')).toBeVisible();
+  await page.screenshot({ path: 'test-results/buttons-place-detail.png', fullPage: true });
+  await page.getByLabel('Your experience').fill('I enjoyed the lanterns in the old town.');
+  expect((await page.request.post('/api/v1/auth/logout', { headers })).ok()).toBe(true);
+  const submitted = page.waitForResponse(
+    (response) => response.url().endsWith(reviewsPath) && response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Submit review' }).click();
+  expect((await submitted).status()).toBe(401);
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(page.getByText('Your session expired. Please sign in again.')).toBeVisible();
+});
+
 test('Figma navigation opens destinations, details, profile and future-feature messages', async ({
   page,
 }) => {
@@ -379,14 +445,6 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   await expect(page.getByRole('heading', { name: 'Ba Na Hills', exact: true })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
-  await page.getByRole('button', { name: 'Details', exact: true }).first().click();
-  await expect(page.getByRole('button', { name: '+ Write a Review', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'View Reviews', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Sprint 3');
-  await expect(page.getByRole('dialog')).toContainText('This feature is being worked on');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'View Reviews', exact: true })).toBeFocused();
-  await page.screenshot({ path: 'test-results/buttons-place-detail.png', fullPage: true });
   await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Account & Travel Preferences' })).toBeVisible();
   await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Trip Traveler');
@@ -412,9 +470,10 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   );
   await page.screenshot({ path: 'test-results/buttons-profile.png', fullPage: true });
   await page.getByRole('button', { name: 'View My Trips (0)' }).click();
-  await page.getByRole('button', { name: 'Manage Group', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Group & expenses');
-  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Your next adventure starts here' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Manage Group', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'ViVu', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Discover the world, your way.' })).toBeVisible();
   await page.screenshot({ path: 'test-results/buttons-home.png', fullPage: true });
@@ -533,7 +592,7 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   await page.screenshot({ path: 'test-results/create-trip-desktop.png', fullPage: true });
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await expect(page.getByRole('status')).toContainText(
-    'Trip created. To invite members, choose Open Map, expand the places panel, then select Itinerary and open Group.',
+    'Trip created. Choose Manage Group on your trip card to invite members and track shared expenses.',
   );
   await expect(page.locator('.planner-trip-card h2')).toHaveText('A few days in Hoi An');
   await page.reload();
@@ -541,13 +600,27 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('A few days in Hoi An');
   await expect(
-    page.getByText(/After saving, choose Open Map in My Trips, expand the places panel/),
+    page.getByText(/Manage members, 6-character invitation codes, permissions/),
   ).toBeVisible();
   await expect(page.getByLabel('Invite email')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /invite/i })).toHaveCount(0);
   await page.getByLabel('Group name', { exact: true }).fill('Hoi An lantern escape');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.locator('.planner-trip-card h2')).toHaveText('Hoi An lantern escape');
+  // Direct shortcut from Edit Travel Group (with unsaved-draft protection)
+  await page.getByLabel('Actions for Hoi An lantern escape').click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByLabel('Group name', { exact: true }).fill('Unsaved rename');
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Manage Group & Expenses', exact: true }).click();
+  await expect(page.getByLabel('Group name', { exact: true })).toHaveValue('Unsaved rename');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Manage Group & Expenses', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Hoi An lantern escape · Group & Expenses' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create Code' })).toBeVisible();
+  await expect(page.locator('.collab-drawer, .expenses-panel')).toHaveCount(0);
   await page.getByRole('button', { name: 'Open Map', exact: true }).click();
   await openExploreSearch(page);
   await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
@@ -555,7 +628,13 @@ test('Figma Trip form creates and edits a persisted private trip', async ({ page
   await expect(
     page.getByRole('heading', { name: 'Hoi An lantern escape', exact: true }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Group', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Expenses', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Group', exact: true })).toHaveCount(0);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Manage Group', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Hoi An lantern escape · Group & Expenses' }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create Code' })).toBeVisible();
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
@@ -633,4 +712,37 @@ test('Figma Trip form remains usable on phones and preserves a failed draft', as
   await page.unroute('**/api/trips');
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await expect(page.locator('.planner-trip-card h2')).toHaveText('A few days in Hoi An');
+});
+
+test('US019 Trip Assistant follows the traveler across pages and opens results in Recommended', async ({
+  page,
+}) => {
+  await goongFixture(page);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const assistant = page.getByRole('complementary', { name: 'Trip Assistant' });
+  const question = assistant.getByLabel('Natural-language search');
+  await button('Open Trip Assistant').click();
+  await question.fill('A museum in Đà Nẵng');
+  for (const name of ['ViVu', 'Destinations', 'Details', 'Profile & settings', 'Travel Planner']) {
+    await button(name).first().click();
+    await expect(assistant).toBeHidden();
+    await button('Open Trip Assistant').click();
+    await expect(assistant).toHaveCount(1);
+    await expect(question).toHaveValue('A museum in Đà Nẵng');
+  }
+  await button('Minimize Trip Assistant').click();
+  await button('+ Plan New Trip').click();
+  await page.getByRole('tab', { name: 'Trip Assistant' }).click();
+  await expect(question).toHaveValue('A museum in Đà Nẵng');
+  await button('Minimize Trip Assistant').click();
+  await button('Destinations').click();
+  await button('Open Trip Assistant').click();
+  await museumSearch(page);
+  await assistant.getByRole('button', { name: 'View in Recommended' }).first().click();
+  await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Bảo tàng/ }).first()).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Region' })).toHaveValue('Đà Nẵng');
+  await expect(button('Back to previous search')).toHaveCount(0);
+  await expect(button('Keep filters')).toHaveCount(0);
+  expect((await (await page.request.get('/api/trips')).json()).items).toEqual([]);
 });
