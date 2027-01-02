@@ -194,16 +194,18 @@ export function TripGroupPage({
         <div className="group-readonly-banner" role="note">
           <strong>{roleLabel} access</strong>
           <span>
-            Only the Trip Owner can manage budgets, expenses, invitations, or member permissions.{' '}
+            Only the Trip Owner can manage the budget, invitations and member permissions. You can
+            record, edit and delete expenses you paid.{' '}
             {currentRole === 'EDITOR'
-              ? 'You can still edit the itinerary on the Map.'
-              : 'You have read-only access to this trip.'}
+              ? 'You can also edit the itinerary and delete other members’ expenses after confirmation.'
+              : 'You can view the itinerary and other members’ expenses.'}
           </span>
         </div>
       )}
 
       <div className="group-grid">
         <TripCollaborationPanel
+          key={`members-${tripId}`}
           tripId={tripId}
           tripTitle={resolvedTrip.title}
           currentRole={currentRole}
@@ -216,6 +218,7 @@ export function TripGroupPage({
           }}
         />
         <TripExpensesPanel
+          key={`expenses-${tripId}`}
           tripId={tripId}
           role={currentRole}
           defaultDate={resolvedTrip.startDate}

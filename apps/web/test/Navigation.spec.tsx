@@ -136,7 +136,8 @@ describe('Figma traveler button interactions', () => {
     fireEvent.click(hotel);
     expect(hotel).toHaveAttribute('aria-pressed', 'false');
   });
-  function mockGroupRequests() {
+  function mockGroupRequests(role: 'OWNER' | 'EDITOR' = 'OWNER') {
+    const currentMemberId = role === 'OWNER' ? 'm-owner' : 'm-editor';
     const guest = {
       id: 'm-guest',
       tripId: trip.id,
@@ -186,8 +187,9 @@ describe('Figma traveler button interactions', () => {
       if (url.endsWith(`/v1/trips/${trip.id}/participants`)) {
         return new Response(
           JSON.stringify({
+            currentMemberId,
             items: [
-              { memberId: 'm-owner', role: 'OWNER', active: true, displayName: user.displayName },
+              { memberId: currentMemberId, role, active: true, displayName: user.displayName },
             ],
           }),
           { status: 200 },
@@ -293,18 +295,48 @@ describe('Figma traveler button interactions', () => {
   });
 
   it('shows Editor access without invitation or permission controls', async () => {
-    const requests = mockGroupRequests();
+    const requests = mockGroupRequests('EDITOR');
     requests.mockResolvedValueOnce(
       Response.json({ items: [{ ...trip, ownerId: 'other', role: 'EDITOR' }] }),
     );
     setup();
     fireEvent.click(await screen.findByRole('button', { name: 'Manage Group' }));
     expect(await screen.findByText('Editor access')).toBeVisible();
-    expect(screen.getByText(/You can still edit the itinerary/)).toBeVisible();
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /edit the itinerary and delete other members/,
+    );
+    expect(await screen.findByLabelText('Paid by')).toHaveValue(user.displayName);
+    expect(screen.getByRole('button', { name: 'Add expense' })).toBeEnabled();
     expect(await screen.findByText('Minh')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Create Code' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Role for Minh')).not.toBeInTheDocument();
     expect(requests.mock.calls.some(([url]) => String(url).endsWith('/invitations'))).toBe(false);
+  });
+
+  it('clears expense and invitation drafts when switching groups', async () => {
+    const second = { ...trip, id: '33333333-3333-4333-8333-333333333333', title: 'Hue' };
+    const requests = mockGroupRequests();
+    const respond = requests.getMockImplementation()!;
+    requests.mockImplementation((input, options) =>
+      String(input) === '/api/trips'
+        ? Promise.resolve(Response.json({ items: [trip, second] }))
+        : respond(String(input).replace(second.id, trip.id), options),
+    );
+    setup();
+    const card = (await screen.findByRole('heading', { name: trip.title })).closest('article')!;
+    fireEvent.click(within(card).getByRole('button', { name: 'Manage Group' }));
+    fireEvent.change(await screen.findByLabelText('Description'), {
+      target: { value: 'Private taxi' },
+    });
+    fireEvent.change(screen.getByLabelText('Traveler email'), {
+      target: { value: 'guest@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Switch travel group'), {
+      target: { value: second.id },
+    });
+    expect(await screen.findByRole('heading', { name: 'Hue · Group & Expenses' })).toBeVisible();
+    expect(await screen.findByLabelText('Description')).toHaveValue('');
+    expect(await screen.findByLabelText('Traveler email')).toHaveValue('');
   });
 
   it('reloads the expense panel after the Owner updates a member role', async () => {

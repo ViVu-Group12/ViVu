@@ -39,10 +39,6 @@ type PageResponse<T> = {
   items: T[];
 };
 
-type BalancesPageResponse = PageResponse<MemberBalance> & {
-  groupNet?: string;
-};
-
 function formatVnd(raw: string | bigint): string {
   const value = typeof raw === 'bigint' ? raw : BigInt(raw);
   const abs = value < 0n ? -value : value;
@@ -90,7 +86,6 @@ export function TripExpensesPanel({
   const [expensePage, setExpensePage] = useState(1);
   const [expenseTotal, setExpenseTotal] = useState(0);
   const [balances, setBalances] = useState<MemberBalance[]>([]);
-  const [groupNetServer, setGroupNetServer] = useState<string | null>(null);
   const [balancePage, setBalancePage] = useState(1);
   const [balanceTotal, setBalanceTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -106,7 +101,7 @@ export function TripExpensesPanel({
   const [amountInput, setAmountInput] = useState('');
   const [descriptionInput, setDescriptionInput] = useState('');
   const [incurredOnInput, setIncurredOnInput] = useState(defaultDate || '2026-12-01');
-  const [payerMemberId, setPayerMemberId] = useState('');
+  const [currentMemberId, setCurrentMemberId] = useState('');
   const [participantIds, setParticipantIds] = useState<string[]>([]);
 
   const handleFailure = useCallback(
@@ -129,11 +124,13 @@ export function TripExpensesPanel({
         api<{ id: string; budget: string | null; totalSpent?: string; version: number }>(
           `/v1/trips/${tripId}/budget`,
         ),
-        api<{ items: TripParticipant[] }>(`/v1/trips/${tripId}/participants`),
+        api<{ items: TripParticipant[]; currentMemberId: string }>(
+          `/v1/trips/${tripId}/participants`,
+        ),
         api<PageResponse<TripExpense>>(
           `/v1/trips/${tripId}/expenses?page=${expensePage}&pageSize=${PAGE_SIZE}`,
         ),
-        api<BalancesPageResponse>(
+        api<PageResponse<MemberBalance>>(
           `/v1/trips/${tripId}/balances?page=${balancePage}&pageSize=${PAGE_SIZE}`,
         ),
       ]);
@@ -143,19 +140,14 @@ export function TripExpensesPanel({
       setTotalSpentServer(budgetRes.totalSpent ?? null);
       setBudgetInput(budgetRes.budget ?? '');
       setParticipants(participantsRes.items);
+      setCurrentMemberId(participantsRes.currentMemberId);
       setExpenses(expensesRes.items);
       setExpenseTotal(expensesRes.total);
       setBalances(balancesRes.items);
-      setGroupNetServer(balancesRes.groupNet ?? null);
       setBalanceTotal(balancesRes.total);
 
       if (!editingIdRef.current) {
         const activeMembers = participantsRes.items.filter((m) => m.active);
-        setPayerMemberId((prev) =>
-          activeMembers.some((m) => m.memberId === prev)
-            ? prev
-            : (activeMembers[0]?.memberId ?? ''),
-        );
         setParticipantIds((prev) => {
           const activeSet = new Set(activeMembers.map((m) => m.memberId));
           const kept = prev.filter((id) => activeSet.has(id));
@@ -198,6 +190,12 @@ export function TripExpensesPanel({
   };
 
   const activeParticipants = participants.filter((m) => m.active);
+  const currentMember = activeParticipants.find((m) => m.memberId === currentMemberId);
+  const canDelete = (expense: TripExpense) =>
+    currentMember &&
+    (currentMember.role === 'OWNER' ||
+      currentMember.role === 'EDITOR' ||
+      expense.payerMemberId === currentMemberId);
   const preservedSet = new Set(editingPreservedIds);
   const selectableParticipants = editingId
     ? participants.filter((m) => m.active || preservedSet.has(m.memberId))
@@ -207,10 +205,6 @@ export function TripExpensesPanel({
     totalSpentServer !== null
       ? BigInt(totalSpentServer)
       : balances.reduce((sum, item) => sum + BigInt(item.paid), 0n);
-  const groupNetBalance =
-    groupNetServer !== null
-      ? BigInt(groupNetServer)
-      : balances.reduce((sum, item) => sum + BigInt(item.balance), 0n);
   const budgetValue = budget !== null ? BigInt(budget) : null;
   const overBudgetBy =
     budgetValue !== null && totalSpent > budgetValue ? totalSpent - budgetValue : 0n;
@@ -276,7 +270,6 @@ export function TripExpensesPanel({
     setAmountInput(expense.amount);
     setDescriptionInput(expense.description);
     setIncurredOnInput(expense.incurredOn);
-    setPayerMemberId(expense.payerMemberId);
     setParticipantIds(expense.shares.map((s) => s.memberId));
     setError('');
     setStatus('');
@@ -289,7 +282,6 @@ export function TripExpensesPanel({
     setAmountInput('');
     setDescriptionInput('');
     setIncurredOnInput(defaultDate || '2026-12-01');
-    setPayerMemberId(activeParticipants[0]?.memberId ?? '');
     setParticipantIds(activeParticipants.map((p) => p.memberId));
   }
 
@@ -301,7 +293,7 @@ export function TripExpensesPanel({
 
   async function submitExpense(event: FormEvent) {
     event.preventDefault();
-    if (!isOwner || busy) return;
+    if (!currentMember || busy) return;
     setError('');
     setStatus('');
 
@@ -315,8 +307,8 @@ export function TripExpensesPanel({
       setError('Provide a non-empty expense description.');
       return;
     }
-    if (!payerMemberId || participantIds.length === 0) {
-      setError('Select a payer and at least one participant.');
+    if (participantIds.length === 0) {
+      setError('Select at least one participant.');
       return;
     }
 
@@ -325,7 +317,6 @@ export function TripExpensesPanel({
       const payload = {
         amount: trimmedAmount,
         description: trimmedDesc,
-        payerMemberId,
         participantMemberIds: participantIds,
         incurredOn: incurredOnInput,
       };
@@ -352,7 +343,7 @@ export function TripExpensesPanel({
   }
 
   async function removeExpense(expense: TripExpense) {
-    if (!isOwner || busy) return;
+    if (!canDelete(expense) || busy) return;
     if (!window.confirm(`Delete expense "${expense.description}"?`)) return;
     setError('');
     setStatus('');
@@ -401,9 +392,7 @@ export function TripExpensesPanel({
       )}
 
       {!isOwner && !isPage && (
-        <p className="expenses-readonly-note">
-          Only the Trip Owner can manage budgets and expenses.
-        </p>
+        <p className="expenses-readonly-note">Only the Trip Owner can manage the budget.</p>
       )}
       {error && (
         <div className="itinerary-banner itinerary-banner--error" role="alert">
@@ -497,10 +486,9 @@ export function TripExpensesPanel({
             </form>
           )}
 
-          <section className="expenses-card" aria-label="Member balances">
+          <section className="expenses-card" aria-label="Member contributions">
             <div className="expenses-section-head">
-              <h3>Member balances</h3>
-              <span>Group net: {formatVnd(groupNetBalance)}</span>
+              <h3>Member contributions</h3>
             </div>
             {balances.length === 0 ? (
               <p className="expenses-muted">No members found.</p>
@@ -508,6 +496,7 @@ export function TripExpensesPanel({
               <ul className="expenses-balance-list">
                 {balances.map((item) => {
                   const net = BigInt(item.balance);
+                  const remainingContribution = net < 0n ? -net : 0n;
                   return (
                     <li key={item.memberId} className="expenses-balance-row">
                       <div className={isPage ? 'expenses-member-id' : undefined}>
@@ -521,18 +510,11 @@ export function TripExpensesPanel({
                           <small>
                             Paid {formatVnd(item.paid)} · Share {formatVnd(item.allocated)}
                           </small>
+                          {net > 0n && <small>Covered for others: {formatVnd(net)}</small>}
                         </div>
                       </div>
-                      <span
-                        className={
-                          net > 0n
-                            ? 'expenses-net--pos'
-                            : net < 0n
-                              ? 'expenses-net--neg'
-                              : 'expenses-net--zero'
-                        }
-                      >
-                        {net > 0n ? `+${formatVnd(net)}` : formatVnd(net)}
+                      <span className="expenses-contribution">
+                        Still to contribute: <strong>{formatVnd(remainingContribution)}</strong>
                       </span>
                     </li>
                   );
@@ -566,7 +548,7 @@ export function TripExpensesPanel({
             )}
           </section>
 
-          {isOwner && (
+          {currentMember && (
             <form className="expenses-card" onSubmit={(e) => void submitExpense(e)}>
               <h3>{editingId ? 'Edit expense' : 'Record shared expense'}</h3>
               <label>
@@ -605,17 +587,7 @@ export function TripExpensesPanel({
               </div>
               <label>
                 Paid by
-                <select
-                  value={payerMemberId}
-                  onChange={(e) => setPayerMemberId(e.target.value)}
-                  disabled={busy}
-                >
-                  {selectableParticipants.map((m) => (
-                    <option key={m.memberId} value={m.memberId}>
-                      {m.active ? m.displayName : `${m.displayName} (inactive)`}
-                    </option>
-                  ))}
-                </select>
+                <input readOnly value={currentMember.displayName} />
               </label>
               <fieldset className="expenses-participants" disabled={busy}>
                 <legend>
@@ -680,17 +652,19 @@ export function TripExpensesPanel({
                         </li>
                       ))}
                     </ul>
-                    {isOwner && (
+                    {canDelete(expense) && (
                       <div className="expenses-item-actions">
-                        <button
-                          type="button"
-                          className="expenses-btn-secondary"
-                          aria-label={`Edit ${expense.description}`}
-                          onClick={() => startEdit(expense)}
-                          disabled={busy}
-                        >
-                          Edit
-                        </button>
+                        {expense.payerMemberId === currentMemberId && (
+                          <button
+                            type="button"
+                            className="expenses-btn-secondary"
+                            aria-label={`Edit ${expense.description}`}
+                            onClick={() => startEdit(expense)}
+                            disabled={busy}
+                          >
+                            Edit
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="expenses-btn-danger"
