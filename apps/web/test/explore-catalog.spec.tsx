@@ -4,8 +4,15 @@ import { I18nContext } from '../src/i18n/useI18n';
 import { useState } from 'react';
 import { ExploreDiscoveryPanel } from '../src/explore/ExploreDiscoveryPanel';
 import { DemoDiscoveryReviews } from '../src/explore/DemoDiscoveryReviews';
+import { I18nProvider } from '../src/i18n/I18nContext';
+import { FeatureProvider } from '../src/trips/FeatureNotice';
+import { PlannerHeader } from '../src/trips/PlannerHeader';
+import { Profile } from '../src/trips/Profile';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.removeItem('vivu.language');
+});
 
 const placeId = 'c33a0000-0000-4000-8000-000000000099';
 const place = {
@@ -260,4 +267,77 @@ it('US009 preserves the Goong detail and retry when the catalog request fails', 
   await screen.findByText('Data source: Goong');
   fireEvent.click(screen.getByRole('button', { name: 'Back to results' }));
   expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible();
+});
+
+it('syncs ExploreDiscoveryPanel filters, place details, and reviews with shared I18nContext across PlannerHeader and Profile', async () => {
+  const fetcher = vi.fn(async (input: string) => {
+    if (input.endsWith('/regions')) return Response.json({ items: ['Hà Nội'] });
+    if (input.endsWith(`/${placeId}`)) return Response.json(place);
+    if (input.includes('/reviews/summary')) {
+      return Response.json({
+        recordId: placeId,
+        status: 'NO_REVIEWS',
+        summary: null,
+        reviewCount: 0,
+        generatedAt: null,
+        evidence: [],
+      });
+    }
+    if (input.includes('/reviews')) {
+      return Response.json({ reviews: [], count: 0, averageRating: null });
+    }
+    return Response.json({ items: [place], total: 1 });
+  });
+  vi.stubGlobal('fetch', fetcher);
+
+  render(
+    <FeatureProvider>
+      <I18nProvider>
+        <PlannerHeader onPlanner={vi.fn()} onOpen={vi.fn()} />
+        <Profile tripCount={0} onTrips={vi.fn()} />
+        <Panel />
+      </I18nProvider>
+    </FeatureProvider>,
+  );
+
+  // Starts in English across all views
+  expect(screen.getByRole('button', { name: 'Switch to Tiếng Việt' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Restaurant' })).toBeVisible();
+
+  // Open place details so DiscoveryReviewsSection is mounted alongside ExploreDiscoveryPanel
+  fireEvent.click(await screen.findByRole('button', { name: 'Details for Café Hà Nội' }));
+  expect(await screen.findByRole('heading', { name: 'Café Hà Nội' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Contact Information' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Public Reviews & Summary' })).toBeVisible();
+
+  // Explore has no language control of its own, so the header changes every view.
+  expect(screen.getAllByRole('button', { name: 'Tiếng Việt' })).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to Tiếng Việt' }));
+
+  expect(localStorage.getItem('vivu.language')).toBe('vi');
+  expect(screen.getByRole('button', { name: 'Switch to English' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Khám phá' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Tài khoản & Tùy chọn du lịch' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(screen.getByRole('heading', { name: 'Thông tin liên hệ' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Đánh giá công khai & Tóm tắt' })).toBeVisible();
+
+  // Toggle back to English via PlannerHeader -> updates Header, Profile, Explore & Reviews too
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to English' }));
+
+  expect(localStorage.getItem('vivu.language')).toBe('en');
+  expect(screen.getByRole('button', { name: 'Explore' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Account & Travel Preferences' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'English', pressed: true })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Contact Information' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Public Reviews & Summary' })).toBeVisible();
+
+  // Toggle from Profile -> updates Explore & Reviews too
+  fireEvent.click(screen.getByRole('button', { name: 'Tiếng Việt', pressed: false }));
+  expect(screen.getByRole('heading', { name: 'Thông tin liên hệ' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Đánh giá công khai & Tóm tắt' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Quay lại kết quả' })).toBeVisible();
 });

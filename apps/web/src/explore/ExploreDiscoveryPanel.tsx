@@ -93,8 +93,8 @@ export function ExploreDiscoveryPanel({
   aiFailedMessage: failure = '',
   onUseArea,
 }: Props) {
-  const language = useI18n().language === 'vi' ? 1 : 0;
-  const tx = (en: string, vi: string) => (language ? vi : en);
+  const { language: locale, pick: tx } = useI18n();
+  const language = locale === 'vi' ? 1 : 0;
   const [localFilters, setLocalFilters] = useState<SharedDiscoveryFilters>(() => ({
     ...emptySharedFilters(),
     q: initialQuery,
@@ -255,7 +255,7 @@ export function ExploreDiscoveryPanel({
       <section
         className="explore-panel"
         aria-label={tx('Explore filters', 'Bộ lọc khám phá')}
-        lang={language ? 'vi' : 'en'}
+        lang={locale}
       >
         {header}
         <div hidden={Boolean(selectedId || external)} className="explore-catalog-list-view">
@@ -816,7 +816,7 @@ export function ExploreDiscoveryPanel({
           <DemoPlaceDetails
             key={selectedExample.id}
             selectedRecord={selectedExample}
-            language={language ? 'vi' : 'en'}
+            language={locale}
             heading={detailHeading}
             onBack={() => onSelect(null)}
             onAddPlace={onAddPlace}

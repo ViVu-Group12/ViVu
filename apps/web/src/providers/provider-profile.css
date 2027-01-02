@@ -96,6 +96,35 @@
   margin-top: 11px;
 }
 
+.provider-rejection-callout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #f5c2ba;
+  background: #fff2f0;
+  color: #8b2319;
+  font-size: 0.86rem;
+}
+
+.provider-rejection-callout p {
+  margin: 0;
+}
+
+.provider-profile-warning {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff9eb;
+  border: 1px solid #f3d89b;
+  color: #7a4b00;
+  font-size: 0.84rem;
+}
+
 @media (max-width: 600px) {
   .provider-profile-fields {
     grid-template-columns: minmax(0, 1fr);

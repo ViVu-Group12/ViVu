@@ -8,6 +8,7 @@ export type PlannerTrip = {
   timezone: string;
   version: number;
   role?: 'OWNER' | 'EDITOR' | 'VIEWER';
+  budget?: string | null;
   memberCount?: number;
   activityCount?: number;
 };

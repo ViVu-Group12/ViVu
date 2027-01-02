@@ -1776,8 +1776,9 @@
           },
           "budget": {
             "type": "string",
+            "nullable": true,
             "pattern": "^[0-9]+$",
-            "description": "Integer VND serialized as digits to preserve precision; validate BIGINT bounds on the server."
+            "description": "Active member budget limit as exact VND digits. Null means no limit was set."
           },
           "version": {
             "type": "integer",
@@ -1791,6 +1792,7 @@
           "startDate",
           "endDate",
           "timezone",
+          "budget",
           "version"
         ]
       },

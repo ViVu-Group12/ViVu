@@ -1303,3 +1303,28 @@
     font-size: 24px;
   }
 }
+
+.profile-provider-shortcut {
+  margin-top: 20px;
+  padding: 16px 18px;
+  border: 1px solid #d4dcd7;
+  border-radius: 14px;
+  background: #f6fbf8;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.profile-provider-shortcut h3 {
+  margin: 0 0 4px;
+  color: #053b30;
+}
+
+.profile-provider-shortcut p {
+  margin: 0;
+  max-width: 520px;
+  font-size: 0.86rem;
+  color: #465852;
+}
