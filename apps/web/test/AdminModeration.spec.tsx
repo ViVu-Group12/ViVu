@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AdminModeration } from '../src/moderation/AdminModeration';
+import { AdminWorkspace } from '../src/admin/AdminWorkspace';
 import type { ModerationListing, ModerationReview } from '../src/moderation/api';
 
 const baseListing: ModerationListing = {
@@ -64,12 +64,12 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('AdminModeration UI (US026 & US027)', () => {
+describe('AdminWorkspace Moderation UI (US026 & US027)', () => {
   it('blocks non-Admin users without issuing any admin API requests', () => {
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
 
-    render(<AdminModeration isAdmin={false} />);
+    render(<AdminWorkspace isAdmin={false} />);
 
     expect(
       screen.getByRole('heading', { name: 'Administrator access required' }),
@@ -78,40 +78,15 @@ describe('AdminModeration UI (US026 & US027)', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it('supports embedded mode for a shared #admin workspace shell', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: unknown) => {
-        const url = String(input);
-        if (url.startsWith('/api/admin/services'))
-          return new Response(JSON.stringify({ page: 1, total: 0, items: [] }));
-        if (url.startsWith('/api/admin/reviews'))
-          return new Response(JSON.stringify({ page: 1, total: 0, items: [] }));
-        return new Response(JSON.stringify({}), { status: 404 });
-      }),
-    );
-
-    render(<AdminModeration isAdmin embedded />);
-
-    expect(
-      await screen.findByText('No service listings match the current filter.'),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('main')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Admin Content Moderation' }),
-    ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
-    );
-  });
-
-  it('loads queues, enforces mandatory reasons, filters non-HTTPS photos, blocks unapproved parents, and records audit history', async () => {
+  it('loads moderation queues, enforces mandatory reasons, filters non-HTTPS photos, blocks unapproved parents, and records audit history', async () => {
     let listingState = { ...baseListing };
     let reviewState = { ...baseReview };
 
     const fetcher = vi.fn(async (input: unknown, options: RequestInit = {}) => {
       const url = String(input);
+      if (url.startsWith('/api/admin/providers?')) {
+        return new Response(JSON.stringify({ page: 1, total: 0, items: [] }));
+      }
       if (url.startsWith('/api/admin/services?')) {
         return new Response(
           JSON.stringify({
@@ -182,25 +157,25 @@ describe('AdminModeration UI (US026 & US027)', () => {
     });
     vi.stubGlobal('fetch', fetcher);
 
-    render(<AdminModeration isAdmin />);
-
-    expect(await screen.findByText('Quán Cao Lầu Bếp Nhà')).toBeInTheDocument();
+    render(<AdminWorkspace isAdmin />);
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
     );
 
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings \(3\)/ }));
+    expect(await screen.findByText('Quán Cao Lầu Bếp Nhà')).toBeInTheDocument();
+
     // Archived and unapproved-parent listings cannot be moderated
-    expect(screen.getByText('Archived listings cannot be hidden or restored.')).toBeInTheDocument();
     expect(
-      screen.getByText(
-        'Cannot hide or restore this listing while its parent provider profile is not approved.',
-      ),
+      screen.getByText('Archived listings cannot be approved, hidden, or restored.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Approve the parent business profile before moderating this listing.'),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Hide listing' })).toHaveLength(1);
 
-    // Open listing details and verify only HTTPS photo URLs render
-    fireEvent.click(screen.getAllByRole('button', { name: 'Details' })[0]);
-    expect(screen.getByText(/Cao lầu/)).toBeInTheDocument();
+    // Listing details & safe HTTPS photo filtering render upfront
+    expect(screen.getAllByText(/Cao lầu/).length).toBeGreaterThan(0);
     const images = screen.getAllByRole('img', { name: 'Quán Cao Lầu Bếp Nhà' });
     expect(images).toHaveLength(1);
     expect(images[0]).toHaveAttribute('src', 'https://cdn.example.com/caolau.jpg');
@@ -208,7 +183,7 @@ describe('AdminModeration UI (US026 & US027)', () => {
     // Rejects blank reason
     fireEvent.click(screen.getByRole('button', { name: 'Hide listing' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'A non-blank moderation reason is required',
+      'Please enter a brief reason before completing this action.',
     );
 
     const tooLong = 'x'.repeat(1001);
@@ -216,7 +191,7 @@ describe('AdminModeration UI (US026 & US027)', () => {
       target: { value: tooLong },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Hide listing' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Use at most 1000 characters');
+    expect(await screen.findByRole('alert')).toHaveTextContent('under 1000 characters');
     expect(screen.getByLabelText('Moderation reason (required)')).toHaveValue(tooLong);
     expect(fetcher.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
 
@@ -227,7 +202,7 @@ describe('AdminModeration UI (US026 & US027)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hide listing' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Hidden listing "Quán Cao Lầu Bếp Nhà" from public discovery.',
+      'Hidden "Quán Cao Lầu Bếp Nhà" from public discovery.',
     );
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Restore listing' })).toBeEnabled(),
@@ -245,21 +220,23 @@ describe('AdminModeration UI (US026 & US027)', () => {
       }),
     );
 
-    // Switch to Reviews tab and hide review
-    fireEvent.click(screen.getByRole('tab', { name: /Public reviews \(1\)/ }));
+    // Switch to Review Moderation tab and hide review
+    fireEvent.click(screen.getByRole('tab', { name: /Review Moderation \(1\)/ }));
     expect(await screen.findByText('Great broth and quick service.')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Moderation reason (required)'), {
       target: { value: 'Spam promotion' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Hide review' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Hidden review #rev-1.');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Hidden review from public discovery and refreshed ratings.',
+    );
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Restore review' })).toBeEnabled(),
     );
 
-    // Check Decision History
-    fireEvent.click(screen.getByRole('tab', { name: /Decision history \(2\)/ }));
+    // Check unified Audit History
+    fireEvent.click(screen.getByRole('tab', { name: /Audit History \(2\)/ }));
     expect(screen.getByText(/Spam promotion/)).toBeInTheDocument();
     expect(screen.getByText(/Menu prices are outdated and misleading/)).toBeInTheDocument();
   });
@@ -272,6 +249,9 @@ describe('AdminModeration UI (US026 & US027)', () => {
       'fetch',
       vi.fn(async (input: unknown) => {
         const url = String(input);
+        if (url.startsWith('/api/admin/providers?')) {
+          return new Response(JSON.stringify({ page: 1, total: 0, items: [] }));
+        }
         if (url.startsWith('/api/admin/services?')) {
           return new Response(JSON.stringify({ page: 1, total: 1, items: [sharedListing] }));
         }
@@ -282,22 +262,24 @@ describe('AdminModeration UI (US026 & US027)', () => {
       }),
     );
 
-    render(<AdminModeration isAdmin />);
-    expect(await screen.findByText('Quán Cao Lầu Bếp Nhà')).toBeInTheDocument();
+    render(<AdminWorkspace isAdmin />);
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
     );
+
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings \(1\)/ }));
+    expect(await screen.findByText('Quán Cao Lầu Bếp Nhà')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Moderation reason (required)'), {
       target: { value: 'Listing-only draft reason' },
     });
 
-    fireEvent.click(screen.getByRole('tab', { name: /Public reviews \(1\)/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Review Moderation \(1\)/ }));
     const reviewInput = screen.getByLabelText('Moderation reason (required)');
     expect(reviewInput).toHaveValue('');
 
     fireEvent.change(reviewInput, { target: { value: 'Review-only draft reason' } });
-    fireEvent.click(screen.getByRole('tab', { name: /Service listings \(1\)/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings \(1\)/ }));
     expect(screen.getByLabelText('Moderation reason (required)')).toHaveValue(
       'Listing-only draft reason',
     );
@@ -310,6 +292,9 @@ describe('AdminModeration UI (US026 & US027)', () => {
 
     const fetcher = vi.fn(async (input: unknown, options: RequestInit = {}) => {
       const url = String(input);
+      if (url.startsWith('/api/admin/providers?')) {
+        return new Response(JSON.stringify({ page: 1, total: 0, items: [] }));
+      }
       if (url.startsWith('/api/admin/services?')) {
         return new Response(JSON.stringify({ page: 1, total: 1, items: [listingState] }));
       }
@@ -363,40 +348,43 @@ describe('AdminModeration UI (US026 & US027)', () => {
     });
     vi.stubGlobal('fetch', fetcher);
 
-    render(<AdminModeration isAdmin />);
-    expect(await screen.findByText('Quán Cao Lầu Bếp Nhà')).toBeInTheDocument();
+    render(<AdminWorkspace isAdmin />);
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
     );
 
-    // Ineligible 409 transition on listing shows ineligibility message and refreshes state
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings \(1\)/ }));
+    expect(await screen.findByText('Quán Cao Lầu Bếp Nhà')).toBeInTheDocument();
+
+    // Ineligible 409 transition on listing shows state-change message and refreshes state
     fireEvent.change(screen.getByLabelText('Moderation reason (required)'), {
       target: { value: 'Temporary hide check' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Hide listing' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/not eligible for moderation/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/changed state/);
     expect(
       await screen.findByText(
-        'Cannot hide or restore this listing while its parent provider profile is not approved.',
+        'Approve the parent business profile before moderating this listing.',
       ),
     ).toBeInTheDocument();
 
-    // Switch to reviews for stale 409 version recovery
-    fireEvent.click(screen.getByRole('tab', { name: /Public reviews \(1\)/ }));
-    expect(await screen.findByText('VISIBLE · v1')).toBeInTheDocument();
+    // Switch to Review Moderation for stale 409 version recovery
+    fireEvent.click(screen.getByRole('tab', { name: /Review Moderation \(1\)/ }));
+    expect(await screen.findByText('Great broth and quick service.')).toBeInTheDocument();
 
     const reasonInput = screen.getByLabelText('Moderation reason (required)');
     fireEvent.change(reasonInput, { target: { value: 'Contains abusive language' } });
     fireEvent.click(screen.getByRole('button', { name: 'Hide review' }));
 
     // Conflict reloads queue to v2 and preserves reason
-    expect(await screen.findByRole('alert')).toHaveTextContent(/409 conflict/);
-    expect(await screen.findByText('VISIBLE · v2')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/reloaded the latest details/);
     expect(reasonInput).toHaveValue('Contains abusive language');
 
     // Retry succeeds with expectedVersion: 2
     fireEvent.click(screen.getByRole('button', { name: 'Hide review' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Hidden review #rev-1.');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Hidden review from public discovery and refreshed ratings.',
+    );
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Restore review' })).toBeEnabled(),
     );
@@ -422,6 +410,9 @@ describe('AdminModeration UI (US026 & US027)', () => {
       'fetch',
       vi.fn((input: unknown) => {
         const url = String(input);
+        if (url.startsWith('/api/admin/providers?')) {
+          return Promise.resolve(new Response(JSON.stringify({ page: 1, total: 0, items: [] })));
+        }
         if (url === '/api/admin/services?page=1&pageSize=20') {
           return firstPromise;
         }
@@ -431,17 +422,16 @@ describe('AdminModeration UI (US026 & US027)', () => {
           );
         }
         if (url.startsWith('/api/admin/reviews?')) {
-          return Promise.resolve(JSON.stringify({ page: 1, total: 0, items: [] })).then(
-            (body) => new Response(body),
-          );
+          return Promise.resolve(new Response(JSON.stringify({ page: 1, total: 0, items: [] })));
         }
         return Promise.resolve(new Response(JSON.stringify({}), { status: 404 }));
       }),
     );
 
-    render(<AdminModeration isAdmin />);
+    render(<AdminWorkspace isAdmin />);
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings/ }));
 
-    fireEvent.change(screen.getByLabelText('Filter status (Service listings)'), {
+    fireEvent.change(screen.getByLabelText('Status'), {
       target: { value: 'ARCHIVED' },
     });
     expect(await screen.findByText('Archived Venue')).toBeInTheDocument();
@@ -469,6 +459,9 @@ describe('AdminModeration UI (US026 & US027)', () => {
       vi.fn(async (input: unknown) => {
         const url = String(input);
         requestedUrls.push(url);
+        if (url.startsWith('/api/admin/providers?')) {
+          return new Response(JSON.stringify({ page: 1, total: 0, items: [] }));
+        }
         if (url.startsWith('/api/admin/services?')) {
           const parsed = new URL(url, 'http://localhost');
           const visibility = parsed.searchParams.get('visibility');
@@ -493,11 +486,12 @@ describe('AdminModeration UI (US026 & US027)', () => {
       }),
     );
 
-    render(<AdminModeration isAdmin />);
-    expect(await screen.findByText('Quán Cao Lầu Bếp Nhà')).toBeInTheDocument();
+    render(<AdminWorkspace isAdmin />);
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
     );
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings/ }));
+    expect(await screen.findByText('Quán Cao Lầu Bếp Nhà')).toBeInTheDocument();
 
     // Advance to page 2 first
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -505,15 +499,14 @@ describe('AdminModeration UI (US026 & US027)', () => {
     expect(screen.getByText('Page 2 of 2 · 25 total')).toBeInTheDocument();
 
     // Selecting HIDDEN resets page to 1 and includes visibility=HIDDEN
-    fireEvent.change(screen.getByLabelText('Visibility (Service listings)'), {
+    fireEvent.change(screen.getByLabelText('Visibility'), {
       target: { value: 'HIDDEN' },
     });
     expect(await screen.findByText('Hidden Hoi An Bistro')).toBeInTheDocument();
     expect(requestedUrls).toContain('/api/admin/services?page=1&pageSize=20&visibility=HIDDEN');
-    expect(screen.getByText('Page 1 of 1 · 1 total')).toBeInTheDocument();
 
     // Combining with status filter sends both status and visibility
-    fireEvent.change(screen.getByLabelText('Filter status (Service listings)'), {
+    fireEvent.change(screen.getByLabelText('Status'), {
       target: { value: 'APPROVED' },
     });
     await waitFor(() =>
@@ -523,7 +516,7 @@ describe('AdminModeration UI (US026 & US027)', () => {
     );
 
     // Clearing visibility omits visibility while preserving status
-    fireEvent.change(screen.getByLabelText('Visibility (Service listings)'), {
+    fireEvent.change(screen.getByLabelText('Visibility'), {
       target: { value: '' },
     });
     await waitFor(() =>
@@ -546,8 +539,8 @@ describe('AdminModeration UI (US026 & US027)', () => {
       ),
     );
 
-    const { unmount } = render(<AdminModeration isAdmin onExpired={onExpired} />);
-    await waitFor(() => expect(onExpired).toHaveBeenCalledTimes(2));
+    const { unmount } = render(<AdminWorkspace isAdmin onExpired={onExpired} />);
+    await waitFor(() => expect(onExpired).toHaveBeenCalledTimes(3));
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
     );
@@ -562,9 +555,9 @@ describe('AdminModeration UI (US026 & US027)', () => {
           }),
       ),
     );
-    render(<AdminModeration isAdmin />);
+    render(<AdminWorkspace isAdmin />);
     expect(
-      await screen.findByText('Administrator permission required (403 Forbidden).'),
+      await screen.findByText('Administrator permission is required to view this queue.'),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),

@@ -95,15 +95,18 @@ Set `REVIEW_EVIDENCE_DIR` to choose a private local directory. The default is
 `PUBLISHED`. Set `REVIEW_PUBLICATION_POLICY=SUBMITTED` to hold new reviews
 outside public results. See [verification and open decisions](specs/review-rating/acceptance-evidence.md).
 
-## US025 and US026 · Admin Provider approval and service moderation
+## US022–US027 · Provider Portal & Admin Management
 
 Apply migration `0010_provider_role.sql` using `npm run db:migrate` to allow server-controlled
-`PROVIDER` role grants alongside `TRAVELER` and `ADMIN`. Signed-in Admins access the shared
-`#admin` Management workspace (`AdminWorkspace`), which hosts both Provider/Listing approvals
-(`AdminApproval`: `GET /api/admin/providers`, `POST /api/admin/providers/:profileId/decisions`,
-`POST /api/admin/services/:serviceId/decisions`) and Content moderation (`AdminModeration`:
-`GET /api/admin/services`, `GET /api/admin/reviews`, `POST /api/admin/services/:serviceId/moderation`,
-`POST /api/admin/reviews/:reviewId/moderation`). Listing approval links confirmed `LINK_GOONG`
-records non-destructively so `CatalogDiscoveryService`'s `RESOLVED_CATALOG_CTE` overlays
-approved Provider fields and cleanly reverts if hidden, rejected, or archived. See
-[admin-moderation evidence](specs/admin-moderation/acceptance-evidence.md).
+`PROVIDER` role grants alongside `TRAVELER` and `ADMIN`. Signed-in Travelers and Providers access
+the dedicated `#provider` workspace (`ProviderWorkspace`, hosting `ProviderProfileForm` and
+`ProviderServicesPanel`) to apply, track verification decisions, and manage restaurant/hotel
+listings. Signed-in Admins access the unified 4-tab `#admin` Management workspace
+(`AdminWorkspace`, split into `AdminProvidersTab`, `AdminServicesTab`, `AdminReviewsTab`, and
+`AdminHistoryTab`), which combines Provider/Listing approvals (`GET /api/admin/providers`,
+`POST /api/admin/providers/:profileId/decisions`, `POST /api/admin/services/:serviceId/decisions`)
+and Content moderation (`GET /api/admin/services`, `GET /api/admin/reviews`,
+`POST /api/admin/services/:serviceId/moderation`, `POST /api/admin/reviews/:reviewId/moderation`).
+Listing approval links confirmed `LINK_GOONG` records non-destructively so `CatalogDiscoveryService`'s
+`RESOLVED_CATALOG_CTE` overlays approved Provider fields and cleanly reverts if hidden, rejected, or
+archived. See [admin-moderation evidence](specs/admin-moderation/acceptance-evidence.md).

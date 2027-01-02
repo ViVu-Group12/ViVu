@@ -96,6 +96,14 @@ export function PlannerHeader({
         <button aria-current={activePage === 'trips' ? 'page' : undefined} onClick={onPlanner}>
           {pick('Travel Planner', 'Lập kế hoạch')}
         </button>
+        {user?.role === 'PROVIDER' && (
+          <button
+            aria-current={activePage === 'provider' ? 'page' : undefined}
+            onClick={() => navigate('provider')}
+          >
+            {pick('Provider Portal', 'Cổng đối tác')}
+          </button>
+        )}
         {user?.role === 'ADMIN' && (
           <button
             aria-current={activePage === 'admin' ? 'page' : undefined}
@@ -142,6 +150,19 @@ export function PlannerHeader({
               <button onClick={() => navigate('profile')}>
                 {pick('Profile & settings', 'Hồ sơ & cài đặt')}
               </button>
+              {user?.role === 'PROVIDER' ? (
+                <button onClick={() => navigate('provider')}>
+                  {pick('Provider Portal', 'Cổng đối tác')}
+                </button>
+              ) : user?.role === 'ADMIN' ? (
+                <button onClick={() => navigate('admin')}>
+                  {pick('Admin Management', 'Quản trị hệ thống')}
+                </button>
+              ) : (
+                <button onClick={() => navigate('provider')}>
+                  {pick('Become a Provider', 'Trở thành đối tác')}
+                </button>
+              )}
               <button onClick={onLogout} disabled={signingOut || !onLogout}>
                 {signingOut
                   ? pick('Signing out…', 'Đang đăng xuất…')

@@ -47,6 +47,13 @@ export function App() {
     setEditingName(false);
     setNotice('Your session expired. Please sign in again.');
   }, []);
+  const refreshUser = useCallback(async () => {
+    try {
+      setUser(await api<User>('/v1/me'));
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status === 401) expired();
+    }
+  }, [expired]);
   async function restore() {
     setLoading(true);
     setFatal('');
@@ -137,6 +144,7 @@ export function App() {
       <Trips
         user={user}
         onExpired={expired}
+        onRefreshUser={refreshUser}
         onLogout={() => void logout()}
         signingOut={signingOut}
         accountError={fatal}

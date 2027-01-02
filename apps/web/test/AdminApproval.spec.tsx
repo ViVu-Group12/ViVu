@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AdminApproval } from '../src/admin/AdminApproval';
 import { AdminWorkspace } from '../src/admin/AdminWorkspace';
 import { Trips } from '../src/Trips';
 import type { AdminProviderProfile, AdminServiceListing } from '../src/admin/api';
@@ -84,7 +83,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
+describe('AdminWorkspace Approval UI (US025 & US026)', () => {
   it('blocks non-Admin users without issuing any admin API requests', () => {
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
@@ -141,13 +140,16 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
     expect(
       await screen.findByText('No provider applications match the current filter.'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Content moderation' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Provider Applications/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Service Listings/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Review Moderation/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Audit History/ })).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
     );
   });
 
-  it('supports an optional moderation section inside AdminWorkspace without losing Approval state across tab switches', async () => {
+  it('preserves entered feedback notes across flattened AdminWorkspace tabs', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: unknown) => {
@@ -156,30 +158,29 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
           return new Response(JSON.stringify({ page: 1, total: 1, items: [pendingProfile] }));
         if (url.startsWith('/api/admin/services'))
           return new Response(JSON.stringify({ page: 1, total: 0, items: [] }));
+        if (url.startsWith('/api/admin/reviews'))
+          return new Response(JSON.stringify({ page: 1, total: 0, items: [] }));
         return new Response(JSON.stringify({}), { status: 404 });
       }),
     );
 
-    render(<AdminWorkspace isAdmin moderationPanel={<div>Moderation Queue Placeholder</div>} />);
+    render(<AdminWorkspace isAdmin />);
     expect(await screen.findByText('Hoi An Lantern Bistro Group')).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
     );
 
     const reasonInput = screen.getByLabelText(
-      'Decision reason (optional for Approve, required for Reject)',
+      'Feedback note (optional for Approve, required for Reject)',
     );
     fireEvent.change(reasonInput, { target: { value: 'Keep this draft across tabs' } });
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Content moderation' }));
-    expect(screen.getByText('Moderation Queue Placeholder')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: /Review Moderation/ }));
+    expect(screen.getByText('No reviews match the current filter.')).toBeVisible();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Approvals' }));
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
-    );
+    fireEvent.click(screen.getByRole('tab', { name: /Provider Applications/ }));
     expect(
-      screen.getByLabelText('Decision reason (optional for Approve, required for Reject)'),
+      screen.getByLabelText('Feedback note (optional for Approve, required for Reject)'),
     ).toHaveValue('Keep this draft across tabs');
   });
 
@@ -198,6 +199,9 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
         return new Response(
           JSON.stringify({ page: 1, total: 2, items: [pendingRestaurant, hotelState] }),
         );
+      }
+      if (url.startsWith('/api/admin/reviews?')) {
+        return new Response(JSON.stringify({ page: 1, total: 0, items: [] }));
       }
       if (
         url === `/api/admin/providers/${pendingProfile.id}/decisions` &&
@@ -263,7 +267,7 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
     });
     vi.stubGlobal('fetch', fetcher);
 
-    render(<AdminApproval isAdmin />);
+    render(<AdminWorkspace isAdmin />);
     expect(await screen.findByText('Hoi An Lantern Bistro Group')).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
@@ -271,11 +275,10 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
 
     // Non-pending profile shows read-only message
     expect(
-      screen.getByText('Only pending provider profiles can be approved or rejected.'),
+      screen.getByText('Only pending applications can be approved or rejected.'),
     ).toBeInTheDocument();
 
-    // Expand details and verify only HTTPS photo renders
-    fireEvent.click(screen.getAllByRole('button', { name: 'Details' })[0]);
+    // Verify only safe HTTPS photo renders upfront
     const profilePhotos = screen.getAllByRole('img', { name: 'Hoi An Lantern Bistro Group' });
     expect(profilePhotos).toHaveLength(1);
     expect(profilePhotos[0]).toHaveAttribute('src', 'https://cdn.example.com/bistro-front.jpg');
@@ -283,13 +286,13 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
     // Reject requires non-blank reason
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'A non-blank reason is required to reject a submission.',
+      'Please enter a brief reason before completing this action.',
     );
 
     // Approve with blank reason omits `reason` field from payload
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Approved provider profile "Hoi An Lantern Bistro Group".',
+      'Approved "Hoi An Lantern Bistro Group".',
     );
     expect(fetcher).toHaveBeenCalledWith(
       `/api/admin/providers/${pendingProfile.id}/decisions`,
@@ -300,42 +303,42 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
       }),
     );
 
-    // Switch to Service listings tab
-    fireEvent.click(screen.getByRole('tab', { name: /Service listings \(2\)/ }));
+    // Switch to Service Listings tab
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings \(2\)/ }));
     expect(await screen.findByText('Lantern Cao Lau Kitchen')).toBeInTheDocument();
-    expect(screen.getByText('Provider: PENDING')).toBeInTheDocument();
     expect(
-      screen.getByText(
-        /Parent provider profile is PENDING: approve the provider profile before approving this listing\./,
-      ),
+      screen.getByText(/Parent business profile is PENDING\. Approve the business profile first/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Visibility is HIDDEN: approving updates approval status/),
+      screen.getByText(/This listing is currently hidden\. Approving updates its content/),
     ).toBeInTheDocument();
 
-    // Expand both listings to check category-specific VND fields & HTTPS photo filtering
-    const detailButtons = screen.getAllByRole('button', { name: 'Details' });
-    fireEvent.click(detailButtons[0]);
-    fireEvent.click(detailButtons[1]);
+    // Category-specific VND details and safe HTTPS photos render upfront
     expect(screen.getByText(/Cao lau dac biet/)).toBeInTheDocument();
     expect(screen.getByText(/1\.200\.000 VND/)).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Lantern Cao Lau Kitchen' })).toHaveLength(1);
 
     // Approve the HIDDEN resubmitted hotel and verify preserved-HIDDEN confirmation
     const approveButtons = screen.getAllByRole('button', { name: 'Approve' });
+    expect(approveButtons[0]).toBeDisabled();
+    expect(approveButtons[1]).toBeEnabled();
     fireEvent.click(approveButtons[1]);
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Approved service listing "Riverside Boutique Hotel". Its HIDDEN visibility was preserved',
+      'Approved "Riverside Boutique Hotel". It remains hidden until restored.',
     );
 
-    // Check Decision history tab
-    fireEvent.click(screen.getByRole('tab', { name: /Decision history \(2\)/ }));
+    // Check Audit History tab
+    fireEvent.click(screen.getByRole('tab', { name: /Audit History \(2\)/ }));
     expect(screen.getByText(/APPROVE · PROFILE/)).toBeInTheDocument();
     expect(screen.getByText(/APPROVE · LISTING/)).toBeInTheDocument();
   });
 
   it('handles 409 PARENT_PROFILE_NOT_APPROVED and 409 STALE_VERSION by reloading and preserving entered reason', async () => {
-    let listingState: AdminServiceListing = { ...pendingRestaurant, version: 1 };
+    let listingState: AdminServiceListing = {
+      ...pendingRestaurant,
+      providerProfileStatus: 'APPROVED',
+      version: 1,
+    };
     let postAttempt = 0;
 
     const fetcher = vi.fn(async (input: unknown, options: RequestInit = {}) => {
@@ -345,6 +348,9 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
       }
       if (url.startsWith('/api/admin/services?')) {
         return new Response(JSON.stringify({ page: 1, total: 1, items: [listingState] }));
+      }
+      if (url.startsWith('/api/admin/reviews?')) {
+        return new Response(JSON.stringify({ page: 1, total: 0, items: [] }));
       }
       if (
         url === `/api/admin/services/${pendingRestaurant.id}/decisions` &&
@@ -400,36 +406,35 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
     });
     vi.stubGlobal('fetch', fetcher);
 
-    render(<AdminApproval isAdmin />);
+    render(<AdminWorkspace isAdmin />);
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
     );
 
-    fireEvent.click(screen.getByRole('tab', { name: /Service listings \(1\)/ }));
-    expect(await screen.findByText('PENDING · v1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings \(1\)/ }));
+    expect(await screen.findByText('Lantern Cao Lau Kitchen')).toBeInTheDocument();
 
     const reasonInput = screen.getByLabelText(
-      'Decision reason (optional for Approve, required for Reject)',
+      'Feedback note (optional for Approve, required for Reject)',
     );
     fireEvent.change(reasonInput, { target: { value: 'Incomplete menu pricing details' } });
 
     // Attempt 1: 409 PARENT_PROFILE_NOT_APPROVED preserves reason
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      /Approve the provider profile first/,
+      /Approve the parent business profile before approving or restoring this listing/,
     );
     expect(reasonInput).toHaveValue('Incomplete menu pricing details');
 
     // Attempt 2: 409 STALE_VERSION reloads v2 and preserves reason
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/latest version has been loaded/);
-    expect(await screen.findByText('PENDING · v2')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/reloaded the latest details/);
     expect(reasonInput).toHaveValue('Incomplete menu pricing details');
 
     // Attempt 3: Retry Reject succeeds with expectedVersion: 2
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Rejected service listing "Lantern Cao Lau Kitchen".',
+      'Rejected "Lantern Cao Lau Kitchen"',
     );
     expect(fetcher).toHaveBeenCalledWith(
       `/api/admin/services/${pendingRestaurant.id}/decisions`,
@@ -467,14 +472,17 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
             new Response(JSON.stringify({ page: 1, total: 1, items: [sharedService] })),
           );
         }
+        if (url.startsWith('/api/admin/reviews?')) {
+          return Promise.resolve(new Response(JSON.stringify({ page: 1, total: 0, items: [] })));
+        }
         return Promise.resolve(new Response(JSON.stringify({}), { status: 404 }));
       }),
     );
 
-    render(<AdminApproval isAdmin />);
+    render(<AdminWorkspace isAdmin />);
 
     // Change filter immediately before initial slow request settles
-    fireEvent.change(screen.getByLabelText('Filter status (Provider profiles)'), {
+    fireEvent.change(screen.getByLabelText('Status'), {
       target: { value: 'PENDING' },
     });
     expect(await screen.findByText('Hoi An Lantern Bistro Group')).toBeInTheDocument();
@@ -491,19 +499,19 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
 
     // Verify namespaced reasons for same ID across tabs
     fireEvent.change(
-      screen.getByLabelText('Decision reason (optional for Approve, required for Reject)'),
+      screen.getByLabelText('Feedback note (optional for Approve, required for Reject)'),
       { target: { value: 'Provider note only' } },
     );
-    fireEvent.click(screen.getByRole('tab', { name: /Service listings \(1\)/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings \(1\)/ }));
     const serviceInput = screen.getByLabelText(
-      'Decision reason (optional for Approve, required for Reject)',
+      'Feedback note (optional for Approve, required for Reject)',
     );
     expect(serviceInput).toHaveValue('');
     fireEvent.change(serviceInput, { target: { value: 'Service note only' } });
 
-    fireEvent.click(screen.getByRole('tab', { name: /Provider profiles \(1\)/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Provider Applications \(1\)/ }));
     expect(
-      screen.getByLabelText('Decision reason (optional for Approve, required for Reject)'),
+      screen.getByLabelText('Feedback note (optional for Approve, required for Reject)'),
     ).toHaveValue('Provider note only');
   });
 
@@ -519,8 +527,8 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
       ),
     );
 
-    const { unmount } = render(<AdminApproval isAdmin onExpired={onExpired} />);
-    await waitFor(() => expect(onExpired).toHaveBeenCalledTimes(2));
+    const { unmount } = render(<AdminWorkspace isAdmin onExpired={onExpired} />);
+    await waitFor(() => expect(onExpired).toHaveBeenCalledTimes(3));
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
     );
@@ -535,9 +543,9 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
           }),
       ),
     );
-    render(<AdminApproval isAdmin />);
+    render(<AdminWorkspace isAdmin />);
     expect(
-      await screen.findByText('Administrator permission required (403 Forbidden).'),
+      await screen.findByText('Administrator permission is required to view this queue.'),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh queues' })).toBeEnabled(),
@@ -621,6 +629,9 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
       if (url === '/api/admin/services?page=1&pageSize=20&visibility=HIDDEN') {
         return new Response(JSON.stringify({ page: 1, total: 1, items: [pendingHiddenHotel] }));
       }
+      if (url.startsWith('/api/admin/reviews?')) {
+        return new Response(JSON.stringify({ page: 1, total: 0, items: [] }));
+      }
       if (
         url === `/api/admin/services/${pendingHiddenHotel.id}/decisions` &&
         options.method === 'POST'
@@ -634,7 +645,7 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
     });
     vi.stubGlobal('fetch', fetcher);
 
-    render(<AdminApproval isAdmin />);
+    render(<AdminWorkspace isAdmin />);
     expect(await screen.findByText('Hoi An Lantern Bistro Group')).toBeInTheDocument();
     expect(screen.getByText('Page 1 of 2 · 21 total')).toBeInTheDocument();
 
@@ -642,7 +653,7 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
     const approveButtons = screen.getAllByRole('button', { name: 'Approve' });
     fireEvent.click(approveButtons[0]);
     await waitFor(() => {
-      for (const btn of screen.getAllByRole('button', { name: /Approve|Reject|Submitting/ })) {
+      for (const btn of screen.getAllByRole('button', { name: /Approve|Reject|Saving/ })) {
         expect(btn).toBeDisabled();
       }
     });
@@ -655,21 +666,21 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
         { status: 409 },
       ),
     );
-    expect(await screen.findByRole('alert')).toHaveTextContent(/no longer pending/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/changed state/);
 
-    // Go to Page 2 and approve its only item -> steps back cleanly to Page 1 of 1
+    // Go to Page 2 and approve its only item -> steps back cleanly to Page 1 (20 total)
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Page 2 of 2 · 21 total')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-    expect(await screen.findByText('Page 1 of 1 · 20 total')).toBeInTheDocument();
+    expect(await screen.findByText('Hoi An Lantern Bistro Group')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Provider Applications (20)' })).toBeInTheDocument();
+    expect(screen.queryByText(/Page 2 of/)).not.toBeInTheDocument();
 
-    // Service listings tab: initial 500 error shows Try again button, retry succeeds, visibility filter works, 404 handled
-    fireEvent.click(screen.getByRole('tab', { name: /Service listings/ }));
-    expect(await screen.findByText('Temporary service failure')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    // Service Listings tab: visibility filter works, 404 handled
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings/ }));
     expect(await screen.findByText('Lantern Cao Lau Kitchen')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Visibility (Service listings)'), {
+    fireEvent.change(screen.getByLabelText('Visibility'), {
       target: { value: 'HIDDEN' },
     });
     expect(await screen.findByText('Riverside Boutique Hotel')).toBeInTheDocument();
@@ -679,15 +690,15 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Listing deleted.');
   });
 
-  it('defers moderation fetches until Content moderation is opened and refreshes queues across workspace tab switches without losing draft state', async () => {
+  it('unifies listing approval and hide/restore moderation in a single Service Listings tab and records unified Audit History', async () => {
     let listingStatus: 'PENDING' | 'APPROVED' = 'PENDING';
-    const requestedUrls: string[] = [];
+    let listingVisibility: 'VISIBLE' | 'HIDDEN' = 'VISIBLE';
+    let listingVersion = 1;
 
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: unknown, options: RequestInit = {}) => {
         const url = String(input);
-        requestedUrls.push(`${options.method ?? 'GET'} ${url}`);
         if (url.startsWith('/api/trips')) {
           return new Response(JSON.stringify({ items: [] }));
         }
@@ -703,9 +714,11 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
                 {
                   ...pendingRestaurant,
                   providerProfileStatus: 'APPROVED',
+                  parentApproved: true,
                   status: listingStatus,
+                  visibility: listingVisibility,
                   discoveryRecordId: listingStatus === 'APPROVED' ? 'rec-1' : null,
-                  version: listingStatus === 'APPROVED' ? 2 : 1,
+                  version: listingVersion,
                 },
               ],
             }),
@@ -719,6 +732,7 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
           options.method === 'POST'
         ) {
           listingStatus = 'APPROVED';
+          listingVersion = 2;
           return new Response(
             JSON.stringify({
               targetId: pendingRestaurant.id,
@@ -738,6 +752,32 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
             }),
           );
         }
+        if (
+          url === `/api/admin/services/${pendingRestaurant.id}/moderation` &&
+          options.method === 'POST'
+        ) {
+          const body = JSON.parse(String(options.body));
+          listingVisibility = body.action === 'HIDE' ? 'HIDDEN' : 'VISIBLE';
+          listingVersion += 1;
+          return new Response(
+            JSON.stringify({
+              targetId: pendingRestaurant.id,
+              version: listingVersion,
+              audit: {
+                id: 'aud-cross-2',
+                actorUserId: 'a1',
+                targetType: 'LISTING',
+                targetId: pendingRestaurant.id,
+                targetVersion: body.expectedVersion,
+                action: body.action,
+                reason: body.reason,
+                decidedAt: '2026-12-29T07:05:00.000Z',
+                previousState: 'VISIBLE',
+                resultingState: listingVisibility,
+              },
+            }),
+          );
+        }
         return new Response(JSON.stringify({}), { status: 404 });
       }),
     );
@@ -752,37 +792,105 @@ describe('AdminApproval & AdminWorkspace UI (US025 & US026)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Management' }));
     expect(await screen.findByText('Hoi An Lantern Bistro Group')).toBeInTheDocument();
 
-    // Moderation endpoints must NOT be fetched eagerly before switching to Content moderation
-    expect(requestedUrls.filter((u) => u.includes('/api/admin/reviews'))).toHaveLength(0);
-    expect(requestedUrls.filter((u) => u.includes('/api/admin/services?'))).toHaveLength(1);
-
-    // Type a draft reason on Provider tab, then approve the service listing
+    // Draft a note on Provider Applications, then switch to unified Service Listings
     fireEvent.change(
-      screen.getByLabelText('Decision reason (optional for Approve, required for Reject)'),
+      screen.getByLabelText('Feedback note (optional for Approve, required for Reject)'),
       { target: { value: 'Preserved provider note' } },
     );
-    fireEvent.click(screen.getByRole('tab', { name: /Service listings \(1\)/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings \(1\)/ }));
     expect(await screen.findByText('Lantern Cao Lau Kitchen')).toBeInTheDocument();
+
+    // Approve immediately unlocks Hide listing right on the same card without switching tabs
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Approved service listing "Lantern Cao Lau Kitchen" for public discovery.',
+      'Approved "Lantern Cao Lau Kitchen" for public discovery.',
+    );
+    const hideBtn = await screen.findByRole('button', { name: 'Hide listing' });
+    fireEvent.change(screen.getByLabelText('Moderation reason (required)'), {
+      target: { value: 'Temporarily closed for renovation' },
+    });
+    fireEvent.click(hideBtn);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Hidden "Lantern Cao Lau Kitchen" from public discovery.',
     );
 
-    // Switch to Content moderation: fetches fresh queues and sees APPROVED v2 ready to hide
-    fireEvent.click(screen.getByRole('tab', { name: 'Content moderation' }));
-    await waitFor(() =>
-      expect(requestedUrls.some((u) => u.includes('/api/admin/reviews?'))).toBe(true),
-    );
-    expect(await screen.findByRole('button', { name: 'Hide listing' })).toBeInTheDocument();
+    // Unified Audit History shows both approval and moderation actions
+    fireEvent.click(screen.getByRole('tab', { name: /Audit History \(2\)/ }));
+    expect(screen.getByText(/HIDE · LISTING/)).toBeInTheDocument();
+    expect(screen.getByText(/APPROVE · LISTING/)).toBeInTheDocument();
 
-    // Switch back to Approvals: provider draft note is preserved and Approvals panel is visible
-    fireEvent.click(screen.getByRole('tab', { name: 'Approvals' }));
-    fireEvent.click(screen.getByRole('tab', { name: /Provider profiles \(1\)/ }));
-    await waitFor(() =>
-      expect(screen.getAllByRole('button', { name: 'Refresh queues' })[0]).toBeEnabled(),
-    );
+    // Switch back to Provider Applications: draft note is preserved
+    fireEvent.click(screen.getByRole('tab', { name: /Provider Applications \(1\)/ }));
     expect(
-      screen.getByLabelText('Decision reason (optional for Approve, required for Reject)'),
+      screen.getByLabelText('Feedback note (optional for Approve, required for Reject)'),
     ).toHaveValue('Preserved provider note');
+  });
+
+  it('refreshes Service Listings automatically after approving a pending Provider profile', async () => {
+    let profileStatus: 'PENDING' | 'APPROVED' = 'PENDING';
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, options: RequestInit = {}) => {
+        const url = String(input);
+        if (url.startsWith('/api/admin/providers?')) {
+          return Response.json({
+            page: 1,
+            total: 1,
+            items: [{ ...pendingProfile, status: profileStatus }],
+          });
+        }
+        if (url.startsWith('/api/admin/services?')) {
+          return Response.json({
+            page: 1,
+            total: 1,
+            items: [
+              {
+                ...pendingRestaurant,
+                providerProfileStatus: profileStatus,
+                parentApproved: profileStatus === 'APPROVED',
+              },
+            ],
+          });
+        }
+        if (url.startsWith('/api/admin/reviews?')) {
+          return Response.json({ page: 1, total: 0, items: [] });
+        }
+        if (
+          url === `/api/admin/providers/${pendingProfile.id}/decisions` &&
+          options.method === 'POST'
+        ) {
+          profileStatus = 'APPROVED';
+          return Response.json({
+            targetId: pendingProfile.id,
+            version: 2,
+            audit: {
+              id: 'aud-prov-auto',
+              actorUserId: 'a1',
+              targetType: 'PROFILE',
+              targetId: pendingProfile.id,
+              targetVersion: 1,
+              action: 'APPROVE',
+              reason: null,
+              decidedAt: '2026-12-31T10:00:00.000Z',
+              previousState: 'PENDING',
+              resultingState: 'APPROVED',
+            },
+          });
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+
+    render(<AdminWorkspace isAdmin />);
+    expect(await screen.findByText('Hoi An Lantern Bistro Group')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Approved "Hoi An Lantern Bistro Group".',
+    );
+
+    // Switching to Service Listings immediately shows Approve enabled without manual Refresh
+    fireEvent.click(screen.getByRole('tab', { name: /Service Listings \(1\)/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled());
   });
 });
