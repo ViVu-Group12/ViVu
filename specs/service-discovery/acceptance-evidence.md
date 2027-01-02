@@ -95,3 +95,20 @@ Source build SHA-256: `8089b91ef2015ca5cf6ff029585815e7913f8bd53041473cbc1da8fae
 - `npm run format:check -- --end-of-line auto`: Exit 0. Default `npm run format:check` flags 146 pre-existing CRLF-only Windows checkout files (`exit 1`). `git diff --check`: Exit 0.
 
 Updated status note: [PR #71](https://github.com/VuxLaan156/ViVu/pull/71) is now merged in `main`. Baseline US009-AC01–AC03 and shared US019/Explore controls pass locally with mocked providers/tiles; Provider publication/moderation/Goong match confirmation (`US009-AC04–AC08`), live OpenAI/Google Places calls, real device `tel:` handler invocation, and large-catalog SQL pagination remain pending/unverified.
+
+## Self-collected restaurant photos (issue #119)
+
+Local check on 2 January 2027 on Windows with Node 22.22.3, PostgreSQL 18 and Chromium.
+Branch `feat/119-catalog-restaurant-images` started at `4248f5b`.
+
+Source build SHA-256: `9dcfb4bcd18faa3556b83f4bd46f1f851bce1969c5249202a15a17f73f0d8576`
+
+| Scenario | Outcome | Evidence |
+| --- | --- | --- |
+| US009-AC18 | Pass | The discovery-catalog browser test decodes all 20 image paths and checks the same restaurant on the card and Detail. The explore-catalog web test covers missing assets. API tests check the UUID and provider ID against the eligible record. |
+
+- `npm run verify` (Exit0) passed documentation validation, lint, type checks, 404 API tests and 203 web tests. The final browser assertion targets the Detail image explicitly because the card remains mounted.
+- `npm run build` (Exit0) emitted 20 JPEGs totaling 1,405,960 bytes. Vite reported a chunk size warning.
+- `npm run test:e2e -- tests/browser/discovery-catalog.spec.ts` (Exit0) passed all three tests with a test-only location.
+- [Issue #58](https://github.com/ViVu-Group12/ViVu/issues/58) supplied [the source dataset](https://github.com/user-attachments/files/36173953/danh_sach_quan_an.json). Rows 1–3 and 5 contained data URLs, rows 6–20 contained raw JPEG data, and row 4 was recovered from its temporary URL. The cleaned manifest retains 424 menu entries. Each photo was decoded, oriented and encoded as JPEG without EXIF. The largest is 101,125 bytes.
+- The attachment documents provenance. Usage permission still requires confirmation before publishing photos. A local fixture does not certify real coordinates or identity matches.
