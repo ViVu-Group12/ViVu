@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID, createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { Pool } from 'pg';
 
@@ -388,6 +389,48 @@ test('My Trips includes saved trips beyond the first API page', async ({ page })
   await expect(page.getByRole('heading', { name: 'Demo trip 21', exact: true })).toBeVisible();
 });
 
+test('US018-AC09 opens seeded Hoi An reviews and handles expiry on submission', async ({
+  page,
+}) => {
+  const requireCjs = createRequire(resolve('package.json'));
+  const { importRecords } = requireCjs('./apps/api/scripts/discovery-source.cjs');
+  const catalog = requireCjs('./apps/api/scripts/catalog-places.json');
+  const hoiAn = catalog.find(
+    (place: { providerId: string }) => place.providerId === 'curated:hoi-an-old-town',
+  );
+  expect(hoiAn).toBeDefined();
+  const pool = new Pool({ connectionString: process.env.BROWSER_DATABASE_URL });
+  try {
+    await importRecords(pool, [hoiAn]);
+  } finally {
+    await pool.end();
+  }
+  await page.getByRole('button', { name: 'Destinations', exact: true }).click();
+  await page
+    .locator('.destination-card')
+    .filter({ hasText: 'Hoi An Ancient Town' })
+    .getByRole('button', { name: 'Details' })
+    .click();
+  const reviewsPath = '/api/discovery/' + hoiAn.id + '/reviews';
+  const loaded = page.waitForResponse((response) => response.url().endsWith(reviewsPath));
+  await page.getByRole('button', { name: 'View Reviews', exact: true }).click();
+  expect((await loaded).status()).toBe(200);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText(/No public reviews yet \(0 reviews\)/)).toBeVisible();
+  await page.getByRole('button', { name: '+ Write a review (optional)' }).click();
+  await expect(page.getByLabel('Your experience')).toBeVisible();
+  await page.screenshot({ path: 'test-results/buttons-place-detail.png', fullPage: true });
+  await page.getByLabel('Your experience').fill('I enjoyed the lanterns in the old town.');
+  expect((await page.request.post('/api/v1/auth/logout', { headers })).ok()).toBe(true);
+  const submitted = page.waitForResponse(
+    (response) => response.url().endsWith(reviewsPath) && response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Submit review' }).click();
+  expect((await submitted).status()).toBe(401);
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(page.getByText('Your session expired. Please sign in again.')).toBeVisible();
+});
+
 test('Figma navigation opens destinations, details, profile and future-feature messages', async ({
   page,
 }) => {
@@ -402,14 +445,6 @@ test('Figma navigation opens destinations, details, profile and future-feature m
   await expect(page.getByRole('heading', { name: 'Ba Na Hills', exact: true })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Curated Vietnam Destinations' })).toBeVisible();
-  await page.getByRole('button', { name: 'Details', exact: true }).first().click();
-  await expect(page.getByRole('button', { name: '+ Write a Review', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'View Reviews', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Sprint 3');
-  await expect(page.getByRole('dialog')).toContainText('This feature is being worked on');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'View Reviews', exact: true })).toBeFocused();
-  await page.screenshot({ path: 'test-results/buttons-place-detail.png', fullPage: true });
   await page.getByRole('button', { name: 'Profile & settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Account & Travel Preferences' })).toBeVisible();
   await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Trip Traveler');

@@ -7,6 +7,7 @@ const mEditor = '20000000-0000-4000-8000-000000000002';
 const mViewer = '30000000-0000-4000-8000-000000000003';
 
 const participantsPayload = {
+  currentMemberId: mOwner,
   items: [
     { memberId: mOwner, role: 'OWNER', active: true, displayName: 'Lan Owner' },
     { memberId: mEditor, role: 'EDITOR', active: true, displayName: 'Minh Editor' },
@@ -70,10 +71,11 @@ describe('TripExpensesPanel (US015 & US016)', () => {
         }
         if (url.endsWith('/expenses') && method === 'POST') {
           const body = JSON.parse(String(options.body));
+          expect(body).not.toHaveProperty('payerMemberId');
           const created = {
             id: 'exp-1',
             tripId: 't1',
-            payerMemberId: body.payerMemberId,
+            payerMemberId: mOwner,
             amount: body.amount,
             description: body.description,
             incurredOn: body.incurredOn,
@@ -150,7 +152,11 @@ describe('TripExpensesPanel (US015 & US016)', () => {
     expect(await screen.findByText('Over budget by 50.000 VND')).toBeInTheDocument();
     expect(screen.getByText('Lan Owner: 33.334 VND')).toBeInTheDocument();
     expect(screen.getByText('Minh Editor: 33.333 VND')).toBeInTheDocument();
-    expect(screen.getByText('Group net: 0 VND')).toBeInTheDocument();
+    expect(screen.getByText('Covered for others: 66.666 VND')).toBeInTheDocument();
+    const contributions = screen.getAllByText('Still to contribute:');
+    expect(contributions[0]).toHaveTextContent('Still to contribute: 0 VND');
+    expect(contributions[1]).toHaveTextContent('Still to contribute: 33.333 VND');
+    expect(contributions[2]).toHaveTextContent('Still to contribute: 33.333 VND');
 
     // Clear budget back to null via Clear budget button
     fireEvent.click(screen.getByRole('button', { name: 'Clear budget' }));
@@ -181,8 +187,9 @@ describe('TripExpensesPanel (US015 & US016)', () => {
     expect(screen.queryByText(/Over budget/)).not.toBeInTheDocument();
   });
 
-  it('preserves inactive payer and participant when editing historical expenses and supports Cancel edit', async () => {
+  it('preserves inactive participant when editing historical expenses and supports Cancel edit', async () => {
     const participantsWithInactive = {
+      currentMemberId: mOwner,
       items: [
         { memberId: mOwner, role: 'OWNER', active: true, displayName: 'Lan Owner' },
         { memberId: mEditor, role: 'EDITOR', active: true, displayName: 'Minh Editor' },
@@ -192,7 +199,7 @@ describe('TripExpensesPanel (US015 & US016)', () => {
     let current = {
       id: 'exp-hist',
       tripId: 't1',
-      payerMemberId: mViewer,
+      payerMemberId: mOwner,
       amount: '60000',
       description: 'Boat ride',
       incurredOn: '2026-12-01',
@@ -233,8 +240,8 @@ describe('TripExpensesPanel (US015 & US016)', () => {
             total: 2,
             groupNet: '0',
             items: [
-              { memberId: mOwner, paid: '0', allocated: '30000', balance: '-30000' },
-              { memberId: mViewer, paid: '60000', allocated: '30000', balance: '30000' },
+              { memberId: mOwner, paid: '60000', allocated: '30000', balance: '30000' },
+              { memberId: mViewer, paid: '0', allocated: '30000', balance: '-30000' },
             ],
           }),
         );
@@ -255,9 +262,10 @@ describe('TripExpensesPanel (US015 & US016)', () => {
     // Inactive member is NOT offered for brand-new expenses
     expect(screen.queryByRole('checkbox', { name: 'Hoa Former (inactive)' })).toBeNull();
 
-    // Start editing historical expense: inactive payer & participant are preserved and labeled (inactive)
+    // Start editing historical expense: inactive participant is preserved and labeled (inactive)
     fireEvent.click(screen.getByRole('button', { name: 'Edit Boat ride' }));
-    expect(screen.getByLabelText('Paid by')).toHaveValue(mViewer);
+    expect(screen.getByLabelText('Paid by')).toHaveValue('Lan Owner');
+    expect(screen.getByLabelText('Paid by')).toHaveAttribute('readonly');
     expect(screen.getByRole('checkbox', { name: 'Hoa Former (inactive)' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Lan Owner' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Minh Editor' })).not.toBeChecked();
@@ -267,21 +275,21 @@ describe('TripExpensesPanel (US015 & US016)', () => {
     expect(screen.getByRole('heading', { name: 'Record shared expense' })).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Hoa Former (inactive)' })).toBeNull();
 
-    // Re-enter edit and submit typo fix -> preserves inactive payer and participants
+    // Re-enter edit and submit typo fix -> preserves inactive participants
     fireEvent.click(screen.getByRole('button', { name: 'Edit Boat ride' }));
     fireEvent.change(screen.getByLabelText('Description'), {
       target: { value: 'Lantern boat ride' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save expense' }));
     expect(await screen.findByText('Expense updated.')).toBeInTheDocument();
+    expect(lastPatchBody).not.toHaveProperty('payerMemberId');
     expect(lastPatchBody).toMatchObject({
-      payerMemberId: mViewer,
       participantMemberIds: [mOwner, mViewer],
       description: 'Lantern boat ride',
     });
   });
 
-  it('renders server-computed groupNet across paginated balances and paginates expenses', async () => {
+  it('shows contributions across paginated balances and paginates expenses', async () => {
     const page1Expense = {
       id: 'exp-1',
       tripId: 't1',
@@ -366,15 +374,15 @@ describe('TripExpensesPanel (US015 & US016)', () => {
       />,
     );
 
-    // Server totalSpent & server groupNet are rendered even though page 1 balances alone sum to +50000
     expect(await screen.findByText('100.000 VND')).toBeInTheDocument();
     expect(screen.getByText('Over budget by 10.000 VND')).toBeInTheDocument();
-    expect(screen.getByText('Group net: 0 VND')).toBeInTheDocument();
+    expect(screen.getByText('Covered for others: 50.000 VND')).toBeInTheDocument();
 
-    // Paginate balances to page 2 -> still renders server groupNet: 0 VND
     fireEvent.click(screen.getByRole('button', { name: 'Next balances' }));
-    expect(await screen.findByText('-50.000 VND')).toBeInTheDocument();
-    expect(screen.getByText('Group net: 0 VND')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByText('Still to contribute:')).toHaveTextContent('50.000 VND'),
+    );
+    expect(screen.queryByText(/Covered for others/)).toBeNull();
     expect(seenUrls.some((u) => u.includes('/balances?page=2&pageSize=20'))).toBe(true);
 
     // Paginate expenses to page 2
@@ -492,7 +500,63 @@ describe('TripExpensesPanel (US015 & US016)', () => {
     expect(screen.getByRole('button', { name: 'Save budget' })).toBeEnabled();
   });
 
-  it('keeps Editor and Viewer read-only and invokes onExpired on 401', async () => {
+  it.each([
+    ['OWNER', mOwner, mViewer, true],
+    ['EDITOR', mEditor, mOwner, true],
+    ['VIEWER', mViewer, mEditor, false],
+  ] as const)(
+    'US015-AC05..07: %s actions depend on the payer and confirmation',
+    async (role, currentMemberId, otherMemberId, canDeleteOther) => {
+      const items = [currentMemberId, otherMemberId].map((payerMemberId, index) => ({
+        id: 'expense-' + index,
+        tripId: 't1',
+        payerMemberId,
+        amount: '100',
+        description: index === 0 ? 'Taxi' : 'Dinner',
+        incurredOn: '2026-12-01',
+        shares: [{ memberId: payerMemberId, amount: '100' }],
+      }));
+      const fetchMock = vi.fn(async (input: unknown, options: RequestInit = {}) => {
+        const url = String(input);
+        if (options.method === 'DELETE') return new Response(null, { status: 204 });
+        if (url.endsWith('/budget'))
+          return Response.json({ id: 't1', budget: null, totalSpent: '200', version: 0 });
+        if (url.endsWith('/participants'))
+          return Response.json({ ...participantsPayload, currentMemberId });
+        if (url.includes('/expenses?'))
+          return Response.json({ page: 1, pageSize: 20, total: items.length, items });
+        return Response.json({ page: 1, pageSize: 20, total: 0, groupNet: '0', items: [] });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const confirm = vi.fn(() => false);
+      vi.stubGlobal('confirm', confirm);
+      render(
+        <TripExpensesPanel
+          tripId="t1"
+          role={role}
+          defaultDate="2026-12-01"
+          onExpired={vi.fn()}
+          onClose={vi.fn()}
+        />,
+      );
+      expect(await screen.findByRole('button', { name: 'Edit Taxi' })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: 'Edit Dinner' })).not.toBeInTheDocument();
+      const own = screen.getByRole('button', { name: 'Delete Taxi' });
+      expect(own).toBeEnabled();
+      fireEvent.click(own);
+      const other = screen.queryByRole('button', { name: 'Delete Dinner' });
+      if (canDeleteOther) {
+        expect(other).toBeEnabled();
+        fireEvent.click(other!);
+      } else {
+        expect(other).not.toBeInTheDocument();
+      }
+      expect(confirm).toHaveBeenCalledTimes(canDeleteOther ? 2 : 1);
+      expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false);
+    },
+  );
+
+  it('allows Editor expenses without budget access and invokes onExpired on 401', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: unknown) => {
@@ -501,7 +565,8 @@ describe('TripExpensesPanel (US015 & US016)', () => {
           return new Response(
             JSON.stringify({ id: 't1', budget: null, totalSpent: '0', version: 0 }),
           );
-        if (url.endsWith('/participants')) return new Response(JSON.stringify(participantsPayload));
+        if (url.endsWith('/participants'))
+          return new Response(JSON.stringify({ ...participantsPayload, currentMemberId: mEditor }));
         if (url.includes('/expenses?'))
           return new Response(JSON.stringify({ page: 1, pageSize: 20, total: 0, items: [] }));
         return new Response(
@@ -520,10 +585,11 @@ describe('TripExpensesPanel (US015 & US016)', () => {
       />,
     );
     expect(
-      await screen.findByText('Only the Trip Owner can manage budgets and expenses.'),
+      await screen.findByText('Only the Trip Owner can manage the budget.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save budget' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Add expense' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Add expense' })).toBeEnabled();
+    expect(screen.getByLabelText('Paid by')).toHaveValue('Minh Editor');
 
     const onExpired = vi.fn();
     vi.stubGlobal(

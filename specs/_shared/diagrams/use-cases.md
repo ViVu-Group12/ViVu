@@ -16,8 +16,10 @@ flowchart LR
   O --> W([Explicit confirmed order write])
   S -. user reviews .-> W
   Owner[Trip Owner] --> M([US013-014 Invitations and permissions])
-  Owner --> E([US015 Expense entry])
-  Member[Active Trip member] --> B([US016 Shares and balances])
+  Owner --> Budget([US015 Set or clear budget])
+  O --> DeleteExpense([US015 Confirm deletion of another member's expense])
+  Member[Active Trip member] --> E([US015 Record, edit or delete own expenses])
+  Member --> B([US016 Shares and balances])
   Provider[Provider applicant or owner] --> PP([US022 Owned business profile])
   Provider --> PS([US023 Owned listings])
   Provider --> Submit([US024 Submit and view status])

@@ -8,6 +8,7 @@ export type DesignPlace = {
   title: string;
   subtitle: string;
   region: string;
+  catalog: { name: string; region: string };
   category: string;
   photo: string;
   rating: string;
@@ -19,6 +20,7 @@ export type DesignPlace = {
 export const designPlaces: DesignPlace[] = [
   {
     id: 'dragon-bridge',
+    catalog: { name: 'Cầu Rồng', region: 'Đà Nẵng' },
     title: 'Da Nang · Dragon Bridge',
     subtitle: 'Dragon Bridge · Han River',
     region: 'Central Coast',
@@ -31,6 +33,7 @@ export const designPlaces: DesignPlace[] = [
   },
   {
     id: 'hoi-an',
+    catalog: { name: 'Phố cổ Hội An', region: 'Hội An' },
     title: 'Hoi An Ancient Town',
     subtitle: 'Hoi An Ancient Town',
     region: 'Heritage Towns',
@@ -43,6 +46,7 @@ export const designPlaces: DesignPlace[] = [
   },
   {
     id: 'ha-long',
+    catalog: { name: 'Vịnh Hạ Long', region: 'Hạ Long' },
     title: 'Ha Long Bay',
     subtitle: 'Ha Long Bay',
     region: 'Northern Bay',
@@ -55,6 +59,7 @@ export const designPlaces: DesignPlace[] = [
   },
   {
     id: 'ba-na',
+    catalog: { name: 'Bà Nà Hills', region: 'Đà Nẵng' },
     title: 'Ba Na Hills · Golden Bridge',
     subtitle: 'Ba Na Hills',
     region: 'Highlands',
@@ -67,6 +72,7 @@ export const designPlaces: DesignPlace[] = [
   },
   {
     id: 'my-khe',
+    catalog: { name: 'Bãi biển Mỹ Khê', region: 'Đà Nẵng' },
     title: 'My Khe & Son Tra Coast',
     subtitle: 'My Khe Beach',
     region: 'Central Coast',
@@ -79,6 +85,7 @@ export const designPlaces: DesignPlace[] = [
   },
   {
     id: 'marble-mountains',
+    catalog: { name: 'Ngũ Hành Sơn', region: 'Đà Nẵng' },
     title: 'Marble Mountains',
     subtitle: 'Marble Mountains',
     region: 'Central Coast',

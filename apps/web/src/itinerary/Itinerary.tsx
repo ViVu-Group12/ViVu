@@ -1045,6 +1045,7 @@ export function Itinerary({
           </aside>
         ) : showExpenses && data ? (
           <TripExpensesPanel
+            key={tripId}
             tripId={tripId}
             role={data.role}
             defaultDate={day?.date ?? data.days[0]?.date ?? ''}

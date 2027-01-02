@@ -146,12 +146,18 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
   it('preserves an unscoped Explore draft when trips load late', async () => {
     history.replaceState(null, '', '#explore');
     let release!: () => void;
+    let tripsLoaded = false;
     const pending = new Promise<void>((resolve) => {
       release = resolve;
     });
     const fetcher = makeFetchMock();
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-      if (url.endsWith('/trips')) await pending;
+      if (url.endsWith('/trips')) {
+        await pending;
+        const response = await fetcher(url, init);
+        tripsLoaded = true;
+        return response;
+      }
       return fetcher(url, init);
     });
     render(<Trips user={user} onExpired={vi.fn()} />);
@@ -160,7 +166,7 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
       target: { value: 'Best beach?' },
     });
     release();
-    await screen.findAllByText(/Da Nang escape/);
+    await waitFor(() => expect(tripsLoaded).toBe(true));
     expect(screen.getByLabelText('Natural-language search')).toHaveValue('Best beach?');
     expect(sessionStorage.getItem('vivu.trip-assistant:' + user.id + ':explore')).toContain(
       'Best beach?',
@@ -551,5 +557,35 @@ describe('Issue #83 unified Trip Assistant across Recommended and Itinerary', ()
     expect(searchCalls.at(-1)?.confirmedFilters).toMatchObject({ excludedAllergens: ['peanut'] });
     expect(expiredChat.queryByRole('alert')).toBeNull();
     reloaded.unmount();
+  });
+
+  it('opens Explore catalog with the destination query when falling back from PlaceDetail Search Explore', async () => {
+    const fetcher = makeFetchMock();
+    const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
+      if (input.includes('/v1/discovery/records') && input.includes('q=')) {
+        return Response.json({ items: [], total: 0 });
+      }
+      return fetcher(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    history.replaceState(null, '', '#place/hoi-an');
+    render(<Trips user={user} onExpired={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'View Reviews' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Search Explore' }));
+
+    const panel = await screen.findByRole('region', { name: 'Explore filters' });
+    expect(within(panel).getByRole('searchbox', { name: 'Search places' })).toHaveValue(
+      'Phố cổ Hội An',
+    );
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url]) =>
+            String(url).includes('/v1/discovery/records?') &&
+            String(url).includes('q=Ph%E1%BB%91+c%E1%BB%95+H%E1%BB%99i+An'),
+        ),
+      ).toBe(true),
+    );
   });
 });

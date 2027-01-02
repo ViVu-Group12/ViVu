@@ -14,4 +14,6 @@
 
 - [x] US018-AC06 through US018-AC08 enforce current eligibility after Provider/Admin changes without private proof exposure or stale public results.
 
+- [x] US018-AC09 resolves the seeded Hoi An UUID, rejects unsafe matches and sends the traveler back to sign-in on session expiry.
+
 See [application test results and outstanding decisions](../../acceptance-evidence.md).
