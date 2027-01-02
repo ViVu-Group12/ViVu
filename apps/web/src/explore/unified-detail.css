@@ -1,0 +1,120 @@
+/* Extends the shared .explore-* detail styles in explore-panel.css. */
+.unified-detail .explore-detail-toolbar {
+  flex-wrap: wrap;
+}
+
+.unified-detail-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.unified-detail .unified-detail-photo-fallback {
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 6px;
+  height: 180px;
+}
+
+.unified-detail-photo-fallback img {
+  width: 100%;
+  height: 120px;
+  object-fit: contain;
+}
+
+.unified-detail-title-group {
+  display: grid;
+  gap: 4px;
+}
+
+.unified-detail .explore-detail-title,
+.unified-detail .explore-detail-meta,
+.unified-detail-rows dd,
+.unified-detail .explore-menu-list span {
+  overflow-wrap: anywhere;
+}
+
+.unified-detail-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #cde5d9;
+  background: #f4f9f6;
+  color: #364540;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.unified-detail-sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+
+.unified-detail-sources a {
+  color: #053b30;
+  font-weight: 600;
+}
+
+.unified-detail-rows {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.unified-detail-rows div {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.unified-detail-rows dt {
+  color: #54635f;
+  font-weight: 600;
+}
+
+.unified-detail-rows dd {
+  margin: 0;
+  color: #151c22;
+}
+
+.unified-detail .explore-safety-box p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.unified-detail .explore-menu-list li {
+  gap: 12px;
+}
+
+.unified-detail .explore-menu-list strong {
+  flex-shrink: 0;
+}
+
+.unified-detail .explore-contact-links {
+  align-items: center;
+}
+
+.unified-detail .explore-link-btn {
+  border-radius: 999px;
+}
+
+.unified-detail a:focus-visible,
+.unified-detail button:focus-visible {
+  outline: 2px solid #053b30;
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .unified-detail-rows div,
+  .unified-detail .explore-facts div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
