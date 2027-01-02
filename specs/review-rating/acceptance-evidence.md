@@ -50,17 +50,22 @@ The PostgreSQL 18 run used disposable databases. Both `apps/api/test/reviews.spe
 - `npm run test:e2e` passed 40 browser tests. Two pre-existing discovery cases marked `fixme` were skipped. In a separate run with those markers disabled in a temporary copy, anonymous API denial passed. The other case expected HTTP 404 for `/discover` and received 200. The active guest-access test confirmed the login screen appeared and no guest link was shown.
 
 
-## PR #92 follow-up (1 January 2027)
+## PR #92 follow-up (2 January 2027)
 
-US018-AC09 passed on Windows with Node 22.22.3 and PostgreSQL 18.6, using the local changes on top of `57e8895` and `origin/main` at `61d32cd`.
+Verified after merging `origin/main` (`de1d15c`) and adding the abandoned-lookup late-`401` assertion in `apps/web/test/DestinationReviews.spec.tsx`.
 
-- The destination, review and summary Vitest suites passed 29 tests. The active lookup, list, summary and submission each invoked the session-expiry handler on HTTP 401. The lookup tests also cover cancellation, retry and unsafe matches.
-- Chromium passed the seeded Hoi An and navigation cases in `tests/browser/create-trip.spec.ts`. The shared importer loaded `curated:hoi-an-old-town` into the isolated browser database. The real review endpoint returned HTTP 200 for its UUID and the UI showed zero public reviews. Revoking the session before submission produced HTTP 401 and the sign-in screen. No catalog or review requests were intercepted in this journey.
-
-## Issue #89 regression (30 December 2026)
-
-Windows, Node 22.22.3, local PostgreSQL 18.6. Source build SHA-256: `f766fa8746c5810127a26d99bcb34637b606fc25904a2c25ffb279c33833ccb9`.
+Source build SHA-256: `650b4122472eefa18bf5adebda6092595afe271655a9bc37c58f146a5acb63dc`.
 
 | Scenario | Outcome | Evidence |
-|---|---|---|
-| US018-AC09 | Pass | DestinationReviews.spec.tsx and Reviews.spec.tsx passed 17 tests including ambiguous results, aborted lookup and retry. Chromium create-trip.spec.ts passed with catalog and review fixtures, opening the optional review form from Hoi An. |
+| --- | --- | --- |
+| US018-AC09 | Pass | `DestinationReviews.spec.tsx` (11), `Reviews.spec.tsx` (10) and `ReviewSummaryPanel.spec.tsx` (8) passed all 29 Vitest tests (173/173 total web tests, Exit0), covering on-demand UUID lookup, retry, 5 unsafe/ambiguous matches, HTTP 401 session expiry on lookup/reviews/summary/submit, and ignoring a late HTTP 401 from an abandoned lookup. Seeded PostgreSQL Chromium E2E (`tests/browser/create-trip.spec.ts`) passed on PR #92 (`6cc4c0a`, CI run `53102715931`, 43 passed / 2 pre-existing `fixme` skipped), loading `curated:hoi-an-old-town` via `importRecords`, observing HTTP 200 on `/api/discovery/c33a0000-0000-4000-8000-000000000003/reviews`, opening the optional form, and verifying HTTP 401 after logout returns to sign-in. |
+
+- `python3 tools/validate_docs.py` (Exit0): 165 Markdown files, 10 features, 24 user stories, 185 active acceptance scenarios.
+- `python3 tools/test_validate_docs.py` (Exit0): 4/4 tests passed.
+- `npm run format:check`, `npm run lint`, and `npm run typecheck` (Exit0).
+- `npm --workspace apps/web test` (Exit0): 23 test files, 173 passed, 0 skipped.
+
+### Earlier PR #92 runs
+
+- **1 January 2027 (Windows, Node 22.22.3, PostgreSQL 18.6, on top of `57e8895` + `main` at `61d32cd`):** 29 destination/review/summary Vitest tests passed; Chromium passed seeded `curated:hoi-an-old-town` lookup, live HTTP 200 review load, optional form, and HTTP 401 sign-in redirect after session revocation without intercepted catalog or review responses.
+- **30 December 2026 (Windows, Node 22.22.3, PostgreSQL 18.6, build SHA-256 `f766fa8746c5810127a26d99bcb34637b606fc25904a2c25ffb279c33833ccb9`):** Initial Issue #89 regression run (`DestinationReviews.spec.tsx` and `Reviews.spec.tsx` passed 17 tests; Chromium `create-trip.spec.ts` passed with catalog/review fixtures).
