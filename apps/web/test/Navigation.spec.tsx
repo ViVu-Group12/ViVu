@@ -149,20 +149,107 @@ describe('Figma traveler button interactions', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(button).toHaveFocus();
   });
-  it('opens destinations and a matching place detail without pretending the examples are live', async () => {
+  it('opens live catalog destinations and place detail with verified contacts without Figma preview placeholders', async () => {
+    const records = [
+      {
+        id: 'c33a0000-0000-4000-8000-000000000001',
+        kind: 'DESTINATION',
+        name: 'Bảo tàng Điêu khắc Chăm Đà Nẵng',
+        region: 'Đà Nẵng',
+        address: '2 đường 2 Tháng 9, Hải Châu, Đà Nẵng',
+        lat: 16.060681,
+        lng: 108.2235363,
+        indicativePrice: '60000',
+        rating: null,
+        updatedAt: '2026-01-22T00:00:00.000Z',
+        websiteUrl: 'http://chammuseum.vn/en',
+        phone: '+842363572935',
+        evidence: [
+          {
+            sourceId: 'curated:cham-museum',
+            url: 'https://danangfantasticity.com/vi/history/overview-da-nang-museum-of-cham-sculpture',
+            observedAt: '2026-12-12T00:00:00.000Z',
+          },
+        ],
+      },
+      {
+        id: 'c33a0000-0000-4000-8000-000000000003',
+        kind: 'DESTINATION',
+        name: 'Phố cổ Hội An',
+        region: 'Hội An',
+        address: 'Hội An, Đà Nẵng',
+        lat: 15.879670539,
+        lng: 108.33677077,
+        indicativePrice: '80000',
+        rating: null,
+        updatedAt: null,
+        websiteUrl: null,
+        phone: null,
+        evidence: [
+          {
+            sourceId: 'curated:hoi-an-old-town',
+            url: 'https://hoianworldheritage.org.vn/',
+            observedAt: '2026-12-12T00:00:00.000Z',
+          },
+        ],
+      },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        if (url.includes('/v1/discovery/regions')) {
+          return new Response(JSON.stringify({ items: ['Đà Nẵng', 'Hội An'] }), { status: 200 });
+        }
+        if (url.includes('/v1/discovery/records')) {
+          const parsed = new URL(url, 'http://127.0.0.1');
+          const q = (parsed.searchParams.get('q') ?? '').toLowerCase();
+          const filtered = q
+            ? records.filter((item) => item.name.toLowerCase().includes(q))
+            : records;
+          return new Response(JSON.stringify({ items: filtered, total: filtered.length }), {
+            status: 200,
+          });
+        }
+        if (url.includes('/v1/discovery/c33a0000-0000-4000-8000-000000000003/contacts')) {
+          return new Response(
+            JSON.stringify({
+              recordId: 'c33a0000-0000-4000-8000-000000000003',
+              website: null,
+              phone: null,
+              evidence: records[1].evidence,
+            }),
+            { status: 200 },
+          );
+        }
+        if (url.includes('/v1/discovery/c33a0000-0000-4000-8000-000000000003')) {
+          return new Response(JSON.stringify(records[1]), { status: 200 });
+        }
+        if (url.includes('/reviews')) {
+          return new Response(JSON.stringify({ reviews: [], count: 0, averageRating: null }), {
+            status: 200,
+          });
+        }
+        return new Response(JSON.stringify({ items: [trip] }), { status: 200 });
+      }),
+    );
     setup();
     await screen.findByRole('heading', { name: 'Da Nang escape' });
     fireEvent.click(screen.getByRole('button', { name: 'Destinations' }));
     expect(
       screen.getByRole('heading', { name: 'Curated Vietnam Destinations' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Figma design preview/)).toBeInTheDocument();
+    expect(screen.queryByText(/Figma design preview/)).not.toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Phố cổ Hội An' });
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search destinations' }), {
-      target: { value: 'Ha Long' },
+      target: { value: 'Hội An' },
     });
-    expect(screen.getAllByRole('button', { name: 'Details' })).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Details' })).toHaveLength(1));
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
-    expect(screen.getByRole('heading', { name: 'Ha Long Bay' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Phố cổ Hội An' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Report Issue / Bug' })).not.toBeInTheDocument();
+    expect(await screen.findByText('No verified website available.')).toBeInTheDocument();
+    expect(screen.getByText('No verified phone number available.')).toBeInTheDocument();
   });
   it('shows the real profile from the header and returns to My Trips', async () => {
     setup();

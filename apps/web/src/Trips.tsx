@@ -19,8 +19,7 @@ import type { TravelerPage } from './trips/navigation';
 import { Destinations, Explore, PlaceDetail } from './trips/Discovery';
 import { TravelerHome } from './trips/Home';
 import { Profile } from './trips/Profile';
-import { designPlaces } from './trips/destinations';
-import type { DesignPlace } from './trips/destinations';
+import type { CatalogRecord } from './trips/catalogDiscovery';
 import { readTripDraft, saveTripDraft, clearTripDraft } from './trips/draft';
 import { AdminWorkspace } from './admin/AdminWorkspace';
 import { AdminModeration } from './moderation/AdminModeration';
@@ -29,6 +28,7 @@ import './trips/navigation.css';
 import './trips/explore-figma.css';
 
 type Trip = PlannerTrip;
+type PlaceDraftTarget = { title: string; subtitle: string };
 function tripDetails({ title, destination, startDate, endDate, timezone }: Trip): Draft {
   return { title, destination, startDate, endDate, timezone };
 }
@@ -65,9 +65,10 @@ function TripsContent({
   }, []);
   const [page, setPage] = useState<TravelerPage>(() => pageFromHash(location.hash));
   const [query, setQuery] = useState('');
-  const [place, setPlace] = useState<DesignPlace>(
-    () => designPlaces.find((p) => p.id === location.hash.split('/')[1]) ?? designPlaces[0],
+  const [placeId, setPlaceId] = useState<string>(() =>
+    pageFromHash(location.hash) === 'place' ? (location.hash.split('/')[1] ?? '') : '',
   );
+  const [selectedPlace, setSelectedPlace] = useState<CatalogRecord | null>(null);
   const [activitySuggestion, setActivitySuggestion] = useState<{
     title: string;
     point?: PlacePoint;
@@ -99,9 +100,13 @@ function TripsContent({
       setSelectedTrip(nextTrip);
       const nextActive = /^#(?:trip|explore)\/([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
       if (nextActive) setActiveTripId(nextActive);
-      setPage(pageFromHash(location.hash));
-      const nextPlace = designPlaces.find((p) => p.id === location.hash.split('/')[1]);
-      if (nextPlace) setPlace(nextPlace);
+      const nextPage = pageFromHash(location.hash);
+      setPage(nextPage);
+      if (nextPage === 'place') {
+        const nextPlaceId = location.hash.split('/')[1] ?? '';
+        setPlaceId(nextPlaceId);
+        setSelectedPlace((current) => (current?.id === nextPlaceId ? current : null));
+      }
     };
     window.addEventListener('hashchange', changed);
     return () => window.removeEventListener('hashchange', changed);
@@ -302,11 +307,12 @@ function TripsContent({
     newTrip();
     setDraft((current) => ({ ...current, destination }));
   };
-  const details = (next: DesignPlace) => {
-    setPlace(next);
+  const details = (next: CatalogRecord) => {
+    setPlaceId(next.id);
+    setSelectedPlace(next);
     navigate('place', `place/${next.id}`);
   };
-  const addPlace = (next: Pick<DesignPlace, 'title' | 'subtitle'>, point?: PlacePoint) => {
+  const addPlace = (next: PlaceDraftTarget, point?: PlacePoint) => {
     if (!activeTrip) {
       newTrip();
       setDraft({ ...empty, destination: next.title });
@@ -316,6 +322,9 @@ function TripsContent({
     setActivitySuggestion({ title: next.subtitle, point });
     history.pushState(null, '', `#trip/${activeTrip.id}`);
     setSelectedTrip(activeTrip.id);
+  };
+  const addCatalogPlace = (next: CatalogRecord) => {
+    addPlace({ title: next.name, subtitle: next.name }, { lat: next.lat, lng: next.lng });
   };
   const explore = () => navigate('explore');
   const showItinerary = () => {
@@ -426,13 +435,15 @@ function TripsContent({
           }}
           onDetails={details}
           onDestinations={() => navigate('destinations')}
+          onExpired={onExpired}
         />
       ) : page === 'destinations' ? (
         <Destinations
           onDetails={details}
           onExplore={explore}
           onItinerary={showItinerary}
-          onAdd={addPlace}
+          onAdd={addCatalogPlace}
+          onExpired={onExpired}
           initialQuery={query}
         />
       ) : page === 'explore' ? (
@@ -440,7 +451,7 @@ function TripsContent({
           onDetails={details}
           onExplore={explore}
           onItinerary={showItinerary}
-          onAdd={addPlace}
+          onAdd={addCatalogPlace}
           queryContext={activeTrip?.id ?? 'explore'}
           tripTitle={activeSummary?.title ?? activeTrip?.title}
           tripTimezone={activeSummary?.timezone ?? activeTrip?.timezone}
@@ -462,7 +473,15 @@ function TripsContent({
           onUseDiscoveryArea={useDiscoveryArea}
         />
       ) : page === 'place' ? (
-        <PlaceDetail place={place} onExplore={explore} onAdd={addPlace} onDetails={details} />
+        <PlaceDetail
+          key={placeId}
+          placeId={placeId}
+          initialPlace={selectedPlace}
+          onExplore={explore}
+          onAdd={addCatalogPlace}
+          onDetails={details}
+          onExpired={onExpired}
+        />
       ) : page === 'admin' ? (
         <AdminWorkspace
           isAdmin={user?.role === 'ADMIN'}
