@@ -30,6 +30,8 @@ COPY --from=builder --chown=node:node /app/apps/api/scripts/seed-catalog.cjs ./a
 COPY --from=builder --chown=node:node /app/apps/api/scripts/discovery-source.cjs ./apps/api/scripts/discovery-source.cjs
 COPY --from=builder --chown=node:node /app/apps/api/scripts/catalog-places.json ./apps/api/scripts/catalog-places.json
 
+COPY --from=builder --chown=node:node /app/apps/api/scripts/hanoi-restaurants.json ./apps/api/scripts/hanoi-restaurants.json
+
 RUN mkdir -p /app/.private-storage/review-evidence && chown -R node:node /app/.private-storage
 
 ENV NODE_ENV=production

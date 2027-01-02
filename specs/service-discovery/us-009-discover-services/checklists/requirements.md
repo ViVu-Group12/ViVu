@@ -20,3 +20,7 @@ Execution status: Partial. See [local acceptance evidence](../../acceptance-evid
 - [x] US009-AC17 keeps map selection synchronized and requires user confirmation before any Trip change.
 - [x] The [contract](../../contracts/openapi.json) and [data model](../../data-model.md) agree on resolution outcomes, limits and public fields.
 - [x] The isolated issue #119 dataset check is recorded separately from the pending issue #100 integration and photo publication approval.
+
+## Self-collected restaurant photos (issue #119)
+
+- [x] US009-AC18 preserves venue identity and provenance, rejects embedded images and handles missing assets.

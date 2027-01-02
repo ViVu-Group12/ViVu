@@ -38,3 +38,12 @@ Do not mark work complete without the project Definition of Done.
 - [ ] T021 [US009] Verify curated menu search, confirmed Goong IDs and local photos from issue #119 against the seeded UUIDs (US009-AC10, US009-AC12, US009-AC15).
 
 Issue #100 evidence remains pending outside these tasks. Do not mark them complete through issue #118 fixtures. Recheck reviews, language and Trip behavior after issues #92, #121 and #126 merge.
+
+## Self-collected restaurant photos (issue #119)
+
+Local image checks passed in the [acceptance evidence](../acceptance-evidence.md). Story checkboxes remain open pending the full US009 acceptance suite.
+
+- [ ] T018 [US009] Recover and compress all 20 restaurant photos and retain source attribution in the cleaned dataset (US009-AC18).
+- [ ] T019 [US009] Verify local catalog photo paths, record eligibility and Explore rendering (US009-AC18).
+
+- [ ] T020 [US009] Check the 17 location-backed records, exclude three unresolved locations and verify the seed is idempotent (US009-AC18).

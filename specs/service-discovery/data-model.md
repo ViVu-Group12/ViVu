@@ -53,11 +53,11 @@ Resolution is transient and read-only. The server resolves up to five validated 
 | Identity | DiscoveryRecord UUID | Goong place ID; never presented as a catalog UUID |
 | Price, menu, contact | Effective public value or unknown | Unknown |
 | Ingredients and cross-contact | Recorded knowledge state | Unknown |
-| Photo | Accepted public HTTPS photo or placeholder | Placeholder |
+| Photo | Accepted HTTPS Provider photo, curated `/catalog/` JPEG or placeholder | Placeholder |
 | Reviews | Live US018 reads by UUID | Unavailable in ViVu; no request |
 | Add to Trip | Unsaved draft with name and coordinates | Unsaved draft with name and coordinates |
 
-Opening, selecting or drafting a Goong-only place does not persist a DiscoveryRecord or identity. The current public photo rule accepts HTTPS Provider photos only. Issue #119 must define and validate any same-origin `/catalog/` image path separately.
+Opening, selecting or drafting a Goong-only place does not persist a DiscoveryRecord or identity. Public photos are HTTPS Provider photos or the same-origin curated JPEG paths defined under US009-AC18.
 
 ### Hanoi restaurant data from issue #119
 
@@ -68,3 +68,7 @@ locations stay outside discovery. A current approved Provider override takes
 precedence. Curated menu rows preserve approximate prices and ranges in
 `priceReference` with a null `priceVnd`. Only exact whole VND amounts become
 numeric prices. No menu entry establishes allergy safety.
+
+## Self-collected restaurant photos (issue #119)
+
+A curated restaurant has a stable UUID and provider ID, source address, original menu and one corresponding same-origin JPEG under `/catalog/<slug>.jpg`. A slug contains lowercase ASCII letters, digits and single internal hyphens. Only imported eligible records can expose photos. Keep unverified locations out of the seed until coordinates are confirmed. Provider uploads retain HTTPS validation. Raw price references are not verified numeric prices or allergen evidence.

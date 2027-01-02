@@ -22,7 +22,7 @@ Verify US009-AC07 and US009-AC08 with linked and unlinked catalog fixtures. Asse
 
 ## Unified Explore search (issue #118)
 
-US009-AC09 through US009-AC17 passed [local fixture checks](../acceptance-evidence.md). Live Goong and the new issue #119 dataset remain unverified.
+US009-AC09 through US009-AC17 passed [local fixture checks](../acceptance-evidence.md). The issue #119 dataset was checked separately in the same record. Live Goong suggestions remain unverified.
 
 ### Server
 
@@ -51,3 +51,9 @@ Fixtures in issue #118 may contain synthetic confirmed identities but must not a
 - Web: Goong empty, timeout, 429 and unavailable; resolver and catalog failures; out-of-order responses; a further page containing only copies; language change with an active query; retained US019 filters and exclusions.
 - Detail and planning: missing photo, menu, price and contact; no review request for a Goong-only place; publication withdrawn between search and Detail; map synchronization; draft cancellation with no Trip change.
 - Browser: one complete search, Detail and draft journey for each source with mocked Goong. Record any live Goong check separately.
+
+## Self-collected restaurant photos (issue #119)
+
+Normalize the 19 embedded photos and the temporary Night BBQ image from the issue #58 attachment. Verify image bytes, orientation and dimensions, remove metadata and store JPEGs under the web public catalog directory. Keep the cleaned menu and stable identities separate from unverified map coordinates. Serve curated paths only for their corresponding public records. Verify all files, importer behavior and the Explore card and detail fallback.
+
+Replay the catalog seed twice and check stable IDs and photos for 17 locations. Keep rows 13, 15 and 16 out of discovery. Verify that only six confirmed venue matches carry a Goong ID.
