@@ -81,19 +81,17 @@ beforeEach(() => {
 
 it('US009 resolves Explore suggestions and withholds identity conflicts', async () => {
   process.env.GOONG_API_KEY = 'http-test-secret';
-  jest
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          status: 'OK',
-          predictions: ['matched', 'conflict', 'other'].map((place_id) => ({
-            place_id,
-            description: 'Same name',
-          })),
-        }),
-      ),
-    );
+  jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        status: 'OK',
+        predictions: ['matched', 'conflict', 'other'].map((place_id) => ({
+          place_id,
+          description: 'Same name',
+        })),
+      }),
+    ),
+  );
   const response = await localFetch(
     origin + '/api/v1/maps/places?q=cafe&lat=21&lng=105&explore=true',
     { headers: sessionHeaders },
