@@ -14,11 +14,6 @@ const features: Record<FutureFeature, { title: string; sprint: number; detail: s
     sprint: 3,
     detail: 'You’ll be able to copy a saved itinerary into a travel group.',
   },
-  expenses: {
-    title: 'Shared expenses',
-    sprint: 3,
-    detail: 'You’ll be able to track VND expenses and split costs with your group.',
-  },
   reports: {
     title: 'Issue reports',
     sprint: 3,

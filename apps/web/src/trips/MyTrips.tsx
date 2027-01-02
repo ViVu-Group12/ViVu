@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import type { User } from '../api';
 import type { PlannerTrip } from './types';
-import { tripCover, tripDates, tripStatus } from './presentation';
+import {
+  formatTripBudget,
+  totalTripBudget,
+  tripCover,
+  tripDates,
+  tripStatus,
+} from './presentation';
 import { JoinTripByCode } from '../collaboration/JoinTripByCode';
 import type { TripMemberRecord } from '../collaboration/api';
 
@@ -91,7 +97,10 @@ export function MyTrips({
           <span>
             {user?.displayName ?? 'Traveler'} · {user?.role === 'ADMIN' ? 'Admin' : 'Traveler'}
           </span>
-          <small>{trips.length} Trips · Budget not set</small>
+          <small>
+            {trips.length} Trips · Total budget:{' '}
+            {busy ? 'Loading…' : error ? 'Unavailable' : formatTripBudget(totalTripBudget(trips))}
+          </small>
         </div>
       </div>
       {error && (
@@ -165,7 +174,7 @@ export function MyTrips({
                     </div>
                     <div>
                       <small>Group Budget</small>
-                      <strong>Not set</strong>
+                      <strong>{formatTripBudget(trip.budget)}</strong>
                     </div>
                   </div>
                   <div className="planner-trip-buttons">
