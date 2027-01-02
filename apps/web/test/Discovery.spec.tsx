@@ -130,11 +130,12 @@ describe('US019 discovery surface', () => {
     history.replaceState(null, '', '#explore');
     render(<App />);
 
-    const assistant = await screen.findByRole('complementary', { name: 'Trip Assistant' });
-    fireEvent.change(within(assistant).getByLabelText('Search area'), {
-      target: { value: 'Đà Nẵng' },
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Trip Assistant' }));
+    const assistant = screen.getByRole('complementary', { name: 'Trip Assistant' });
+    fireEvent.change(within(assistant).getByLabelText('Natural-language search'), {
+      target: { value: 'Museums in Đà Nẵng' },
     });
-    fireEvent.click(within(assistant).getByRole('button', { name: 'Search with these filters' }));
+    fireEvent.click(within(assistant).getByRole('button', { name: 'Ask' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Select on map' }));
     const map = screen.getByRole('complementary', { name: 'Map selection' });
     expect(within(map).getByRole('link', { name: 'Open on Google Maps' })).toHaveAttribute(

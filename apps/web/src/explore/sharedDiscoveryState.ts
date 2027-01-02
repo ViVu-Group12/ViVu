@@ -148,6 +148,8 @@ export function describeActiveFilters(filters: SharedDiscoveryFilters, language 
     parts.push(
       `${tx('Excluded allergens', 'Tránh dị ứng')}: ${filters.excludedAllergens.join(', ')}`,
     );
+  if (filters.preferences.length)
+    parts.push(`${tx('Preferences', 'Ưu tiên')}: ${filters.preferences.join(', ')}`);
   if (filters.requirements.length)
     parts.push(`${tx('Requirements', 'Yêu cầu')}: ${filters.requirements.join(', ')}`);
   return parts;

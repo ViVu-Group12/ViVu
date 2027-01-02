@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountCard } from './accounts/AccountCard';
 import { Trips } from './Trips';
+import { clearUserAssistantChats } from './discovery/chatStorage';
 import { api, ApiFailure, post } from './api';
 import type { User } from './api';
 import './profile-name.css';
@@ -39,7 +40,10 @@ export function App() {
     setNameError('');
   }
   const expired = useCallback(() => {
-    setUser(null);
+    setUser((current) => {
+      clearUserAssistantChats(current?.id);
+      return null;
+    });
     setEditingName(false);
     setNotice('Your session expired. Please sign in again.');
   }, []);
@@ -89,6 +93,7 @@ export function App() {
     setSigningOut(true);
     try {
       await post('/v1/auth/logout', {});
+      clearUserAssistantChats(user?.id);
       setFatal('');
       setUser(null);
       setEditingName(false);

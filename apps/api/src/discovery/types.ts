@@ -72,6 +72,7 @@ export const clearableFilters = [
 ] as const;
 export type Clarification = (typeof clarificationFields)[number];
 export type Interpretation = {
+  newSearch?: boolean;
   intent: (typeof intents)[number];
   filters: Filters;
   clarification?: Clarification;

@@ -77,16 +77,32 @@ async function fill(page: import('@playwright/test').Page) {
   await page.getByLabel('End date', { exact: true }).fill('2099-12-03');
 }
 
+// Supply a deterministic interpretation while exercising real catalog retrieval.
+async function museumSearch(page: import('@playwright/test').Page) {
+  await page.route('**/api/discovery/search', async (route) => {
+    expect(route.request().postDataJSON().mode).toBe('natural');
+    await route.continue({
+      postData: JSON.stringify({
+        mode: 'manual',
+        confirmedFilters: { region: 'Đà Nẵng', placeTypes: ['museum'] },
+      }),
+    });
+  });
+  const assistant = page.getByRole('complementary', { name: 'Trip Assistant' });
+  await expect(assistant.getByText('Editable filters')).toHaveCount(0);
+  await assistant.getByLabel('Natural-language search').fill('A museum in Đà Nẵng');
+  await assistant.getByRole('button', { name: 'Ask' }).click();
+}
+
 test('US019 Explore searches the catalog and opens an unsaved Trip form', async ({ page }) => {
   await goongFixture(page);
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Trip Assistant' }).click();
   const assistant = page.getByRole('complementary', { name: 'Trip Assistant' });
-  await assistant.getByLabel('Search area').fill('Đà Nẵng');
-  await assistant.getByLabel('Exact place types').selectOption('museum');
   const responsePromise = page.waitForResponse((response) =>
     response.url().endsWith('/api/discovery/search'),
   );
-  await assistant.getByRole('button', { name: 'Search with these filters' }).click();
+  await museumSearch(page);
   expect((await responsePromise).status()).toBe(200);
   await assistant.getByRole('button', { name: 'Select on map' }).click();
   const result = assistant.getByRole('complementary', { name: 'Map selection' });
@@ -217,7 +233,7 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   await openExploreSearch(page);
   await page.getByRole('button', { name: 'Show Cafe demo on map', exact: true }).last().click();
   await expect(page.locator('.vietnam-poi-results li:not(.goong-demo-place)')).toHaveCount(1);
-  await expect(page.getByRole('complementary', { name: 'Trip Assistant' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open Trip Assistant' })).toBeVisible();
   await page.screenshot({ path: 'test-results/figma-a2-live-desktop.png', fullPage: true });
   const originalCanvas = await page.locator('.maplibregl-canvas').elementHandle();
   const originalHeading = (await page.locator('.trip-map-heading').textContent())!;
@@ -266,10 +282,17 @@ test('Figma A2 and A3 show live cards and a persisted three-stop timeline', asyn
   );
   await page.getByRole('tab', { name: 'Itinerary', exact: true }).click();
   await page.getByRole('button', { name: 'Open Trip Assistant' }).click();
-  await expect(page.getByRole('complementary', { name: 'Trip Assistant' })).toContainText(
-    'AI not connected yet',
+  const unifiedAssistant = page.getByRole('complementary', { name: 'Trip Assistant' });
+  await expect(unifiedAssistant).toBeVisible();
+  await expect(unifiedAssistant).not.toContainText('AI not connected yet');
+  await unifiedAssistant.getByLabel('Natural-language search').fill('Best time to visit Hoi An?');
+  await page.getByRole('tab', { name: 'Recommended', exact: true }).click();
+  await expect(unifiedAssistant).toBeVisible();
+  await expect(unifiedAssistant.getByLabel('Natural-language search')).toHaveValue(
+    'Best time to visit Hoi An?',
   );
-  await page.getByRole('button', { name: 'Close Trip Assistant' }).click();
+  await unifiedAssistant.getByRole('button', { name: 'Close Trip Assistant' }).click();
+  await expect(page.getByRole('button', { name: 'Open Trip Assistant' })).toBeVisible();
 });
 
 test('Goong search uses the real MapLibre worker, marker and safe popup', async ({ page }) => {
@@ -686,4 +709,37 @@ test('Figma Trip form remains usable on phones and preserves a failed draft', as
   await page.unroute('**/api/trips');
   await page.getByRole('button', { name: 'Create Group', exact: true }).click();
   await expect(page.locator('.planner-trip-card h2')).toHaveText('A few days in Hoi An');
+});
+
+test('US019 Trip Assistant follows the traveler across pages and opens results in Recommended', async ({
+  page,
+}) => {
+  await goongFixture(page);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const assistant = page.getByRole('complementary', { name: 'Trip Assistant' });
+  const question = assistant.getByLabel('Natural-language search');
+  await button('Open Trip Assistant').click();
+  await question.fill('A museum in Đà Nẵng');
+  for (const name of ['ViVu', 'Destinations', 'Details', 'Profile & settings', 'Travel Planner']) {
+    await button(name).first().click();
+    await expect(assistant).toBeHidden();
+    await button('Open Trip Assistant').click();
+    await expect(assistant).toHaveCount(1);
+    await expect(question).toHaveValue('A museum in Đà Nẵng');
+  }
+  await button('Minimize Trip Assistant').click();
+  await button('+ Plan New Trip').click();
+  await page.getByRole('tab', { name: 'Trip Assistant' }).click();
+  await expect(question).toHaveValue('A museum in Đà Nẵng');
+  await button('Minimize Trip Assistant').click();
+  await button('Destinations').click();
+  await button('Open Trip Assistant').click();
+  await museumSearch(page);
+  await assistant.getByRole('button', { name: 'View in Recommended' }).first().click();
+  await expect(page.getByRole('main', { name: 'Explore map' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Bảo tàng/ }).first()).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Region' })).toHaveValue('Đà Nẵng');
+  await expect(button('Back to previous search')).toHaveCount(0);
+  await expect(button('Keep filters')).toHaveCount(0);
+  expect((await (await page.request.get('/api/trips')).json()).items).toEqual([]);
 });

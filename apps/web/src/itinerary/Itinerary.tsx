@@ -15,6 +15,7 @@ import rail from '../assets/itinerary/DashedRail.svg';
 import './itinerary.css';
 import { VietnamMapSlot as VietnamMap } from '../map/PersistentVietnamMap';
 import { TripAssistant } from '../trips/TripAssistant';
+import { Discovery as NaturalDiscovery } from '../discovery/Discovery';
 import { TripMapHeader } from '../trips/TripMapHeader';
 import type { TripMapSummary } from '../trips/TripMapHeader';
 
@@ -41,23 +42,29 @@ export function Itinerary({
   onBack,
   onExpired,
   renderHeader,
+  suggestedId,
   suggestedTitle,
   suggestedPoint,
   onNavigationGuard,
   onRecommended,
   initialSummary,
   onSummaryChange,
+  hideAssistant = false,
+  onSuggestionApplied,
 }: {
   tripId: string;
   onBack: () => void;
   onExpired: () => void;
   renderHeader?: (onBack: () => boolean) => ReactNode;
+  suggestedId?: number;
   suggestedTitle?: string;
   suggestedPoint?: PlacePoint;
   onNavigationGuard?: (tripId: string, canLeave: (() => boolean) | null) => void;
   onRecommended?: () => void;
   initialSummary?: TripMapSummary;
   onSummaryChange?: (tripId: string, summary: TripMapSummary) => void;
+  hideAssistant?: boolean;
+  onSuggestionApplied?: () => void;
 }) {
   const [data, setData] = useState<ItineraryData | null>(null),
     [dayId, setDayId] = useState('');
@@ -151,14 +158,20 @@ export function Itinerary({
     return invalidate;
   }, [load, invalidate]);
   const draftKey = draft?.id ?? (draft ? 'new' : null);
-  const suggested = useRef(false);
+  const lastSuggestionKey = useRef<string | number | null>(null);
   useEffect(() => {
-    if (suggested.current || !suggestedTitle || !data || !day) return;
-    suggested.current = true;
+    const key = suggestedId ?? (suggestedTitle ? `legacy:${suggestedTitle}` : null);
+    if (key === null || lastSuggestionKey.current === key || !suggestedTitle || !data || !day)
+      return;
+    lastSuggestionKey.current = key;
     if (!canEdit) {
       setNotice('This trip is read-only. Choose an editable trip to add activities.');
       return;
     }
+    if (savingRef.current || suggesting || stale) return;
+    if (draft && !window.confirm('Discard the unsaved activity and use this place?')) return;
+    suggestGeneration.current++;
+    setFindingPlace(false);
     setDraft({
       title: suggestedTitle,
       point: suggestedPoint,
@@ -167,7 +180,25 @@ export function Itinerary({
       note: '',
       expectedVersion: day.itineraryVersion,
     });
-  }, [suggestedTitle, suggestedPoint, data, day, canEdit]);
+    setOrderPreview(null);
+    setOrderError('');
+    setSelected(null);
+    setError('');
+    setOverlap('');
+    setNotice('');
+    onSuggestionApplied?.();
+  }, [
+    onSuggestionApplied,
+    suggestedId,
+    suggestedTitle,
+    suggestedPoint,
+    data,
+    day,
+    canEdit,
+    draft,
+    suggesting,
+    stale,
+  ]);
   useEffect(() => {
     if (draftKey !== null) titleInput.current?.focus();
   }, [draftKey]);
@@ -954,10 +985,37 @@ export function Itinerary({
         <span className="itinerary-backdrop-label">
           Goong map · {data?.destination ?? 'Your journey'}
         </span>
-        <TripAssistant
-          initiallyOpen={false}
-          context={day ? `Ask about Day ${data!.days.indexOf(day) + 1}` : 'Your trip'}
-        />
+        {!hideAssistant && (
+          <TripAssistant
+            initiallyOpen={false}
+            context={day ? `Ask about Day ${data!.days.indexOf(day) + 1}` : 'Your trip'}
+          >
+            <NaturalDiscovery
+              compactFilters
+              anchor={data?.destination ?? ''}
+              onExpired={onExpired}
+              placeActionLabel="Add to itinerary"
+              onSelectPlace={(place) => {
+                if (!canEdit) {
+                  setNotice('This trip is read-only. Choose an editable trip to add activities.');
+                  return;
+                }
+                if (!day || saving || suggesting || stale) return;
+                if (draft && !window.confirm('Discard the unsaved activity and use this place?'))
+                  return;
+                setFindingPlace(false);
+                openForm(undefined, place.name, place.point);
+              }}
+              onOpenRecommended={
+                onRecommended
+                  ? () => {
+                      if (canLeave()) onRecommended();
+                    }
+                  : undefined
+              }
+            />
+          </TripAssistant>
+        )}
       </main>
     </>
   );

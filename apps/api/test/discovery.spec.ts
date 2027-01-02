@@ -15,6 +15,80 @@ function setup(interpretation: Interpretation) {
 }
 
 describe('US019 discovery', () => {
+  it.each(['quán cafe ở Hanoi', 'quan ca phe o ha noi', 'Tìm khách sạn ở Đà Nẵng'])(
+    'asks whether to keep milk before a standalone search: %s',
+    async (query) => {
+      const { service, providers } = setup({ intent: 'discover', filters: { region: 'Hà Nội' } });
+      const reply = await service.search({
+        mode: 'natural',
+        query,
+        previousQuery: 'quán cà phê cho người dị ứng sữa ở Hà Nội',
+        confirmedFilters: { excludedAllergens: ['milk'], priceLimit: 50000 },
+      });
+      expect(reply.status).toBe('clarification');
+      expect(reply.clarificationQuestion).toContain('sữa');
+      expect(reply.interpretedFilters.excludedAllergens).toEqual(['milk']);
+      expect(reply.items).toHaveLength(0);
+      expect(providers.places).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['Tìm quán rẻ hơn', 'Có quán nào gần Hồ Tây không?', 'Ở Hà Nội'])(
+    'keeps exclusions on refinement: %s',
+    async (query) => {
+      const { service } = setup({ intent: 'discover', filters: { region: 'Hà Nội' } });
+      const reply = await service.search({
+        mode: 'natural',
+        query,
+        previousQuery: 'cafe in Hanoi',
+        confirmedFilters: { excludedAllergens: ['milk'], priceLimit: 50000 },
+      });
+      expect(reply.interpretedFilters).toMatchObject({
+        excludedAllergens: ['milk'],
+        priceLimit: 50000,
+      });
+      expect(reply.requiresClarification).toBe(false);
+    },
+  );
+
+  it('uses the validated new-search intent without handing removal authority to the model', async () => {
+    const { service } = setup(
+      parseInterpretation({
+        intent: 'discover',
+        newSearch: true,
+        filters: { region: 'Hue', kind: 'HOTEL' },
+      }),
+    );
+    const request = {
+      mode: 'natural' as const,
+      query: 'Lodging in Hue',
+      previousQuery: 'cafe in Hanoi',
+    };
+    const result = await service.search({
+      ...request,
+      confirmedFilters: { priceLimit: 50000, kind: 'RESTAURANT' },
+    });
+    expect(result.interpretedFilters.priceLimit).toBeUndefined();
+    const guarded = await service.search({
+      ...request,
+      confirmedFilters: { excludedAllergens: ['milk'] },
+    });
+    expect(guarded.clarificationQuestion).toContain('milk');
+    expect(() =>
+      parseInterpretation({ intent: 'discover', filters: {}, newSearch: 'yes' }),
+    ).toThrow();
+  });
+
+  it('recognizes milk in an unaccented Vietnamese allergy request', async () => {
+    const { service } = setup({ intent: 'discover', filters: { region: 'Hà Nội' } });
+    const reply = await service.search({
+      mode: 'natural',
+      query: 'quan ca phe cho nguoi di ung sua o ha noi',
+    });
+    expect(reply.interpretedFilters.excludedAllergens).toEqual(['milk']);
+    expect(reply.requiresClarification).toBe(false);
+  });
+
   it('keeps explicit allergy exclusions and labels unknown evidence (AC01, AC02)', async () => {
     const { service } = setup({ intent: 'discover', filters: food });
     const reply = await service.search({
@@ -489,6 +563,7 @@ describe('US019 discovery', () => {
         excerpt: 'Information about the museum.',
       },
     ]);
+    const answer = jest.spyOn(providers, 'answer');
     const places = jest.spyOn(providers, 'places');
     const reply = await service.search({ mode: 'natural', query: 'What is Cham sculpture?' });
     expect(reply.status).toBe('information');
@@ -496,7 +571,135 @@ describe('US019 discovery', () => {
       type: 'sources',
       items: [expect.objectContaining({ sourceId: 'museum' })],
     });
+    expect(answer).not.toHaveBeenCalled();
     expect(places).not.toHaveBeenCalled();
+  });
+
+  it('answers general travel questions directly when web lookup is unavailable', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      VIVU_DISCOVERY_OPENAI_WEB_SEARCH: '0',
+    });
+    try {
+      const { service, providers } = setup({
+        intent: 'knowledge',
+        topic: 'Best time to visit Da Nang',
+        filters: { region: 'Đà Nẵng' },
+      });
+      const answer = jest
+        .spyOn(providers, 'answer')
+        .mockResolvedValue(
+          'Dry season from February to August is usually best for Da Nang beaches.',
+        );
+      const places = jest.spyOn(providers, 'places');
+      const reply = await service.search({
+        mode: 'natural',
+        query: 'Best time to visit Da Nang?',
+      });
+      expect(answer).toHaveBeenCalledWith('Best time to visit Da Nang?', 'Đà Nẵng');
+      expect(places).not.toHaveBeenCalled();
+      expect(reply).toMatchObject({
+        status: 'information',
+        items: [],
+        warnings: [
+          'Some public information could not be retrieved or used for place search.',
+          'General travel guidance without a live verified source; confirm time-sensitive details like hours, weather, and prices locally.',
+        ],
+        blocks: [
+          {
+            type: 'answer',
+            text: 'Dry season from February to August is usually best for Da Nang beaches.',
+          },
+        ],
+      });
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('does not call direct answer fallback for allergy or PII/URL/phone queries', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      VIVU_DISCOVERY_OPENAI_WEB_SEARCH: '0',
+    });
+    try {
+      for (const query of [
+        'Is banh xeo safe for peanut allergy?',
+        'Email me tips at traveler@example.com',
+        'Call +842363888999 for weather updates',
+      ]) {
+        const { service, providers } = setup({
+          intent: 'knowledge',
+          topic: query,
+          filters: { region: 'Đà Nẵng' },
+        });
+        const answer = jest.spyOn(providers, 'answer');
+        const reply = await service.search({ mode: 'natural', query });
+        expect(answer).not.toHaveBeenCalled();
+        expect(reply.status).toBe('no_matches');
+        expect(reply.blocks).toContainEqual({
+          type: 'notice',
+          text: 'No source excerpt for this question could be verified.',
+        });
+      }
+    } finally {
+      env.restore();
+    }
+  });
+
+  it.each([
+    ['Is Cham Museum open tomorrow?', undefined],
+    ['Best time to visit? What are the opening hours?', undefined],
+    ['Best time to visit? Contact 090 123 4567', undefined],
+    ['Best time to visit? https://example.org', undefined],
+    ['What should I pack?', 'I am allergic to milk'],
+  ])(
+    'blocks unverified fallback for sensitive or live requests: %s',
+    async (query, previousQuery) => {
+      const { service, providers } = setup({
+        intent: 'knowledge',
+        topic: 'Travel tips',
+        filters: {},
+      });
+      jest.spyOn(providers, 'knowledge').mockRejectedValue(new Error('offline'));
+      const answer = jest.spyOn(providers, 'answer').mockResolvedValue('not verified');
+      const reply = await service.search({ mode: 'natural', query, previousQuery });
+      expect(answer).not.toHaveBeenCalled();
+      expect(reply.status).toBe('unavailable');
+      expect(reply.warnings).toContain(
+        'Some public information could not be retrieved or used for place search.',
+      );
+    },
+  );
+
+  it('falls back to a notice when both web lookup and direct answer fail', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      VIVU_DISCOVERY_OPENAI_WEB_SEARCH: '0',
+    });
+    try {
+      const { service, providers } = setup({
+        intent: 'knowledge',
+        topic: 'Packing for Da Nang',
+        filters: { region: 'Đà Nẵng' },
+      });
+      jest.spyOn(providers, 'answer').mockRejectedValue(new Error('OpenAI is unavailable'));
+      const reply = await service.search({
+        mode: 'natural',
+        query: 'What should I pack for Da Nang?',
+      });
+      expect(reply.status).toBe('unavailable');
+      expect(reply.items).toEqual([]);
+      expect(reply.blocks).toContainEqual({
+        type: 'notice',
+        text: 'No source excerpt for this question could be verified.',
+      });
+      expect(reply.warnings).toEqual([
+        'Some public information could not be retrieved or used for place search.',
+      ]);
+    } finally {
+      env.restore();
+    }
   });
 
   it('honors tool order and conditionally searches public knowledge after zero eligible candidates (AC08)', async () => {
@@ -652,6 +855,42 @@ describe('OpenAI adapter', () => {
           },
         },
         input: JSON.stringify(input),
+      });
+    } finally {
+      spy.mockRestore();
+      if (previous === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = previous;
+    }
+  });
+
+  it('sends plain-text Q&A requests with store disabled', async () => {
+    const previous = process.env.OPENAI_API_KEY;
+    process.env.OPENAI_API_KEY = 'mock-key';
+    const spy = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: 'completed',
+          output: [
+            {
+              type: 'message',
+              content: [{ type: 'output_text', text: 'Bring light rain gear in October.' }],
+            },
+          ],
+        }),
+      ),
+    );
+    try {
+      expect(await new DiscoveryProviders().answer('What should I pack?', 'Đà Nẵng')).toBe(
+        'Bring light rain gear in October.',
+      );
+      expect(spy).toHaveBeenCalledTimes(1);
+      const [url, init] = spy.mock.calls[0];
+      expect(url).toBe('https://api.openai.com/v1/responses');
+      expect(init?.headers).toMatchObject({ Authorization: 'Bearer mock-key' });
+      expect(JSON.parse(String(init?.body))).toMatchObject({
+        store: false,
+        max_output_tokens: 450,
+        input: JSON.stringify({ query: 'What should I pack?', region: 'Đà Nẵng' }),
       });
     } finally {
       spy.mockRestore();
