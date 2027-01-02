@@ -218,3 +218,76 @@ test('US009/US020 signed-in Explore filters, UTC source date, unknown states, an
 
   expect(apiWrites).toEqual([]);
 });
+
+for (const source of ['catalog', 'Goong'] as const) {
+  test(`US009 unified ${source} search opens a map detail and only drafts an activity`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.route('https://tiles.goong.io/assets/goong_map_web.json?*', (route) =>
+      route.fulfill({
+        json: {
+          version: 8,
+          sources: {},
+          layers: [{ id: 'base', type: 'background', paint: { 'background-color': '#eef3ed' } }],
+        },
+      }),
+    );
+    const other = { id: 'cafe-external', name: 'Cafe Goong', category: 'cafe', address: 'Hanoi' };
+    await page.route('**/api/v1/maps/places?*', (route) =>
+      route.fulfill({ json: { items: [other], source: 'Goong' } }),
+    );
+    await page.route('**/api/v1/maps/places/cafe-external', (route) =>
+      route.fulfill({ json: { ...other, source: 'Goong', lat: 21.03, lng: 105.85 } }),
+    );
+    await signIn(page);
+    expect(
+      (
+        await page.request.post('/api/trips', {
+          headers,
+          data: {
+            title: 'Explore draft',
+            destination: 'Da Nang',
+            startDate: '2099-12-01',
+            endDate: '2099-12-03',
+            timezone: 'Asia/Ho_Chi_Minh',
+          },
+        })
+      ).status(),
+    ).toBe(201);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Open Map', exact: true }).click();
+    await page.getByRole('button', { name: 'Expand places panel' }).click();
+    const term = source === 'catalog' ? 'bao tang my thuat' : 'Cafe Goong';
+    const name = source === 'catalog' ? 'Bảo tàng Mỹ thuật Đà Nẵng' : other.name;
+    const compact = page.getByRole('region', { name: 'Find places with Goong' });
+    await compact.getByRole('searchbox').fill(term);
+    await compact.getByRole('button', { name: 'Details for ' + name, exact: true }).click();
+    await expect(
+      page.locator('.unified-detail').getByRole('heading', { name, exact: true }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Back to results', exact: true }).click();
+    await expect(compact.getByRole('searchbox')).toHaveValue(term);
+    await page.getByRole('button', { name: 'Filters & place details' }).click();
+    const panel = page.getByRole('region', { name: 'Explore filters' });
+    await expect(panel.getByRole('button', { name: /Map search|Tiếng Việt/ })).toHaveCount(0);
+    const input = panel.getByRole('searchbox');
+    await expect(input).toHaveValue(term);
+    await input.press('Enter');
+
+    await panel.getByRole('button', { name: 'Details for ' + name, exact: true }).click();
+    const detail = panel.locator('.unified-detail');
+    await expect(detail.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(page.locator('.vietnam-place-marker')).toHaveCount(1);
+    if (source === 'Goong') {
+      await expect(detail.locator('.explore-photo-fallback img')).toBeVisible();
+      await expect(detail.getByRole('link', { name: 'Open in Goong Maps' })).toHaveClass(
+        /explore-link-btn/,
+      );
+      await expect(detail.getByText(/ViVu reviews are unavailable/)).toBeVisible();
+    }
+    await detail.getByRole('button', { name: 'Add to Trip', exact: true }).click();
+    await expect(page.getByLabel('Activity name', { exact: true })).toHaveValue(name);
+    await expect(page.locator('.itinerary-select')).toHaveCount(0);
+  });
+}
