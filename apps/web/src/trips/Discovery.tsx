@@ -451,7 +451,7 @@ export function PlaceDetail({
               <input readOnly value={place.duration} />
             </label>
             <button className="planner-primary" onClick={() => onAdd(place)}>
-              + Add to Day 1 Itinerary
+              + Add to Itinerary
             </button>
           </section>
           <section className="planner-surface">

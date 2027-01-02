@@ -49,6 +49,8 @@ export function Itinerary({
   onRecommended,
   initialSummary,
   onSummaryChange,
+  initialDayId,
+  onDayChange,
   hideAssistant = false,
   onSuggestionApplied,
 }: {
@@ -63,11 +65,13 @@ export function Itinerary({
   onRecommended?: () => void;
   initialSummary?: TripMapSummary;
   onSummaryChange?: (tripId: string, summary: TripMapSummary) => void;
+  initialDayId?: string;
+  onDayChange?: (tripId: string, dayId: string) => void;
   hideAssistant?: boolean;
   onSuggestionApplied?: () => void;
 }) {
   const [data, setData] = useState<ItineraryData | null>(null),
-    [dayId, setDayId] = useState('');
+    [dayId, setDayId] = useState(initialDayId ?? '');
   const [selected, setSelected] = useState<string | null>(null),
     [draft, setDraft] = useState<Draft | null>(null);
   const [loading, setLoading] = useState(true),
@@ -88,7 +92,7 @@ export function Itinerary({
   const [findingPlace, setFindingPlace] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null),
     savingRef = useRef(false),
-    activeDayRef = useRef(''),
+    activeDayRef = useRef(initialDayId ?? ''),
     generation = useRef(0),
     suggestGeneration = useRef(0);
   const day = data?.days.find((d) => d.id === dayId);
@@ -139,6 +143,7 @@ export function Itinerary({
           : (result.days[0]?.id ?? '');
         activeDayRef.current = resolvedDayId;
         setDayId(resolvedDayId);
+        if (resolvedDayId) onDayChange?.(tripId, resolvedDayId);
         const validIds = new Set(
           result.days.find((d) => d.id === resolvedDayId)?.activities.map((a) => a.id) ?? [],
         );
@@ -148,7 +153,7 @@ export function Itinerary({
     } finally {
       if (current === generation.current) setLoading(false);
     }
-  }, [tripId, request]);
+  }, [tripId, request, onDayChange]);
   const invalidate = useCallback(() => {
     generation.current++;
     suggestGeneration.current++;
@@ -333,6 +338,7 @@ export function Itinerary({
     suggestGeneration.current++;
     activeDayRef.current = next.id;
     setDayId(next.id);
+    onDayChange?.(tripId, next.id);
     setStale(false);
     setDraft(null);
     setSelected(null);
