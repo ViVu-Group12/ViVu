@@ -1,3 +1,4 @@
+import { indexRestaurants } from '../src/discovery/curated-restaurants.js';
 import 'reflect-metadata';
 import { beforeAll, afterAll, beforeEach, describe, it, expect, jest } from '@jest/globals';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -33,6 +34,29 @@ const requireCjs = createRequire(import.meta.url);
 const { createImporter } = requireCjs('../scripts/discovery-source.cjs');
 const { normalizePlace, importRecords } = createImporter(discoveryValidation);
 const catalogPlaces = requireCjs('../scripts/catalog-places.json');
+
+it('US009 attaches curated menus by UUID and only resolves confirmed venue identities', () => {
+  const venue = {
+    id: 'venue',
+    providerId: 'curated:venue',
+    goongId: 'goong-id',
+    menu: [{ name: 'Dish' }],
+    photoUrls: [],
+  };
+  const index = indexRestaurants([
+    { ...venue, locationMatch: 'VENUE' },
+    { ...venue, id: 'address', locationMatch: 'ADDRESS' },
+    { ...venue, id: 'missing', locationMatch: 'UNRESOLVED' },
+  ]);
+  expect(index.identities).toEqual([
+    { id: venue.id, providerId: venue.providerId, goongId: venue.goongId },
+  ]);
+  const row = { id: 'address', provider_id: venue.providerId, kind: 'RESTAURANT' };
+  expect(index.find(row)?.menu).toEqual(venue.menu);
+  expect(index.find({ ...row, id: 'missing' })).toBeUndefined();
+  expect(index.find({ ...row, provider_id: 'curated:other' })).toBeUndefined();
+  expect(index.find({ ...row, provider_override: true })).toBeUndefined();
+});
 
 const feature = (id: string, extra = {}) => ({
   geometry: { type: 'Point', coordinates: [105.85, 21.03] },

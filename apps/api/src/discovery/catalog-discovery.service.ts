@@ -1,3 +1,4 @@
+import { curated, restaurantExtras } from './curated-restaurants.js';
 import { Logger, BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Database } from '../database.js';
 import { fold, isUuid, safePhone, safeWebsite, toIsoTimestamp } from './discovery-validation.js';
@@ -30,15 +31,6 @@ type Row = {
   menu_items?: unknown;
   photo_urls?: string[] | null;
 };
-
-// #119 supplies reviewed identities for curated seeds. Never infer a link from a slug.
-const curatedIdentities: readonly {
-  providerId: string;
-  goongId: string;
-  source: string;
-  reviewedBy: string;
-  checkedAt: string;
-}[] = [];
 
 const kindLabels: Record<string, string> = {
   DESTINATION: 'destination điểm tham quan',
@@ -160,6 +152,7 @@ function record(row: Row) {
     evidence,
     websiteUrl: safeWebsite(row.website_url),
     phone: safePhone(row.phone),
+    ...restaurantExtras(row),
     ...(row.provider_override
       ? {
           photoUrls: cleanPhotos,
@@ -229,6 +222,7 @@ export class CatalogDiscoveryService {
       await client.query('set transaction isolation level repeatable read, read only');
       const candidates = await client.query<{
         id: string;
+        provider_id: string;
         source_url: string;
         categories: string[];
         kind: string;
@@ -239,7 +233,7 @@ export class CatalogDiscoveryService {
         address: string;
       }>(
         `${RESOLVED_CATALOG_CTE}
-         select id, source_url, categories, kind, menu_items, provider_override, name, region, address
+         select id, provider_id, source_url, categories, kind, menu_items, provider_override, name, region, address
          from resolved_catalog
          where ${where}
          order by name collate "C", id`,
@@ -252,7 +246,7 @@ export class CatalogDiscoveryService {
           const menu =
             row.provider_override && row.kind === 'RESTAURANT' && Array.isArray(row.menu_items)
               ? row.menu_items.map((item) => (typeof item?.name === 'string' ? item.name : ''))
-              : [];
+              : (curated.find(row)?.menu.map((item) => item.name) ?? []);
           return normalize(
             [
               row.name,
@@ -280,7 +274,7 @@ export class CatalogDiscoveryService {
   async resolveGoong(ids: string[]) {
     const matches = new Map<string, ReturnType<typeof record> | null>();
     if (!ids.length) return matches;
-    const reviewed = curatedIdentities.filter((entry) => ids.includes(entry.goongId));
+    const reviewed = curated.identities.filter((entry) => ids.includes(entry.goongId));
     const rows = await this.db.pool.query<Row & { linked_goong_id: string | null }>(
       `${RESOLVED_CATALOG_CTE}
        select * from resolved_catalog
@@ -293,7 +287,10 @@ export class CatalogDiscoveryService {
           safeWebsite(row.source_url) &&
           (row.provider_id === 'goong:' + id ||
             row.linked_goong_id === id ||
-            reviewed.some((entry) => entry.providerId === row.provider_id && entry.goongId === id)),
+            reviewed.some(
+              (entry) =>
+                entry.id === row.id && entry.providerId === row.provider_id && entry.goongId === id,
+            )),
       );
       const bases = eligible.filter((row) => !row.provider_id.startsWith('provider:'));
       const candidates = bases.length ? bases : eligible;
