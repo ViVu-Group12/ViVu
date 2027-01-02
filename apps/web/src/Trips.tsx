@@ -28,7 +28,7 @@ import { designPlaces } from './trips/destinations';
 import type { DesignPlace } from './trips/destinations';
 import { readTripDraft, saveTripDraft, clearTripDraft } from './trips/draft';
 import { AdminWorkspace } from './admin/AdminWorkspace';
-import { AdminModeration } from './moderation/AdminModeration';
+import { ProviderWorkspace } from './providers/ProviderWorkspace';
 import type { TripMemberRecord, TripMemberRole } from './collaboration/api';
 import { TripGroupPage } from './collaboration/TripGroupPage';
 import './trips/navigation.css';
@@ -51,6 +51,7 @@ const empty: Draft = {
 };
 function TripsContent({
   onExpired,
+  onRefreshUser,
   user,
   onLogout,
   signingOut,
@@ -58,6 +59,7 @@ function TripsContent({
   onEditName,
 }: {
   onExpired: () => void;
+  onRefreshUser?: () => Promise<void> | void;
   user?: User;
   onLogout?: () => void;
   signingOut?: boolean;
@@ -182,9 +184,18 @@ function TripsContent({
       setBusy(false);
     }
   }, [request]);
+  const inItinerary = Boolean(selectedTrip);
+  const inGroup = Boolean(groupTripId);
+  const initialLoad = useRef(true);
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (initialLoad.current || !inItinerary) void load();
+    initialLoad.current = false;
+  }, [load, inItinerary]);
+  const prevInGroup = useRef(inGroup);
+  useEffect(() => {
+    if (prevInGroup.current && !inGroup) void load();
+    prevInGroup.current = inGroup;
+  }, [load, inGroup]);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (mutationPending.current || busy || loadingEdit || (editing && editStatus === 'stale'))
@@ -548,7 +559,6 @@ function TripsContent({
         setPage('trips');
         setCreating(false);
         setActivitySuggestion(undefined);
-        void load();
       }}
     />
   ) : (
@@ -632,27 +642,19 @@ function TripsContent({
           onDetails={details}
         />
       ) : page === 'admin' ? (
-        <AdminWorkspace
-          isAdmin={user?.role === 'ADMIN'}
-          onExpired={onExpired}
-          renderModerationPanel={(active) => (
-            <AdminModeration
-              isAdmin={user?.role === 'ADMIN'}
-              onExpired={onExpired}
-              embedded
-              active={active}
-            />
-          )}
-        />
+        <AdminWorkspace isAdmin={user?.role === 'ADMIN'} onExpired={onExpired} />
+      ) : page === 'provider' ? (
+        <ProviderWorkspace user={user} onExpired={onExpired} onRefreshUser={onRefreshUser} />
       ) : page === 'profile' ? (
         <Profile
           user={user}
           tripCount={trips.length}
           onTrips={back}
+          onProvider={() => navigate('provider')}
+          onAdmin={() => navigate('admin')}
           onLogout={onLogout}
           signingOut={signingOut}
           onEditName={onEditName}
-          onExpired={onExpired}
         />
       ) : creating ? (
         <main className="planner-page create-group-page">
@@ -704,6 +706,7 @@ function TripsContent({
             trips={trips}
             draft={draft}
             editing={!!editing}
+            budget={editing?.budget}
             onRefreshTrip={
               editing && editStatus === 'stale' ? () => void edit(editing, true) : undefined
             }

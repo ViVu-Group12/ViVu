@@ -30,6 +30,7 @@ const tripSelection = {
   endDate: trips.endDate,
   timezone: trips.timezone,
   version: trips.version,
+  budget: sql<string | null>`${trips.budgetVnd}::text`,
 };
 
 @Injectable()

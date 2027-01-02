@@ -331,6 +331,7 @@
   color: #60716e;
 }
 .planner-trip-metadata strong {
+  overflow-wrap: anywhere;
   color: #00483b;
   font-size: 14px;
 }

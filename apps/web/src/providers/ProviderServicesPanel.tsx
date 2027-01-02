@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiFailure } from '../api';
+import { useI18n } from '../i18n/useI18n';
 import './provider-services.css';
 
 export type ListingMenuItem = {
@@ -51,12 +52,17 @@ function formatVnd(amount: number): string {
 
 export function ProviderServicesPanel({
   onExpired,
-  language = 'English',
+  language,
+  onOpenProfile,
 }: {
   onExpired?: () => void;
   language?: 'English' | 'Tiếng Việt';
+  onOpenProfile?: () => void;
 }) {
-  const vi = language === 'Tiếng Việt';
+  const { language: sharedLanguage } = useI18n();
+  const vi = language ? language === 'Tiếng Việt' : sharedLanguage === 'vi';
+  const tx = (en: string, vietnamese: string) => (vi ? vietnamese : en);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const PAGE_SIZE = 20;
   const [hasProfile, setHasProfile] = useState<boolean | null>(null);
   const [items, setItems] = useState<ProviderServiceListing[]>([]);
@@ -209,8 +215,7 @@ export function ProviderServicesPanel({
     setStatus('');
   }
 
-  async function saveDraft(event: FormEvent) {
-    event.preventDefault();
+  async function persistListing(submitImmediately: boolean) {
     if (busy) return;
     setError('');
     setStatus('');
@@ -227,7 +232,12 @@ export function ProviderServicesPanel({
         const priceRaw = row.priceVnd.trim();
         if (!itemName && !priceRaw) continue;
         if (!itemName || !/^\d+$/.test(priceRaw)) {
-          setError('Each menu item needs a name and non-negative integer VND price.');
+          setError(
+            tx(
+              'Each menu item needs a name and non-negative integer VND price.',
+              'Mỗi món ăn cần có tên và giá VND là số nguyên không âm.',
+            ),
+          );
           return;
         }
         parsedMenu.push({ name: itemName, priceVnd: Number(priceRaw) });
@@ -237,7 +247,12 @@ export function ProviderServicesPanel({
     let parsedNightly: number | null = null;
     if (kind === 'HOTEL' && nightlyPrice.trim() !== '') {
       if (!/^\d+$/.test(nightlyPrice.trim())) {
-        setError('Hotel nightly rate must be a non-negative integer VND value.');
+        setError(
+          tx(
+            'Hotel nightly rate must be a non-negative integer VND value.',
+            'Giá phòng theo đêm phải là số nguyên VND không âm.',
+          ),
+        );
         return;
       }
       parsedNightly = Number(nightlyPrice.trim());
@@ -261,18 +276,53 @@ export function ProviderServicesPanel({
 
     setBusy(true);
     try {
-      if (editing) {
-        await api<ProviderServiceListing>(`/providers/services/${editing.id}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ ...payload, expectedVersion: editing.version }),
-        });
-        setStatus('Listing saved as draft for review.');
+      const saved = editing
+        ? await api<ProviderServiceListing>(`/providers/services/${editing.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ ...payload, expectedVersion: editing.version }),
+          })
+        : await api<ProviderServiceListing>('/providers/services', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+
+      if (submitImmediately) {
+        try {
+          await api<ProviderServiceListing>(`/providers/services/${saved.id}/submission`, {
+            method: 'POST',
+            body: JSON.stringify({ expectedVersion: saved.version }),
+          });
+          setStatus(
+            tx(
+              `Saved and submitted "${saved.name}" for Admin review.`,
+              `Đã lưu và gửi "${saved.name}" để quản trị viên duyệt.`,
+            ),
+          );
+        } catch (submitErr) {
+          resetForm();
+          await loadListings();
+          if (submitErr instanceof ApiFailure && submitErr.status === 401) {
+            handleUnauthorized();
+            return;
+          }
+          const detail =
+            submitErr instanceof Error
+              ? submitErr.message
+              : tx('Unable to submit listing.', 'Không thể gửi duyệt dịch vụ.');
+          setError(
+            tx(
+              `Draft saved for "${saved.name}", but submission failed: ${detail}`,
+              `Đã lưu bản nháp "${saved.name}", nhưng gửi duyệt thất bại: ${detail}`,
+            ),
+          );
+          return;
+        }
       } else {
-        await api<ProviderServiceListing>('/providers/services', {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        });
-        setStatus('Draft service listing created.');
+        setStatus(
+          editing
+            ? tx('Listing saved as draft for review.', 'Đã lưu thay đổi dịch vụ ở dạng bản nháp.')
+            : tx('Draft service listing created.', 'Đã tạo bản nháp dịch vụ mới.'),
+        );
       }
       resetForm();
       await loadListings();
@@ -292,6 +342,18 @@ export function ProviderServicesPanel({
     } finally {
       setBusy(false);
     }
+  }
+
+  const canDirectSubmit = Boolean(
+    editing &&
+    editing.goongMatchChoice !== 'UNDECIDED' &&
+    address.trim() === editing.address.trim(),
+  );
+  const addressChanged = Boolean(editing && address.trim() !== editing.address.trim());
+
+  async function saveDraft(event: FormEvent) {
+    event.preventDefault();
+    await persistListing(false);
   }
 
   async function submitListing(item: ProviderServiceListing) {
@@ -430,10 +492,15 @@ export function ProviderServicesPanel({
         <div className="provider-card" role="region" aria-label="Business profile required">
           <p>
             {vi
-              ? 'Hãy tạo và lưu Hồ sơ doanh nghiệp ở mục bên dưới trước khi thêm danh sách dịch vụ.'
-              : 'Create and save your Business Profile below before creating service listings.'}
+              ? 'Hãy tạo và lưu Hồ sơ doanh nghiệp trước khi thêm danh sách dịch vụ.'
+              : 'Create and save your Business Profile before creating service listings.'}
           </p>
           <div className="provider-actions">
+            {onOpenProfile && (
+              <button type="button" className="planner-primary" onClick={onOpenProfile}>
+                {vi ? 'Đi tới Hồ sơ doanh nghiệp' : 'Go to Business Profile'}
+              </button>
+            )}
             <button type="button" onClick={() => void loadListings()} disabled={loading}>
               {vi ? 'Kiểm tra lại hồ sơ' : 'Refresh profile status'}
             </button>
@@ -441,11 +508,22 @@ export function ProviderServicesPanel({
         </div>
       ) : (
         <form className="provider-form" onSubmit={(e) => void saveDraft(e)}>
-          <h3>{editing ? `Edit listing: ${editing.name}` : 'Create service listing draft'}</h3>
+          <h3>
+            {editing
+              ? tx(`Edit listing: ${editing.name}`, `Chỉnh sửa dịch vụ: ${editing.name}`)
+              : tx('Create service listing draft', 'Tạo bản nháp dịch vụ mới')}
+          </h3>
+          {editing?.status === 'REJECTED' && editing.lastDecisionReason && (
+            <p className="provider-reason" role="note">
+              <strong>{tx('Rejection feedback:', 'Phản hồi từ chối:')}</strong>{' '}
+              {editing.lastDecisionReason}
+            </p>
+          )}
           <div className="provider-grid-2">
             <label>
               Listing name
               <input
+                ref={nameInputRef}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -580,13 +658,47 @@ export function ProviderServicesPanel({
             />
           </label>
 
+          {!canDirectSubmit && (
+            <p className="provider-muted">
+              {addressChanged
+                ? tx(
+                    'Changing the address resets the Goong place match. Save your draft first, then confirm the Goong match on the listing card before submitting.',
+                    'Đổi địa chỉ sẽ đặt lại trạng thái khớp địa điểm Goong. Hãy lưu bản nháp trước rồi xác nhận lại địa điểm Goong trên thẻ dịch vụ trước khi gửi duyệt.',
+                  )
+                : tx(
+                    'Save your draft first, then confirm the Goong place match on the listing card before submitting for review.',
+                    'Hãy lưu bản nháp trước, sau đó xác nhận khớp địa điểm Goong trên thẻ dịch vụ rồi gửi duyệt.',
+                  )}
+            </p>
+          )}
+
           <div className="provider-actions">
-            <button type="submit" className="planner-primary" disabled={busy}>
-              {busy ? 'Saving…' : editing ? 'Save changes as draft' : 'Save listing draft'}
+            <button
+              type="submit"
+              className={canDirectSubmit ? 'planner-outline' : 'planner-primary'}
+              disabled={busy}
+            >
+              {busy
+                ? tx('Saving…', 'Đang lưu…')
+                : editing
+                  ? tx('Save changes as draft', 'Lưu thay đổi dạng nháp')
+                  : tx('Save listing draft', 'Lưu bản nháp')}
             </button>
+            {canDirectSubmit && (
+              <button
+                type="button"
+                className="planner-primary"
+                disabled={busy || !name.trim() || !address.trim() || !description.trim()}
+                onClick={() => void persistListing(true)}
+              >
+                {editing?.status === 'REJECTED'
+                  ? tx('Save & Resubmit', 'Lưu & gửi duyệt lại')
+                  : tx('Save & Submit for Review', 'Lưu & gửi duyệt')}
+              </button>
+            )}
             {editing && (
               <button type="button" onClick={resetForm} disabled={busy}>
-                Cancel edit
+                {tx('Cancel edit', 'Hủy sửa')}
               </button>
             )}
           </div>
@@ -649,9 +761,23 @@ export function ProviderServicesPanel({
 
               {item.status !== 'ARCHIVED' && (
                 <div className="provider-actions">
-                  <button type="button" onClick={() => startEdit(item)} disabled={busy}>
-                    Edit
-                  </button>
+                  {item.status === 'REJECTED' ? (
+                    <button
+                      type="button"
+                      className="planner-primary"
+                      onClick={() => {
+                        startEdit(item);
+                        nameInputRef.current?.focus();
+                      }}
+                      disabled={busy}
+                    >
+                      {tx('Fix & Resubmit', 'Sửa & gửi lại')}
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => startEdit(item)} disabled={busy}>
+                      {tx('Edit', 'Sửa')}
+                    </button>
+                  )}
                   {item.status === 'DRAFT' && (
                     <button
                       type="button"
@@ -659,7 +785,7 @@ export function ProviderServicesPanel({
                       onClick={() => void submitListing(item)}
                       disabled={busy}
                     >
-                      Submit for review
+                      {tx('Submit for review', 'Gửi duyệt')}
                     </button>
                   )}
                   <button
